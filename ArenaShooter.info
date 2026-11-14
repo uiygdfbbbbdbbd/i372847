@@ -1,0 +1,5 @@
+{
+  "name": "Arena Shooter",
+  "description": "Top-down wave shooter: WASD to move, mouse to aim, Space to dash. Pick an upgrade between waves, toggle auto-fire, and beat the bosses.",
+  "image": "ArenaShooter.png"
+}

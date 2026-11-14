@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Merge 2048</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  :root{--gap:10px;--bg1:#14122b;--bg2:#241f4d}
+  html,body{height:100%;background:radial-gradient(ellipse at 50% 0%,#2b2466,#0d0b1f 70%);color:#eceaff;
+    font-family:"Segoe UI",system-ui,sans-serif;overflow:hidden;touch-action:none}
+  body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+  header{width:min(92vw,460px);display:flex;align-items:center;justify-content:space-between;gap:10px}
+  h1{font-size:clamp(26px,6vw,40px);font-weight:800;letter-spacing:.02em;
+    background:linear-gradient(90deg,#ffd36b,#ff7ac3);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .scores{display:flex;gap:8px}
+  .box{background:#ffffff14;border:1px solid #ffffff22;border-radius:10px;padding:6px 14px;text-align:center;min-width:78px}
+  .box small{display:block;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:#a9a3d9}
+  .box b{font-size:20px}
+  .bar{width:min(92vw,460px);display:flex;gap:8px;align-items:center;justify-content:space-between}
+  select,button{font:inherit;font-size:14px;color:#fff;background:#ffffff18;border:1px solid #ffffff33;border-radius:9px;padding:8px 14px;cursor:pointer}
+  button:hover,select:hover{background:#ffffff2e}
+  button.primary{background:linear-gradient(90deg,#ff7ac3,#ffa94d);border:0;color:#1b1030;font-weight:700}
+  select option{color:#000}
+  #board{position:relative;width:min(92vw,460px);aspect-ratio:1;background:#1a1640;border-radius:16px;padding:var(--gap);
+    box-shadow:0 20px 60px #0008,inset 0 0 0 2px #ffffff10}
+  .cell{position:absolute;background:#ffffff0d;border-radius:10px;
+    width:calc((100% - 5*var(--gap))/4);height:calc((100% - 5*var(--gap))/4)}
+  .tile{position:absolute;left:var(--gap);top:var(--gap);
+    width:calc((100% - 5*var(--gap))/4);height:calc((100% - 5*var(--gap))/4);
+    border-radius:10px;display:flex;align-items:center;justify-content:center;flex-direction:column;
+    font-weight:800;transition:transform .12s ease-in-out;will-change:transform;user-select:none;
+    box-shadow:0 4px 14px #0005, inset 0 -4px 0 #0003, inset 0 2px 0 #fff3}
+  .tile .big{line-height:1;font-size:clamp(24px,8.5vw,44px)}
+  .tile .big.emo{font-size:clamp(28px,10vw,52px)}
+  .tile .small{position:absolute;right:7px;bottom:3px;font-size:11px;opacity:.8}
+  .tile.new{animation:appear .18s ease-out}
+  .tile.pop{animation:pop .2s ease-out}
+  @keyframes appear{from{opacity:0;scale:.3}to{opacity:1;scale:1}}
+  @keyframes pop{0%{scale:1}50%{scale:1.25}100%{scale:1}}
+  #msg{position:absolute;inset:0;border-radius:16px;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+    background:#0d0b1fcc;backdrop-filter:blur(3px);z-index:10;text-align:center}
+  #msg h2{font-size:38px}
+  .hint{font-size:12px;color:#8f89c4}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">2048</h1>
+  <div class="scores">
+    <div class="box"><small>Score</small><b id="score">0</b></div>
+    <div class="box"><small>Best</small><b id="best">0</b></div>
+  </div>
+</header>
+<div class="bar">
+  <select id="theme" aria-label="Theme">
+    <option value="numbers">🔢 Numbers</option>
+    <option value="planets">🪐 Planets</option>
+    <option value="animals">🦁 Animals</option>
+  </select>
+  <button id="undo">↶ Undo</button>
+  <button id="new" class="primary">New game</button>
+</div>
+<div id="board">
+  <div id="msg"><h2 id="mt"></h2><div id="ms"></div><div style="display:flex;gap:10px"><button id="keep" class="primary">Keep going</button><button id="again">New game</button></div></div>
+</div>
+<div class="hint">Arrow keys / WASD / swipe to slide tiles. Merge matching tiles to evolve them!</div>
+
+<script>
+(()=>{
+"use strict";
+const $=id=>document.getElementById(id),board=$('board');
+const COLORS=['#3b3566','#5b6cff','#31b7ff','#27d3b0','#7ddc4a','#e6d93a','#ffb13a','#ff7d3a','#ff4f6d','#ea4fd6','#9b5bff','#ffd23a','#fff3a8'];
+const THEMES={
+  numbers:{title:'2048',emoji:['','','','','','','','','','','','','']},
+  planets:{title:'Planet Merge',emoji:['','☄️','🌑','🌙','🌕','🌍','🪐','🌞','⭐','🌟','💫','✨','🌌'],
+    names:['','Comet','Rock','Moon','Full Moon','Earth','Ringed','Sun','Star','Nova','Pulsar','Quasar','Galaxy']},
+  animals:{title:'Animal Merge',emoji:['','🐜','🐁','🐇','🐈','🐕','🦊','🐻','🐼','🦁','🐘','🐋','🐉'],
+    names:['','Ant','Mouse','Rabbit','Cat','Dog','Fox','Bear','Panda','Lion','Elephant','Whale','Dragon']}
+};
+let theme='numbers',best=0,score=0,tiles=[],nextId=1,busy=false,won=false,keepGoing=false,prev=null;
+try{theme=localStorage.getItem('merge.theme')||'numbers';best=+localStorage.getItem('merge.best')||0}catch(e){}
+if(!THEMES[theme])theme='numbers';
+$('theme').value=theme;$('best').textContent=best;
+
+// grid cells
+for(let r=0;r<4;r++)for(let c=0;c<4;c++){const d=document.createElement('div');d.className='cell';
+  d.style.left=`calc(var(--gap) + ${c} * (100% - 5*var(--gap))/4 + ${c}*var(--gap))`;
+  d.style.top=`calc(var(--gap) + ${r} * (100% - 5*var(--gap))/4 + ${r}*var(--gap))`;board.appendChild(d)}
+
+function paint(t){
+  const lv=t.v,th=THEMES[theme],e=th.emoji[Math.min(lv,12)];
+  t.el.style.background=`linear-gradient(145deg,${COLORS[Math.min(lv,12)]},${COLORS[Math.min(lv,12)]}cc)`;
+  t.el.style.color=lv>=5&&lv<=7||lv===11||lv===12?'#2a1a00':'#fff';
+  if(theme==='numbers'||!e){
+    const n=2**lv;t.el.innerHTML=`<span class="big" style="font-size:${n>=1000?'clamp(20px,6.5vw,32px)':n>=100?'clamp(22px,7.5vw,38px)':''}">${n}</span>`;
+  }else{
+    t.el.innerHTML=`<span class="big emo">${e}</span><span class="small">${2**lv}</span>`;
+    t.el.title=th.names[Math.min(lv,12)]+' ('+2**lv+')';
+  }
+}
+function place(t){
+  t.el.style.transform=`translate(calc(${t.c} * (100% + var(--gap))), calc(${t.r} * (100% + var(--gap))))`;
+}
+function addTile(r,c,v,anim='new'){
+  const el=document.createElement('div');el.className='tile'+(anim?' '+anim:'');
+  const t={id:nextId++,el,r,c,v};paint(t);place(t);board.appendChild(el);tiles.push(t);
+  if(anim)el.addEventListener('animationend',()=>el.classList.remove('new','pop'),{once:true});
+  return t;
+}
+function snapshot(){return{score,grid:tiles.map(t=>({r:t.r,c:t.c,v:t.v}))}}
+function restore(s){
+  tiles.forEach(t=>t.el.remove());tiles=[];score=s.score;
+  s.grid.forEach(g=>addTile(g.r,g.c,g.v,null));updateScore();
+}
+function updateScore(){
+  $('score').textContent=score;
+  if(score>best){best=score;try{localStorage.setItem('merge.best',best)}catch(e){}}
+  $('best').textContent=best;
+}
+function spawn(){
+  const occ=new Set(tiles.map(t=>t.r*4+t.c)),empty=[];
+  for(let i=0;i<16;i++)if(!occ.has(i))empty.push(i);
+  if(!empty.length)return;
+  const p=empty[Math.random()*empty.length|0];addTile(p>>2,p&3,Math.random()<.9?1:2);
+}
+function newGame(){
+  tiles.forEach(t=>t.el.remove());tiles=[];score=0;won=false;keepGoing=false;prev=null;busy=false;
+  $('msg').style.display='none';updateScore();spawn();spawn();
+}
+function move(dr,dc){
+  if(busy)return;
+  const before=snapshot();
+  const grid=Array.from({length:4},()=>Array(4).fill(null));
+  tiles.forEach(t=>grid[t.r][t.c]=t);
+  let moved=false,gained=0;const merges=[];
+  const rs=[0,1,2,3],cs=[0,1,2,3];
+  if(dr>0)rs.reverse();if(dc>0)cs.reverse();
+  const used=new Set();
+  for(const r of rs)for(const c of cs){
+    const t=grid[r][c];if(!t)continue;
+    let nr=r,nc=c;
+    while(true){
+      const rr=nr+dr,cc=nc+dc;
+      if(rr<0||rr>3||cc<0||cc>3)break;
+      const o=grid[rr][cc];
+      if(!o){nr=rr;nc=cc;continue}
+      if(o.v===t.v&&!used.has(o.id)){nr=rr;nc=cc;merges.push([t,o]);used.add(o.id);gained+=2**(t.v+1)}
+      break;
+    }
+    if(nr!==r||nc!==c){
+      moved=true;grid[r][c]=null;
+      const o=grid[nr][nc];
+      if(o&&merges.length&&merges[merges.length-1][0]===t){/* merging onto o */}
+      else grid[nr][nc]=t;
+      t.r=nr;t.c=nc;
+    }
+  }
+  if(!moved)return;
+  prev=before;busy=true;
+  // reposition everything
+  tiles.forEach(place);
+  score+=gained;updateScore();
+  setTimeout(()=>{
+    for(const [a,b] of merges){
+      a.el.remove();tiles=tiles.filter(x=>x!==a);
+      b.v++;paint(b);b.el.classList.add('pop');
+      b.el.addEventListener('animationend',()=>b.el.classList.remove('pop'),{once:true});
+      if(b.v===11&&!won&&!keepGoing){won=true}
+    }
+    spawn();busy=false;
+    if(won&&!keepGoing){showMsg('You win! 🎉','You made the '+(theme==='numbers'?'2048':THEMES[theme].names[11])+' tile!',true)}
+    else if(!canMove())showMsg('Game over','Final score: '+score,false);
+  },125);
+}
+function canMove(){
+  if(tiles.length<16)return true;
+  const g={};tiles.forEach(t=>g[t.r*4+t.c]=t.v);
+  for(let r=0;r<4;r++)for(let c=0;c<4;c++){const v=g[r*4+c];
+    if(c<3&&g[r*4+c+1]===v)return true;if(r<3&&g[(r+1)*4+c]===v)return true}
+  return false;
+}
+function showMsg(t,s,canKeep){
+  $('mt').textContent=t;$('ms').textContent=s;$('keep').style.display=canKeep?'':'none';$('msg').style.display='flex';
+}
+$('keep').onclick=()=>{keepGoing=true;won=false;$('msg').style.display='none'};
+$('again').onclick=newGame;$('new').onclick=newGame;
+$('undo').onclick=()=>{if(prev&&!busy){restore(prev);prev=null;$('msg').style.display='none'}};
+$('theme').onchange=e=>{
+  theme=e.target.value;try{localStorage.setItem('merge.theme',theme)}catch(_){}
+  $('title').textContent=THEMES[theme].title;tiles.forEach(paint);
+};
+$('title').textContent=THEMES[theme].title;
+
+addEventListener('keydown',e=>{
+  const m={arrowup:[-1,0],w:[-1,0],arrowdown:[1,0],s:[1,0],arrowleft:[0,-1],a:[0,-1],arrowright:[0,1],d:[0,1]}[e.key.toLowerCase()];
+  if(m){e.preventDefault();move(m[0],m[1])}
+  else if(e.key==='z'||e.key==='u')$('undo').click();
+});
+let sx,sy;
+board.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
+board.addEventListener('touchend',e=>{
+  if(sx==null)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;sx=null;
+  if(Math.max(Math.abs(dx),Math.abs(dy))<22)return;
+  if(Math.abs(dx)>Math.abs(dy))move(0,dx>0?1:-1);else move(dy>0?1:-1,0);
+},{passive:true});
+document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+
+newGame();
+window.__game={move,get tiles(){return tiles.length},get score(){return score}};
+})();
+</script>
+</body>
+</html>

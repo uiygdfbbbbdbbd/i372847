@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stardust Forge – Idle Clicker</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{background:radial-gradient(ellipse at 30% 0%,#2a1c63 0%,#0a0820 60%);color:#e9e6ff;font-family:"Segoe UI",system-ui,sans-serif;overflow:hidden;user-select:none}
+  #stars{position:fixed;inset:0;z-index:0;pointer-events:none}
+  #app{position:relative;z-index:1;display:grid;grid-template-columns:minmax(260px,1fr) minmax(280px,1.1fr) minmax(280px,1fr);height:100vh;gap:14px;padding:14px}
+  @media(max-width:900px){#app{grid-template-columns:1fr;height:auto;overflow:auto}body{overflow:auto}}
+  .panel{background:#ffffff0c;border:1px solid #ffffff1a;border-radius:16px;padding:14px;overflow:auto;backdrop-filter:blur(6px)}
+  h2{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:#a79fe6;margin-bottom:10px;font-weight:700}
+  #center{display:flex;flex-direction:column;align-items:center;gap:10px;justify-content:flex-start;text-align:center}
+  #bank{font-size:clamp(30px,5vw,50px);font-weight:800;background:linear-gradient(90deg,#ffe58a,#ff9ad5);-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1.1}
+  #cps{color:#a79fe6;font-size:14px}
+  #starwrap{position:relative;width:min(300px,60vw);aspect-ratio:1;display:flex;align-items:center;justify-content:center;margin:6px 0}
+  #star{width:78%;aspect-ratio:1;border:0;border-radius:50%;cursor:pointer;
+    background:radial-gradient(circle at 35% 30%,#fff7c2,#ffd24a 40%,#ff8a2a 75%,#c2410c);
+    box-shadow:0 0 60px #ffb02e99,0 0 140px #ff6a0055;transition:transform .06s;animation:glow 3s ease-in-out infinite}
+  #star:active{transform:scale(.93)}
+  @keyframes glow{50%{box-shadow:0 0 80px #ffb02ecc,0 0 180px #ff6a0077}}
+  #ring{position:absolute;inset:0;border-radius:50%;border:2px dashed #ffffff22;animation:spin 30s linear infinite;pointer-events:none}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .float{position:fixed;pointer-events:none;font-weight:800;color:#ffe58a;text-shadow:0 0 8px #000;z-index:50;animation:up 1s ease-out forwards}
+  @keyframes up{to{transform:translateY(-70px);opacity:0}}
+  .item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;color:inherit;font:inherit;background:#ffffff0d;border:1px solid #ffffff1a;
+    border-radius:12px;padding:10px 12px;margin-bottom:8px;cursor:pointer;transition:.12s}
+  .item:hover:not(:disabled){background:#ffffff1c;border-color:#ffd24a88;transform:translateX(2px)}
+  .item:disabled{opacity:.45;cursor:not-allowed}
+  .item .ic{font-size:26px;width:34px;text-align:center}
+  .item .nm{font-weight:700;font-size:15px}
+  .item .ds{font-size:12px;color:#a79fe6}
+  .item .ct{margin-left:auto;text-align:right;font-size:13px;white-space:nowrap}
+  .item .ct b{color:#ffe58a;display:block}
+  .item .own{font-size:22px;font-weight:800;color:#ffffff55;min-width:34px;text-align:center}
+  #upgrades{display:flex;flex-wrap:wrap;gap:8px}
+  .upg{width:calc(50% - 4px);margin:0!important;min-width:0}
+  .upg .nm,.upg .ds{overflow-wrap:anywhere}
+  #ach{display:flex;flex-wrap:wrap;gap:6px}
+  .a{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;background:#ffffff10;filter:grayscale(1);opacity:.4}
+  .a.on{filter:none;opacity:1;background:#ffd24a22;border:1px solid #ffd24a66}
+  button.big{background:linear-gradient(90deg,#8b5bff,#ff5bbd);color:#fff;border:0;border-radius:12px;padding:12px 18px;font-weight:800;cursor:pointer;font-size:14px;width:100%}
+  button.big:disabled{opacity:.4;cursor:not-allowed}
+  button.sm{background:#ffffff14;color:#ccc8f5;border:1px solid #ffffff22;border-radius:8px;padding:6px 10px;font-size:12px;cursor:pointer}
+  #meteor{position:fixed;z-index:40;font-size:46px;cursor:pointer;animation:fly 9s linear forwards;filter:drop-shadow(0 0 12px #ffb02e)}
+  @keyframes fly{from{transform:translate(0,0) rotate(0)}to{transform:translate(var(--dx),var(--dy)) rotate(360deg)}}
+  #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1b1545;border:1px solid #ffd24a88;padding:10px 18px;border-radius:12px;z-index:60;opacity:0;transition:.3s;pointer-events:none}
+  #toast.show{opacity:1}
+  .pill{display:inline-block;background:#ffd24a22;border:1px solid #ffd24a55;border-radius:99px;padding:2px 10px;font-size:12px;color:#ffe58a;margin:2px}
+  .tools{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+<div id="app">
+  <section class="panel" id="left">
+    <h2>Forge Upgrades</h2>
+    <div id="upgrades"></div>
+    <h2 style="margin-top:18px">Achievements <span id="achc" style="color:#ffe58a"></span></h2>
+    <div id="ach"></div>
+  </section>
+  <section class="panel" id="center">
+    <h2>Stardust Forge</h2>
+    <div id="bank">0</div>
+    <div id="cps">0 stardust / sec</div>
+    <div id="starwrap"><div id="ring"></div><button id="star" aria-label="Forge stardust"></button></div>
+    <div id="clickinfo" style="color:#a79fe6;font-size:14px"></div>
+    <div id="prestige" style="width:100%;margin-top:8px"></div>
+    <div class="tools">
+      <button class="sm" id="save">💾 Save</button>
+      <button class="sm" id="export">📤 Export</button>
+      <button class="sm" id="import">📥 Import</button>
+      <button class="sm" id="reset">🗑 Hard reset</button>
+    </div>
+    <div style="font-size:11px;color:#6f68ad;margin-top:6px">Auto-saves every 10s · Earns offline for up to 8 hours · Catch golden meteors for big bonuses!</div>
+  </section>
+  <section class="panel" id="right">
+    <h2>Generators</h2>
+    <div id="gens"></div>
+  </section>
+</div>
+<div id="toast"></div>
+<script>
+(()=>{
+"use strict";
+const $=id=>document.getElementById(id);
+const GENS=[
+  {n:'Spark Catcher',ic:'✨',d:'Nets loose sparks',base:15,cps:.1},
+  {n:'Telescope',ic:'🔭',d:'Spots drifting dust',base:100,cps:1},
+  {n:'Observatory',ic:'🏛️',d:'Tracks dust clouds',base:1100,cps:8},
+  {n:'Comet Harvester',ic:'☄️',d:'Mines icy comets',base:12000,cps:47},
+  {n:'Nebula Refinery',ic:'🌌',d:'Distills nebulae',base:130000,cps:260},
+  {n:'Star Forge',ic:'🔥',d:'Smelts whole stars',base:1.4e6,cps:1400},
+  {n:'Dyson Swarm',ic:'🛰️',d:'Wraps a sun in collectors',base:2e7,cps:7800},
+  {n:'Galaxy Engine',ic:'🌀',d:'Spins entire galaxies',base:3.3e8,cps:44000}
+];
+const UPS=[
+  {id:'c1',n:'Sharper Tongs',ic:'🥢',d:'Clicks x2',cost:100,type:'click',m:2},
+  {id:'c2',n:'Plasma Hammer',ic:'🔨',d:'Clicks x2',cost:1500,type:'click',m:2,req:()=>S.total>=500},
+  {id:'c3',n:'Quantum Anvil',ic:'⚒️',d:'Clicks x3',cost:50000,type:'click',m:3,req:()=>S.total>=10000},
+  {id:'cp',n:'Cosmic Touch',ic:'👆',d:'Clicks also give +2% of your /sec',cost:25000,type:'clickcps',m:.02,req:()=>S.total>=5000},
+  {id:'g0',n:'Fine Mesh',ic:'🕸️',d:'Spark Catchers x2',cost:200,type:'gen',g:0,m:2,req:()=>S.gens[0]>=5},
+  {id:'g1',n:'Lens Polish',ic:'🔍',d:'Telescopes x2',cost:1200,type:'gen',g:1,m:2,req:()=>S.gens[1]>=5},
+  {id:'g2',n:'Spectral Filters',ic:'🌈',d:'Observatories x2',cost:12000,type:'gen',g:2,m:2,req:()=>S.gens[2]>=5},
+  {id:'g3',n:'Ice Drills',ic:'🧊',d:'Comet Harvesters x2',cost:140000,type:'gen',g:3,m:2,req:()=>S.gens[3]>=5},
+  {id:'g4',n:'Vacuum Stills',ic:'⚗️',d:'Nebula Refineries x2',cost:1.5e6,type:'gen',g:4,m:2,req:()=>S.gens[4]>=5},
+  {id:'g5',n:'Fusion Bellows',ic:'💨',d:'Star Forges x2',cost:2e7,type:'gen',g:5,m:2,req:()=>S.gens[5]>=5},
+  {id:'g6',n:'Mirror Lattice',ic:'🪞',d:'Dyson Swarms x2',cost:3e8,type:'gen',g:6,m:2,req:()=>S.gens[6]>=5},
+  {id:'g7',n:'Dark Matter Fuel',ic:'🌑',d:'Galaxy Engines x2',cost:4e9,type:'gen',g:7,m:2,req:()=>S.gens[7]>=5},
+  {id:'all1',n:'Stellar Synergy',ic:'🤝',d:'All production +25%',cost:5e5,type:'all',m:1.25,req:()=>S.total>=2e5},
+  {id:'all2',n:'Cosmic Harmony',ic:'☯️',d:'All production +50%',cost:5e7,type:'all',m:1.5,req:()=>S.total>=2e7},
+  {id:'all3',n:'Universal Constant',ic:'♾️',d:'All production x2',cost:5e9,type:'all',m:2,req:()=>S.total>=2e9}
+];
+const ACH=[
+  {n:'First Spark',ic:'🌟',t:()=>S.total>=1},{n:'Hundred',ic:'💯',t:()=>S.total>=100},{n:'Kilo-dust',ic:'🏔️',t:()=>S.total>=1e3},
+  {n:'Million',ic:'💎',t:()=>S.total>=1e6},{n:'Billion',ic:'👑',t:()=>S.total>=1e9},{n:'Trillion',ic:'🌠',t:()=>S.total>=1e12},
+  {n:'Clicker',ic:'👆',t:()=>S.clicks>=100},{n:'Clicking Frenzy',ic:'🖱️',t:()=>S.clicks>=1000},{n:'Carpal Tunnel',ic:'🦾',t:()=>S.clicks>=10000},
+  {n:'Hired Help',ic:'👷',t:()=>S.gens.reduce((a,b)=>a+b,0)>=10},{n:'Corporation',ic:'🏢',t:()=>S.gens.reduce((a,b)=>a+b,0)>=100},
+  {n:'Empire',ic:'🏰',t:()=>S.gens.reduce((a,b)=>a+b,0)>=400},{n:'Diversified',ic:'🎛️',t:()=>S.gens.every(g=>g>0)},
+  {n:'Meteor Catcher',ic:'☄️',t:()=>S.meteors>=1},{n:'Meteor Shower',ic:'🌧️',t:()=>S.meteors>=15},
+  {n:'Supernova!',ic:'💥',t:()=>S.shards>0},{n:'Veteran',ic:'🎖️',t:()=>S.nova>=3}
+];
+const KEY='stardustforge.save.v1';
+const fresh=()=>({dust:0,total:0,allTime:0,clicks:0,gens:GENS.map(()=>0),ups:{},ach:{},shards:0,nova:0,meteors:0,t:Date.now(),buff:0,buffM:1});
+let S=fresh();
+function load(str){
+  try{const raw=str||localStorage.getItem(KEY);if(!raw)return false;
+    const d=JSON.parse(str?atob(str):raw);S=Object.assign(fresh(),d);
+    while(S.gens.length<GENS.length)S.gens.push(0);return true}catch(e){return false}
+}
+function save(){try{S.t=Date.now();localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+const SUF=['','K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc'];
+function fmt(n){
+  if(n<1000)return n<10&&n%1?n.toFixed(1):Math.floor(n).toString();
+  const e=Math.min(SUF.length-1,Math.floor(Math.log10(n)/3));
+  return (n/10**(e*3)).toFixed(2)+SUF[e];
+}
+const cost=(i)=>Math.ceil(GENS[i].base*Math.pow(1.15,S.gens[i]));
+function shardMult(){return 1+S.shards*.1}
+function achMult(){return 1+Object.keys(S.ach).length*.02}
+function genMult(i){let m=1;for(const u of UPS)if(S.ups[u.id]&&u.type==='gen'&&u.g===i)m*=u.m;return m}
+function allMult(){let m=1;for(const u of UPS)if(S.ups[u.id]&&u.type==='all')m*=u.m;return m*shardMult()*achMult()}
+function cps(){let c=0;for(let i=0;i<GENS.length;i++)c+=S.gens[i]*GENS[i].cps*genMult(i);return c*allMult()*(S.buff>0?S.buffM:1)}
+function clickVal(){
+  let v=1,pct=0;for(const u of UPS)if(S.ups[u.id]){if(u.type==='click')v*=u.m;if(u.type==='clickcps')pct+=u.m}
+  return (v+cps()*pct)*shardMult()*achMult()*(S.buff>0?S.buffM:1);
+}
+function novaGain(){return Math.floor(Math.sqrt(S.total/1e7))}
+
+function earn(n){S.dust+=n;S.total+=n;S.allTime+=n}
+
+// ---------- UI build ----------
+const gensEl=$('gens'),upsEl=$('upgrades'),gRefs=[],uRefs={};
+GENS.forEach((g,i)=>{
+  const b=document.createElement('button');b.className='item';
+  b.innerHTML=`<span class="ic">${g.ic}</span><span><div class="nm">${g.n}</div><div class="ds">${g.d}</div><div class="ds" data-r="rate"></div></span><span class="ct"><b data-r="cost"></b><span data-r="x"></span></span><span class="own" data-r="own">0</span>`;
+  b.onclick=()=>buy(i);gensEl.appendChild(b);
+  gRefs[i]={b,cost:b.querySelector('[data-r=cost]'),own:b.querySelector('[data-r=own]'),rate:b.querySelector('[data-r=rate]')};
+});
+UPS.forEach(u=>{
+  const b=document.createElement('button');b.className='item upg';b.style.display='none';b.title=u.n+' – '+u.d;
+  b.innerHTML=`<span class="ic">${u.ic}</span><span><div class="nm" style="font-size:13px">${u.n}</div><div class="ds">${u.d}</div><div class="ds" style="color:#ffe58a">${fmt(u.cost)}</div></span>`;
+  b.onclick=()=>buyUp(u);upsEl.appendChild(b);uRefs[u.id]=b;
+});
+const achEl=$('ach'),aRefs=ACH.map(a=>{const d=document.createElement('div');d.className='a';d.textContent=a.ic;d.title=a.n;achEl.appendChild(d);return d});
+
+function buy(i){const c=cost(i);if(S.dust>=c){S.dust-=c;S.gens[i]++;sfx(500+i*60,.08)}}
+function buyUp(u){if(!S.ups[u.id]&&S.dust>=u.cost){S.dust-=u.cost;S.ups[u.id]=1;sfx(800,.15,'triangle');toast('Bought: '+u.n)}}
+
+let AC,muted=false;
+function sfx(f,d=.05,t='sine'){
+  if(muted)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
+  const o=AC.createOscillator(),g=AC.createGain();o.type=t;o.frequency.value=f;g.gain.value=.035;o.connect(g);g.connect(AC.destination);o.start();
+  g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.stop(AC.currentTime+d)}catch(e){}
+}
+function toast(s){const t=$('toast');t.textContent=s;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),2200)}
+
+$('star').addEventListener('pointerdown',e=>{
+  const v=clickVal();earn(v);S.clicks++;sfx(300+Math.random()*200,.04);
+  const f=document.createElement('div');f.className='float';f.textContent='+'+fmt(v);
+  f.style.left=(e.clientX-14+Math.random()*28)+'px';f.style.top=(e.clientY-20)+'px';document.body.appendChild(f);setTimeout(()=>f.remove(),1000);
+});
+$('star').addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='Enter'){e.preventDefault()}});
+
+// ---------- prestige ----------
+function renderPrestige(){
+  const g=novaGain(),el=$('prestige');
+  el.innerHTML=`<h2>Supernova</h2>
+    <div style="font-size:13px;color:#a79fe6;margin-bottom:8px">Cosmic Shards: <b style="color:#ffe58a">${S.shards}</b> (+${S.shards*10}% production) · Novas: ${S.nova}</div>
+    <button class="big" id="novaBtn" ${g<1?'disabled':''}>${g>=1?`Go Supernova: +${g} shard${g>1?'s':''}`:`Need ${fmt(1e7)} total stardust to go Supernova`}</button>`;
+  const b=$('novaBtn');if(b)b.onclick=()=>{
+    if(novaGain()<1)return;
+    if(!confirm('Collapse this star into a supernova?\nYou lose stardust, generators and upgrades, but gain '+novaGain()+' Cosmic Shards (+10% production each, permanent).'))return;
+    const keep={shards:S.shards+novaGain(),nova:S.nova+1,ach:S.ach,meteors:S.meteors,clicks:S.clicks,allTime:S.allTime};
+    S=Object.assign(fresh(),keep);save();toast('✨ Supernova! Shards: '+S.shards);
+  };
+}
+let lastNova=-1;
+
+// ---------- meteors ----------
+function spawnMeteor(){
+  if(document.hidden||document.getElementById('meteor'))return;
+  const m=document.createElement('div');m.id='meteor';m.textContent='☄️';
+  const fromLeft=Math.random()<.5,y=Math.random()*innerHeight*.6+40;
+  m.style.left=(fromLeft?-60:innerWidth+10)+'px';m.style.top=y+'px';
+  m.style.setProperty('--dx',(fromLeft?innerWidth+120:-innerWidth-120)+'px');m.style.setProperty('--dy',(Math.random()*240-60)+'px');
+  m.onclick=()=>{
+    S.meteors++;m.remove();sfx(900,.3,'triangle');
+    if(Math.random()<.5){const g=Math.max(cps()*60,clickVal()*30);earn(g);toast('☄️ Meteor! +'+fmt(g)+' stardust')}
+    else{S.buff=20;S.buffM=7;toast('☄️ Frenzy! Production x7 for 20s')}
+  };
+  m.addEventListener('animationend',()=>m.remove());document.body.appendChild(m);
+}
+setInterval(()=>{if(Math.random()<.45)spawnMeteor()},25000);
+
+// ---------- tick/render ----------
+let lastT=performance.now();
+function tick(now){
+  const dt=Math.min(1,(now-lastT)/1000);lastT=now;
+  earn(cps()*dt);if(S.buff>0)S.buff=Math.max(0,S.buff-dt);
+  requestAnimationFrame(tick);
+}
+function render(){
+  const c=cps();
+  $('bank').textContent=fmt(S.dust);
+  $('cps').innerHTML=fmt(c)+' stardust / sec'+(S.buff>0?` <span class="pill">FRENZY x${S.buffM} · ${Math.ceil(S.buff)}s</span>`:'');
+  $('clickinfo').textContent='Each click: +'+fmt(clickVal())+'  ·  Total forged: '+fmt(S.total);
+  GENS.forEach((g,i)=>{
+    const r=gRefs[i],cst=cost(i);
+    r.cost.textContent=fmt(cst);r.own.textContent=S.gens[i];r.b.disabled=S.dust<cst;
+    r.rate.textContent=S.gens[i]?'Makes '+fmt(S.gens[i]*g.cps*genMult(i)*allMult())+'/s':'+'+fmt(g.cps*genMult(i)*allMult())+'/s each';
+  });
+  for(const u of UPS){
+    const b=uRefs[u.id],avail=!S.ups[u.id]&&(!u.req||u.req());
+    b.style.display=avail?'inline-flex':'none';if(avail)b.disabled=S.dust<u.cost;
+  }
+  ACH.forEach((a,i)=>{if(!S.ach[i]&&a.t()){S.ach[i]=1;toast('🏆 Achievement: '+a.n+' (+2% production)');sfx(1000,.3,'triangle')}aRefs[i].classList.toggle('on',!!S.ach[i])});
+  $('achc').textContent=Object.keys(S.ach).length+'/'+ACH.length;
+  const ng=novaGain()+'|'+S.shards+'|'+S.nova;if(ng!==lastNova){lastNova=ng;renderPrestige()}
+  document.title=fmt(S.dust)+' – Stardust Forge';
+}
+setInterval(render,100);
+
+// ---------- save / offline ----------
+$('save').onclick=()=>{save();toast('Saved!')};
+$('export').onclick=()=>{save();const s=btoa(JSON.stringify(S));
+  (navigator.clipboard?navigator.clipboard.writeText(s):Promise.reject()).then(()=>toast('Save copied to clipboard'),()=>prompt('Copy your save:',s))};
+$('import').onclick=()=>{const s=prompt('Paste your save string:');if(s&&load(s)){save();lastNova=-1;toast('Save imported')}else if(s)toast('Invalid save')};
+$('reset').onclick=()=>{if(confirm('Delete ALL progress, including Cosmic Shards?')){S=fresh();save();lastNova=-1;toast('Reset')}};
+setInterval(save,10000);addEventListener('beforeunload',save);
+addEventListener('keydown',e=>{if(e.code==='KeyM')muted=!muted});
+
+if(load()){
+  const away=Math.min(8*3600,(Date.now()-S.t)/1000);
+  if(away>30){const g=cps()*away*.5;if(g>0){earn(g);setTimeout(()=>toast('Welcome back! Offline for '+Math.round(away/60)+' min: +'+fmt(g)+' stardust'),400)}}
+}
+requestAnimationFrame(tick);render();
+
+// ---------- background stars ----------
+const cv=$('stars'),cx=cv.getContext('2d');let ss=[];
+function rs(){cv.width=innerWidth;cv.height=innerHeight;ss=Array.from({length:120},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,r:Math.random()*1.6+.2,p:Math.random()*6,s:Math.random()*.3+.05}))}
+addEventListener('resize',rs);rs();
+(function bg(t){cx.clearRect(0,0,cv.width,cv.height);cx.fillStyle='#fff';
+  for(const s of ss){cx.globalAlpha=.3+.5*Math.abs(Math.sin(t/1400*s.s*4+s.p));cx.fillRect(s.x,s.y,s.r,s.r);s.y+=s.s*.3;if(s.y>cv.height)s.y=0}
+  requestAnimationFrame(bg)})(0);
+window.__game={get S(){return S},buy,earn,cps,clickVal,spawnMeteor};
+})();
+</script>
+</body>
+</html>

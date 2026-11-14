@@ -1,0 +1,5 @@
+{
+  "name": "Tower Defense 3D",
+  "description": "3D tower defense with four tower types, upgrades, 20 waves of enemies and a boss every fifth wave. Rotate the camera with Q/E. Three.js.",
+  "image": "TowerDefense3D.png"
+}

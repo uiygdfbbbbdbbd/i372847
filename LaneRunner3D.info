@@ -1,0 +1,5 @@
+{
+  "name": "Lane Runner 3D",
+  "description": "Endless 3D three-lane runner built with Three.js. Switch lanes, jump low barriers, slide under bars and collect coins as the speed ramps up.",
+  "image": "LaneRunner3D.png"
+}

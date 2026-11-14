@@ -1,0 +1,5 @@
+{
+  "name": "Maze Runner 3D",
+  "description": "First-person 3D maze with procedurally generated levels, a fog-of-war minimap, a glowing exit and a timer. Mouse-look and WASD. Three.js.",
+  "image": "MazeRunner3D.png"
+}

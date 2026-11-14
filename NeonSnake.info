@@ -1,0 +1,5 @@
+{
+  "name": "Neon Snake",
+  "description": "Classic grid snake with a neon glow, speed ramp and power-ups: slow-mo, double score, ghost mode and shrink. Arrow keys/WASD or swipe.",
+  "image": "NeonSnake.png"
+}

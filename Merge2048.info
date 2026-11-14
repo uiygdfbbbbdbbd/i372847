@@ -1,0 +1,5 @@
+{
+  "name": "Merge 2048",
+  "description": "Slide and merge tiles to reach 2048. Switch between Numbers, Planets and Animals tile themes. Includes undo and best score.",
+  "image": "Merge2048.png"
+}
