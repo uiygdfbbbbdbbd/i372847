@@ -779,14 +779,16 @@ function maybeAICheat(force){
 function aiCheat(kind){
   const ai=G.ai, hu=G.human; let msg='';
   snapshot();
-  if(kind==='spawn'){ const sqs=emptySquares(halfOf(ai)); if(!sqs.length) return; const t=pick(['Q','A','C','H','T','O','R','W']); const sq=pick(sqs); placeAt(sq,mkPiece(t,ai)); fxSpawn(sq); msg='The AI spawned a '+PIECES[t].name+' on '+sqName(sq)+'!'; }
-  else if(kind==='bomb'){ const targets=piecesOf(hu,p=>!PIECES[p.t].royal).sort((a,b)=>PIECES[G.s.board[b].t].val-PIECES[G.s.board[a].t].val); if(!targets.length) return; const sq=targets[0]; G.bombs.push({id:_pid++,sq,host:G.s.board[sq].id,r:1,t:4,by:ai}); msg='The AI stuck a bomb on your '+PIECES[G.s.board[sq].t].name+'! It blows in 4 moves.'; sfx('tick'); }
-  else if(kind==='shield'){ const ps=piecesOf(ai,p=>!p.shield).sort((a,b)=>PIECES[G.s.board[b].t].val-PIECES[G.s.board[a].t].val); if(!ps.length) return; G.s.board[ps[0]].shield=8; msg='The AI shielded its '+PIECES[G.s.board[ps[0]].t].name+'.'; sfx('shield'); }
-  else if(kind==='steal'){ const ps=piecesOf(hu,p=>!PIECES[p.t].royal&&!p.shield); if(!ps.length) return; const sq=pick(ps.filter(i=>G.s.board[i].t==='P').concat(ps).slice(0,8)); const p=G.s.board[sq]; G.s.board[sq]=Object.assign({},p,{c:ai,id:_pid++}); fxSpawn(sq,'#f87171'); msg='The AI stole your '+PIECES[p.t].name+' on '+sqName(sq)+'!'; }
-  else if(kind==='freeze'){ const ps=piecesOf(hu,p=>!p.frozen).sort((a,b)=>PIECES[G.s.board[b].t].val-PIECES[G.s.board[a].t].val); if(!ps.length) return; G.s.board[ps[0]].frozen=4; msg='The AI froze your '+PIECES[G.s.board[ps[0]].t].name+'.'; sfx('freeze'); }
-  else if(kind==='zap'){ const ps=piecesOf(hu,p=>!PIECES[p.t].royal&&!p.shield&&PIECES[p.t].val<=500); if(!ps.length) return; const sq=pick(ps); const p=G.s.board[sq]; fxLightning(sq); removeAt(sq); msg='The AI zapped your '+PIECES[p.t].name+' with lightning!'; sfx('zap'); }
-  else if(kind==='lava'){ const k=findRoyals(G.s,hu)[0]; if(k==null) return; const W=G.s.W; let n=0; for(const[dx,dy]of D8){const x=k%W+dx,y=((k/W)|0)+dy; if(x<0||y<0||x>=W||y>=G.s.H) continue; const i=y*W+x; if(!G.s.board[i]&&G.s.tiles[i]===0&&n<3){G.s.tiles[i]=2;n++;}} if(!n) return; msg='The AI poured lava next to your king.'; }
-  else return;
+  if(kind==='spawn'){ const sqs=emptySquares(halfOf(ai)); if(!sqs.length) {G.hist.pop();return;} const t=pick(['Q','A','C','H','T','O','R','W']); const sq=pick(sqs); placeAt(sq,mkPiece(t,ai)); fxSpawn(sq); msg='The AI spawned a '+PIECES[t].name+' on '+sqName(sq)+'!'; }
+  else if(kind==='bomb'){ const targets=piecesOf(hu,p=>!PIECES[p.t].royal).sort((a,b)=>PIECES[G.s.board[b].t].val-PIECES[G.s.board[a].t].val); if(!targets.length) {G.hist.pop();return;} const sq=targets[0]; G.bombs.push({id:_pid++,sq,host:G.s.board[sq].id,r:1,t:4,by:ai}); msg='The AI stuck a bomb on your '+PIECES[G.s.board[sq].t].name+'! It blows in 4 moves.'; sfx('tick'); }
+  else if(kind==='shield'){ const ps=piecesOf(ai,p=>!p.shield).sort((a,b)=>PIECES[G.s.board[b].t].val-PIECES[G.s.board[a].t].val); if(!ps.length) {G.hist.pop();return;} G.s.board[ps[0]].shield=8; msg='The AI shielded its '+PIECES[G.s.board[ps[0]].t].name+'.'; sfx('shield'); }
+  else if(kind==='steal'){ const ps=piecesOf(hu,p=>!PIECES[p.t].royal&&!p.shield); if(!ps.length) {G.hist.pop();return;} const sq=pick(ps.filter(i=>G.s.board[i].t==='P').concat(ps).slice(0,8)); const p=G.s.board[sq]; G.s.board[sq]=Object.assign({},p,{c:ai,id:_pid++}); fxSpawn(sq,'#f87171'); msg='The AI stole your '+PIECES[p.t].name+' on '+sqName(sq)+'!'; }
+  else if(kind==='freeze'){ const ps=piecesOf(hu,p=>!p.frozen).sort((a,b)=>PIECES[G.s.board[b].t].val-PIECES[G.s.board[a].t].val); if(!ps.length) {G.hist.pop();return;} G.s.board[ps[0]].frozen=4; msg='The AI froze your '+PIECES[G.s.board[ps[0]].t].name+'.'; sfx('freeze'); }
+  else if(kind==='zap'){ const ps=piecesOf(hu,p=>!PIECES[p.t].royal&&!p.shield&&PIECES[p.t].val<=500); if(!ps.length) {G.hist.pop();return;} const sq=pick(ps); const p=G.s.board[sq]; fxLightning(sq); removeAt(sq); msg='The AI zapped your '+PIECES[p.t].name+' with lightning!'; sfx('zap'); }
+  else if(kind==='lava'){ const k=findRoyals(G.s,hu)[0]; if(k==null) {G.hist.pop();return;} const W=G.s.W; let n=0; for(const[dx,dy]of D8){const x=k%W+dx,y=((k/W)|0)+dy; if(x<0||y<0||x>=W||y>=G.s.H) continue; const i=y*W+x; if(!G.s.board[i]&&G.s.tiles[i]===0&&n<3){G.s.tiles[i]=2;n++;}} if(!n) {G.hist.pop();return;} msg='The AI poured lava next to your king.'; }
+  else { G.hist.pop(); return; }
+  // a cheat may annoy you, but it must never hand the AI a free king capture
+  if(inCheck(G.s,hu)){ const snap=G.hist.pop(); G.s=snap.s; G.bombs=snap.bombs; G.trays=snap.trays; return; }
   G.aiCheats=(G.aiCheats||0)+1;
   sysMsg('⚠ '+msg); G.events.push('AI cheated: '+msg); toast(msg);
   Brain.event('aiCheated',{what:msg},true);
