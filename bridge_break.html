@@ -178,6 +178,13 @@ kbd{font-family:var(--mono);font-size:.68rem;background:#0b0f1c;border:1px solid
 /* settings */
 .set-row{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.4rem 0;font-size:.86rem;border-bottom:1px solid var(--border)}
 .set-row input[type=range]{width:11rem;accent-color:var(--accent)}
+.nslide{display:flex;gap:.4rem;align-items:center;justify-content:flex-end;flex:1 1 auto;min-width:0}
+.set-row .nslide input[type=range]{width:8rem;flex:0 1 8rem;min-width:3.5rem}
+.nslide input[type=number]{width:5.8rem;min-width:4rem;font-family:var(--mono);font-size:.78rem;text-align:right}
+.nslide .unit{min-width:2.4rem;font-family:var(--mono);font-size:.74rem;color:var(--muted)}
+.nslide .rst{background:none;border:1px solid var(--border-lit);color:var(--muted);border-radius:.4rem;cursor:pointer;font-size:.78rem;padding:.12rem .38rem;line-height:1}
+.nslide .rst:hover{color:var(--accent);border-color:var(--accent)}
+.nolimit{font-size:.74rem;color:var(--muted);margin:.2rem 0 .5rem}
 .set-row select,.set-row input[type=number]{background:#0b0f1c;color:var(--text);border:1px solid var(--border-lit);border-radius:.4rem;padding:.25rem .4rem;font:inherit}
 .keyrow button{min-width:5.5rem;font-family:var(--mono);font-size:.75rem}
 .keyrow button.listen{border-color:var(--warn);color:var(--warn);animation:flash .8s infinite}
@@ -596,7 +603,10 @@ const MAX_PIECES = 260;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const lerp = (a, b, t) => a + (b - a) * t;
 const TAU = Math.PI * 2;
-function wrapAngle(a) { while (a > Math.PI) a -= TAU; while (a < -Math.PI) a += TAU; return a; }
+function wrapAngle(a) {
+  if (a > Math.PI || a < -Math.PI) { a = ((a + Math.PI) % TAU + TAU) % TAU - Math.PI; if (!Number.isFinite(a)) a = 0; }
+  return a;
+}
 
 /* -------------------------------------------------------------------------
    Level geometry & terrain
@@ -611,7 +621,7 @@ function buildLevelGeometry(level, overrides) {
   const wallXL = (y) => lean * (yL - y);
   const wallXR = (y) => W - lean * (yR - y);
   const pts = [[-320, yL], [0, yL], [wallXL(floorY), floorY]];
-  const pillars = (level.pillars || []).map(p => ({ x: p.x * (W / level.gapWidth), top: p.top, w: p.w || 3 }));
+  const pillars = (level.pillars || []).map(p => ({ x: level.gapWidth ? p.x * (W / level.gapWidth) : p.x, top: p.top, w: p.w || 3 }));
   pillars.sort((a, b) => a.x - b.x);
   for (const p of pillars) {
     pts.push([p.x - p.w / 2 - 2.6, floorY], [p.x - p.w / 2, p.top], [p.x + p.w / 2, p.top], [p.x + p.w / 2 + 2.6, floorY]);
@@ -634,7 +644,7 @@ function buildLevelGeometry(level, overrides) {
     addA(p.x + p.w / 2 - 0.3, p.top, 'P', 'pillar');
   }
   const top = Math.max(yL, yR);
-  const zone = { minX: -18, maxX: W + 18, minY: floorY + 0.6, maxY: top + (level.zoneTop || 17) };
+  const zone = { minX: Math.min(0, W) - 18, maxX: Math.max(0, W) + 18, minY: Math.min(floorY, top) + 0.6, maxY: Math.max(floorY, top) + (level.zoneTop || 17) };
   return { W, D, yL, yR, floorY, lean, terrain, anchors, zone, pillars, nextId: id, wallXL, wallXR,
            leftRim: anchors.find(a => a.side === 'L' && a.tag === 'rim' && a.x === 0),
            rightRim: anchors.find(a => a.side === 'R' && a.tag === 'rim' && a.x === W) };
@@ -790,6 +800,38 @@ const GLOBAL_DAMP = 0.12;      // 1/s
 const WHEEL_ACCEL = 7.5, BRAKE_DECEL = 9.5;
 const SPAWN_X = -24;
 
+class ConvoyQueue {
+  constructor(convoy) {
+    this.groups = []; this.required = 0; this.left = 0;
+    let t = 1.8, first = true;
+    for (const grp of convoy) {
+      const c = grp.count || 1;                     // same meaning as before: 0 / missing = 1, negative = none
+      const n = c > 0 ? Math.ceil(c) : 0;
+      if (!n) continue;
+      const delay = grp.delay != null ? grp.delay : 1.5;
+      if (!first) t += delay;
+      first = false;
+      const req = grp.required !== false;
+      this.groups.push({ type: grp.type, speed: grp.speed || 1, required: req, delay, n, t0: t, i: 0 });
+      t += delay * (n - 1);
+      this.left += n; if (req) this.required += n;
+    }
+    this.g = 0;
+  }
+  get length() { return this.left; }
+  peek() {
+    const G = this.groups[this.g]; if (!G) return null;
+    return { type: G.type, t: G.t0 + G.delay * G.i, speed: G.speed, required: G.required };
+  }
+  shift() {
+    const q = this.peek(); if (!q) return undefined;
+    const G = this.groups[this.g];
+    if (++G.i >= G.n) this.g++;
+    this.left--;
+    return q;
+  }
+}
+
 class World {
   constructor(level, design, opts) {
     opts = opts || {};
@@ -877,18 +919,10 @@ class World {
   }
 
   _buildConvoy(level, opts) {
+    // The convoy is generated lazily, so any vehicle count (even millions) costs nothing up front.
     const convoy = opts.convoy || level.vehicleConvoy;
-    let t = 1.8;
-    let first = true;
-    for (const grp of convoy) {
-      for (let i = 0; i < (grp.count || 1); i++) {
-        if (!first) t += (grp.delay != null ? grp.delay : 1.5);
-        first = false;
-        const req = grp.required !== false;
-        this.queue.push({ type: grp.type, t, speed: grp.speed || 1, required: req });
-        if (req) this.required++;
-      }
-    }
+    this.queue = new ConvoyQueue(convoy);
+    this.required = this.queue.required;
     this.totalVehicles = this.queue.length;
   }
 
@@ -920,7 +954,7 @@ class World {
   /* ---------------------------------------------------------------- sim */
   step(dt) {
     this.t += dt; this.frame++;
-    while (this.queue.length && this.t >= this.queue[0].t && !this.vehicles.some(v => !v.dead && v.state === 'driving' && v.axles[0].x < SPAWN_X + 7)) {
+    while (this.queue.length && this.t >= this.queue.peek().t && !this.vehicles.some(v => !v.dead && v.state === 'driving' && v.axles[0].x < SPAWN_X + 7)) {
       const q = this.queue.shift(); this.spawnVehicle(q.type, q.speed, q.required);
     }
     this._vehicleAI(dt);
@@ -928,6 +962,7 @@ class World {
     for (const b of this.beams) { b.Facc = 0; b.bendAcc = 0; b.wheelMacc = 0; }
     for (const a of this.angles) a.Macc = 0;
     for (let s = 0; s < n; s++) this._substep(h);
+    this._sanitize();
     const inv = 1 / n;
     for (const b of this.beams) { b.F = b.Facc * inv; b.bend = b.bendAcc * inv; b.wheelM = b.wheelMacc * inv; }
     this._evaluateStress(dt);
@@ -935,10 +970,40 @@ class World {
     this._checkEnd(dt);
   }
 
+  /** Extreme settings (giant gravity, absurd speeds...) can blow numbers up to Infinity/NaN.
+      Nothing is capped: anything that leaves the number line is simply snapped off / thrown out of the world. */
+  _sanitize() {
+    let bad = false;
+    for (const p of this.particles) {
+      if (p.dead) continue;
+      if (Number.isFinite(p.x) && Number.isFinite(p.y) && Number.isFinite(p.vx) && Number.isFinite(p.vy)) { p.sx = p.x; p.sy = p.y; continue; }
+      bad = true;
+      const sx = p.sx != null ? p.sx : (Number.isFinite(p.ox) ? p.ox : 0), sy = p.sy != null ? p.sy : (Number.isFinite(p.oy) ? p.oy : 0);
+      p.x = p.px = sx; p.y = p.py = sy; p.vx = 0; p.vy = 0;
+      if (p.fixed) continue;
+      if (p.kind === 'wheel') {
+        const v = p.veh;
+        if (v && !v.dead) {
+          const wasDriving = v.state === 'driving';
+          v.state = 'crashed'; v.dead = true;
+          for (const a of v.axles) { a.dead = true; if (!Number.isFinite(a.x) || !Number.isFinite(a.y)) { a.x = a.px = a.sx != null ? a.sx : sx; a.y = a.py = a.sy != null ? a.sy : sy; } a.vx = a.vy = 0; }
+          if (wasDriving && v.required && !this.failReason) this.failReason = 'A vehicle was flung out of the universe.';
+          this.events.push({ type: 'despawn', vehicle: v });
+        }
+      } else if (p.beams && p.beams.length) {
+        for (const b of p.beams.slice()) if (b.alive) this._break(b);
+      } else p.dead = true;
+    }
+    if (bad) {
+      for (const b of this.beams) if (!Number.isFinite(b.lam)) b.lam = 0;
+      for (const a of this.angles) if (!Number.isFinite(a.lam)) a.lam = 0;
+    }
+  }
+
   _substep(h) {
     const g = this.g, ps = this.particles, t = this.t;
     // earthquake: coherent shaking of every foundation + a small differential term
-    if (this.quake > 0) {
+    if (this.quake) {
       const env = clamp((t - 1.2) / 1.5, 0, 1) * clamp((9 - t) / 1.5, 0, 1) * this.quake;
       for (const a of this.anchors) {
         const dphi = a.ox > this.geo.W * 0.5 ? 0.35 : 0;
@@ -949,9 +1014,9 @@ class World {
     }
     // wind: gusting drag on member area + vertical flutter (crosswind approximated in the bridge plane)
     let wq = 0;
-    if (this.wind > 0) {
+    if (this.wind) {
       const v = 46 * this.wind * (0.65 + 0.25 * Math.sin(t * 0.9) + 0.25 * Math.sin(t * 2.3 + 1.0));
-      wq = 0.5 * 1.2 * v * v * 0.5;
+      wq = 0.5 * 1.2 * v * Math.abs(v) * 0.5;          // signed: negative wind blows the other way
     }
     const wterm = 1 - GLOBAL_DAMP * h;
     for (const p of ps) {
@@ -1496,6 +1561,7 @@ const GameAudio = (() => {
   }
   function engineUpdate(e, speed, dist, load) {
     if (!e || !ctx) return;
+    if (!Number.isFinite(speed) || !Number.isFinite(dist)) return;
     const t = ctx.currentTime;
     const fq = e.base * (1 + speed * 0.09);
     e.o.frequency.setTargetAtTime(fq, t, 0.08); e.o2.frequency.setTargetAtTime(fq * 0.5, t, 0.08);
@@ -1949,8 +2015,8 @@ const Gfx = {
     for (let i = 0; i < prof.length - 1; i++) {
       const [ax, ay] = prof[i], [bx, by] = prof[i + 1];
       const len = Math.hypot(bx - ax, by - ay);
-      const near = (ax > -40 && ax < geo.W + 40) || (bx > -40 && bx < geo.W + 40);
-      const step = near ? 1.6 : 32;
+      const near = (ax > Math.min(0, geo.W) - 40 && ax < Math.max(0, geo.W) + 40) || (bx > Math.min(0, geo.W) - 40 && bx < Math.max(0, geo.W) + 40);
+      const step = Math.max(near ? 1.6 : 32, len / 1000);   // adaptive detail: giant canyons stay buildable without millions of vertices
       const n = Math.max(1, Math.ceil(len / step));
       for (let k = 0; k < n; k++) pts.push([lerp(ax, bx, k / n), lerp(ay, by, k / n)]);
     }
@@ -1994,7 +2060,7 @@ const Gfx = {
     mesh.receiveShadow = true; mesh.castShadow = true;
     this.envGroup.add(mesh);
     // bedrock under the canyon so the underside is never see-through
-    const under = new THREE.Mesh(new THREE.PlaneGeometry(900, 400), new THREE.MeshBasicMaterial({ color: 0x1b1712 }));
+    const under = new THREE.Mesh(new THREE.PlaneGeometry(Math.max(900, Math.abs(geo.W) + 700), 400), new THREE.MeshBasicMaterial({ color: 0x1b1712 }));
     under.rotation.x = -Math.PI / 2; under.position.set(geo.W / 2, geo.floorY - 6, -40); this.envGroup.add(under);
   },
 
@@ -2095,8 +2161,9 @@ const Gfx = {
 
   _buildZone(geo) {
     const z = geo.zone, minor = [], major = [];
-    for (let x = Math.ceil(z.minX); x <= z.maxX; x++) (x % 5 === 0 ? major : minor).push(x, z.minY, 0, x, z.maxY, 0);
-    for (let y = Math.ceil(z.minY); y <= z.maxY; y++) (y % 5 === 0 ? major : minor).push(z.minX, y, 0, z.maxX, y, 0);
+    let gs = 1; while (Math.max(z.maxX - z.minX, z.maxY - z.minY) / gs > 400) gs *= 5;   // grid spacing adapts (1, 5, 25 ... m)
+    for (let x = Math.ceil(z.minX / gs) * gs; x <= z.maxX; x += gs) (Math.round(x / gs) % 5 === 0 ? major : minor).push(x, z.minY, 0, x, z.maxY, 0);
+    for (let y = Math.ceil(z.minY / gs) * gs; y <= z.maxY; y += gs) (Math.round(y / gs) % 5 === 0 ? major : minor).push(z.minX, y, 0, z.maxX, y, 0);
     const mk = (arr, op) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); return new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xbfefff, transparent: true, opacity: op, depthWrite: false, fog: false })); };
     const grp = new THREE.Group(); grp.add(mk(minor, 0.06), mk(major, 0.16));
     const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute([z.minX, z.minY, 0, z.maxX, z.minY, 0, z.maxX, z.maxY, 0, z.minX, z.maxY, 0], 3));
@@ -2367,13 +2434,53 @@ const $ = (id) => document.getElementById(id);
 const fmt$ = (n) => (n < 0 ? '-' : '') + '$' + Math.abs(Math.round(n)).toLocaleString('en-US');
 const keyName = (code) => (code || '').replace(/^Key/, '').replace(/^Digit/, '').replace('Delete', 'Del');
 
+/* ------------------------------------------------------------ Limitless slider
+   A range slider paired with a number box. Neither has a cap:
+   - type ANY number (negative, zero, 1e9, 0.0001 ...) into the box
+   - drag the slider into either end and its range doubles in that direction, forever
+   - the slider always re-fits to whatever value is set
+   ↺ resets to the default. */
+function limitlessSlider({ value, min, max, step, def, unit, onChange }) {
+  const wrap = document.createElement('span'); wrap.className = 'nslide';
+  wrap.innerHTML = `<input type="range"><input type="number" step="any" title="Type any value - there are no limits"><span class="unit"></span><button class="rst" title="Reset to default">↺</button>`;
+  const [rg, nb] = wrap.querySelectorAll('input'), un = wrap.querySelector('.unit'), rs = wrap.querySelector('.rst');
+  un.textContent = (unit || '').trim(); if (!unit) un.style.minWidth = '0';
+  let lo = min, hi = max, cur = value;
+  const fmt = (v) => { if (!Number.isFinite(v)) return '0'; const a = Math.abs(v); return (a !== 0 && (a >= 1e15 || a < 1e-6)) ? v.toExponential(4).replace(/\.?0+e/, 'e') : String(+v.toPrecision(12)); };
+  const fit = () => {
+    if (cur > hi) hi = cur; if (cur < lo) lo = cur;
+    const span = hi - lo; let st = step;
+    if (span / st > 5000) st = span / 5000;          // keep the slider smooth over huge ranges
+    rg.min = lo; rg.max = hi; rg.step = st === step ? step : 'any'; rg.value = cur;
+  };
+  const set = (v, fromBox) => {
+    if (!Number.isFinite(v)) return false;           // reject NaN / Infinity only - every real number is allowed
+    cur = v; fit(); if (!fromBox) nb.value = fmt(v);
+    onChange(v); return true;
+  };
+  nb.value = fmt(cur); fit();
+  rg.oninput = () => set(+rg.value);
+  rg.onchange = () => {                               // released at an end -> grow the range that way
+    const span = hi - lo || 1;
+    if (cur >= hi) { hi += span; fit(); } else if (cur <= lo) { lo -= span; fit(); }
+  };
+  nb.oninput = () => { if (nb.value.trim() !== '') set(+nb.value, true); };
+  nb.onchange = () => { if (!set(+nb.value, true) || nb.value.trim() === '') nb.value = fmt(cur); else nb.value = fmt(cur); };
+  nb.onkeydown = (e) => e.stopPropagation();          // typing digits must not trigger game hotkeys
+  rs.onclick = () => { lo = min; hi = max; set(def); };
+  return wrap;
+}
+
 /* ------------------------------------------------------------ SaveSystem */
+const SETTINGS_DEFAULT = { master: 0.8, music: 0.5, sfx: 0.9, uiScale: 1, quality: 'high', shake: true, camSens: 1, hints: true };
 const SANDBOX_DEFAULT = { gapWidth: 24, gapHeight: 20, budget: 25000, unlimited: false, vehicle: 'truck', count: 3, speed: 1, gravity: 9.81, wind: 0, quake: 0, pillar: false };
 const Save = (() => {
   const KEY = 'bridgebreak.v1';
   let data = null, memOnly = false;
   const defaults = () => ({ v: 1, levels: {}, unlocked: { materials: ['plank'], vehicles: ['car'] }, sandbox: Object.assign({}, SANDBOX_DEFAULT), sandboxBest: 0,
-    settings: { master: 0.8, music: 0.5, sfx: 0.9, uiScale: 1, quality: 'high', shake: true, camSens: 1, hints: true, keys: Object.assign({}, DEFAULT_KEYS) }, designs: {} });
+    settings: Object.assign({}, SETTINGS_DEFAULT, { keys: Object.assign({}, DEFAULT_KEYS) }), designs: {} });
+  // saved numbers can be anything the player typed, but never NaN / null / Infinity
+  const finiteOr = (obj, defs) => { for (const k in defs) if (typeof defs[k] === 'number' && !Number.isFinite(obj[k])) obj[k] = defs[k]; };
   function load() {
     data = defaults();
     try {
@@ -2385,6 +2492,7 @@ const Save = (() => {
         data.settings.keys = Object.assign({}, DEFAULT_KEYS, (d.settings || {}).keys || {});
         data.sandbox = Object.assign({}, SANDBOX_DEFAULT, d.sandbox || {});
         data.unlocked = Object.assign(defaults().unlocked, d.unlocked || {});
+        finiteOr(data.settings, SETTINGS_DEFAULT); finiteOr(data.sandbox, SANDBOX_DEFAULT);
       }
     } catch (e) { memOnly = true; }
     return data;
@@ -2427,19 +2535,31 @@ const Cam = {
   target: new THREE.Vector3(12, -2, 0), dist: 40, yaw: 0, pitch: 0.16,
   t: { target: new THREE.Vector3(12, -2, 0), dist: 40, yaw: 0, pitch: 0.16 },
   mode: 'build', keys: {}, shakeAmp: 0, time: 0, userTouched: 0,
+  maxDist: 220,
   fitDist(width, height) {
+    width = Math.abs(width); height = Math.abs(height);
     const cam = Gfx.camera, vf = cam.fov * Math.PI / 180, hf = 2 * Math.atan(Math.tan(vf / 2) * cam.aspect);
     return Math.max((width / 2) / Math.tan(hf / 2), (height / 2) / Math.tan(vf / 2));
   },
   frameLevel(geo, snap) {
     const W = geo.W, top = Math.max(geo.yL, geo.yR);
     this.t.target.set(W / 2, top - Math.min(9, geo.D * 0.3) + 1.5, 0);
-    this.t.dist = clamp(this.fitDist(W * 1.25 + 16, Math.max(17, geo.D * 0.85 + 10)) * 1.02, 16, 200);
+    this.limits(geo);
+    this.t.dist = clamp(this.fitDist(Math.abs(W) * 1.25 + 16, Math.max(17, Math.abs(geo.D) * 0.85 + 10)) * 1.02, 16, this.maxDist);
     this.t.yaw = 0; this.t.pitch = 0.2;
     if (snap) { this.target.copy(this.t.target); this.dist = this.t.dist; this.yaw = this.t.yaw; this.pitch = this.t.pitch; }
     this.limits(geo);
   },
-  limits(geo) { this.geo = geo; },
+  limits(geo) {
+    // zoom-out range, draw distance and fog scale with the level, so giant sandbox canyons stay viewable
+    this.geo = geo;
+    const fit = this.fitDist(Math.abs(geo.W) * 1.25 + 16, Math.abs(geo.D) * 0.85 + 10);
+    this.maxDist = Math.max(220, Number.isFinite(fit) ? fit * 1.6 : 220);
+    const cam = Gfx.camera; if (cam) { const far = Math.max(900, this.maxDist * 3); if (cam.far !== far) { cam.far = far; cam.updateProjectionMatrix(); } }
+    const fd = 0.0055 * Math.min(1, 220 / this.maxDist);
+    if (Gfx.scene && Gfx.scene.fog && Gfx.scene.fog.isFogExp2) Gfx.scene.fog.density = fd;
+    if (Gfx.water && Gfx.water.material.uniforms) Gfx.water.material.uniforms.fogD.value = fd;
+  },
   orbit(dx, dy) {
     const s = 0.0055 * Save.d.settings.camSens;
     this.t.yaw = clamp(this.t.yaw - dx * s, -1.25, 1.25);
@@ -2454,7 +2574,7 @@ const Cam = {
     this.clampTarget(); this.userTouched = 3;
   },
   zoom(d) {
-    this.t.dist = clamp(this.t.dist * Math.pow(1.0012, d), 6, 220);
+    this.t.dist = clamp(this.t.dist * Math.pow(1.0012, d), 6, this.maxDist);
     this.userTouched = 3;
   },
   clampTarget() {
@@ -2479,6 +2599,13 @@ const Cam = {
         this.t.target.x += mx * cy * sp; this.t.target.z += -mx * sy * sp; this.t.target.y += my * sp * 0.8;
         this.clampTarget();
       }
+    }
+    // never let a NaN/Infinity reach the camera (it would black out the scene for good)
+    if (!Number.isFinite(this.t.target.x + this.t.target.y + this.t.target.z + this.t.dist + this.t.yaw + this.t.pitch)) {
+      if (this.geo) this.frameLevel(this.geo, false); else { this.t.target.set(12, -2, 0); this.t.dist = 40; this.t.yaw = 0; this.t.pitch = 0.16; }
+    }
+    if (!Number.isFinite(this.target.x + this.target.y + this.target.z + this.dist + this.yaw + this.pitch)) {
+      this.target.copy(this.t.target); this.dist = this.t.dist; this.yaw = this.t.yaw; this.pitch = this.t.pitch;
     }
     const k = 1 - Math.exp(-dt * (this.mode === 'follow' || this.mode === 'cinematic' || this.mode === 'failure' ? 2.6 : 9));
     this.target.lerp(this.t.target, k);
@@ -2897,14 +3024,16 @@ const Sim = {
     B.cancel(); B.setTool('select'); B.updateSelVisual();
     Gfx.snapRing.visible = false; Gfx.startMark.visible = false; Gfx.failMark.visible = false;
     const sb = Save.d.sandbox;
-    this.simOpts = level.id === 'sandbox' ? { gravity: sb.gravity } : {};
+    // sandbox: the test clock grows with the convoy so big / slow convoys get time to finish (no hidden vehicle cap)
+    const sbN = Math.max(1, Math.ceil(sb.count || 1)), sbSp = sb.speed > 0 ? Math.min(1, sb.speed) : 1;
+    this.simOpts = level.id === 'sandbox' ? { gravity: sb.gravity, timeout: Math.max(150, (90 + sbN * 3.6) / sbSp) } : {};
     this.world = new World(level, B.design, this.simOpts);
     this.world.failDelay = 1.9;
     this.active = true; this.acc = 0; this.slowHold = 0; this.slowCur = 1; this.paused = false; this.resultT = -1; this.resultDone = false; this.wet.clear();
     B.failure = null; B.peaks = null;
     Game.mode = 'test'; Game.hudMode('test');
     this.camMode = 'follow'; Cam.mode = 'follow'; $('camMode').innerHTML = 'CAM: FOLLOW <kbd>C</kbd>';
-    Cam.t.dist = Cam.fitDist(B.geo.W * 1.25 + 20, Math.max(20, B.geo.D * 0.85 + 12)) * 1.08; Cam.t.pitch = 0.2; Cam.t.yaw = 0.1;
+    Cam.t.dist = Cam.fitDist(Math.abs(B.geo.W) * 1.25 + 20, Math.max(20, Math.abs(B.geo.D) * 0.85 + 12)) * 1.08; Cam.t.pitch = 0.2; Cam.t.yaw = 0.1;
     this.stressOn = B.stressView; this.setSpeed(1);
     GameAudio.setMusic('test'); GameAudio.setIntensity(0.3);
     for (const v of Gfx.pieceViews.values()) { v.detached = false; v.group.scale.set(1, 1, 1); }
@@ -2914,9 +3043,10 @@ const Sim = {
   setSpeed(s) { this.speed = s; for (const [id, k] of [['spdSlow', 0.5], ['spd1', 1], ['spd2', 2]]) $(id).classList.toggle('primary', k === s); },
   buildDots() {
     const w = this.world, el = $('vdots'); el.innerHTML = '';
-    const list = [];
-    for (const q of w.queue) list.push(q);
-    this.dotEls = []; for (let i = 0; i < w.totalVehicles; i++) { const d = document.createElement('i'); el.appendChild(d); this.dotEls.push(d); }
+    // one dot per vehicle, but never more than 60 DOM nodes (huge convoys show a counter instead)
+    this.dotEls = []; const nd = Math.min(w.totalVehicles, 60);
+    for (let i = 0; i < nd; i++) { const d = document.createElement('i'); el.appendChild(d); this.dotEls.push(d); }
+    if (w.totalVehicles > nd) { const m = document.createElement('span'); m.className = 'mono'; m.style.cssText = 'font-size:.7rem;margin-left:.3rem;opacity:.8'; m.textContent = '×' + w.totalVehicles.toLocaleString('en-US'); el.appendChild(m); }
   },
 
   frame(dt) {
@@ -2958,7 +3088,7 @@ const Sim = {
         if (this.world.brokenCount === 1) {
           this.breakCount = 1;
           if (e.vehiclesOn && this.slowHold <= 0) this.slowHold = 1.5;
-          if (this.camMode !== 'free' && e.vehiclesOn) { Cam.mode = 'failure'; this.failCamT = 4.2; Cam.t.target.set(info.x, info.y, 0); Cam.t.dist = Math.min(Cam.t.dist, Math.max(28, B.geo.W * 1.0)); }
+          if (this.camMode !== 'free' && e.vehiclesOn) { Cam.mode = 'failure'; this.failCamT = 4.2; Cam.t.target.set(info.x, info.y, 0); Cam.t.dist = Math.min(Cam.t.dist, Math.max(28, Math.abs(B.geo.W))); }
           B.failure = { x: info.x, y: info.y, pieceId: b.id, info };
           UI.toast('⚠ ' + b.mat.name + ' #' + b.id + ' failed — ' + info.type.toUpperCase(), 'err');
         }
@@ -3021,12 +3151,12 @@ const Sim = {
       let fx = cx, fy = cy;
       if (lead) { const lx = clamp(lead.axles[0].x, -10, geo.W + 10); fx = lerp(cx, lx, 0.5); fy = lerp(cy, lead.axles[0].y - 1, 0.35); }
       Cam.t.target.set(fx, fy, 0);
-      Cam.t.dist = Cam.fitDist(geo.W * 1.25 + 18, Math.max(20, geo.D * 0.85 + 10)) * 1.0;
+      Cam.t.dist = Cam.fitDist(Math.abs(geo.W) * 1.25 + 18, Math.max(20, Math.abs(geo.D) * 0.85 + 10)) * 1.0;
       Cam.t.yaw = 0.14 * Math.sin(this.timeWall * 0.2); Cam.t.pitch = 0.2;
     } else if (this.camMode === 'cinematic') {
       Cam.mode = 'cinematic';
       const ax = lead ? clamp(lead.axles[0].x, -6, geo.W + 6) : cx, ay = lead ? lead.axles[0].y : cy;
-      Cam.t.target.set(ax, ay + 1, 0); Cam.t.dist = Cam.fitDist(geo.W * 0.6 + 16, 24);
+      Cam.t.target.set(ax, ay + 1, 0); Cam.t.dist = Cam.fitDist(Math.abs(geo.W) * 0.6 + 16, 24);
       Cam.t.yaw = 0.7 * Math.sin(this.timeWall * 0.16); Cam.t.pitch = 0.12 + 0.14 * (0.5 + 0.5 * Math.sin(this.timeWall * 0.11));
     }
   },
@@ -3058,8 +3188,8 @@ const Sim = {
     const w = this.world;
     $('vrem').textContent = 'Vehicles Remaining: ' + w.vehiclesRemaining();
     if (this.dotEls) {
-      const order = w.vehicles;
-      this.dotEls.forEach((d, i) => { const v = order[i]; d.className = v ? v.state : ''; });
+      const order = w.vehicles, off = w.totalVehicles > this.dotEls.length ? Math.max(0, order.length - this.dotEls.length + 10) : 0;
+      this.dotEls.forEach((d, i) => { const v = order[off + i]; d.className = v ? v.state : ''; });
     }
     UI.refreshInspector();
   },
@@ -3308,7 +3438,8 @@ const UI = {
   /* ---- sandbox config */
   buildSandbox() {
     const c = Save.d.sandbox, rows = $('sbrows'); rows.innerHTML = '';
-    const range = (key, label, min, max, step, unit) => { const r = document.createElement('div'); r.className = 'set-row'; r.innerHTML = `<span>${label}</span><span style="display:flex;gap:.6rem;align-items:center"><input type="range" min="${min}" max="${max}" step="${step}" value="${c[key]}"><b class="mono" style="min-width:4.5rem;text-align:right">${c[key]}${unit || ''}</b></span>`; const inp = r.querySelector('input'), b = r.querySelector('b'); inp.oninput = () => { c[key] = +inp.value; b.textContent = c[key] + (unit || ''); Save.save(); }; rows.appendChild(r); };
+    const range = (key, label, min, max, step, unit) => { const r = document.createElement('div'); r.className = 'set-row'; r.innerHTML = `<span>${label}</span>`; r.appendChild(limitlessSlider({ value: c[key], min, max, step, def: SANDBOX_DEFAULT[key], unit, onChange: (v) => { c[key] = v; Save.save(); } })); rows.appendChild(r); };
+    const note = document.createElement('div'); note.className = 'nolimit'; note.textContent = 'No limits: type any number (negative, zero, huge) or drag a slider into its end to keep going. ↺ resets.'; rows.appendChild(note);
     const sw = (key, label) => { const r = document.createElement('div'); r.className = 'set-row'; r.innerHTML = `<span>${label}</span><div class="switch ${c[key] ? 'on' : ''}"></div>`; const s = r.querySelector('.switch'); s.onclick = () => { c[key] = !c[key]; s.classList.toggle('on', c[key]); Save.save(); GameAudio.play('click'); }; rows.appendChild(r); };
     range('gapWidth', 'Gap width', 8, 70, 1, ' m'); range('gapHeight', 'Canyon height', 8, 45, 1, ' m');
     range('budget', 'Budget', 2000, 150000, 1000, ' $'); sw('unlimited', 'Unlimited money'); sw('pillar', 'Rock pillar in the middle');
@@ -3321,7 +3452,8 @@ const UI = {
   listenKey: null,
   buildSettings() {
     const S = Save.d.settings, el = $('setrows'); el.innerHTML = '';
-    const slider = (key, label, min, max, step, apply) => { const r = document.createElement('div'); r.className = 'set-row'; r.innerHTML = `<span>${label}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${S[key]}">`; r.querySelector('input').oninput = (e) => { S[key] = +e.target.value; apply && apply(); Save.save(); }; el.appendChild(r); };
+    const slider = (key, label, min, max, step, apply) => { const r = document.createElement('div'); r.className = 'set-row'; r.innerHTML = `<span>${label}</span>`; r.appendChild(limitlessSlider({ value: S[key], min, max, step, def: SETTINGS_DEFAULT[key], onChange: (v) => { S[key] = v; apply && apply(); Save.save(); } })); el.appendChild(r); };
+    const note = document.createElement('div'); note.className = 'nolimit'; note.textContent = 'Sliders have no limits. Lost the UI after a wild UI scale? Press Ctrl+Alt+0 to reset it.'; el.appendChild(note);
     const toggle = (key, label, apply) => { const r = document.createElement('div'); r.className = 'set-row'; r.innerHTML = `<span>${label}</span><div class="switch ${S[key] ? 'on' : ''}"></div>`; const s = r.querySelector('.switch'); s.onclick = () => { S[key] = !S[key]; s.classList.toggle('on', S[key]); apply && apply(); Save.save(); GameAudio.play('click'); }; el.appendChild(r); };
     slider('master', 'Master volume', 0, 1, 0.05, Game.applyAudio); slider('music', 'Music', 0, 1, 0.05, Game.applyAudio); slider('sfx', 'Sound effects', 0, 1, 0.05, Game.applyAudio);
     slider('uiScale', 'UI scale', 0.8, 1.4, 0.05, Game.applyUiScale); slider('camSens', 'Camera sensitivity', 0.4, 2, 0.1);
@@ -3522,6 +3654,7 @@ const Input = {
     Cam.keys[code] = true;
     const K = Save.d.settings.keys, ctrl = e.ctrlKey || e.metaKey;
     if (code === 'Backquote' || (ctrl && e.shiftKey && code === 'KeyD')) { e.preventDefault(); Debug.toggle(); return; }
+    if (down && code === 'Digit0' && e.ctrlKey && e.altKey) { e.preventDefault(); Save.d.settings.uiScale = 1; Save.save(); Game.applyUiScale(); if (!$('settings').classList.contains('hidden')) UI.buildSettings(); UI.toast('UI scale reset'); return; }
     if (code === 'KeyM') { GameAudio.setMuted(!GameAudio.isMuted()); UI.toast(GameAudio.isMuted() ? 'Sound muted' : 'Sound on'); return; }
     // modal navigation
     if (!$('confirm').classList.contains('hidden')) { if (code === 'Escape') $('cfNo').click(); else if (code === 'Enter') $('cfYes').click(); return; }
