@@ -1,0 +1,5 @@
+{
+  "name": "Graph Bot War",
+  "description": "Neural-network bots solve equations to shoot each other across a graph. Lines, parabolas, sine waves and cubics bend through wind and terrain while the bots trash-talk, evolve their brains between rounds, and learn to aim. Watch, heckle, train them for hundreds of generations, or type your own f(x) and join the fight.",
+  "image": "GraphBotWar.png"
+}
