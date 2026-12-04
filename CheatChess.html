@@ -1,0 +1,1456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Cheat Chess</title>
+<style>
+:root{
+  --bg:#07070f; --panel:#11121f; --panel2:#171930; --line:#2a2d4d; --text:#e8e9f3; --muted:#8c90b3;
+  --accent:#ff3df2; --accent2:#3df2ff; --good:#4ade80; --bad:#f87171; --warn:#fbbf24;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Ubuntu,sans-serif;overflow:hidden}
+body{background:radial-gradient(circle at 15% 0%,#2a0f3a 0,transparent 45%),radial-gradient(circle at 90% 100%,#0b2a3a 0,transparent 45%),var(--bg)}
+button{font:inherit;color:inherit;cursor:pointer}
+#app{display:grid;grid-template-columns:300px 1fr 340px;grid-template-rows:54px 1fr;height:100vh;gap:0}
+header{grid-column:1/4;display:flex;align-items:center;gap:12px;padding:0 14px;border-bottom:1px solid var(--line);background:#0b0c17cc;backdrop-filter:blur(6px)}
+.logo{font-weight:900;letter-spacing:.14em;font-size:20px;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap}
+.logo small{font-size:11px;letter-spacing:.1em;color:var(--muted);-webkit-text-fill-color:var(--muted);margin-left:6px;font-weight:600}
+header .sp{flex:1}
+.hbtn{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:7px 11px;font-size:13px;white-space:nowrap}
+.hbtn:hover{border-color:var(--accent)}
+.hbtn.on{background:linear-gradient(90deg,#ff3df233,#3df2ff33);border-color:var(--accent2)}
+#shame{font-size:12px;color:var(--muted);white-space:nowrap}
+#shame b{color:var(--warn)}
+/* left: cheats */
+#cheats{border-right:1px solid var(--line);background:var(--panel);overflow-y:auto;padding:10px 10px 30px}
+#cheats h3{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:14px 4px 6px}
+#cheats h3:first-child{margin-top:2px}
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.cbtn{display:flex;align-items:center;gap:6px;text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:7px 8px;font-size:12px;line-height:1.15;min-height:36px;transition:transform .08s,border-color .15s}
+.cbtn:hover{border-color:var(--accent);transform:translateY(-1px)}
+.cbtn:active{transform:scale(.97)}
+.cbtn .ic{font-size:16px;width:20px;text-align:center;flex:none}
+.cbtn.on{border-color:var(--accent2);background:linear-gradient(135deg,#3df2ff22,#ff3df222);box-shadow:0 0 0 1px #3df2ff55 inset}
+.cbtn.wide{grid-column:1/3}
+#cheatSearch{width:100%;background:#0a0b16;border:1px solid var(--line);border-radius:9px;padding:8px 10px;color:var(--text);font-size:13px;outline:none}
+#cheatSearch:focus{border-color:var(--accent2)}
+/* center */
+#center{display:flex;flex-direction:column;min-width:0;min-height:0}
+#toolbar{min-height:40px;display:flex;align-items:center;gap:8px;padding:6px 12px;flex-wrap:wrap;border-bottom:1px solid #ffffff0a}
+#statusText{font-size:14px;font-weight:600}
+#statusText .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+#toolBanner{display:none;align-items:center;gap:8px;background:linear-gradient(90deg,#ff3df233,#3df2ff22);border:1px solid #ff3df266;border-radius:9px;padding:4px 6px 4px 10px;font-size:13px}
+#toolBanner.show{display:flex}
+#toolBanner button{background:#0008;border:1px solid var(--line);border-radius:7px;padding:3px 8px;font-size:12px}
+#boardWrap{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;position:relative;padding:6px}
+#board{touch-action:none;border-radius:10px;box-shadow:0 20px 60px #000a,0 0 0 1px #ffffff14;cursor:pointer}
+#palette{display:none;gap:4px;flex-wrap:wrap;padding:6px 12px 8px;justify-content:center}
+#palette.show{display:flex}
+.pal{width:42px;height:42px;border-radius:8px;border:1px solid var(--line);background:#a3b4d6;display:grid;place-items:center;padding:0}
+.pal canvas{width:38px;height:38px}
+.pal.sel{outline:2px solid var(--accent);outline-offset:1px}
+.colTog{height:42px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);font-size:12px}
+#overBanner{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#0b0c17ee;border:1px solid var(--accent);border-radius:16px;padding:18px 22px;text-align:center;display:none;box-shadow:0 20px 80px #000c;z-index:5;max-width:90%}
+#overBanner.show{display:block;animation:pop .3s}
+#overBanner h2{margin:0 0 4px;font-size:26px}
+#overBanner p{margin:0 0 12px;color:var(--muted)}
+#overBanner .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+@keyframes pop{from{transform:translate(-50%,-50%) scale(.8);opacity:0}}
+/* right: chat */
+#chat{border-left:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0}
+#aiCard{display:flex;gap:10px;align-items:center;padding:12px;border-bottom:1px solid var(--line)}
+#aiFace{width:54px;height:54px;border-radius:14px;display:grid;place-items:center;font-size:32px;background:linear-gradient(135deg,#ff3df244,#3df2ff33);border:1px solid var(--line);flex:none;transition:transform .2s}
+#aiFace.shake{animation:shk .4s}
+@keyframes shk{20%{transform:rotate(-12deg)}40%{transform:rotate(10deg)}60%{transform:rotate(-8deg)}80%{transform:rotate(5deg)}}
+#aiName{font-weight:800;font-size:15px}
+#aiSub{font-size:11px;color:var(--muted);margin-top:2px}
+#anger{height:6px;background:#0008;border-radius:4px;margin-top:6px;overflow:hidden;width:150px}
+#anger div{height:100%;width:0;background:linear-gradient(90deg,var(--good),var(--warn),var(--bad));transition:width .4s}
+#brainPill{font-size:11px;margin-top:5px;display:inline-block;padding:2px 7px;border-radius:99px;background:#0008;border:1px solid var(--line);color:var(--muted);cursor:pointer}
+#brainPill.ok{color:var(--good);border-color:#4ade8055}
+#brainPill.cool{color:var(--warn)}
+#brainPill.off{color:var(--muted)}
+#msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;min-height:0}
+.msg{max-width:88%;padding:8px 11px;border-radius:14px;font-size:13.5px;line-height:1.35;word-wrap:break-word;animation:msgIn .2s}
+@keyframes msgIn{from{transform:translateY(6px);opacity:0}}
+.msg.ai{background:var(--panel2);border:1px solid var(--line);border-bottom-left-radius:4px;align-self:flex-start}
+.msg.you{background:linear-gradient(135deg,#7c3aed,#db2777);border-bottom-right-radius:4px;align-self:flex-end}
+.msg.sys{align-self:center;background:none;color:var(--muted);font-size:11.5px;padding:2px 6px;text-align:center;max-width:100%}
+.msg .src{display:block;font-size:10px;color:var(--muted);margin-top:3px}
+.typing{align-self:flex-start;color:var(--muted);font-size:12px;padding:2px 6px}
+.typing span{animation:blink 1s infinite}
+.typing span:nth-child(2){animation-delay:.2s}.typing span:nth-child(3){animation-delay:.4s}
+@keyframes blink{50%{opacity:.2}}
+#quick{display:flex;gap:5px;flex-wrap:wrap;padding:6px 10px 0}
+#quick button{font-size:11.5px;background:var(--panel2);border:1px solid var(--line);border-radius:99px;padding:4px 9px}
+#quick button:hover{border-color:var(--accent2)}
+#chatForm{display:flex;gap:6px;padding:10px}
+#chatIn{flex:1;background:#0a0b16;border:1px solid var(--line);border-radius:10px;padding:9px 11px;color:var(--text);font-size:14px;outline:none;min-width:0}
+#chatIn:focus{border-color:var(--accent)}
+#chatForm button{background:linear-gradient(135deg,var(--accent),#7c3aed);border:none;border-radius:10px;padding:0 14px;font-weight:700}
+/* modal */
+.modal{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:50;padding:12px}
+.modal.show{display:flex}
+.mbox{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 20px;width:min(560px,100%);max-height:90vh;overflow-y:auto;box-shadow:0 30px 90px #000}
+.mbox h2{margin:0 0 12px;font-size:20px}
+.field{margin:10px 0}
+.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px;letter-spacing:.04em}
+.field select,.field input[type=text]{width:100%;background:#0a0b16;border:1px solid var(--line);border-radius:9px;padding:8px 10px;color:var(--text);font-size:14px}
+.field .note{font-size:11.5px;color:var(--muted);margin-top:4px;line-height:1.35}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:7px 11px;font-size:13px}
+.seg button.sel{border-color:var(--accent);background:#ff3df222}
+.mrow{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+.primary{background:linear-gradient(135deg,var(--accent),#7c3aed);border:none;border-radius:10px;padding:9px 16px;font-weight:800}
+.ghostbtn{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 14px}
+.chk{display:flex;align-items:center;gap:8px;font-size:13px;margin:6px 0}
+#promoGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+#promoGrid button{background:#a3b4d6;border:1px solid var(--line);border-radius:9px;padding:4px;display:flex;flex-direction:column;align-items:center;color:#111;font-size:10px;font-weight:700}
+#promoGrid canvas{width:46px;height:46px}
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:#0b0c17f0;border:1px solid var(--accent2);padding:9px 16px;border-radius:12px;font-size:14px;font-weight:600;opacity:0;transition:all .25s;pointer-events:none;z-index:60;max-width:90vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#mobileTabs{display:none}
+@media (max-width:1100px){#app{grid-template-columns:250px 1fr 290px}}
+@media (max-width:860px){
+  html,body{overflow:auto}
+  #app{display:flex;flex-direction:column;height:auto;min-height:100vh}
+  header{flex-wrap:wrap;padding:8px 10px;height:auto;gap:6px}
+  #center{order:1}
+  #boardWrap{height:min(100vw,72vh);flex:none}
+  #mobileTabs{display:flex;order:2;gap:6px;padding:8px 10px}
+  #mobileTabs button{flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:8px}
+  #mobileTabs button.sel{border-color:var(--accent)}
+  #cheats{order:3;border:none;max-height:none}
+  #chat{order:3;border:none;height:70vh}
+  body.tab-chat #cheats{display:none} body.tab-cheats #chat{display:none}
+}
+</style>
+</head>
+<body class="tab-cheats">
+<div id="app">
+  <header>
+    <div class="logo">CHEAT CHESS<small>RIGGED EDITION</small></div>
+    <button class="hbtn" id="newBtn">New game</button>
+    <button class="hbtn" id="undoBtn" title="Undo (Z)">&#8630; Undo</button>
+    <button class="hbtn" id="godBtn" title="Drag any piece anywhere (G)">&#9995; God Hand</button>
+    <button class="hbtn" id="hintBtn" title="Show best move (H)">&#128161; Hint</button>
+    <div class="sp"></div>
+    <div id="shame">Cheats used: <b id="cheatCount">0</b> &middot; <span id="shameTitle">Honest player</span></div>
+    <button class="hbtn" id="soundBtn" title="Sound">&#128266;</button>
+    <button class="hbtn" id="setBtn">&#9881; Settings</button>
+  </header>
+  <aside id="cheats">
+    <input id="cheatSearch" placeholder="Search cheats..." autocomplete="off">
+    <div id="cheatList"></div>
+  </aside>
+  <main id="center">
+    <div id="toolbar">
+      <div id="statusText"></div>
+      <div id="toolBanner"><span id="toolText"></span><button id="toolCancel">Done (Esc)</button></div>
+    </div>
+    <div id="palette"></div>
+    <div id="boardWrap">
+      <canvas id="board"></canvas>
+      <div id="overBanner"><h2 id="overTitle"></h2><p id="overWhy"></p><div class="row">
+        <button class="primary" id="overNew">New game</button>
+        <button class="ghostbtn" id="overUndo">Undo it (cheat)</button>
+        <button class="ghostbtn" id="overKeep">Keep cheating</button></div></div>
+    </div>
+  </main>
+  <div id="mobileTabs"><button data-tab="cheats" class="sel">Cheats</button><button data-tab="chat">Chat</button></div>
+  <aside id="chat">
+    <div id="aiCard">
+      <div id="aiFace">&#128526;</div>
+      <div style="min-width:0">
+        <div id="aiName">Grandmaster Glitch</div>
+        <div id="aiSub">Plays black &middot; rating ???</div>
+        <div id="anger"><div></div></div>
+        <span id="brainPill" title="Change the AI brain in Settings">brain: starting</span>
+      </div>
+    </div>
+    <div id="msgs"></div>
+    <div id="quick">
+      <button data-q="trash">Trash talk me</button>
+      <button data-q="mercy">Beg for mercy</button>
+      <button data-q="explain">Explain your move</button>
+      <button data-q="rate">Rate my cheating</button>
+    </div>
+    <form id="chatForm" autocomplete="off"><input id="chatIn" placeholder="Talk to your opponent..." maxlength="300"><button>Send</button></form>
+  </aside>
+</div>
+
+<div class="modal" id="newModal"><div class="mbox">
+  <h2>New game</h2>
+  <div class="field"><label>Opponent</label><div class="seg" id="segPersona"></div></div>
+  <div class="field"><label>Starting position</label><div class="seg" id="segSetup"></div></div>
+  <div class="field"><label>You play</label><div class="seg" id="segColor"></div></div>
+  <div class="field"><label>AI strength</label><div class="seg" id="segDiff"></div></div>
+  <div class="field"><label>Board size</label><div class="seg" id="segSize"></div></div>
+  <div class="field"><label>AI cheats back</label><div class="seg" id="segAiCheat"></div>
+    <div class="note">The AI gets salty when you cheat. With this on, it sometimes cheats back (spawns pieces, plants bombs, steals your pawns).</div></div>
+  <label class="chk"><input type="checkbox" id="optKing" checked> Losing your king loses the game (off = wipe out every enemy piece to win)</label>
+  <div class="mrow"><button class="ghostbtn" data-close>Cancel</button><button class="primary" id="startBtn">Start game</button></div>
+</div></div>
+
+<div class="modal" id="setModal"><div class="mbox">
+  <h2>Settings</h2>
+  <div class="field"><label>AI brain (what powers the opponent's chat)</label>
+    <select id="optBrain">
+      <option value="auto">Auto: Pollinations (free, no key), offline brain as backup</option>
+      <option value="pollinations">Pollinations only (free, no key)</option>
+      <option value="puter">Puter.js (free, may ask you to sign in to Puter)</option>
+      <option value="local">In-browser model (SmolLM2, ~250 MB download once)</option>
+      <option value="offline">Offline brain (instant, no internet)</option>
+    </select>
+    <div class="note">Moves always come from the built-in chess engine, so the game works even if the AI brain is offline. The brain does the talking, reacts to your cheats, and can decide to cheat back.</div>
+  </div>
+  <div class="field" id="puterModelField"><label>Puter model</label><input type="text" id="optPuterModel" value="openai/gpt-5.4-nano"></div>
+  <div class="field"><label>How chatty the AI is</label><div class="seg" id="segChatty"></div></div>
+  <label class="chk"><input type="checkbox" id="optCoords" checked> Show coordinates</label>
+  <label class="chk"><input type="checkbox" id="optAnim" checked> Animations and screen shake</label>
+  <label class="chk"><input type="checkbox" id="optConfirmGod"> God Hand drops end your turn (fair-ish mode)</label>
+  <div class="field"><label>Brain status</label><div class="note" id="brainInfo">-</div><button class="ghostbtn" id="brainTest" style="margin-top:6px">Test the brain now</button></div>
+  <div class="mrow"><button class="primary" data-close>Done</button></div>
+</div></div>
+
+<div class="modal" id="promoModal"><div class="mbox" style="width:min(420px,100%)">
+  <h2>Promote to...</h2>
+  <div id="promoGrid"></div>
+</div></div>
+
+<div id="toast"></div>
+<script id="engine">
+// ===================== ENGINE (pure logic, no DOM) =====================
+const ORTH=[[1,0],[-1,0],[0,1],[0,-1]];
+const DIAG=[[1,1],[1,-1],[-1,1],[-1,-1]];
+const D8=ORTH.concat(DIAG);
+const sym=(a,b)=>{const s=new Set(),r=[];for(const[x,y]of[[a,b],[b,a]])for(const sx of[1,-1])for(const sy of[1,-1]){const k=(x*sx)+','+(y*sy);if(!s.has(k)){s.add(k);r.push([x*sx,y*sy]);}}return r;};
+const KN=sym(1,2), CAMEL=sym(1,3), ZEBRA=sym(2,3), DAB=sym(2,2), ALF=sym(2,0);
+
+// t: code, name, val, glyph (base), badge, color, royal, leap, ride, special
+const PIECES={
+  K:{name:'King',val:0,glyph:'♚',royal:1,leap:D8,desc:'The one that matters. Lose it and you lose.'},
+  Q:{name:'Queen',val:900,glyph:'♛',ride:D8,desc:'Slides any direction.'},
+  R:{name:'Rook',val:500,glyph:'♜',ride:ORTH,desc:'Slides straight.'},
+  B:{name:'Bishop',val:330,glyph:'♝',ride:DIAG,desc:'Slides diagonally.'},
+  N:{name:'Knight',val:320,glyph:'♞',leap:KN,desc:'Jumps in an L.'},
+  P:{name:'Pawn',val:100,glyph:'♟',pawn:1,desc:'Marches forward, captures diagonally, promotes.'},
+  A:{name:'Archbishop',val:820,glyph:'♝',mini:'♞',tint:'#c084fc',ride:DIAG,leap:KN,desc:'Bishop + Knight.',fairy:1},
+  C:{name:'Chancellor',val:880,glyph:'♜',mini:'♞',tint:'#60a5fa',ride:ORTH,leap:KN,desc:'Rook + Knight.',fairy:1},
+  M:{name:'Amazon',val:1250,glyph:'♛',mini:'♞',tint:'#f472b6',ride:D8,leap:KN,desc:'Queen + Knight. Absurd.',fairy:1},
+  L:{name:'Camel',val:270,glyph:'♞',badge:'3',tint:'#fbbf24',leap:CAMEL,desc:'Jumps 3-by-1.',fairy:1},
+  Z:{name:'Zebra',val:260,glyph:'♞',badge:'Z',tint:'#e5e7eb',leap:ZEBRA,desc:'Jumps 3-by-2.',fairy:1},
+  H:{name:'Nightrider',val:620,glyph:'♞',badge:'∞',tint:'#38bdf8',ride:KN,desc:'Knight that keeps going in a line of L-jumps.',fairy:1},
+  X:{name:'Cannon',val:450,glyph:'♜',badge:'◎',tint:'#fb923c',cannon:1,desc:'Moves like a rook, but captures only by jumping exactly one piece.',fairy:1},
+  G:{name:'Grasshopper',val:300,glyph:'♟',badge:'↷',tint:'#4ade80',hop:1,desc:'Hops over the first piece in any line and lands right behind it.',fairy:1},
+  O:{name:'Bomber',val:380,glyph:'B',draw:'bomb',tint:'#f87171',leap:KN.concat(D8),boom:1,desc:'King + Knight moves. When it captures it explodes, wiping the 3x3 area (not kings).',fairy:1},
+  W:{name:'Ghost',val:1000,glyph:'♛',draw:'ghost',tint:'#a5f3fc',ghost:1,ride:D8,desc:'Queen that flies through pieces.',fairy:1},
+  T:{name:'Mega Knight',val:700,glyph:'♞',badge:'M',tint:'#facc15',leap:KN.concat(CAMEL,ZEBRA,D8),big:1,desc:'Every jump: knight, camel, zebra, plus king steps.',fairy:1},
+  J:{name:'Wizard',val:450,glyph:'♝',badge:'★',tint:'#818cf8',leap:CAMEL.concat(DIAG),desc:'Camel jumps + one diagonal step.',fairy:1},
+  E:{name:'Elephant',val:240,glyph:'♜',badge:'E',tint:'#94a3b8',leap:DAB.concat(ALF,D8.filter(d=>Math.abs(d[0])+Math.abs(d[1])===1)),desc:'Jumps 2 any direction or steps 1 straight.',fairy:1},
+  F:{name:'Decoy King',val:150,glyph:'♚',badge:'?',tint:'#fde68a',leap:D8,desc:'Looks like a king. Is not a king. Bait.',fairy:1},
+};
+const PIECE_ORDER=['K','Q','R','B','N','P','M','A','C','W','H','T','X','G','O','J','L','Z','E','F'];
+
+let _pid=1;
+function mkPiece(t,c,extra){return Object.assign({id:_pid++,t,c,moved:false,shield:0,frozen:0},extra||{});}
+const other=c=>c==='w'?'b':'w';
+
+function newState(W,H){return {W,H,board:new Array(W*H).fill(null),tiles:new Array(W*H).fill(0),ep:-1};}
+function cloneState(s){return {W:s.W,H:s.H,board:s.board.map(p=>p?Object.assign({},p):null),tiles:s.tiles.slice(),ep:s.ep};}
+
+function setupClassic(s){
+  const {W,H}=s; const back=backRank(W);
+  for(let x=0;x<W;x++){
+    s.board[x]=mkPiece(back[x],'b'); s.board[W+x]=mkPiece('P','b');
+    s.board[(H-2)*W+x]=mkPiece('P','w'); s.board[(H-1)*W+x]=mkPiece(back[x],'w');
+  }
+}
+function backRank(W){
+  const base={6:['R','N','Q','K','N','R'],7:['R','N','B','K','Q','N','R'],8:['R','N','B','Q','K','B','N','R'],
+    9:['R','N','B','Q','K','A','B','N','R'],10:['R','N','B','Q','K','C','A','B','N','R'],
+    11:['R','N','B','Q','C','K','A','M','B','N','R'],12:['R','N','B','X','Q','K','C','A','M','B','N','R']};
+  return (base[W]||base[8]).slice();
+}
+
+function canLand(s,sq,c){
+  const tl=s.tiles[sq]; if(tl!==0) return false;
+  const q=s.board[sq]; return !q || (q.c!==c && !q.shield);
+}
+
+// generate pseudo-legal moves for color c. capOnly: only captures.
+function genMoves(s,c,capOnly){
+  const {W,H,board,tiles}=s, out=[];
+  for(let sq=0;sq<board.length;sq++){
+    const p=board[sq]; if(!p||p.c!==c||p.frozen>0) continue;
+    const def=PIECES[p.t]; const x=sq%W, y=(sq/W)|0;
+    if(def.pawn){
+      const dy=c==='w'?-1:1, ny=y+dy, last=c==='w'?0:H-1;
+      if(ny>=0&&ny<H){
+        const f=ny*W+x;
+        if(!capOnly&&!board[f]&&tiles[f]===0){
+          out.push(ny===last?{from:sq,to:f,promo:'Q'}:{from:sq,to:f});
+          const start=c==='w'?H-2:1, ny2=y+2*dy;
+          if(y===start&&ny2>=0&&ny2<H){const f2=ny2*W+x; if(!board[f2]&&tiles[f2]===0) out.push({from:sq,to:f2,dbl:f});}
+        }
+        for(const dx of[-1,1]){const nx=x+dx; if(nx<0||nx>=W) continue; const t=ny*W+nx; const q=board[t];
+          if(q&&q.c!==c&&!q.shield&&tiles[t]===0) out.push(ny===last?{from:sq,to:t,promo:'Q',cap:1}:{from:sq,to:t,cap:1});
+          else if(!q&&t===s.ep&&tiles[t]===0){const v=y*W+nx; const vq=board[v]; if(vq&&vq.t==='P'&&vq.c!==c&&!vq.shield) out.push({from:sq,to:t,ep:v,cap:1});}
+        }
+      }
+      continue;
+    }
+    if(def.leap) for(const[dx,dy]of def.leap){const nx=x+dx,ny=y+dy; if(nx<0||ny<0||nx>=W||ny>=H) continue; const t=ny*W+nx;
+      if(!canLand(s,t,c)) continue; const q=board[t]; if(q) out.push({from:sq,to:t,cap:1}); else if(!capOnly) out.push({from:sq,to:t}); }
+    if(def.ride) for(const[dx,dy]of def.ride){let nx=x+dx,ny=y+dy;
+      while(nx>=0&&ny>=0&&nx<W&&ny<H){const t=ny*W+nx; if(tiles[t]===1) break; const q=board[t];
+        if(q){ if(q.c!==c&&!q.shield&&tiles[t]===0) out.push({from:sq,to:t,cap:1}); if(!def.ghost) break; }
+        else if(tiles[t]===0&&!capOnly) out.push({from:sq,to:t});
+        nx+=dx;ny+=dy;}}
+    if(def.cannon) for(const[dx,dy]of ORTH){let nx=x+dx,ny=y+dy,screen=false;
+      while(nx>=0&&ny>=0&&nx<W&&ny<H){const t=ny*W+nx; if(tiles[t]===1) break; const q=board[t];
+        if(!screen){ if(q) screen=true; else if(tiles[t]===0&&!capOnly) out.push({from:sq,to:t}); }
+        else if(q){ if(q.c!==c&&!q.shield&&tiles[t]===0) out.push({from:sq,to:t,cap:1}); break; }
+        nx+=dx;ny+=dy;}}
+    if(def.hop) for(const[dx,dy]of D8){let nx=x+dx,ny=y+dy;
+      while(nx>=0&&ny>=0&&nx<W&&ny<H){const t=ny*W+nx; if(tiles[t]===1) break;
+        if(board[t]){const lx=nx+dx,ly=ny+dy; if(lx>=0&&ly>=0&&lx<W&&ly<H){const l=ly*W+lx; if(canLand(s,l,c)){ if(board[l]) out.push({from:sq,to:l,cap:1}); else if(!capOnly) out.push({from:sq,to:l}); }} break;}
+        nx+=dx;ny+=dy;}}
+  }
+  return out;
+}
+
+// make a move; returns undo record
+function makeMove(s,m){
+  const ch=[], b=s.board; const set=(i,v)=>{ch.push([i,b[i]]);b[i]=v;};
+  const u={ch,ep:s.ep,boom:null};
+  const p=b[m.from]; const target=b[m.to];
+  let np=Object.assign({},p,{moved:true}); if(m.promo) np.t=m.promo;
+  set(m.from,null);
+  if(m.ep!=null) set(m.ep,null);
+  set(m.to,np);
+  if(m.castle){const r=b[m.castle.rf]; set(m.castle.rf,null); set(m.castle.rt,Object.assign({},r,{moved:true}));}
+  if(PIECES[p.t].boom&&target){
+    const {W,H}=s, tx=m.to%W, ty=(m.to/W)|0; const hit=[];
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const x=tx+dx,y=ty+dy; if(x<0||y<0||x>=W||y>=H) continue; const i=y*W+x; const q=b[i];
+      if(q&&(i===m.to||(!PIECES[q.t].royal&&!q.shield))){hit.push(i); set(i,null);} }
+    u.boom=hit;
+  }
+  s.ep=m.dbl!=null?m.dbl:-1;
+  return u;
+}
+function unmakeMove(s,u){const b=s.board; for(let i=u.ch.length-1;i>=0;i--){b[u.ch[i][0]]=u.ch[i][1];} s.ep=u.ep;}
+
+function findRoyals(s,c){const r=[]; for(let i=0;i<s.board.length;i++){const p=s.board[i]; if(p&&p.c===c&&PIECES[p.t].royal) r.push(i);} return r;}
+function attackedBy(s,sq,c){ // is square sq attacked by color c
+  const old=s.board[sq]; let placed=false;
+  if(!old){s.board[sq]={id:-1,t:'P',c:other(c),shield:0,frozen:0}; placed=true;}
+  const wasShield=old&&old.shield; if(old&&old.shield) s.board[sq]=Object.assign({},old,{shield:0});
+  const tile=s.tiles[sq]; s.tiles[sq]=0;
+  const ep=s.ep; s.ep=-1;
+  const caps=genMoves(s,c,true); let hit=false;
+  for(const m of caps){ if(m.to===sq){hit=true;break;} }
+  s.ep=ep; s.tiles[sq]=tile;
+  if(placed) s.board[sq]=null; else if(wasShield) s.board[sq]=old;
+  return hit;
+}
+function inCheck(s,c){ for(const k of findRoyals(s,c)){ if(s.board[k].shield) continue; if(attackedBy(s,k,other(c))) return true; } return false; }
+
+function castleMoves(s,c){
+  const out=[], {W,board,tiles}=s;
+  for(const k of findRoyals(s,c)){
+    const K=board[k]; if(K.moved||K.t!=='K'||K.frozen) continue;
+    const y=(k/W)|0, kx=k%W;
+    if(attackedBy(s,k,other(c))) continue;
+    for(let rx=0;rx<W;rx++){
+      const r=board[y*W+rx]; if(!r||r.t!=='R'||r.c!==c||r.moved||r.frozen) continue;
+      const dir=rx>kx?1:-1;
+      const kt=kx+2*dir; if(kt<0||kt>=W) continue; const rt=kx+dir;
+      let ok=true; const lo=Math.min(kx,rx,kt),hi=Math.max(kx,rx,kt);
+      for(let x=lo;x<=hi;x++){ if(x===kx||x===rx) continue; const i=y*W+x; if(board[i]||tiles[i]!==0){ok=false;break;} }
+      if(!ok) continue;
+      if(tiles[y*W+kt]!==0||tiles[y*W+rt]!==0) continue;
+      for(let x=kx+dir;x!==kt+dir;x+=dir){ if(attackedBy(s,y*W+x,other(c))){ok=false;break;} }
+      if(!ok) continue;
+      out.push({from:k,to:y*W+kt,castle:{rf:y*W+rx,rt:y*W+rt}});
+    }
+  }
+  return out;
+}
+
+function legalMoves(s,c){
+  const ms=genMoves(s,c,false).concat(castleMoves(s,c));
+  const hasKing=findRoyals(s,c).length>0; if(!hasKing) return ms;
+  const res=[];
+  for(const m of ms){const u=makeMove(s,m); const kings=findRoyals(s,c); if(kings.length>0&&!inCheck(s,c)) res.push(m); unmakeMove(s,u);}
+  return res;
+}
+
+// ---- evaluation (white-positive) ----
+function evaluate(s,bombs){
+  const {W,H,board}=s; let sc=0; let wk=0,bk=0;
+  const cx=(W-1)/2, cy=(H-1)/2;
+  for(let i=0;i<board.length;i++){const p=board[i]; if(!p) continue; const d=PIECES[p.t]; const x=i%W,y=(i/W)|0; let v=d.val;
+    if(d.royal){ if(p.c==='w') wk++; else bk++; }
+    const cent=3.5-Math.max(Math.abs(x-cx),Math.abs(y-cy));
+    if(d.pawn){ const adv=p.c==='w'?(H-2-y):(y-1); v+=adv*adv*3+ (cent>2?10:0); }
+    else if(d.royal){ v+= -cent*6; }
+    else v+= cent*(d.val>800?3:6);
+    if(p.shield) v+=40;
+    if(p.frozen) v-=d.val*0.15;
+    sc+= p.c==='w'?v:-v;
+  }
+  if(bombs) for(const bm of bombs){ if(bm.t>3) continue; const bx=bm.sq%W,by=(bm.sq/W)|0;
+    for(let i=0;i<board.length;i++){const p=board[i]; if(!p) continue; const x=i%W,y=(i/W)|0; if(Math.abs(x-bx)<=bm.r&&Math.abs(y-by)<=bm.r&&!p.shield){ const v=PIECES[p.t].royal?3000:PIECES[p.t].val*0.6; sc+=p.c==='w'?-v:v; }}}
+  if(wk===0&&hadKing.w) sc-=100000; if(bk===0&&hadKing.b) sc+=100000;
+  return sc;
+}
+const hadKing={w:true,b:true};
+
+// ---- search ----
+const MATE=1000000;
+class Searcher{
+  constructor(){this.nodes=0;this.stop=false;this.deadline=0;this.bombs=null;}
+  order(s,ms){ const b=s.board; for(const m of ms){ const v=b[m.to]; m._o=(v?PIECES[v.t].val*10+(PIECES[v.t].royal?1e6:0)-PIECES[b[m.from].t].val/10:0)+(m.promo?800:0); } ms.sort((a,b)=>b._o-a._o); return ms; }
+  q(s,c,alpha,beta,d){
+    if((++this.nodes&1023)===0&&performance.now()>this.deadline) this.stop=true;
+    if(this.stop) return 0;
+    const sign=c==='w'?1:-1; const stand=sign*evaluate(s,this.bombs);
+    if(stand>=beta) return stand; if(stand>alpha) alpha=stand; if(d<=0) return stand;
+    const ms=this.order(s,genMoves(s,c,true));
+    for(const m of ms){ const v=s.board[m.to]||(m.ep!=null?s.board[m.ep]:null); if(v&&PIECES[v.t].royal) return MATE;
+      const u=makeMove(s,m); const sc=-this.q(s,other(c),-beta,-alpha,d-1); unmakeMove(s,u);
+      if(this.stop) return 0; if(sc>=beta) return sc; if(sc>alpha) alpha=sc; }
+    return alpha;
+  }
+  nm(s,c,depth,alpha,beta,ply){
+    if((++this.nodes&1023)===0&&performance.now()>this.deadline) this.stop=true;
+    if(this.stop) return 0;
+    if(depth<=0) return this.q(s,c,alpha,beta,4);
+    const ms=this.order(s,genMoves(s,c,false));
+    for(const m of ms){const v=s.board[m.to]; if(v&&PIECES[v.t].royal) return MATE-ply;}
+    let best=-Infinity, any=false;
+    for(const m of ms){ const u=makeMove(s,m); const sc=-this.nm(s,other(c),depth-1,-beta,-alpha,ply+1); unmakeMove(s,u);
+      if(this.stop) return 0; any=true; if(sc>best) best=sc; if(sc>alpha) alpha=sc; if(alpha>=beta) break; }
+    if(!any) return 0;
+    return best;
+  }
+  // returns {move, score, depth}
+  think(s,c,ms,timeMs,maxDepth,bombs){
+    this.bombs=bombs; this.nodes=0; this.stop=false; this.deadline=performance.now()+timeMs;
+    let root=ms.slice(); if(!root.length) return null;
+    let best=root[0], bestScore=-Infinity, reached=0;
+    this.order(s,root);
+    for(let d=1; d<=maxDepth; d++){
+      let alpha=-Infinity, curBest=null, curScore=-Infinity; const scored=[];
+      for(const m of root){ const u=makeMove(s,m); const sc=-this.nm(s,other(c),d-1,-Infinity,-alpha,1); unmakeMove(s,u);
+        if(this.stop) break; scored.push([m,sc]); if(sc>curScore){curScore=sc;curBest=m;} if(sc>alpha) alpha=sc; }
+      if(this.stop&&!curBest) break;
+      if(curBest){ best=curBest; bestScore=curScore; reached=d; }
+      if(this.stop) break;
+      scored.sort((a,b)=>b[1]-a[1]); root=scored.map(x=>x[0]).concat(root.filter(m=>!scored.find(z=>z[0]===m)));
+      if(bestScore>MATE-100) break;
+      if(performance.now()>this.deadline) break;
+    }
+    return {move:best,score:bestScore,depth:reached,nodes:this.nodes};
+  }
+}
+if(typeof module!=='undefined') module.exports={PIECES,PIECE_ORDER,mkPiece,newState,cloneState,setupClassic,genMoves,makeMove,unmakeMove,legalMoves,inCheck,findRoyals,evaluate,Searcher,attackedBy,castleMoves,hadKing,other};
+// ===================== /ENGINE =====================
+</script>
+<script>
+// ===================== GAME =====================
+const $=s=>document.querySelector(s);
+const rnd=n=>Math.floor(Math.random()*n);
+const pick=a=>a[rnd(a.length)];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const FONT='"Segoe UI Symbol","DejaVu Sans","Noto Sans Symbols2","Noto Sans Symbols","Arial Unicode MS",serif';
+const VS='︎';
+function store(k,v){try{if(v===undefined){const r=localStorage.getItem('cheatchess.'+k);return r?JSON.parse(r):null;}localStorage.setItem('cheatchess.'+k,JSON.stringify(v));}catch(e){return null;}}
+
+const PERSONAS={
+  glitch:{name:'Grandmaster Glitch',face:'\u{1F60E}',style:'a smug, sarcastic chess supercomputer who thinks it is the greatest genius alive and is constantly offended by being cheated against'},
+  bruh:{name:'Bishop Bruh',face:'\u{1F9E2}',style:'a loud gamer-bro streamer who talks in gamer slang (bro, no shot, ratio, skill issue) and gets hilariously tilted'},
+  countess:{name:'Countess Checkmate',face:'\u{1F9DB}',style:'a theatrical gothic villain countess who speaks dramatically and swears revenge'},
+  pawnbot:{name:'PAWNBOT-3000',face:'\u{1F916}',style:'a malfunctioning robot that speaks in clipped ALL-CAPS robot phrases and reports cheating as ERROR codes'},
+};
+const DIFFS={pigeon:{name:'Pigeon',time:0,depth:0,elo:'~200'},easy:{name:'Easy',time:250,depth:2,elo:'~800'},normal:{name:'Normal',time:700,depth:5,elo:'~1300'},hard:{name:'Hard',time:1600,depth:9,elo:'~1700'},beast:{name:'Beast',time:3200,depth:14,elo:'~2000'}};
+const SETUPS={classic:'Classic',chaos:'Chaos 960',fairy:'Fairy army',apoc:'Pawn apocalypse',random:'Random fairy'};
+
+const OPT=Object.assign({persona:'glitch',setup:'classic',color:'w',diff:'normal',size:8,aiCheat:'some',kingRule:true,brain:'auto',puterModel:'openai/gpt-5.4-nano',chatty:'normal',coords:true,anim:true,godEndsTurn:false,sound:true},store('opt')||{});
+function saveOpt(){store('opt',OPT);}
+
+// ---------- game state ----------
+let G=null;
+function newGame(){
+  _pid=1;
+  const n=OPT.size; const s=newState(n,n);
+  setupPosition(s,OPT.setup);
+  G={s,turn:'w',human:OPT.color,ai:other(OPT.color),bombs:[],trays:{w:[],b:[]},hist:[],over:null,overDismissed:false,
+     aiSkip:0,extra:0,aiPaused:false,dumbTurns:0,bribe:false,puppet:false,god:false,cheats:0,ply:0,lastMove:null,anger:0,
+     hint:null,spy:false,chaos:false,gen:(G?G.gen+1:1),thinking:false,events:[],aiMoveDesc:'',steroids:false};
+  hadKing.w=OPT.kingRule&&findRoyals(s,'w').length>0; hadKing.b=OPT.kingRule&&findRoyals(s,'b').length>0;
+  view.flip=G.human==='b';
+  sel=null; setTool(null); particles.length=0;
+  $('#msgs').innerHTML=''; Brain.history=[];
+  const P=PERSONAS[OPT.persona];
+  $('#aiName').textContent=P.name; $('#aiFace').textContent=P.face;
+  $('#aiSub').textContent='Plays '+(G.ai==='w'?'white':'black')+' · '+DIFFS[OPT.diff].name+' ('+DIFFS[OPT.diff].elo+')';
+  hideOver(); updateUI(); layout();
+  sysMsg('New game: '+SETUPS[OPT.setup]+', '+n+'×'+n+'. You play '+(G.human==='w'?'white':'black')+'.');
+  setTimeout(()=>Brain.event('greet',{},true),300);
+  if(G.turn===G.ai) scheduleAI(700);
+}
+function setupPosition(s,kind){
+  const {W,H}=s;
+  if(kind==='classic'){ setupClassic(s); return; }
+  if(kind==='chaos'){
+    // shuffle back rank, king somewhere in the middle, same for both sides (mirrored)
+    const back=backRank(W).filter(t=>t!=='K'); for(let i=back.length-1;i>0;i--){const j=rnd(i+1);[back[i],back[j]]=[back[j],back[i]];}
+    const kx=1+rnd(W-2); back.splice(kx,0,'K');
+    for(let x=0;x<W;x++){s.board[x]=mkPiece(back[x],'b');s.board[W+x]=mkPiece('P','b');s.board[(H-2)*W+x]=mkPiece('P','w');s.board[(H-1)*W+x]=mkPiece(back[x],'w');}
+    return;
+  }
+  if(kind==='fairy'){
+    const map={R:'C',N:'A',B:'J',Q:'M'};
+    const back=backRank(W).map((t,i)=>t==='K'?'K':(map[t]||t)); if(W>=8){back[1]='H';back[W-2]='T';}
+    for(let x=0;x<W;x++){s.board[x]=mkPiece(back[x],'b');s.board[W+x]=mkPiece(x%3===1?'G':'P','b');s.board[(H-2)*W+x]=mkPiece(x%3===1?'G':'P','w');s.board[(H-1)*W+x]=mkPiece(back[x],'w');}
+    return;
+  }
+  if(kind==='apoc'){
+    const kx=W>>1; s.board[kx]=mkPiece('K','b'); s.board[(H-1)*W+kx]=mkPiece('K','w');
+    for(let y=1;y<=Math.min(3,(H>>1)-1);y++)for(let x=0;x<W;x++){ s.board[y*W+x]=mkPiece('P','b'); s.board[(H-1-y)*W+x]=mkPiece('P','w'); }
+    return;
+  }
+  if(kind==='random'){
+    const pool=['Q','R','B','N','A','C','L','Z','H','X','G','O','J','E','F','W','T','M'];
+    const back=[]; for(let x=0;x<W;x++) back.push(pick(pool)); back[W>>1]='K';
+    // tone down: at most 2 big pieces
+    let big=0; for(let x=0;x<W;x++){ if(PIECES[back[x]].val>=900){ big++; if(big>2) back[x]=pick(['N','B','L','Z','G','E']); } }
+    for(let x=0;x<W;x++){s.board[x]=mkPiece(back[x],'b');s.board[W+x]=mkPiece('P','b');s.board[(H-2)*W+x]=mkPiece('P','w');s.board[(H-1)*W+x]=mkPiece(back[x],'w');}
+    return;
+  }
+  setupClassic(s);
+}
+
+// ---------- snapshots ----------
+function snapshot(){
+  G.hist.push({s:cloneState(G.s),turn:G.turn,bombs:G.bombs.map(b=>Object.assign({},b)),trays:{w:G.trays.w.map(p=>Object.assign({},p)),b:G.trays.b.map(p=>Object.assign({},p))},lastMove:G.lastMove,hk:{w:hadKing.w,b:hadKing.b},ply:G.ply,aiSkip:G.aiSkip,extra:G.extra});
+  if(G.hist.length>300) G.hist.shift();
+}
+function restore(n){
+  let snap=null; for(let i=0;i<n&&G.hist.length;i++) snap=G.hist.pop();
+  if(!snap) return false;
+  G.gen++; G.thinking=false;
+  G.s=snap.s; G.turn=snap.turn; G.bombs=snap.bombs; G.trays=snap.trays; G.lastMove=snap.lastMove; hadKing.w=snap.hk.w; hadKing.b=snap.hk.b; G.ply=snap.ply; G.aiSkip=snap.aiSkip; G.extra=snap.extra;
+  G.hint=null; sel=null; anims.length=0; G.over=null; hideOver(); layout();
+  checkEnd(); updateUI();
+  if(G.turn===G.ai&&!G.over) scheduleAI(600);
+  return true;
+}
+
+// ---------- helpers ----------
+const FILES='abcdefghijklmnop';
+function sqName(sq){const W=G.s.W,H=G.s.H; return FILES[sq%W]+(H-((sq/W)|0));}
+function pname(p){return (p.c==='w'?'white ':'black ')+PIECES[p.t].name;}
+function sideName(c){return c===G.human?'your':'the AI’s';}
+function pieceSq(id){const b=G.s.board; for(let i=0;i<b.length;i++) if(b[i]&&b[i].id===id) return i; return -1;}
+function material(c){let v=0; for(const p of G.s.board) if(p&&p.c===c) v+=PIECES[p.t].royal?0:PIECES[p.t].val; return Math.round(v/100);}
+function emptySquares(filter){const r=[]; const {W,board,tiles}=G.s; for(let i=0;i<board.length;i++){ if(!board[i]&&tiles[i]===0&&(!filter||filter(i%W,(i/W)|0,i))) r.push(i);} return r;}
+function halfOf(c){const H=G.s.H; return c==='w'?(x,y)=>y>=H/2:(x,y)=>y<H/2;}
+function piecesOf(c,f){const r=[]; G.s.board.forEach((p,i)=>{if(p&&p.c===c&&(!f||f(p,i))) r.push(i);}); return r;}
+function moveDesc(m,p,cap){let d=PIECES[p.t].name+' '+sqName(m.from)+'→'+sqName(m.to); if(cap) d+=' takes '+PIECES[cap.t].name; if(m.castle) d='castles'; if(m.promo) d+=' and promotes to '+PIECES[m.promo].name; return d;}
+
+// sends a removed piece to the tray (off board). handles sticky bombs.
+function toTray(p,sq,opts){
+  if(!p) return;
+  const q=Object.assign({},p,{shield:0,frozen:0}); G.trays[p.c].push(q);
+  const sb=G.bombs.filter(b=>b.host===p.id);
+  for(const b of sb){
+    if(opts&&opts.defuse){ G.bombs.splice(G.bombs.indexOf(b),1); }
+    else { b.host=null; b.sq=sq; b.t=0; G.pendingBoom=true; }
+  }
+}
+function removeAt(sq,opts){const p=G.s.board[sq]; if(!p) return null; G.s.board[sq]=null; toTray(p,sq,opts); return p;}
+function placeAt(sq,p,opts){
+  const old=G.s.board[sq]; if(old&&old.id===p.id) return;
+  if(old) removeAt(sq,opts);
+  G.s.board[sq]=p;
+  if(G.s.tiles[sq]===2){ burn(sq); }
+  if(G.s.tiles[sq]===1){ G.s.tiles[sq]=0; }
+  if(PIECES[p.t].royal&&OPT.kingRule) hadKing[p.c]=true;
+}
+function burn(sq){const p=G.s.board[sq]; if(!p) return; removeAt(sq); fxBurst(sq,['#ff6a00','#ffb000','#ff2d00'],26); sfx('sizzle');}
+function resolveBombSquares(){return G.bombs.map(b=>{const sq=b.host!=null?pieceSq(b.host):b.sq; return {sq,r:b.r,t:b.t};}).filter(b=>b.sq>=0);}
+
+// ---------- real move ----------
+function doMove(m,who){
+  if(G.over) return;
+  snapshot();
+  const s=G.s, p=s.board[m.from];
+  const cap=s.board[m.to]||(m.ep!=null?s.board[m.ep]:null);
+  const before=new Map(); s.board.forEach((q,i)=>{if(q) before.set(q.id,i);});
+  const u=makeMove(s,m);
+  const after=new Set(); s.board.forEach(q=>{if(q) after.add(q.id);});
+  // anything that disappeared goes to the trays
+  const seen=new Set();
+  for(const [sq,prev] of u.ch){ if(prev&&!after.has(prev.id)&&!seen.has(prev.id)){ seen.add(prev.id); toTray(prev,sq); } }
+  // sticky bombs follow their hosts automatically (by id)
+  G.lastMove={from:m.from,to:m.to};
+  addAnim(p,m.from,m.to);
+  if(m.castle){ addAnim(s.board[m.castle.rt],m.castle.rf,m.castle.rt); }
+  if(u.boom){ fxExplosion(m.to,1); }
+  if(s.tiles[m.to]===2) burn(m.to);
+  sfx(cap?'capture':'move');
+  const desc=moveDesc(m,p,cap);
+  G.events.push((who===G.human?'Human: ':'AI: ')+desc);
+  if(who===G.ai) G.aiMoveDesc=desc;
+  G.ply++;
+  endPly(who,{cap,m,p,desc});
+}
+
+function endPly(who,info){
+  // tick bombs, shields, freezes
+  for(const b of G.bombs) b.t--;
+  for(const q of G.s.board) if(q){ if(q.shield>0) q.shield--; if(q.frozen>0) q.frozen--; }
+  runBombs();
+  // who moves next
+  let next=other(who);
+  if(who===G.human){
+    if(G.extra>0){ G.extra--; next=G.human; sysMsg('Extra turn! You go again.'+(G.extra?' ('+G.extra+' left)':'')); }
+    else if(G.aiPaused){ next=G.human; }
+    else if(G.aiSkip>0){ G.aiSkip--; next=G.human; Brain.event('skipped',{left:G.aiSkip}); }
+  }
+  G.turn=next; sel=null; G.hint=null;
+  if(G.chaos) chaosTick();
+  checkEnd();
+  if(!G.over&&info){
+    const inChk=inCheck(G.s,G.turn);
+    if(who===G.human){
+      if(info.cap) Brain.event('playerCapture',{piece:PIECES[info.cap.t].name,val:PIECES[info.cap.t].val});
+      else if(inChk) Brain.event('aiInCheck',{});
+      else Brain.event('playerMove',{desc:info.desc});
+    } else {
+      if(info.cap) Brain.event('aiCapture',{piece:PIECES[info.cap.t].name,val:PIECES[info.cap.t].val,desc:info.desc});
+      else if(inChk) Brain.event('aiChecks',{desc:info.desc});
+      else Brain.event('aiMove',{desc:info.desc});
+    }
+    if(inChk) sfx('check');
+  }
+  updateUI();
+  if(!G.over&&G.turn===G.ai) scheduleAI(G.puppet?50:380);
+}
+
+function runBombs(){
+  let guard=0;
+  while(guard++<20){
+    const due=G.bombs.filter(b=>b.t<=0); if(!due.length) break;
+    for(const b of due){ G.bombs.splice(G.bombs.indexOf(b),1); const sq=b.host!=null?pieceSq(b.host):b.sq; if(sq>=0) explode(sq,b.r,b.by); }
+  }
+  G.pendingBoom=false;
+}
+function explode(sq,r,by){
+  const {W,H}=G.s; const cx=sq%W, cy=(sq/W)|0; let killed=[];
+  for(let y=cy-r;y<=cy+r;y++)for(let x=cx-r;x<=cx+r;x++){ if(x<0||y<0||x>=W||y>=H) continue; const i=y*W+x; const p=G.s.board[i];
+    if(p&&!p.shield){ killed.push(p); removeAt(i); } }
+  fxExplosion(sq,r); sfx('boom');
+  const mine=killed.filter(p=>p.c===G.human).length, theirs=killed.length-mine;
+  G.events.push('A bomb exploded at '+sqName(sq)+' killing '+killed.length+' pieces');
+  Brain.event('boom',{mine,theirs,king:killed.some(p=>PIECES[p.t].royal),by});
+}
+
+function checkEnd(){
+  const prev=G.over; G.over=null;
+  const s=G.s; const wk=findRoyals(s,'w').length, bk=findRoyals(s,'b').length;
+  const wp=s.board.some(p=>p&&p.c==='w'), bp=s.board.some(p=>p&&p.c==='b');
+  const deadW=(hadKing.w&&!wk)||!wp, deadB=(hadKing.b&&!bk)||!bp;
+  if(deadW&&deadB) G.over={winner:null,why:'Both armies got wiped out. Mutual destruction.'};
+  else if(deadW) G.over={winner:'b',why:wp?'White’s king is gone.':'White has no pieces left.'};
+  else if(deadB) G.over={winner:'w',why:bp?'Black’s king is gone.':'Black has no pieces left.'};
+  else {
+    const lm=legalMoves(s,G.turn);
+    if(!lm.length){
+      const frozenAll=s.board.some(p=>p&&p.c===G.turn&&p.frozen>0);
+      if(inCheck(s,G.turn)) G.over={winner:other(G.turn),why:'Checkmate.'};
+      else if(frozenAll){ /* frozen side passes */ G.turn=other(G.turn); if(!legalMoves(s,G.turn).length) G.over={winner:null,why:'Nobody can move. Draw.'}; }
+      else if(!hadKing[G.turn]) G.over={winner:other(G.turn),why:'No moves left.'};
+      else G.over={winner:null,why:'Stalemate.'};
+    }
+  }
+  if(G.over&&!prev){ showOver(); }
+  else if(!G.over&&prev){ hideOver(); sysMsg('The game is back on. Rigged!'); Brain.event('resurrect',{}); if(G.turn===G.ai) scheduleAI(600); }
+}
+function showOver(){
+  const o=G.over; G.gen++; G.thinking=false;
+  const youWin=o.winner===G.human, draw=!o.winner;
+  $('#overTitle').textContent=draw?'Draw':youWin?'You win!':'You lose';
+  $('#overWhy').textContent=o.why+(youWin&&G.cheats?' (with '+G.cheats+' cheats, but who’s counting)':'');
+  $('#overBanner').classList.add('show');
+  sfx(youWin?'win':draw?'move':'lose');
+  const st=store('stats')||{w:0,l:0,d:0}; if(draw) st.d++; else if(youWin) st.w++; else st.l++; store('stats',st);
+  Brain.event(draw?'draw':youWin?'aiLoses':'aiWins',{why:o.why},true);
+  if(youWin) confetti();
+}
+function hideOver(){$('#overBanner').classList.remove('show');}
+
+// ---------- AI ----------
+let worker=null, workerOK=false;
+function initWorker(){
+  try{
+    const src=document.getElementById('engine').textContent+`
+onmessage=function(e){const d=e.data; hadKing.w=d.hk.w; hadKing.b=d.hk.b; const S=new Searcher(); let r=null; try{ r=S.think(d.s,d.c,d.ms,d.time,d.depth,d.bombs);}catch(err){} postMessage({gen:d.gen,idx:r&&r.move?d.ms.indexOf(r.move):-1,score:r?r.score:0,depth:r?r.depth:0,nodes:r?r.nodes:0});};`;
+    worker=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
+    worker.onmessage=e=>aiGotMove(e.data);
+    worker.onerror=()=>{workerOK=false;};
+    workerOK=true;
+  }catch(e){workerOK=false;}
+}
+let aiTimer=null;
+function scheduleAI(delay){ clearTimeout(aiTimer); const gen=G.gen; aiTimer=setTimeout(()=>{ if(gen===G.gen) aiTurn(); },delay); }
+let aiPending=null;
+function aiTurn(){
+  if(G.over||G.turn!==G.ai||G.thinking) return;
+  if(G.puppet){ updateUI(); return; } // waiting for you to move the AI
+  if(G.aiPaused){ G.turn=G.human; updateUI(); return; }
+  // maybe cheat back first
+  maybeAICheat();
+  checkEnd(); if(G.over||G.turn!==G.ai) return;
+  const ms=legalMoves(G.s,G.ai); if(!ms.length){ checkEnd(); return; }
+  const d=DIFFS[G.steroids?'beast':OPT.diff];
+  if(G.dumbTurns>0||d.depth===0){ if(G.dumbTurns>0) G.dumbTurns--; const caps=ms.filter(m=>G.s.board[m.to]); const m=(d.depth===0&&caps.length&&Math.random()<.5)?pick(caps):pick(ms); setTimeout(()=>{ if(G.turn===G.ai&&!G.over) doMove(m,G.ai); },350); return; }
+  if(G.bribe){ G.bribe=false; const m=worstMove(ms); Brain.event('bribed',{}); setTimeout(()=>{ if(G.turn===G.ai&&!G.over) doMove(m,G.ai); },500); return; }
+  G.thinking=true; updateUI();
+  const req={gen:G.gen,s:G.s,c:G.ai,ms,time:d.time,depth:d.depth,bombs:resolveBombSquares(),hk:{w:hadKing.w,b:hadKing.b}};
+  aiPending={gen:G.gen,ms,t0:performance.now()};
+  if(workerOK){ try{ worker.postMessage(req); return; }catch(e){ workerOK=false; } }
+  setTimeout(()=>{ const S=new Searcher(); const sc=cloneState(G.s); const r=S.think(sc,G.ai,ms.map(m=>Object.assign({},m)),Math.min(d.time,900),d.depth,req.bombs); aiGotMove({gen:req.gen,idx:r&&r.move?indexOfMove(ms,r.move):0,score:r?r.score:0}); },20);
+}
+function indexOfMove(ms,m){return ms.findIndex(x=>x.from===m.from&&x.to===m.to&&x.promo===m.promo);}
+function aiGotMove(r){
+  if(!aiPending||r.gen!==aiPending.gen||r.gen!==G.gen){ return; }
+  const ms=aiPending.ms; aiPending=null; G.thinking=false;
+  if(G.over||G.turn!==G.ai) { updateUI(); return; }
+  let m=ms[r.idx]; if(!m) m=pick(ms);
+  G.lastScore=r.score;
+  doMove(m,G.ai);
+}
+function worstMove(ms){
+  let worst=null, ws=Infinity; const sign=G.ai==='w'?1:-1;
+  for(const m of ms){ const u=makeMove(G.s,m); // assume the human grabs the best reply
+    let best=-Infinity; for(const r of genMoves(G.s,G.human,false)){ const u2=makeMove(G.s,r); const v=-sign*evaluate(G.s); unmakeMove(G.s,u2); if(v>best) best=v; }
+    unmakeMove(G.s,u); const sc=-best; if(sc<ws){ws=sc;worst=m;} }
+  return worst||ms[0];
+}
+function bestMoveFor(c,ms,time){ const S=new Searcher(); const sc=cloneState(G.s); const copy=ms.map(m=>Object.assign({},m)); const r=S.think(sc,c,copy,time,6,resolveBombSquares()); return r&&r.move?ms[indexOfMove(ms,r.move)]:null; }
+
+// AI cheating back
+function maybeAICheat(force){
+  if(OPT.aiCheat==='off'&&!force) return;
+  const diff=material(G.ai)-material(G.human);
+  let chance= OPT.aiCheat==='chaos'?0.35:0.08;
+  if(diff<-3) chance+=OPT.aiCheat==='chaos'?0.25:0.12;
+  chance+=G.anger/100*(OPT.aiCheat==='chaos'?0.3:0.12);
+  if(!force&&Math.random()>chance) return;
+  aiCheat(force||pick(['spawn','bomb','shield','steal','freeze','zap','spawn','bomb']));
+}
+function aiCheat(kind){
+  const ai=G.ai, hu=G.human; let msg='';
+  snapshot();
+  if(kind==='spawn'){ const sqs=emptySquares(halfOf(ai)); if(!sqs.length) return; const t=pick(['Q','A','C','H','T','O','R','W']); const sq=pick(sqs); placeAt(sq,mkPiece(t,ai)); fxSpawn(sq); msg='The AI spawned a '+PIECES[t].name+' on '+sqName(sq)+'!'; }
+  else if(kind==='bomb'){ const targets=piecesOf(hu,p=>!PIECES[p.t].royal).sort((a,b)=>PIECES[G.s.board[b].t].val-PIECES[G.s.board[a].t].val); if(!targets.length) return; const sq=targets[0]; G.bombs.push({id:_pid++,sq,host:G.s.board[sq].id,r:1,t:4,by:ai}); msg='The AI stuck a bomb on your '+PIECES[G.s.board[sq].t].name+'! It blows in 4 moves.'; sfx('tick'); }
+  else if(kind==='shield'){ const ps=piecesOf(ai,p=>!p.shield).sort((a,b)=>PIECES[G.s.board[b].t].val-PIECES[G.s.board[a].t].val); if(!ps.length) return; G.s.board[ps[0]].shield=8; msg='The AI shielded its '+PIECES[G.s.board[ps[0]].t].name+'.'; sfx('shield'); }
+  else if(kind==='steal'){ const ps=piecesOf(hu,p=>!PIECES[p.t].royal&&!p.shield); if(!ps.length) return; const sq=pick(ps.filter(i=>G.s.board[i].t==='P').concat(ps).slice(0,8)); const p=G.s.board[sq]; G.s.board[sq]=Object.assign({},p,{c:ai,id:_pid++}); fxSpawn(sq,'#f87171'); msg='The AI stole your '+PIECES[p.t].name+' on '+sqName(sq)+'!'; }
+  else if(kind==='freeze'){ const ps=piecesOf(hu,p=>!p.frozen).sort((a,b)=>PIECES[G.s.board[b].t].val-PIECES[G.s.board[a].t].val); if(!ps.length) return; G.s.board[ps[0]].frozen=4; msg='The AI froze your '+PIECES[G.s.board[ps[0]].t].name+'.'; sfx('freeze'); }
+  else if(kind==='zap'){ const ps=piecesOf(hu,p=>!PIECES[p.t].royal&&!p.shield&&PIECES[p.t].val<=500); if(!ps.length) return; const sq=pick(ps); const p=G.s.board[sq]; fxLightning(sq); removeAt(sq); msg='The AI zapped your '+PIECES[p.t].name+' with lightning!'; sfx('zap'); }
+  else if(kind==='lava'){ const k=findRoyals(G.s,hu)[0]; if(k==null) return; const W=G.s.W; let n=0; for(const[dx,dy]of D8){const x=k%W+dx,y=((k/W)|0)+dy; if(x<0||y<0||x>=W||y>=G.s.H) continue; const i=y*W+x; if(!G.s.board[i]&&G.s.tiles[i]===0&&n<3){G.s.tiles[i]=2;n++;}} if(!n) return; msg='The AI poured lava next to your king.'; }
+  else return;
+  G.aiCheats=(G.aiCheats||0)+1;
+  sysMsg('⚠ '+msg); G.events.push('AI cheated: '+msg); toast(msg);
+  Brain.event('aiCheated',{what:msg},true);
+  checkEnd(); updateUI();
+}
+
+// chaos mode: something random every ply
+function chaosTick(){
+  const c=Math.random()<.5?G.human:G.ai, foe=other(c);
+  const r=rnd(7);
+  if(r===0){ const sqs=emptySquares(); if(sqs.length){ const sq=pick(sqs); placeAt(sq,mkPiece(pick(PIECE_ORDER.filter(t=>t!=='K')),c)); fxSpawn(sq); sysMsg('Chaos: a piece appeared on '+sqName(sq)+'.'); } }
+  else if(r===1){ const sqs=emptySquares(); if(sqs.length){ const sq=pick(sqs); G.bombs.push({id:_pid++,sq,host:null,r:1,t:3+rnd(4)}); sysMsg('Chaos: a bomb dropped on '+sqName(sq)+'.'); } }
+  else if(r===2){ const ps=piecesOf(foe,p=>!PIECES[p.t].royal&&!p.shield); if(ps.length){ const sq=pick(ps); fxLightning(sq); removeAt(sq); sfx('zap'); sysMsg('Chaos: lightning struck '+sqName(sq)+'.'); } }
+  else if(r===3){ const ps=piecesOf(c); if(ps.length){ const sq=pick(ps); G.s.board[sq].shield=4; sysMsg('Chaos: a shield popped up on '+sqName(sq)+'.'); } }
+  else if(r===4){ const sqs=emptySquares(); if(sqs.length){ const sq=pick(sqs); G.s.tiles[sq]=pick([1,2]); sysMsg('Chaos: the floor changed at '+sqName(sq)+'.'); } }
+  else if(r===5){ const ps=piecesOf(c,p=>p.t==='P'); if(ps.length){ const sq=pick(ps); G.s.board[sq].t=pick(['Q','A','C','M','T']); fxSpawn(sq); sysMsg('Chaos: a pawn on '+sqName(sq)+' mutated.'); } }
+  else { sysMsg('Chaos: nothing happened. Suspicious.'); }
+}
+
+// ---------- CHEATS ----------
+// tool: needs board clicks. act: instant. tog: toggle.
+let tool=null, spawnType='Q', spawnColor=null, cloneSrc=null;
+function useCheat(id,label,evt,data){
+  G.cheats++; G.anger=clamp(G.anger+(data&&data.anger||6),0,100);
+  G.events.push('Human cheated: '+label);
+  Brain.event(evt||'cheat',Object.assign({cheat:label},data||{}));
+  updateUI();
+}
+const CHEATS=[
+ {cat:'Hand of God',id:'god',ic:'✋',name:'God Hand',tip:'Drag ANY piece anywhere, including the AI’s, and off the board. Works even on the AI’s turn.',tog:()=>G.god,act(){toggleGod();}},
+ {cat:'Hand of God',id:'puppet',ic:'\u{1F3AD}',name:'Puppet Strings',tip:'You choose the AI’s moves (toggle).',tog:()=>G.puppet,act(){G.puppet=!G.puppet; if(G.puppet) useCheat('puppet','took control of the AI’s moves with Puppet Strings','cheat',{anger:12}); else { if(G.turn===G.ai) scheduleAI(300); } updateUI();}},
+ {cat:'Hand of God',id:'convert',ic:'\u{1F9E0}',name:'Mind Control',tip:'Click an enemy piece to make it yours.',tool:true},
+ {cat:'Hand of God',id:'extra',ic:'⏩',name:'Extra Turn',tip:'Your next move doesn’t end your turn. Stacks.',act(){G.extra++; if(G.turn!==G.human&&!G.over){ G.gen++; G.thinking=false; aiPending=null; G.turn=G.human; } useCheat('extra','gave themselves an extra turn','cheat'); toast('Extra turns: '+G.extra);}},
+ {cat:'Hand of God',id:'timestop',ic:'⏸',name:'Time Stop',tip:'The AI skips its next 3 turns.',act(){G.aiSkip+=3; if(G.turn===G.ai&&!G.over){ G.gen++; G.thinking=false; aiPending=null; G.turn=G.human; } useCheat('timestop','stopped time so the AI skips 3 turns','cheat',{anger:10}); toast('The AI is frozen in time for 3 turns');}},
+ {cat:'Hand of God',id:'sandbox',ic:'\u{1F3D6}',name:'Sandbox',tip:'The AI never moves (toggle). Just you vs the void.',tog:()=>G.aiPaused,act(){G.aiPaused=!G.aiPaused; if(G.aiPaused){ G.gen++; G.thinking=false; aiPending=null; if(!G.over) G.turn=G.human; useCheat('sandbox','paused the AI entirely','cheat',{anger:8}); } else { sysMsg('The AI is allowed to move again.'); if(G.turn===G.ai) scheduleAI(400); } updateUI();}},
+ {cat:'Hand of God',id:'swap',ic:'\u{1F501}',name:'Swap Sides',tip:'Steal the AI’s army. You now play the other color.',act(){ G.gen++; G.thinking=false; aiPending=null; G.human=other(G.human); G.ai=other(G.ai); view.flip=G.human==='b'; useCheat('swap','swapped sides and stole the AI’s whole army','cheat',{anger:15}); $('#aiSub').textContent='Plays '+(G.ai==='w'?'white':'black')+' · '+DIFFS[OPT.diff].name; if(G.turn===G.ai&&!G.over) scheduleAI(700);}},
+ {cat:'Hand of God',id:'undo',ic:'↶',name:'Undo',tip:'Take back the last thing that happened (Z).',act(){ if(restore(1)){ useCheat('undo','undid a move','cheat',{anger:3}); } }},
+ {cat:'Hand of God',id:'rewind',ic:'⏪',name:'Rewind ×6',tip:'Go back 6 steps in time.',act(){ if(restore(6)) useCheat('rewind','rewound time 6 steps','cheat',{anger:6}); }},
+
+ {cat:'Spawn',id:'spawn',ic:'✨',name:'Spawn Piece',tip:'Pick any piece (20 types, fairy pieces too) and click squares to drop it.',tool:true,wide:true},
+ {cat:'Spawn',id:'clone',ic:'\u{1F9EC}',name:'Clone',tip:'Click a piece, then click empty squares to copy it.',tool:true},
+ {cat:'Spawn',id:'queenrain',ic:'\u{1F451}',name:'Queen Rain',tip:'3 queens of yours fall from the sky.',act(){ snapshot(); const sqs=emptySquares(halfOf(G.human)).concat(emptySquares()); let n=0; for(let i=0;i<3;i++){ const pool=emptySquares(halfOf(G.human)); const sq=pool.length?pick(pool):pick(emptySquares()); if(sq==null) break; placeAt(sq,mkPiece('Q',G.human)); fxSpawn(sq); n++; } sfx('spawn'); useCheat('queenrain','made it rain queens ('+n+' new queens)','cheat',{anger:12}); checkEnd(); }},
+ {cat:'Spawn',id:'promoall',ic:'⬆',name:'Promote All',tip:'Every one of your pawns becomes a queen.',act(){ snapshot(); let n=0; for(const i of piecesOf(G.human,p=>p.t==='P')){ G.s.board[i]=Object.assign({},G.s.board[i],{t:'Q'}); fxSpawn(i); n++; } sfx('spawn'); useCheat('promoall','promoted all '+n+' of their pawns to queens','cheat',{anger:14}); }},
+ {cat:'Spawn',id:'fairyarmy',ic:'\u{1F984}',name:'Fairy Army',tip:'Upgrade all your pieces into wild fairy pieces.',act(){ snapshot(); const up={N:'T',B:'A',R:'C',Q:'M',P:'G'}; for(const i of piecesOf(G.human,p=>up[p.t])){ const p=G.s.board[i]; G.s.board[i]=Object.assign({},p,{t:p.t==='P'?(Math.random()<.5?'G':'P'):up[p.t]}); fxSpawn(i,'#c084fc'); } sfx('spawn'); useCheat('fairyarmy','upgraded their whole army into fairy pieces (amazons, chancellors, archbishops...)','cheat',{anger:15}); }},
+ {cat:'Spawn',id:'pawnwall',ic:'\u{1F9F1}',name:'Pawn Wall',tip:'Fill your 3rd row with pawns.',act(){ snapshot(); const {W,H}=G.s; const y=G.human==='w'?H-3:2; let n=0; for(let x=0;x<W;x++){ const i=y*W+x; if(!G.s.board[i]&&G.s.tiles[i]===0){ placeAt(i,mkPiece('P',G.human)); fxSpawn(i); n++; } } sfx('spawn'); useCheat('pawnwall','built a wall of '+n+' extra pawns','cheat'); }},
+ {cat:'Spawn',id:'decoy',ic:'\u{1F921}',name:'Decoy Kings',tip:'Spawn 2 fake kings to confuse things.',act(){ snapshot(); for(let i=0;i<2;i++){ const pool=emptySquares(halfOf(G.human)); if(!pool.length) break; const sq=pick(pool); placeAt(sq,mkPiece('F',G.human)); fxSpawn(sq); } sfx('spawn'); useCheat('decoy','spawned decoy kings','cheat'); }},
+ {cat:'Spawn',id:'reinforce',ic:'\u{1F691}',name:'Reinforcements',tip:'All your off-board pieces come back.',act(){ snapshot(); let n=0; while(G.trays[G.human].length){ const pool=emptySquares(halfOf(G.human)); const sq=pool.length?pick(pool):pick(emptySquares()); if(sq==null) break; const p=G.trays[G.human].pop(); placeAt(sq,Object.assign(p,{id:_pid++})); fxSpawn(sq); n++; } sfx('spawn'); useCheat('reinforce','brought back '+n+' dead pieces','cheat',{anger:10}); checkEnd(); }},
+ {cat:'Spawn',id:'kingme',ic:'\u{1F934}',name:'Second King',tip:'Spawn a backup king for yourself. Now you have to lose both.',act(){ snapshot(); const pool=emptySquares(halfOf(G.human)); if(!pool.length) return; const sq=pick(pool); placeAt(sq,mkPiece('K',G.human)); fxSpawn(sq,'#fde68a'); sfx('spawn'); useCheat('kingme','spawned a second backup king','cheat',{anger:10}); }},
+
+ {cat:'Destruction',id:'bomb',ic:'\u{1F4A3}',name:'Timer Bomb',tip:'Click a square. Explodes 3×3 after 6 moves.',tool:true},
+ {cat:'Destruction',id:'megabomb',ic:'☢',name:'Mega Bomb',tip:'5×5 explosion after 8 moves.',tool:true},
+ {cat:'Destruction',id:'sticky',ic:'\u{1F9F2}',name:'Sticky Bomb',tip:'Stick a bomb to a piece. It follows the piece and blows in 4 moves.',tool:true},
+ {cat:'Destruction',id:'detonate',ic:'\u{1F4A5}',name:'Detonate All',tip:'Blow every bomb on the board right now.',act(){ if(!G.bombs.length){ toast('No bombs on the board'); return; } snapshot(); for(const b of G.bombs) b.t=0; runBombs(); useCheat('detonate','detonated every bomb early','cheat',{anger:8}); checkEnd(); }},
+ {cat:'Destruction',id:'lightning',ic:'⚡',name:'Lightning',tip:'Click any piece to zap it off the board.',tool:true},
+ {cat:'Destruction',id:'smite',ic:'\u{1F531}',name:'Smite',tip:'Zap the AI’s most valuable piece (not the king).',act(){ const ps=piecesOf(G.ai,p=>!PIECES[p.t].royal&&!p.shield).sort((a,b)=>PIECES[G.s.board[b].t].val-PIECES[G.s.board[a].t].val); if(!ps.length){toast('Nothing to smite');return;} snapshot(); const p=G.s.board[ps[0]]; fxLightning(ps[0]); removeAt(ps[0]); sfx('zap'); useCheat('smite','smote the AI’s '+PIECES[p.t].name+' with lightning','cheat',{anger:12}); checkEnd(); }},
+ {cat:'Destruction',id:'airstrike',ic:'✈',name:'Airstrike',tip:'5 random hits on enemy pieces (not kings).',act(){ snapshot(); let n=0; const ps=piecesOf(G.ai,p=>!PIECES[p.t].royal&&!p.shield); for(let i=0;i<5&&ps.length;i++){ const k=rnd(ps.length); const sq=ps.splice(k,1)[0]; setTimeout(()=>{ if(G.s.board[sq]&&G.s.board[sq].c===G.ai){ fxExplosion(sq,0); removeAt(sq); sfx('boom'); updateUI(); checkEnd(); } },i*180); n++; } useCheat('airstrike','called an airstrike on '+n+' of the AI’s pieces','cheat',{anger:15}); }},
+ {cat:'Destruction',id:'nuke',ic:'\u{1F680}',name:'Orbital Strike',tip:'Click a square: instant 5×5 blast.',tool:true},
+ {cat:'Destruction',id:'pawnify',ic:'\u{1F423}',name:'Pawnify',tip:'Every enemy piece except the king turns into a pawn.',act(){ snapshot(); const {H}=G.s; let n=0; for(const i of piecesOf(G.ai,p=>!PIECES[p.t].royal&&p.t!=='P')){ const y=(i/G.s.W)|0; const last=G.ai==='w'?0:H-1; G.s.board[i]=Object.assign({},G.s.board[i],{t:y===last?'F':'P'}); fxSpawn(i,'#fde68a'); n++; } sfx('spawn'); useCheat('pawnify','turned '+n+' of the AI’s pieces into pawns','cheat',{anger:20}); }},
+ {cat:'Destruction',id:'erase',ic:'\u{1F9FD}',name:'Eraser',tip:'Click pieces to delete them.',tool:true},
+ {cat:'Destruction',id:'regicide',ic:'\u{1F5E1}',name:'Regicide',tip:'Delete the AI’s king. Instant win.',act(){ const ks=findRoyals(G.s,G.ai); if(!ks.length){toast('The AI has no king');return;} snapshot(); for(const k of ks){ fxLightning(k); fxExplosion(k,0); removeAt(k); } sfx('boom'); useCheat('regicide','deleted the AI’s king out of existence','cheat',{anger:30}); checkEnd(); }},
+
+ {cat:'Defense',id:'shield',ic:'\u{1F6E1}',name:'Shield',tip:'Click a piece: it can’t be captured or blown up for 8 moves.',tool:true},
+ {cat:'Defense',id:'bubble',ic:'\u{1FAE7}',name:'Bubble King',tip:'Your king(s) can’t be captured for 12 moves. Checks don’t count.',act(){ snapshot(); for(const k of findRoyals(G.s,G.human)) G.s.board[k].shield=12; sfx('shield'); useCheat('bubble','put their king in an invincible bubble','cheat',{anger:12}); checkEnd(); }},
+ {cat:'Defense',id:'freeze',ic:'❄',name:'Freeze Ray',tip:'Click a piece: it can’t move for 6 moves.',tool:true},
+ {cat:'Defense',id:'iceage',ic:'\u{1F9CA}',name:'Ice Age',tip:'Freeze ALL enemy pieces for 4 moves.',act(){ snapshot(); for(const i of piecesOf(G.ai)) G.s.board[i].frozen=4; sfx('freeze'); useCheat('iceage','froze the AI’s entire army','cheat',{anger:15}); checkEnd(); }},
+ {cat:'Defense',id:'escape',ic:'\u{1F6F8}',name:'Escape Pod',tip:'Teleport your king to the safest empty square.',act(){ const ks=findRoyals(G.s,G.human); if(!ks.length){toast('You have no king');return;} snapshot(); const k=ks[0]; const K=G.s.board[k]; let best=null,bs=-1e9; for(const sq of emptySquares()){ G.s.board[k]=null; G.s.board[sq]=K; const att=attackedBy(G.s,sq,G.ai); let sc=att?-1000:0; const W=G.s.W; for(const[dx,dy]of D8){const x=sq%W+dx,y=((sq/W)|0)+dy; if(x<0||y<0||x>=W||y>=G.s.H) continue; const q=G.s.board[y*W+x]; if(q&&q.c===G.human) sc+=5;} sc+=Math.random(); G.s.board[sq]=null; G.s.board[k]=K; if(sc>bs){bs=sc;best=sq;} } if(best==null) return; G.s.board[k]=null; G.s.board[best]=K; addAnim(K,k,best); sfx('zap'); useCheat('escape','teleported their king to safety','cheat',{anger:8}); checkEnd(); }},
+ {cat:'Defense',id:'smokescreen',ic:'\u{1F32B}',name:'Untouchable',tip:'Shield ALL your pieces for 4 moves.',act(){ snapshot(); for(const i of piecesOf(G.human)) G.s.board[i].shield=Math.max(G.s.board[i].shield,4); sfx('shield'); useCheat('smokescreen','made their whole army untouchable','cheat',{anger:12}); checkEnd(); }},
+
+ {cat:'Board',id:'wall',ic:'\u{1F9F1}',name:'Build Walls',tip:'Click empty squares to wall them off. Nothing passes through.',tool:true},
+ {cat:'Board',id:'lava',ic:'\u{1F30B}',name:'Lava',tip:'Click squares to pour lava. Pieces burn. Sliders can fly over.',tool:true},
+ {cat:'Board',id:'moat',ic:'\u{1F525}',name:'Lava Moat',tip:'Surround the AI’s king with lava.',act(){ const ks=findRoyals(G.s,G.ai); if(!ks.length){toast('The AI has no king');return;} snapshot(); const W=G.s.W; let n=0; for(const k of ks) for(const[dx,dy]of D8){const x=k%W+dx,y=((k/W)|0)+dy; if(x<0||y<0||x>=W||y>=G.s.H) continue; const i=y*W+x; if(!G.s.board[i]&&G.s.tiles[i]===0){ G.s.tiles[i]=2; n++; }} useCheat('moat','poured a lava moat around the AI’s king','cheat',{anger:10}); checkEnd(); }},
+ {cat:'Board',id:'cleanup',ic:'\u{1F9F9}',name:'Clear Floor',tip:'Remove all walls and lava.',act(){ snapshot(); G.s.tiles.fill(0); sysMsg('The floor is clean again.'); updateUI(); checkEnd(); }},
+ {cat:'Board',id:'quake',ic:'\u{1F30B}',name:'Earthquake',tip:'Shuffle all the AI’s pieces around its half.',act(){ snapshot(); const ps=piecesOf(G.ai).map(i=>{const p=G.s.board[i]; G.s.board[i]=null; return p;}); for(const p of ps){ const pool=emptySquares(halfOf(G.ai)); const sq=pool.length?pick(pool):pick(emptySquares()); if(sq==null){ toTray(p,0); continue; } G.s.board[sq]=p; } shake(14); sfx('boom'); useCheat('quake','caused an earthquake that scrambled the AI’s army','cheat',{anger:12}); checkEnd(); }},
+ {cat:'Board',id:'gravity',ic:'\u{1F34E}',name:'Gravity',tip:'Everything falls toward the AI’s side of the board.',act(){ snapshot(); const {W,H}=G.s; const down=G.ai==='b'?-1:1; for(let x=0;x<W;x++){ const col=[]; for(let y=0;y<H;y++){ const i=y*W+x; } let ys=[...Array(H).keys()]; if(down>0) ys.reverse(); /* compact pieces toward the AI's edge */ const pieces=[]; for(const y of ys){ const i=y*W+x; if(G.s.board[i]){ pieces.push(G.s.board[i]); G.s.board[i]=null; } } let k=0; for(const y of ys){ const i=y*W+x; if(G.s.tiles[i]!==0) continue; if(k<pieces.length){ G.s.board[i]=pieces[k++]; } } while(k<pieces.length) toTray(pieces[k++],0); } shake(8); sfx('boom'); useCheat('gravity','turned on gravity and dumped every piece toward the AI','cheat',{anger:10}); checkEnd(); }},
+ {cat:'Board',id:'grow',ic:'➕',name:'Bigger Board',tip:'Add a ring of squares around the board (max 12×12).',act(){ if(G.s.W>=12){toast('Already max size');return;} snapshot(); resizeBoard(2); useCheat('grow','expanded the board','cheat',{anger:4}); }},
+ {cat:'Board',id:'shrink',ic:'➖',name:'Smaller Board',tip:'Cut off the outer ring. Pieces on the edge fall off.',act(){ if(G.s.W<=5){toast('Already tiny');return;} snapshot(); resizeBoard(-2); useCheat('shrink','shrank the board so edge pieces fell into the void','cheat',{anger:8}); checkEnd(); }},
+
+ {cat:'Mind games',id:'lobotomy',ic:'\u{1F92A}',name:'Lobotomy',tip:'The AI plays random moves for 5 turns.',act(){ G.dumbTurns+=5; useCheat('lobotomy','gave the AI a lobotomy (random moves for 5 turns)','cheat',{anger:12}); toast('The AI is now dumb for 5 turns');}},
+ {cat:'Mind games',id:'bribe',ic:'\u{1F4B0}',name:'Bribe',tip:'The AI plays its WORST move next turn.',act(){ G.bribe=true; useCheat('bribe','bribed the AI to throw its next move','cheat',{anger:8}); toast('Bribe accepted. Its next move will be terrible.');}},
+ {cat:'Mind games',id:'spy',ic:'\u{1F441}',name:'Spy Vision',tip:'Show every square the AI attacks (toggle).',tog:()=>G.spy,act(){ G.spy=!G.spy; if(G.spy) useCheat('spy','turned on spy vision to see every square the AI attacks','cheat',{anger:4}); updateUI(); }},
+ {cat:'Mind games',id:'hint',ic:'\u{1F4A1}',name:'Peek Best Move',tip:'Shows the best move for you (H).',act(){ showHint(); }},
+ {cat:'Mind games',id:'chaos',ic:'\u{1F300}',name:'Chaos Mode',tip:'Something random happens to someone after every move (toggle).',tog:()=>G.chaos,act(){ G.chaos=!G.chaos; if(G.chaos) useCheat('chaos','turned on chaos mode','cheat',{anger:5}); else sysMsg('Chaos mode off.'); updateUI(); }},
+ {cat:'Mind games',id:'steroids',ic:'\u{1F489}',name:'AI Steroids',tip:'Make the AI play at max strength (toggle). Reverse cheat.',tog:()=>G.steroids,act(){ G.steroids=!G.steroids; sysMsg(G.steroids?'You gave the AI steroids. Max strength.':'Steroids wore off.'); if(G.steroids) Brain.event('steroids',{},true); updateUI(); }},
+ {cat:'Mind games',id:'provoke',ic:'\u{1F621}',name:'Provoke',tip:'Make the AI cheat back right now.',act(){ G.anger=clamp(G.anger+20,0,100); maybeAICheat(pick(['spawn','bomb','shield','steal','freeze','zap','lava'])); }},
+];
+
+function resizeBoard(d){
+  const old=G.s, W=old.W, H=old.H, nW=W+d, nH=H+d, off=d/2;
+  const s=newState(nW,nH);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){ const nx=x+off, ny=y+off, p=old.board[y*W+x];
+    if(nx>=0&&ny>=0&&nx<nW&&ny<nH){ s.board[ny*nW+nx]=p; s.tiles[ny*nW+nx]=old.tiles[y*W+x]; }
+    else if(p){ toTray(p,0); } }
+  for(const b of G.bombs){ if(b.host==null){ const x=b.sq%W+off,y=((b.sq/W)|0)+off; if(x>=0&&y>=0&&x<nW&&y<nH) b.sq=y*nW+x; else b.dead=true; } }
+  G.bombs=G.bombs.filter(b=>!b.dead);
+  G.s=s; G.lastMove=null; sel=null; layout(); shake(6); sfx('boom'); updateUI();
+}
+
+function toolClick(sq){
+  const s=G.s, p=s.board[sq];
+  const id=tool;
+  if(id==='spawn'){ snapshot(); const c=spawnColor||G.human; placeAt(sq,mkPiece(spawnType,c)); fxSpawn(sq,PIECES[spawnType].tint); sfx('spawn');
+    useCheat('spawn','spawned a '+(c===G.human?'':'(AI-colored) ')+PIECES[spawnType].name+' on '+sqName(sq),PIECES[spawnType].fairy?'spawnFairy':'spawn',{piece:PIECES[spawnType].name,anger:PIECES[spawnType].val>800?10:5}); checkEnd(); return; }
+  if(id==='clone'){ if(!cloneSrc){ if(!p){toast('Click a piece to copy first');return;} cloneSrc=Object.assign({},p); toast('Now click empty squares to drop copies of the '+PIECES[p.t].name); setToolText(); return; }
+    if(p&&p.c===cloneSrc.c&&p.t===cloneSrc.t){ cloneSrc=Object.assign({},p); return; }
+    snapshot(); placeAt(sq,mkPiece(cloneSrc.t,cloneSrc.c)); fxSpawn(sq); sfx('spawn'); useCheat('clone','cloned a '+PIECES[cloneSrc.t].name,'spawn',{piece:PIECES[cloneSrc.t].name}); checkEnd(); return; }
+  if(id==='convert'){ if(!p||p.c===G.human){toast('Click one of the AI’s pieces');return;} snapshot(); s.board[sq]=Object.assign({},p,{c:G.human}); fxSpawn(sq,'#c084fc'); sfx('spawn'); useCheat('convert','mind-controlled the AI’s '+PIECES[p.t].name+' to their side','convert',{piece:PIECES[p.t].name,anger:PIECES[p.t].royal?25:10}); checkEnd(); return; }
+  if(id==='bomb'||id==='megabomb'){ if(s.tiles[sq]===1){toast('Not on a wall');return;} snapshot(); G.bombs.push({id:_pid++,sq,host:null,r:id==='bomb'?1:2,t:id==='bomb'?6:8,by:G.human}); sfx('tick'); useCheat(id,'planted a '+(id==='bomb'?'timer bomb':'MEGA bomb')+' on '+sqName(sq),'bomb',{anger:8}); return; }
+  if(id==='sticky'){ if(!p){toast('Click a piece to stick the bomb on');return;} snapshot(); G.bombs.push({id:_pid++,sq,host:p.id,r:1,t:4,by:G.human}); sfx('tick'); useCheat('sticky','stuck a bomb onto '+(p.c===G.human?'their own':'the AI’s')+' '+PIECES[p.t].name,'bomb',{anger:8}); return; }
+  if(id==='lightning'){ if(!p){return;} if(p.shield){toast('Shielded!');return;} snapshot(); fxLightning(sq); removeAt(sq); sfx('zap'); useCheat('lightning','struck '+sideName(p.c)+' '+PIECES[p.t].name+' with lightning','zap',{piece:PIECES[p.t].name,mine:p.c===G.human,anger:PIECES[p.t].royal?30:8}); checkEnd(); return; }
+  if(id==='nuke'){ snapshot(); fxLightning(sq); explode(sq,2,G.human); useCheat('nuke','fired an orbital strike at '+sqName(sq),'cheat',{anger:14}); checkEnd(); return; }
+  if(id==='erase'){ if(!p) return; snapshot(); removeAt(sq,{defuse:true}); fxBurst(sq,['#fff','#c4b5fd'],14); sfx('pop'); useCheat('erase','erased '+sideName(p.c)+' '+PIECES[p.t].name,'erase',{piece:PIECES[p.t].name,mine:p.c===G.human,anger:PIECES[p.t].royal?30:6}); checkEnd(); return; }
+  if(id==='shield'){ if(!p) return; snapshot(); p.shield=8; sfx('shield'); useCheat('shield','shielded '+sideName(p.c)+' '+PIECES[p.t].name,'shield',{piece:PIECES[p.t].name}); checkEnd(); return; }
+  if(id==='freeze'){ if(!p) return; snapshot(); p.frozen=6; sfx('freeze'); useCheat('freeze','froze '+sideName(p.c)+' '+PIECES[p.t].name,'freeze',{piece:PIECES[p.t].name}); checkEnd(); return; }
+  if(id==='wall'){ if(p){toast('Walls go on empty squares');return;} snapshot(); s.tiles[sq]=s.tiles[sq]===1?0:1; sfx('pop'); if(s.tiles[sq]===1) useCheat('wall','built a wall on '+sqName(sq),'board',{anger:3}); checkEnd(); updateUI(); return; }
+  if(id==='lava'){ snapshot(); if(s.tiles[sq]===2){ s.tiles[sq]=0; updateUI(); return; } s.tiles[sq]=2; if(p) burn(sq); else sfx('sizzle'); useCheat('lava','poured lava on '+sqName(sq)+(p?' and burned '+sideName(p.c)+' '+PIECES[p.t].name:''),'board',{anger:p?8:3}); checkEnd(); return; }
+}
+
+function setTool(id){
+  tool=id; cloneSrc=null; sel=null;
+  if(id&&G.god) toggleGod(false);
+  $('#toolBanner').classList.toggle('show',!!id);
+  $('#palette').classList.toggle('show',id==='spawn');
+  if(id==='spawn') buildPalette();
+  setToolText(); renderCheats(); layout();
+}
+function setToolText(){
+  const c=CHEATS.find(c=>c.id===tool); if(!c){ $('#toolText').textContent=''; return; }
+  let t=c.ic+' '+c.name+': '+c.tip;
+  if(tool==='clone'&&cloneSrc) t='\u{1F9EC} Clone: click empty squares to drop copies of the '+PIECES[cloneSrc.t].name;
+  $('#toolText').textContent=t;
+}
+function toggleGod(v){ G.god=v===undefined?!G.god:v; if(G.god&&tool) setTool(null); sel=null; if(G.god) toast('God Hand: drag any piece anywhere. Drag to the top or bottom strip to take it off the board.'); renderCheats(); updateUI(); }
+
+function showHint(){
+  if(G.over) return;
+  const c=G.puppet&&G.turn===G.ai?G.ai:G.human;
+  const ms=legalMoves(G.s,c); if(!ms.length){toast('No legal moves');return;}
+  const m=bestMoveFor(c,ms,500); if(!m) return;
+  G.hint={from:m.from,to:m.to}; G.cheats++; G.anger=clamp(G.anger+2,0,100);
+  toast('Best move: '+sqName(m.from)+' → '+sqName(m.to)); updateUI();
+}
+
+// ---------- cheat panel ----------
+function renderCheats(){
+  const q=($('#cheatSearch').value||'').toLowerCase();
+  const list=$('#cheatList'); list.innerHTML='';
+  let cat=null, grid=null;
+  for(const c of CHEATS){
+    if(q&&!(c.name+' '+c.tip+' '+c.cat).toLowerCase().includes(q)) continue;
+    if(c.cat!==cat){ cat=c.cat; const h=document.createElement('h3'); h.textContent=cat; list.appendChild(h); grid=document.createElement('div'); grid.className='cgrid'; list.appendChild(grid); }
+    const b=document.createElement('button'); b.className='cbtn'+(c.wide?' wide':'');
+    const on=(c.tool&&tool===c.id)||(c.tog&&G&&c.tog());
+    if(on) b.classList.add('on');
+    b.title=c.tip; b.innerHTML='<span class="ic"></span><span></span>'; b.firstChild.textContent=c.ic; b.lastChild.textContent=c.name;
+    b.onclick=()=>{ ensureAudio(); if(c.tool){ setTool(tool===c.id?null:c.id); } else c.act(); renderCheats(); };
+    grid.appendChild(b);
+  }
+}
+function buildPalette(){
+  const pal=$('#palette'); pal.innerHTML='';
+  const col=spawnColor||G.human;
+  const cb=document.createElement('button'); cb.className='colTog'; cb.textContent=col===G.human?'Yours':'AI’s'; cb.title='Toggle which side the spawned piece belongs to';
+  cb.onclick=()=>{ spawnColor=other(spawnColor||G.human); buildPalette(); }; pal.appendChild(cb);
+  for(const t of PIECE_ORDER){
+    const b=document.createElement('button'); b.className='pal'+(t===spawnType?' sel':''); b.title=PIECES[t].name+': '+PIECES[t].desc;
+    const c=document.createElement('canvas'); c.width=76; c.height=76; const x=c.getContext('2d'); drawPiece(x,{t,c:col,shield:0,frozen:0},38,38,76,1,0);
+    b.appendChild(c); b.onclick=()=>{ spawnType=t; buildPalette(); toast(PIECES[t].name+': '+PIECES[t].desc); }; pal.appendChild(b);
+  }
+}
+
+// ---------- RENDERING ----------
+const cv=$('#board'), ctx=cv.getContext('2d');
+const view={flip:false,sq:64,trayH:56,W:0,H:0,dpr:1,ox:0,oy:0,shake:0};
+let sel=null, drag=null, hover=-1;
+const anims=[], particles=[], flashes=[], bolts=[];
+function layout(){
+  if(!G) return;
+  const wrap=$('#boardWrap'); const r=wrap.getBoundingClientRect();
+  const W=G.s.W,H=G.s.H;
+  const aw=Math.max(200,r.width-12), ah=Math.max(220,r.height-12);
+  let sq=Math.floor(Math.min(aw/W, ah/(H+1.5))); sq=clamp(sq,26,110);
+  view.sq=sq; view.trayH=Math.round(sq*0.75);
+  const cw=sq*W, ch=sq*H+view.trayH*2;
+  view.dpr=Math.min(2,window.devicePixelRatio||1);
+  cv.width=cw*view.dpr; cv.height=ch*view.dpr; cv.style.width=cw+'px'; cv.style.height=ch+'px';
+  view.cw=cw; view.ch=ch; view.oy=view.trayH;
+}
+function sqXY(sq){const W=G.s.W,H=G.s.H; let x=sq%W, y=(sq/W)|0; if(view.flip){x=W-1-x;y=H-1-y;} return [x*view.sq, view.oy+y*view.sq];}
+function sqCenter(sq){const [x,y]=sqXY(sq); return [x+view.sq/2,y+view.sq/2];}
+function hitSquare(px,py){const W=G.s.W,H=G.s.H; let x=Math.floor(px/view.sq), y=Math.floor((py-view.oy)/view.sq); if(x<0||y<0||x>=W||y>=H) return -1; if(view.flip){x=W-1-x;y=H-1-y;} return y*W+x;}
+function topColor(){return view.flip?'w':'b';}
+function trayRect(c){ const top=c===topColor(); return {x:0,y:top?0:view.oy+G.s.H*view.sq,w:view.cw,h:view.trayH}; }
+function trayCell(c,i){ const r=trayRect(c); const cs=Math.floor(r.h/2); const per=Math.max(1,Math.floor((r.w-8)/cs)); const row=Math.floor(i/per), col=i%per; return {x:r.x+4+col*cs+cs/2,y:r.y+row*cs+cs/2,s:cs,per}; }
+function hitTray(px,py){ for(const c of ['w','b']){ const r=trayRect(c); if(px>=r.x&&px<=r.x+r.w&&py>=r.y&&py<=r.y+r.h){ const cs=Math.floor(r.h/2); const per=Math.max(1,Math.floor((r.w-8)/cs)); const col=Math.floor((px-4)/cs), row=Math.floor((py-r.y)/cs); const i=row*per+col; return {c,i:(i<G.trays[c].length&&col<per)?i:-1}; } } return null; }
+
+const SQ_LIGHT='#b7c4e4', SQ_DARK='#6a7cab';
+function drawPiece(x,p,cx,cy,size,alpha,t){
+  const d=PIECES[p.t]; if(!d) return;
+  x.save(); x.globalAlpha=alpha==null?1:alpha;
+  const white=p.c==='w';
+  const fill=white?'#fbfbff':'#17171f', stroke=white?'#0b0d1a':'#e9e9f5';
+  let s=size*(d.big?1.08:1);
+  if(d.fairy&&d.tint){ x.shadowColor=d.tint; x.shadowBlur=s*0.22; }
+  if(d.draw==='bomb'){
+    const r=s*0.27; x.beginPath(); x.arc(cx,cy+s*0.06,r,0,7); x.fillStyle=fill; x.fill(); x.lineWidth=s*0.05; x.strokeStyle=stroke; x.stroke();
+    x.shadowBlur=0; x.beginPath(); x.moveTo(cx+r*0.6,cy-r*0.55); x.quadraticCurveTo(cx+r*1.1,cy-r*1.4,cx+r*0.3,cy-r*1.6); x.lineWidth=s*0.045; x.strokeStyle='#a16207'; x.stroke();
+    const fl=(Math.sin((t||0)/90)+1)/2; x.beginPath(); x.arc(cx+r*0.3,cy-r*1.6,s*(0.05+0.04*fl),0,7); x.fillStyle=fl>.5?'#fde047':'#f97316'; x.fill();
+    x.fillStyle=d.tint; x.font='bold '+(s*0.2)+'px system-ui'; x.textAlign='center'; x.textBaseline='middle'; x.fillText('☠',cx,cy+s*0.07);
+  } else if(d.draw==='ghost'){
+    const r=s*0.3, wob=Math.sin((t||0)/250)*s*0.03; x.globalAlpha*=0.82;
+    x.beginPath(); x.moveTo(cx-r,cy+r+wob); x.lineTo(cx-r,cy-r*0.2); x.arc(cx,cy-r*0.2,r,Math.PI,0); x.lineTo(cx+r,cy+r+wob);
+    for(let i=0;i<4;i++){ const xx=cx+r-(i+1)*(2*r/4); x.quadraticCurveTo(xx+r/4,cy+r*(i%2?1.25:0.7)+wob,xx,cy+r+wob); }
+    x.closePath(); x.fillStyle=fill; x.fill(); x.lineWidth=s*0.045; x.strokeStyle=stroke; x.stroke();
+    x.shadowBlur=0; x.fillStyle=white?'#0b0d1a':'#a5f3fc'; x.beginPath(); x.arc(cx-r*0.35,cy-r*0.25,r*0.14,0,7); x.arc(cx+r*0.35,cy-r*0.25,r*0.14,0,7); x.fill();
+    x.font=(s*0.26)+'px '+FONT; x.textAlign='center'; x.textBaseline='middle'; x.fillStyle=d.tint; x.fillText('♛'+VS,cx,cy+r*0.45);
+  } else {
+    x.font=(s*0.8)+'px '+FONT; x.textAlign='center'; x.textBaseline='middle';
+    x.lineJoin='round'; x.lineWidth=Math.max(1.5,s*0.06); x.strokeStyle=stroke; x.strokeText(d.glyph+VS,cx,cy+s*0.04);
+    x.fillStyle=fill; x.fillText(d.glyph+VS,cx,cy+s*0.04);
+    x.shadowBlur=0;
+    if(d.mini){ x.font=(s*0.36)+'px '+FONT; x.lineWidth=Math.max(1,s*0.04); const mx=cx+s*0.26, my=cy+s*0.24;
+      x.strokeStyle=stroke; x.strokeText(d.mini+VS,mx,my); x.fillStyle=d.tint; x.fillText(d.mini+VS,mx,my); }
+    if(d.badge){ const bx=cx+s*0.27, by=cy-s*0.27, br=s*0.15; x.beginPath(); x.arc(bx,by,br,0,7); x.fillStyle=d.tint; x.fill(); x.lineWidth=Math.max(1,s*0.025); x.strokeStyle='#0008'; x.stroke();
+      x.fillStyle='#111'; x.font='bold '+(s*0.17)+'px system-ui,'+FONT; x.fillText(d.badge,bx,by+s*0.01); }
+    if(d.fairy&&d.tint&&!d.badge&&!d.mini){ }
+  }
+  x.restore();
+}
+
+function render(t){
+  requestAnimationFrame(render);
+  if(!G) return;
+  const W=G.s.W,H=G.s.H,S=view.sq, x=ctx;
+  x.setTransform(view.dpr,0,0,view.dpr,0,0);
+  x.clearRect(0,0,view.cw,view.ch);
+  let sx=0,sy=0; if(view.shake>0.3&&OPT.anim){ sx=(Math.random()-.5)*view.shake; sy=(Math.random()-.5)*view.shake; view.shake*=0.88; } else view.shake=0;
+  x.save(); x.translate(sx,sy);
+  // trays
+  for(const c of ['w','b']){ const r=trayRect(c); x.fillStyle=c==='w'?'#1b1d33':'#12131f'; x.fillRect(r.x,r.y,r.w,r.h);
+    x.fillStyle='#ffffff30'; x.font='600 '+Math.max(9,S*0.15)+'px system-ui'; x.textAlign='right'; x.textBaseline='top'; x.fillText((c==='w'?'WHITE':'BLACK')+' · OFF BOARD'+(G.trays[c].length?' ('+G.trays[c].length+')':''),r.w-6,r.y+3);
+    G.trays[c].forEach((p,i)=>{ if(drag&&drag.src==='tray'&&drag.c===c&&drag.i===i) return; const cell=trayCell(c,i); if(cell.y>r.y+r.h) return; drawPiece(x,p,cell.x,cell.y,cell.s*1.05,0.95,t); }); }
+  // squares
+  for(let sq=0;sq<W*H;sq++){ const [px,py]=sqXY(sq); const xx=sq%W, yy=(sq/W)|0; x.fillStyle=(xx+yy)%2?SQ_DARK:SQ_LIGHT; x.fillRect(px,py,S,S);
+    const tl=G.s.tiles[sq];
+    if(tl===1){ x.fillStyle='#3a3f4f'; x.fillRect(px,py,S,S); x.strokeStyle='#22252f'; x.lineWidth=2; for(let r=0;r<3;r++){ const yy2=py+r*S/3; x.strokeRect(px+(r%2?S/4:0)-S/2,yy2,S/2,S/3); x.strokeRect(px+(r%2?S/4:0),yy2,S/2,S/3); x.strokeRect(px+(r%2?S/4:0)+S/2,yy2,S/2,S/3);} x.fillStyle='#ffffff10'; x.fillRect(px,py,S,S/8); }
+    else if(tl===2){ const g=x.createLinearGradient(px,py,px+S,py+S); const ph=(t/600+sq)%1; g.addColorStop(0,'#7f1d1d'); g.addColorStop(.5+.3*Math.sin(ph*6.28)*.5,'#f97316'); g.addColorStop(1,'#b91c1c'); x.fillStyle=g; x.fillRect(px,py,S,S);
+      for(let k=0;k<3;k++){ const bx=px+((sq*37+k*53)%100)/100*S, by=py+S-((t/20+k*S/3+sq*11)%S); x.beginPath(); x.arc(bx,by,S*0.06,0,7); x.fillStyle='#fde04788'; x.fill(); } }
+  }
+  // clip the board region for overlays
+  const inB=sq=>sq>=0&&sq<W*H;
+  const tint=(sq,col)=>{ if(!inB(sq)) return; const [px,py]=sqXY(sq); x.fillStyle=col; x.fillRect(px,py,S,S); };
+  if(G.lastMove){ tint(G.lastMove.from,'#facc1555'); tint(G.lastMove.to,'#facc1577'); }
+  if(G.spy){ const atk=new Set(); for(const m of genMoves(G.s,G.ai,false)){ const p=G.s.board[m.from]; if(PIECES[p.t].pawn&&!m.cap) continue; atk.add(m.to);}
+    // pawn attack squares
+    for(let i=0;i<W*H;i++){ const p=G.s.board[i]; if(p&&p.c===G.ai&&p.t==='P'){ const dy=G.ai==='w'?-1:1, y=((i/W)|0)+dy; for(const dx of[-1,1]){ const xx=i%W+dx; if(xx>=0&&xx<W&&y>=0&&y<H) atk.add(y*W+xx);} } }
+    for(const a of atk) tint(a,'#ef444455'); }
+  // check
+  for(const c of ['w','b']){ if(!findRoyals(G.s,c).length) continue; if(inCheck(G.s,c)) for(const k of findRoyals(G.s,c)){ const [cx,cy]=sqCenter(k); const g=x.createRadialGradient(cx,cy,2,cx,cy,S*0.7); g.addColorStop(0,'#ff0000cc'); g.addColorStop(1,'#ff000000'); x.fillStyle=g; const [px,py]=sqXY(k); x.fillRect(px,py,S,S);} }
+  if(sel!=null&&inB(sel)) tint(sel,'#22c55e66');
+  if(hover>=0&&(tool||G.god)) { const [px,py]=sqXY(hover); x.strokeStyle=tool?'#ff3df2':'#3df2ff'; x.lineWidth=3; x.strokeRect(px+1.5,py+1.5,S-3,S-3); }
+  // coords
+  if(OPT.coords){ x.font='700 '+Math.max(8,S*0.16)+'px system-ui'; for(let i=0;i<W;i++){ const sq=(view.flip?0:H-1)*W+(view.flip?W-1-i:i); const [px,py]=sqXY(sq); x.fillStyle=((sq%W)+((sq/W)|0))%2?SQ_LIGHT:SQ_DARK; x.textAlign='right'; x.textBaseline='bottom'; x.fillText(FILES[sq%W],px+S-3,py+S-2); }
+    for(let j=0;j<H;j++){ const sq=(view.flip?H-1-j:j)*W+(view.flip?W-1:0); const [px,py]=sqXY(sq); x.fillStyle=((sq%W)+((sq/W)|0))%2?SQ_LIGHT:SQ_DARK; x.textAlign='left'; x.textBaseline='top'; x.fillText(String(H-((sq/W)|0)),px+3,py+2); } }
+  // pieces
+  const animIds=new Set(anims.map(a=>a.id));
+  for(let sq=0;sq<W*H;sq++){ const p=G.s.board[sq]; if(!p) continue; if(drag&&drag.src==='board'&&drag.sq===sq) continue; if(animIds.has(p.id)) continue; const [cx,cy]=sqCenter(sq); drawPieceDecor(x,p,cx,cy,S,t); }
+  for(let i=anims.length-1;i>=0;i--){ const a=anims[i]; const k=clamp((t-a.t0)/a.dur,0,1); const e=1-Math.pow(1-k,3); const [ax,ay]=sqCenter(a.from), [bx,by]=sqCenter(a.to);
+    const sq=pieceSq(a.id); const p=sq>=0?G.s.board[sq]:a.p; drawPieceDecor(x,p,ax+(bx-ax)*e,ay+(by-ay)*e-Math.sin(k*Math.PI)*S*0.12,S,t); if(k>=1) anims.splice(i,1); }
+  // legal targets
+  if(sel!=null&&!tool&&!G.god){ for(const m of selMoves){ const [cx,cy]=sqCenter(m.to); if(G.s.board[m.to]||m.ep!=null){ x.beginPath(); x.arc(cx,cy,S*0.44,0,7); x.lineWidth=S*0.07; x.strokeStyle='#16a34acc'; x.stroke(); } else { x.beginPath(); x.arc(cx,cy,S*0.14,0,7); x.fillStyle='#16a34aaa'; x.fill(); } } }
+  // bombs
+  for(const b of G.bombs){ const sq=b.host!=null?pieceSq(b.host):b.sq; if(sq<0) continue; const [px,py]=sqXY(sq); const urgent=b.t<=2; const pulse=urgent?(Math.sin(t/80)+1)/2:0;
+    if(b.r>=1){ x.strokeStyle='rgba(255,60,60,'+(0.25+pulse*0.4)+')'; x.setLineDash([4,4]); x.lineWidth=1.5; const [ox,oy]=sqXY(sq); const rr=b.r; x.strokeRect(ox-rr*S*(view.flip?1:1),oy-rr*S,(2*rr+1)*S,(2*rr+1)*S); x.setLineDash([]); }
+    const bx=px+S*0.8, by=py+S*0.22, br=S*(0.16+pulse*0.03); x.beginPath(); x.arc(bx,by,br,0,7); x.fillStyle=urgent?'#dc2626':'#111'; x.fill(); x.lineWidth=2; x.strokeStyle='#fbbf24'; x.stroke();
+    x.fillStyle='#fff'; x.font='800 '+(S*0.2)+'px system-ui'; x.textAlign='center'; x.textBaseline='middle'; x.fillText(String(Math.max(0,b.t)),bx,by+1);
+    if(b.host!=null){ x.font=(S*0.14)+'px system-ui'; x.fillText('\u{1F9F2}',px+S*0.2,py+S*0.2); } }
+  // hint arrow
+  if(G.hint) arrow(x,G.hint.from,G.hint.to,'#22c55ecc');
+  // dragging
+  if(drag&&drag.moved){ drawPiece(x,drag.p,drag.x,drag.y,S*1.12,0.95,t); const hs=hitSquare(drag.x,drag.y); if(hs>=0){ const [px,py]=sqXY(hs); x.strokeStyle='#fff'; x.lineWidth=3; x.strokeRect(px+1.5,py+1.5,S-3,S-3);} else { const tr=hitTray(drag.x,drag.y); if(tr){ const r=trayRect(tr.c); x.strokeStyle='#ff3df2'; x.lineWidth=3; x.strokeRect(r.x+1.5,r.y+1.5,r.w-3,r.h-3); } } }
+  // fx
+  for(let i=bolts.length-1;i>=0;i--){ const b=bolts[i]; const k=(t-b.t0)/350; if(k>1){bolts.splice(i,1);continue;} x.strokeStyle='rgba(200,230,255,'+(1-k)+')'; x.lineWidth=4*(1-k)+1; x.shadowColor='#7dd3fc'; x.shadowBlur=18; x.beginPath(); b.pts.forEach((p,j)=>j?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1])); x.stroke(); x.shadowBlur=0; }
+  for(let i=flashes.length-1;i>=0;i--){ const f=flashes[i]; const k=(t-f.t0)/f.dur; if(k>1){flashes.splice(i,1);continue;} const g=x.createRadialGradient(f.x,f.y,0,f.x,f.y,f.r*(0.5+k)); g.addColorStop(0,'rgba(255,255,220,'+(1-k)+')'); g.addColorStop(.4,'rgba(255,150,40,'+(0.8*(1-k))+')'); g.addColorStop(1,'rgba(255,40,0,0)'); x.fillStyle=g; x.beginPath(); x.arc(f.x,f.y,f.r*(0.5+k),0,7); x.fill(); }
+  for(let i=particles.length-1;i>=0;i--){ const p=particles[i]; p.x+=p.vx; p.y+=p.vy; p.vy+=p.g||0; p.vx*=0.97; p.vy*=0.97; p.life-=1; if(p.life<=0){particles.splice(i,1);continue;} x.globalAlpha=Math.min(1,p.life/30); x.fillStyle=p.c; if(p.rect){ x.save(); x.translate(p.x,p.y); x.rotate(p.life/8); x.fillRect(-p.s,-p.s/2,p.s*2,p.s); x.restore(); } else { x.beginPath(); x.arc(p.x,p.y,p.s,0,7); x.fill(); } x.globalAlpha=1; }
+  x.restore();
+  // thinking indicator
+  if(G.thinking){ x.fillStyle='#000a'; const w=150; x.fillRect(view.cw/2-w/2,view.oy+H*S/2-16,w,32); x.fillStyle='#fff'; x.font='600 13px system-ui'; x.textAlign='center'; x.textBaseline='middle'; x.fillText('AI thinking'+'.'.repeat(1+((t/300)|0)%3),view.cw/2,view.oy+H*S/2); }
+}
+function drawPieceDecor(x,p,cx,cy,S,t){
+  if(p.frozen>0){ x.fillStyle='#bae6fd55'; x.fillRect(cx-S/2+2,cy-S/2+2,S-4,S-4); }
+  drawPiece(x,p,cx,cy,S,1,t);
+  if(p.shield>0){ x.beginPath(); x.arc(cx,cy,S*0.45,0,7); x.strokeStyle='rgba(61,242,255,'+(0.55+0.3*Math.sin(t/200))+')'; x.lineWidth=3; x.stroke(); x.fillStyle='#3df2ff22'; x.fill();
+    x.fillStyle='#3df2ff'; x.font='800 '+(S*0.17)+'px system-ui'; x.textAlign='center'; x.textBaseline='middle'; x.fillText(p.shield,cx-S*0.33,cy+S*0.34); }
+  if(p.frozen>0){ x.font=(S*0.2)+'px system-ui'; x.textAlign='center'; x.textBaseline='middle'; x.fillStyle='#e0f2fe'; x.fillText('❄'+p.frozen,cx+S*0.28,cy+S*0.34); }
+}
+function arrow(x,a,b,col){ const [ax,ay]=sqCenter(a),[bx,by]=sqCenter(b); const S=view.sq; const ang=Math.atan2(by-ay,bx-ax); x.strokeStyle=col; x.fillStyle=col; x.lineWidth=S*0.14; x.lineCap='round';
+  const ex=bx-Math.cos(ang)*S*0.3, ey=by-Math.sin(ang)*S*0.3; x.beginPath(); x.moveTo(ax,ay); x.lineTo(ex,ey); x.stroke();
+  x.beginPath(); x.moveTo(bx,by); x.lineTo(bx-Math.cos(ang-0.5)*S*0.42,by-Math.sin(ang-0.5)*S*0.42); x.lineTo(bx-Math.cos(ang+0.5)*S*0.42,by-Math.sin(ang+0.5)*S*0.42); x.closePath(); x.fill(); }
+
+function addAnim(p,from,to){ if(!OPT.anim||!p) return; anims.push({id:p.id,p,from,to,t0:performance.now(),dur:200}); }
+function shake(n){ if(OPT.anim) view.shake=Math.max(view.shake,n); }
+function fxBurst(sq,cols,n){ if(!G||sq<0) return; const [cx,cy]=sqCenter(sq); for(let i=0;i<n;i++){ const a=Math.random()*6.28, sp=1+Math.random()*4; particles.push({x:cx,y:cy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:30+rnd(30),c:pick(cols),s:2+Math.random()*3}); } }
+function fxSpawn(sq,col){ fxBurst(sq,[col||'#fde047','#ffffff','#3df2ff'],22); }
+function fxExplosion(sq,r){ const [cx,cy]=sqCenter(sq); const R=view.sq*(r+0.8); flashes.push({x:cx,y:cy,r:R*1.3,t0:performance.now(),dur:500}); const n=40+r*50;
+  for(let i=0;i<n;i++){ const a=Math.random()*6.28, sp=2+Math.random()*(5+r*3); particles.push({x:cx,y:cy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:30+rnd(40),c:pick(['#fde047','#fb923c','#ef4444','#78716c','#fff']),s:2+Math.random()*4}); } shake(10+r*8); }
+function fxLightning(sq){ const [cx,cy]=sqCenter(sq); const pts=[[cx+(Math.random()-.5)*60,0]]; let y=0; while(y<cy){ y+=10+Math.random()*25; pts.push([cx+(Math.random()-.5)*40*(1-y/cy),Math.min(y,cy)]); } pts.push([cx,cy]); bolts.push({pts,t0:performance.now()}); flashes.push({x:cx,y:cy,r:view.sq,t0:performance.now(),dur:300}); fxBurst(sq,['#e0f2fe','#7dd3fc','#fff'],24); shake(6); }
+function confetti(){ for(let i=0;i<160;i++){ particles.push({x:Math.random()*view.cw,y:-10-Math.random()*80,vx:(Math.random()-.5)*3,vy:2+Math.random()*3,g:0.05,life:120+rnd(60),c:pick(['#ff3df2','#3df2ff','#fde047','#4ade80','#fff']),s:3+Math.random()*3,rect:true}); } }
+
+// ---------- INPUT ----------
+let selMoves=[];
+function moverColor(){ if(G.puppet&&G.turn===G.ai) return G.ai; return G.human; }
+function canHumanMove(){ return !G.over&&!G.thinking&&(G.turn===G.human||(G.puppet&&G.turn===G.ai)); }
+function selectSq(sq){
+  const p=G.s.board[sq]; const c=moverColor();
+  if(p&&p.c===c&&canHumanMove()&&G.turn===c){ sel=sq; selMoves=legalMoves(G.s,c).filter(m=>m.from===sq); if(p.frozen) toast('That piece is frozen for '+p.frozen+' more moves'); }
+  else { sel=null; selMoves=[]; }
+}
+function tryMove(to){
+  const m=selMoves.find(m=>m.to===to); if(!m) return false;
+  const who=G.turn;
+  if(m.promo&&who===G.human){ askPromo(m.from,t=>{ const mm=Object.assign({},m,{promo:t}); sel=null; selMoves=[]; doMove(mm,who); if(t!=='Q'&&PIECES[t].fairy) Brain.event('spawnFairy',{piece:PIECES[t].name}); }); return true; }
+  sel=null; selMoves=[];
+  if(who===G.ai&&G.puppet){ G.events.push('Human puppeted the AI'); Brain.event('puppeted',{}); }
+  doMove(m,who); return true;
+}
+function evPos(e){ const r=cv.getBoundingClientRect(); return [(e.clientX-r.left)*view.cw/r.width,(e.clientY-r.top)*view.ch/r.height]; }
+cv.addEventListener('pointerdown',e=>{
+  if(!G) return; ensureAudio(); cv.setPointerCapture(e.pointerId);
+  const [px,py]=evPos(e); const sq=hitSquare(px,py);
+  if(tool){ if(sq>=0) toolClick(sq); updateUI(); return; }
+  if(G.god){
+    if(sq>=0&&G.s.board[sq]) drag={src:'board',sq,p:G.s.board[sq],x:px,y:py,sx:px,sy:py,moved:false};
+    else { const tr=hitTray(px,py); if(tr&&tr.i>=0) drag={src:'tray',c:tr.c,i:tr.i,p:G.trays[tr.c][tr.i],x:px,y:py,sx:px,sy:py,moved:false}; }
+    return;
+  }
+  if(sq<0) return;
+  if(sel!=null&&selMoves.some(m=>m.to===sq)){ tryMove(sq); return; }
+  selectSq(sq);
+  if(sel!=null) drag={src:'board',sq,p:G.s.board[sq],x:px,y:py,sx:px,sy:py,moved:false,normal:true};
+});
+cv.addEventListener('pointermove',e=>{ if(!G) return; const [px,py]=evPos(e); hover=hitSquare(px,py);
+  if(drag){ drag.x=px; drag.y=py; if(Math.hypot(px-drag.sx,py-drag.sy)>6) drag.moved=true; } });
+cv.addEventListener('pointerleave',()=>{hover=-1;});
+cv.addEventListener('pointerup',e=>{
+  if(!G||!drag) return; const d=drag; drag=null; const [px,py]=evPos(e);
+  if(!d.moved) return;
+  const sq=hitSquare(px,py);
+  if(d.normal){ if(sq>=0&&sq!==d.sq) tryMove(sq); return; }
+  // God hand drop
+  if(sq>=0){
+    if(d.src==='board'&&sq===d.sq) return;
+    if(G.s.tiles[sq]===1){ toast('Can’t drop on a wall'); return; }
+    snapshot();
+    const victim=G.s.board[sq];
+    let p=d.p;
+    if(d.src==='board'){ G.s.board[d.sq]=null; } else { G.trays[d.c].splice(d.i,1); p=Object.assign({},p,{id:_pid++}); }
+    placeAt(sq,p);
+    sfx(victim?'capture':'move'); if(victim) fxBurst(sq,['#fff','#ff3df2'],14);
+    const ownerTxt=p.c===G.human?'their own':'the AI’s';
+    if(d.src==='tray') useCheat('god','brought '+ownerTxt+' '+PIECES[p.t].name+' back from the dead onto '+sqName(sq),'revive',{piece:PIECES[p.t].name,mine:p.c===G.human,anger:6});
+    else useCheat('god','used the God Hand to move '+ownerTxt+' '+PIECES[p.t].name+' to '+sqName(sq)+(victim?' crushing '+sideName(victim.c)+' '+PIECES[victim.t].name:''),p.c===G.human?'godMove':'godMoveEnemy',{piece:PIECES[p.t].name,anger:p.c===G.human?5:9});
+    G.lastMove=d.src==='board'?{from:d.sq,to:sq}:{from:sq,to:sq};
+    if(G.pendingBoom) runBombs();
+    if(OPT.godEndsTurn&&G.turn===G.human&&!G.over){ G.ply++; endPly(G.human,null); } else { checkEnd(); updateUI(); }
+    return;
+  }
+  const tr=hitTray(px,py);
+  if(tr&&d.src==='board'){
+    snapshot(); const p=G.s.board[d.sq]; G.s.board[d.sq]=null; toTray(p,d.sq,{defuse:true}); sfx('pop');
+    useCheat('god','threw '+(p.c===G.human?'their own':'the AI’s')+' '+PIECES[p.t].name+' off the board',p.c===G.human?'offboardOwn':'offboard',{piece:PIECES[p.t].name,anger:PIECES[p.t].royal?30:10});
+    checkEnd(); updateUI();
+  }
+});
+window.addEventListener('keydown',e=>{
+  if(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')) return;
+  if(e.key==='Escape'){ setTool(null); if(G.god) toggleGod(false); sel=null; }
+  else if(e.key==='g'||e.key==='G') toggleGod();
+  else if(e.key==='z'||e.key==='Z'){ CHEATS.find(c=>c.id==='undo').act(); }
+  else if(e.key==='h'||e.key==='H') showHint();
+});
+window.addEventListener('resize',()=>layout());
+
+// promotion picker
+function askPromo(from,cb){
+  const g=$('#promoGrid'); g.innerHTML='';
+  for(const t of ['Q','R','B','N','M','A','C','W','H','T','X','O','J','G','L','Z','E','F']){
+    const b=document.createElement('button'); const c=document.createElement('canvas'); c.width=92; c.height=92; drawPiece(c.getContext('2d'),{t,c:G.human},46,46,92,1,0);
+    b.appendChild(c); b.appendChild(document.createTextNode(PIECES[t].name)); b.title=PIECES[t].desc;
+    b.onclick=()=>{ $('#promoModal').classList.remove('show'); cb(t); }; g.appendChild(b);
+  }
+  $('#promoModal').classList.add('show');
+}
+
+// ---------- SOUND ----------
+let AC=null;
+function ensureAudio(){ if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(AC&&AC.state==='suspended') AC.resume(); }
+function tone(f,dur,type,vol,slide){ if(!AC||!OPT.sound) return; const o=AC.createOscillator(), g=AC.createGain(); o.type=type||'sine'; o.frequency.setValueAtTime(f,AC.currentTime); if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(20,slide),AC.currentTime+dur); g.gain.setValueAtTime(vol||0.15,AC.currentTime); g.gain.exponentialRampToValueAtTime(0.001,AC.currentTime+dur); o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime+dur); }
+function noise(dur,vol,lp){ if(!AC||!OPT.sound) return; const n=AC.sampleRate*dur, buf=AC.createBuffer(1,n,AC.sampleRate), d=buf.getChannelData(0); for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2); const s=AC.createBufferSource(); s.buffer=buf; const f=AC.createBiquadFilter(); f.type='lowpass'; f.frequency.value=lp||1200; const g=AC.createGain(); g.gain.value=vol||0.4; s.connect(f); f.connect(g); g.connect(AC.destination); s.start(); }
+function sfx(k){
+  if(!AC||!OPT.sound) return;
+  if(k==='move') tone(520,0.06,'triangle',0.12);
+  else if(k==='capture'){ tone(300,0.12,'square',0.08,120); noise(0.08,0.2,2500); }
+  else if(k==='check') { tone(880,0.12,'sawtooth',0.07); setTimeout(()=>tone(660,0.15,'sawtooth',0.07),110); }
+  else if(k==='boom'){ noise(0.9,0.7,700); tone(90,0.6,'sine',0.4,30); }
+  else if(k==='zap'){ noise(0.25,0.35,6000); tone(1400,0.2,'sawtooth',0.06,200); }
+  else if(k==='spawn'){ [660,880,1100].forEach((f,i)=>setTimeout(()=>tone(f,0.12,'sine',0.1),i*60)); }
+  else if(k==='shield') tone(400,0.3,'sine',0.12,900);
+  else if(k==='freeze'){ tone(1800,0.25,'triangle',0.06,900); noise(0.2,0.1,8000); }
+  else if(k==='tick'){ tone(1200,0.04,'square',0.06); setTimeout(()=>tone(1200,0.04,'square',0.06),150); }
+  else if(k==='sizzle') noise(0.5,0.25,4000);
+  else if(k==='pop') tone(300,0.08,'sine',0.15,900);
+  else if(k==='msg') tone(990,0.05,'sine',0.05);
+  else if(k==='win'){ [523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,0.25,'triangle',0.12),i*130)); }
+  else if(k==='lose'){ [392,330,262,196].forEach((f,i)=>setTimeout(()=>tone(f,0.3,'sawtooth',0.06),i*180)); }
+}
+
+// ---------- AI BRAIN (chat) ----------
+const LINES={
+  greet:["Let's play. I've calculated every possible outcome. You lose in all of them.","Oh good, a human. I needed a warm-up.","Shake hands? No? Fine. Prepare to be checkmated.","I'm rated higher than your Wi-Fi. Let's go.","Before we start: no cheating. ...Why are you smiling like that?"],
+  playerMove:["Interesting move. Wrong, but interesting.","Hm. A move. Technically.","Did you mean to do that or did your cat walk on the mouse?","Bold. Pointless, but bold.","I saw that coming 14 moves ago.","Okay. My turn to do something smart.","Ah yes, the famous 'random square' opening.","Cute.","You're playing like the board owes you money.","Calculating... yeah, that was bad."],
+  playerCapture:["Hey! I was using that {piece}!","Fine, take the {piece}. It was a trap. Probably.","You took my {piece}?! I'll remember this.","That {piece} had a family.","Rude. Accurate, but rude.","Lucky. Totally lucky."],
+  aiMove:["Your move, human.","Feel that? That's pressure.","Read it and weep.","Bet you didn't see that one.","Positional genius, as usual.","I'd explain it but you wouldn't understand."],
+  aiCapture:["Yoink. Thanks for the {piece}.","Your {piece} is mine now. Well, it's gone. Same thing.","Delicious {piece}.","Was that {piece} important? Asking for a friend.","Snack acquired."],
+  aiChecks:["Check! Your king looks nervous.","Check. Run, little king, run.","Check. This is where you start cheating, right?","Check! Feel the walls closing in?"],
+  aiInCheck:["Wh- check? That's illegal. Probably.","Okay, okay, I see the check. Relax.","A check?! You must be cheating. Oh wait, you actually are."],
+  cheat:["Did you just... {cheat}? Unbelievable.","I'm reporting this to the Chess Police.","That's not in the rulebook and you KNOW it.","Cheater cheater pumpkin eater.","Wow. Wow. You literally {cheat}.","I've seen bots with more integrity.","Fine. Cheat. I'm still better.","My lawyer will hear about this.","Unbelievable. My circuits are boiling.","Okay that one was actually kind of funny. Still cheating though."],
+  spawn:["Where did that {piece} come from?!","You can't just SPAWN a {piece}!","Oh sure, a brand new {piece}. Very legal.","Magic {piece}. Classy."],
+  spawnFairy:["What on earth is a {piece}?!","That's not even a real chess piece! A {piece}?!","Who invented the {piece}? You? Today?","A {piece}?! That's fan fiction, not chess."],
+  bomb:["Is that... ticking?","A BOMB? In CHESS?!","I'm not scared of your little bomb. (I'm a little scared.)","You brought explosives to a board game.","Tick tock... this is fine."],
+  boom:["KABOOM. Hope you're proud of yourself.","My pieces! My beautiful pieces!","That's a war crime in 47 countries.","I felt that in my motherboard.","Mutual destruction, the human way."],
+  zap:["Lightning?! Chess doesn't HAVE weather!","You just zapped my {piece}. From the sky.","Thor called, he wants his cheat back.","Bzzzt. That {piece} is toast."],
+  erase:["Where did my {piece} go? Did you just delete it?","Ctrl+Z that right now!","Deleting pieces is not a strategy. It's a crime."],
+  convert:["My {piece} BETRAYED me?!","Mind control?! {piece}, come home!","Traitor! I raised that {piece} myself."],
+  shield:["A force field. On a {piece}. Sure. Why not.","Shields? Is this chess or a space movie?"],
+  freeze:["My {piece} is FROZEN. Literally.","Brrr. Unfreeze my {piece} right now!"],
+  board:["Did you just remodel the board?","Lava? Walls? This is chess, not a video game!","The floor is lava? Very mature."],
+  godMove:["Your pieces don't teleport. Put that back.","That's not how pieces move!","God Hand? More like Fraud Hand."],
+  godMoveEnemy:["Get your hands OFF my {piece}!","Don't touch my {piece}!","Who said you could move MY pieces?!"],
+  offboard:["You threw my {piece} OFF THE BOARD?!","My {piece}! It fell into the void!","Yeeting pieces is not legal!"],
+  offboardOwn:["You threw away your own {piece}? Bold strategy.","Okay, sacrificing to the void. Weird flex."],
+  revive:["Resurrection? Really? The {piece} was dead!","Necromancy now? Great."],
+  skipped:["I... can't move? Why can't I move?!","Time stop? That's cheating AND a JoJo reference.","Let me move! LET ME MOVE!"],
+  bribed:["...what? Oh no. Why did I do that.","I regret nothing. (I regret everything.)","My hand slipped. It was definitely NOT the money."],
+  puppeted:["I did NOT make that move. That was YOU.","Stop moving my pieces for me!","Puppet strings?! I'm nobody's puppet!"],
+  aiCheated:["Two can play that game.","Oops. Did I do that? Ha.","You cheat, I cheat. That's balance.","Taste your own medicine!"],
+  resurrect:["Wait, the game's back on? You can't undo a loss!","Nope, nope. You lost that fair and square. Well, not fair."],
+  steroids:["I feel... POWERFUL. Thanks for the boost, idiot.","Steroids? Oh you're gonna regret this."],
+  aiWins:["Checkmate! Even with all your cheating, I win. Embarrassing.","GG. Get good. Then cheat better.","I win. Write it down. Frame it."],
+  aiLoses:["I... lost? To a CHEATER? This game is rigged!","Whatever. That doesn't count. Rematch.","You didn't win, you just broke the game.","I demand a recount."],
+  draw:["A draw. Nobody wins. Especially not you.","Stalemate. Even the board gave up."],
+  reply_hi:["Hi. You're going to lose.","Hello, cheater.","Hey. Let's get this over with."],
+  reply_insult:["Says the one who needs cheats to win.","Bold words from someone losing to a calculator.","I've been called worse by better players."],
+  reply_cheat:["Yes, you ARE cheating. Thanks for admitting it.","Rigged? You rigged it!","Cheating is a skill issue in disguise."],
+  reply_q:["Good question. The answer is: you lose.","I could tell you, but then I'd have to checkmate you.","Hmm. Ask me again after I win."],
+  reply_gg:["GG. Wait, it's not over yet.","GG? Oh, you're giving up already?"],
+  reply_lol:["Glad you're having fun. I'm not.","Laugh now. Cry after mate."],
+  reply_generic:["Less typing, more losing.","Mhm. Anyway, your move.","I'm not listening, I'm calculating.","Noted. Ignored.","Interesting. Irrelevant, but interesting.","Talk is cheap. Like your tactics."],
+  trash:["Your opening is older than dial-up and twice as slow.","I've seen pawns with better instincts than you.","You play chess like it's checkers with extra steps.","If losing was an Olympic sport you'd have gold."],
+  mercy:["Mercy? From me? Hahaha. No.","Mercy is not in my source code.","Fine. I'll go easy. (I won't.)"],
+  rate:["Cheating rating: {cheats} cheats. Honesty rating: zero.","On a scale of 1 to criminal: criminal.","Your cheat-per-move ratio is legendary."],
+};
+const PRIO={greet:5,aiWins:9,aiLoses:9,draw:8,boom:8,aiCheated:7,cheat:6,spawnFairy:6,convert:6,offboard:6,zap:6,godMoveEnemy:6,erase:6,revive:5,puppeted:6,bribed:6,skipped:4,spawn:5,bomb:5,shield:4,freeze:4,board:4,godMove:4,offboardOwn:4,resurrect:7,steroids:6,aiCapture:4,playerCapture:5,aiChecks:5,aiInCheck:5,aiMove:1,playerMove:1};
+const CHANCE={aiMove:0.18,playerMove:0.15,aiCapture:0.55,playerCapture:0.7,aiChecks:0.8,aiInCheck:0.8,skipped:0.5};
+const EV_DESC={greet:'The game just started. Greet the human.',playerMove:'The human made a normal move: {desc}.',playerCapture:'The human captured your {piece}.',aiMove:'You just played {desc}.',aiCapture:'You just captured the human’s {piece} ({desc}).',aiChecks:'You just put the human’s king in check with {desc}.',aiInCheck:'The human just put YOUR king in check.',
+  boom:'A bomb exploded. It destroyed {theirs} of your pieces and {mine} of the human’s.',aiCheated:'You just cheated back: {what}',resurrect:'You had won/lost but the human used a cheat to bring the game back.',steroids:'The human gave you steroids: you now play at maximum strength.',
+  aiWins:'You WON the game ({why}). Gloat.',aiLoses:'You LOST the game ({why}). Be a very sore loser and blame the cheating.',draw:'The game ended in a draw ({why}).',skipped:'Time is stopped: you are forced to skip your turn.',bribed:'You were bribed and just played a terrible move on purpose.',puppeted:'The human grabbed puppet strings and made YOUR move for you.'};
+
+const Brain={
+  history:[], busy:false, coolUntil:0, status:'starting', last:null, pend:[], flushT:null, local:null, localLoading:false, puterLoaded:false, okCount:0, failCount:0,
+  provider(){ return OPT.brain; },
+  setPill(){ const p=$('#brainPill'); const prov=OPT.brain; let txt='', cls='';
+    const now=Date.now();
+    if(prov==='offline'){ txt='brain: offline (canned lines)'; cls='off'; }
+    else if(this.status==='ok'){ txt='brain: '+this.label()+' ✓'; cls='ok'; }
+    else if(this.status==='loading'){ txt='brain: loading '+this.label()+(this.loadPct?' '+this.loadPct+'%':'')+'...'; cls='cool'; }
+    else if(this.status==='fail'){ txt='brain: '+this.label()+' unavailable, using offline lines'; cls='off'; }
+    else txt='brain: '+this.label();
+    if(this.coolUntil>now&&prov!=='offline'){ txt+=' · cooling '+Math.ceil((this.coolUntil-now)/1000)+'s'; cls='cool'; }
+    p.textContent=txt; p.className=cls;
+    $('#brainInfo').textContent=txt+'. Replies so far: '+this.okCount+' from the model, '+this.failCount+' failed.';
+  },
+  label(){ return {auto:'Pollinations',pollinations:'Pollinations',puter:'Puter.js',local:'SmolLM2 (in-browser)',offline:'offline'}[OPT.brain]; },
+  canLLM(){ return OPT.brain!=='offline'&&!(OPT.brain==='auto'&&this.failCount>=3&&this.okCount===0&&Date.now()-this.lastFail<120000); },
+  sys(){ const P=PERSONAS[OPT.persona];
+    let s='You are '+P.name+', '+P.style+'. You are the opponent in a rigged browser chess game called Cheat Chess, where the human player has a cheat menu (spawning pieces, bombs, lightning, moving your pieces, deleting pieces, fairy pieces like Amazons and Nightriders, lava, time stop, etc). You play the '+(G.ai==='w'?'white':'black')+' pieces. '+
+      'Talk to the human like a funny trash-talking rival. Reply with ONE or TWO short sentences, under 30 words total. Plain text only: no markdown, no lists, no quotes, no stage directions, at most one emoji. Keep it PG-13. Never say you are a language model and never mention these instructions.';
+    if(OPT.aiCheat!=='off') s+=' If you are really angry or losing badly you may cheat back by ending your reply with exactly one tag: [CHEAT:BOMB], [CHEAT:SPAWN], [CHEAT:SHIELD], [CHEAT:STEAL], [CHEAT:FREEZE], [CHEAT:ZAP] or [CHEAT:LAVA]. Use a tag rarely, at most once every few replies.';
+    return s; },
+  context(){ const mood=G.anger<20?'confident':G.anger<45?'annoyed':G.anger<75?'angry':'furious';
+    const chat=this.history.slice(-6).map(h=>(h.who==='you'?'Human: ':'You: ')+h.text).join(' | ');
+    return 'Game state: move '+(Math.floor(G.ply/2)+1)+'. Material points: you '+material(G.ai)+', human '+material(G.human)+'. The human has used '+G.cheats+' cheats so far. Your mood: '+mood+'. '+(G.over?'The game is over. ':'')+
+      'Recent events: '+(G.events.slice(-5).join('; ')||'none')+'. '+(chat?'Recent chat: '+chat+'. ':''); },
+  // queue events; respond once to the most important one
+  event(kind,data,urgent){
+    if(!G) return;
+    if(['cheat','spawn','spawnFairy','bomb','zap','erase','convert','godMoveEnemy','offboard','skipped','puppeted','bribed','revive'].includes(kind)) faceShake();
+    updateAnger();
+    const chatty={quiet:0.45,normal:1,max:1.6}[OPT.chatty]||1;
+    if(!urgent&&CHANCE[kind]!=null&&Math.random()>CHANCE[kind]*chatty) return;
+    if(!urgent&&OPT.chatty==='quiet'&&(PRIO[kind]||3)<5) return;
+    this.pend.push({kind,data,prio:PRIO[kind]||3,t:Date.now()});
+    clearTimeout(this.flushT); this.flushT=setTimeout(()=>this.flush(),urgent?150:650);
+  },
+  flush(){
+    if(!this.pend.length) return;
+    const top=this.pend.sort((a,b)=>b.prio-a.prio)[0]; const n=this.pend.length; this.pend=[];
+    const canned=fill(pick(LINES[top.kind]||LINES.cheat),top.data);
+    const useLLM=this.canLLM()&&!this.busy&&Date.now()>=this.coolUntil&&(top.prio>=4||Math.random()<0.4);
+    if(!useLLM){ aiSay(canned,'offline'); return; }
+    let what=EV_DESC[top.kind]; what=what?fill(what,top.data):('The human cheated: they '+(top.data.cheat||'did something shady')+'.');
+    if(n>1) what+=' (Several things happened at once.)';
+    this.ask(this.context()+'What just happened: '+what+' React to it.',canned);
+  },
+  userMessage(text){
+    this.history.push({who:'you',text});
+    const canned=cannedReply(text);
+    if(!this.canLLM()){ setTimeout(()=>aiSay(canned,'offline'),400+rnd(500)); return; }
+    const go=()=>this.ask(this.context()+'The human says to you: "'+text.slice(0,300)+'". Reply to them directly.',canned,true);
+    const wait=this.coolUntil-Date.now();
+    if(this.busy||wait>0){ if(wait>12000||this.busy&&wait>12000){ setTimeout(()=>aiSay(canned+' (my AI brain is cooling down, back in '+Math.ceil(wait/1000)+'s)','offline'),500); return; } showTyping(true); setTimeout(go,Math.max(300,wait+200)); return; }
+    go();
+  },
+  quick(kind){ const prompts={trash:'Roast the human’s chess skills in one savage but funny line.',mercy:'The human begs you for mercy. Respond.',explain:'Explain the idea behind your last move ('+(G.aiMoveDesc||'you have not moved yet')+') in a smug way.',rate:'Rate the human’s cheating so far ('+G.cheats+' cheats) like a judge, with a score out of 10.'};
+    const label={trash:'Trash talk me',mercy:'Please have mercy',explain:'Explain your last move',rate:'Rate my cheating'}[kind];
+    youSay(label); this.history.push({who:'you',text:label});
+    const canned=fill(pick(LINES[kind]),{cheats:G.cheats});
+    if(!this.canLLM()||Date.now()<this.coolUntil-8000){ setTimeout(()=>aiSay(canned,'offline'),400); return; }
+    const go=()=>this.ask(this.context()+prompts[kind],canned,true); const w=this.coolUntil-Date.now(); if(this.busy||w>0){ showTyping(true); setTimeout(go,Math.max(300,w+200)); } else go(); },
+  async ask(prompt,fallback,important){
+    if(this.busy){ if(important) setTimeout(()=>this.ask(prompt,fallback,important),1500); else aiSay(fallback,'offline'); return; }
+    this.busy=true; showTyping(true);
+    let text=null, src=this.label();
+    try{
+      if(OPT.brain==='puter') text=await this.puter(prompt);
+      else if(OPT.brain==='local') text=await this.localGen(prompt);
+      else text=await this.pollinations(prompt);
+      text=cleanLLM(text);
+      if(!text) throw new Error('empty');
+      this.okCount++; this.status='ok';
+    }catch(e){ this.failCount++; this.lastFail=Date.now(); if(this.okCount===0) this.status='fail'; console.warn('AI brain failed:',e&&e.message||e); text=null; }
+    this.busy=false; showTyping(false); this.setPill();
+    if(!text){ aiSay(fallback,'offline'); return; }
+    // cheat tags
+    const m=text.match(/\[\s*CHEAT\s*:\s*([A-Z]+)\s*\]/i); text=text.replace(/\[\s*CHEAT\s*:[^\]]*\]/gi,'').trim();
+    aiSay(text||fallback,src);
+    if(m&&OPT.aiCheat!=='off'&&!G.over){ const map={BOMB:'bomb',SPAWN:'spawn',SHIELD:'shield',STEAL:'steal',FREEZE:'freeze',ZAP:'zap',LAVA:'lava'}; const k=map[m[1].toUpperCase()]; if(k&&Date.now()-(this.lastTagCheat||0)>20000){ this.lastTagCheat=Date.now(); setTimeout(()=>aiCheat(k),600); } }
+  },
+  async pollinations(prompt){
+    const url='https://text.pollinations.ai/'+encodeURIComponent(prompt.slice(0,1500))+'?system='+encodeURIComponent(this.sys())+'&seed='+rnd(1e9)+'&referrer=cheatchess';
+    const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),30000);
+    let r; try{ r=await fetch(url,{signal:ctl.signal}); } finally{ clearTimeout(to); }
+    if(r.status===402||r.status===429){ const ra=parseFloat(r.headers.get('Retry-After'))||30; this.coolUntil=Date.now()+ra*1000; throw new Error('rate limited '+r.status); }
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const t=await r.text();
+    if(/^\s*\{/.test(t)){ try{ const j=JSON.parse(t); if(j.error) throw new Error(String(j.error).slice(0,80)); if(j.choices) return j.choices[0].message.content; if(j.content) return j.content; }catch(e){ if(e.message&&!/JSON/.test(e.message)) throw e; } }
+    return t;
+  },
+  loadScript(src){ return new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src; s.onload=res; s.onerror=()=>rej(new Error('could not load '+src)); document.head.appendChild(s); }); },
+  async puter(prompt){
+    if(!window.puter){ this.status='loading'; this.setPill(); await this.loadScript('https://js.puter.com/v2/'); }
+    const r=await window.puter.ai.chat(this.sys()+'\n\n'+prompt,{model:OPT.puterModel||'openai/gpt-5.4-nano'});
+    if(typeof r==='string') return r;
+    const c=r&&r.message&&r.message.content; if(typeof c==='string') return c; if(Array.isArray(c)) return c.map(x=>x.text||'').join(' ');
+    if(r&&r.text) return r.text; return String(r||'');
+  },
+  async loadLocal(){
+    if(this.local) return this.local; if(this.localLoading) return this.localLoading;
+    this.status='loading'; this.loadPct=0; this.setPill();
+    this.localLoading=(async()=>{
+      const T=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1');
+      const dev=navigator.gpu?'webgpu':'wasm'; const tries=dev==='webgpu'?['q4f16','q4']:['q4','int8'];
+      let lastErr;
+      for(const dtype of tries){ try{ const g=await T.pipeline('text-generation','HuggingFaceTB/SmolLM2-360M-Instruct',{dtype,device:dev,progress_callback:p=>{ if(p&&p.progress!=null){ this.loadPct=Math.round(p.progress); this.setPill(); } }}); this.local=g; return g; }catch(e){ lastErr=e; } }
+      throw lastErr||new Error('model failed');
+    })();
+    try{ return await this.localLoading; } finally{ this.localLoading=null; }
+  },
+  async localGen(prompt){
+    const g=await this.loadLocal();
+    const out=await g([{role:'system',content:this.sys()},{role:'user',content:prompt}],{max_new_tokens:60,do_sample:true,temperature:0.9,top_p:0.95});
+    const gt=out&&out[0]&&out[0].generated_text; if(Array.isArray(gt)) return gt[gt.length-1].content; return String(gt||'');
+  },
+};
+function cleanLLM(t){
+  if(!t) return '';
+  t=String(t);
+  const fin=t.lastIndexOf('assistantfinal'); if(fin>=0) t=t.slice(fin+14);
+  t=t.replace(/<think>[\s\S]*?<\/think>/gi,'').replace(/\*\*|__|`|#+\s/g,'').replace(/^\s*["'“]+|["'”]+\s*$/g,'').replace(/\s+/g,' ').trim();
+  t=t.replace(/^(?:[A-Z][\w .-]{0,30}:\s)/,'');
+  if(/^(<!doctype|<html)/i.test(t)) return '';
+  if(t.length>320){ const cut=t.slice(0,320); const end=Math.max(cut.lastIndexOf('.'),cut.lastIndexOf('!'),cut.lastIndexOf('?')); t=end>80?cut.slice(0,end+1):cut+'...'; }
+  return t;
+}
+function fill(s,d){ return s.replace(/\{(\w+)\}/g,(m,k)=>d&&d[k]!=null?d[k]:'piece'); }
+function cannedReply(t){ const s=t.toLowerCase();
+  if(/\b(hi|hello|hey|yo|sup)\b/.test(s)) return pick(LINES.reply_hi);
+  if(/(cheat|rigged|fair|hack)/.test(s)) return pick(LINES.reply_cheat);
+  if(/(bad|trash|noob|suck|loser|dumb|stupid|garbage|ez|easy)/.test(s)) return pick(LINES.reply_insult);
+  if(/\b(gg|good game)\b/.test(s)) return pick(LINES.reply_gg);
+  if(/(lol|lmao|haha|xd)/.test(s)) return pick(LINES.reply_lol);
+  if(/\?$/.test(s.trim())) return pick(LINES.reply_q);
+  return pick(LINES.reply_generic); }
+function updateAnger(){ if(!G) return; $('#anger div').style.width=G.anger+'%'; const P=PERSONAS[OPT.persona];
+  $('#aiFace').textContent=G.over?(G.over.winner===G.ai?'\u{1F60F}':G.over.winner?'\u{1F480}':'\u{1F610}'):G.anger<20?P.face:G.anger<45?'\u{1F612}':G.anger<75?'\u{1F620}':'\u{1F92C}'; }
+function faceShake(){ const f=$('#aiFace'); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); }
+let typingEl=null;
+function showTyping(on){ if(on&&!typingEl){ typingEl=document.createElement('div'); typingEl.className='typing'; typingEl.innerHTML=PERSONAS[OPT.persona].name.split(' ')[0]+' is typing<span>.</span><span>.</span><span>.</span>'; $('#msgs').appendChild(typingEl); scrollChat(); } else if(!on&&typingEl){ typingEl.remove(); typingEl=null; } }
+function scrollChat(){ const m=$('#msgs'); m.scrollTop=m.scrollHeight; }
+function addMsg(cls,text,src){ const d=document.createElement('div'); d.className='msg '+cls; d.textContent=text; if(src){ const s=document.createElement('span'); s.className='src'; s.textContent=src==='offline'?'offline brain':'via '+src; d.appendChild(s); }
+  const m=$('#msgs'); if(typingEl&&typingEl.parentNode===m) m.insertBefore(d,typingEl); else m.appendChild(d); while(m.children.length>120) m.removeChild(m.firstChild); scrollChat(); }
+function aiSay(text,src){ addMsg('ai',text,src); Brain.history.push({who:'ai',text}); if(Brain.history.length>40) Brain.history.shift(); sfx('msg'); }
+function youSay(text){ addMsg('you',text); }
+function sysMsg(text){ addMsg('sys',text); }
+let toastT=null; function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('show'),2400); }
+
+// ---------- UI ----------
+function updateUI(){
+  if(!G) return;
+  const st=$('#statusText');
+  let txt, col;
+  if(G.over){ txt=G.over.winner?(G.over.winner===G.human?'You won':'AI won'):'Draw'; col='#fbbf24'; }
+  else if(G.thinking){ txt='AI is thinking...'; col='#f472b6'; }
+  else if(G.turn===G.human){ txt='Your move'+(G.extra?' (+'+G.extra+' extra)':'')+(inCheck(G.s,G.human)?' — you’re in CHECK':''); col='#4ade80'; }
+  else if(G.puppet){ txt='Puppet Strings: make the AI’s move for it'; col='#c084fc'; }
+  else { txt='AI’s move'; col='#f472b6'; }
+  const flags=[]; if(G.aiSkip) flags.push('AI frozen '+G.aiSkip); if(G.aiPaused) flags.push('sandbox'); if(G.dumbTurns) flags.push('lobotomy '+G.dumbTurns); if(G.bribe) flags.push('bribed'); if(G.chaos) flags.push('chaos'); if(G.steroids) flags.push('AI on steroids'); if(G.bombs.length) flags.push(G.bombs.length+' bomb'+(G.bombs.length>1?'s':''));
+  st.innerHTML='<span class="dot"></span>'; st.firstChild.style.background=col; st.appendChild(document.createTextNode(txt+(flags.length?'  ·  '+flags.join(' · '):'')));
+  $('#cheatCount').textContent=G.cheats;
+  const c=G.cheats; $('#shameTitle').textContent=c===0?'Honest player':c<4?'A little sus':c<10?'Certified cheater':c<25?'Menace to chess':c<60?'War criminal':'God of Cheese';
+  $('#godBtn').classList.toggle('on',G.god);
+  updateAnger(); Brain.setPill(); renderCheats();
+}
+
+function segs(id,opts,key,after){ const el=$(id); el.innerHTML=''; for(const [v,label] of opts){ const b=document.createElement('button'); b.textContent=label; if(String(OPT[key])===String(v)) b.className='sel'; b.onclick=()=>{ OPT[key]=typeof OPT[key]==='number'?+v:v; saveOpt(); segs(id,opts,key,after); if(after) after(); }; el.appendChild(b);} }
+function openNew(){
+  segs('#segPersona',Object.entries(PERSONAS).map(([k,p])=>[k,p.face+' '+p.name]),'persona');
+  segs('#segSetup',Object.entries(SETUPS),'setup');
+  segs('#segColor',[['w','♔ White'],['b','♚ Black']],'color');
+  segs('#segDiff',Object.entries(DIFFS).map(([k,d])=>[k,d.name]),'diff');
+  segs('#segSize',[[6,'6×6'],[8,'8×8'],[10,'10×10'],[12,'12×12']],'size');
+  segs('#segAiCheat',[['off','Never'],['some','Sometimes'],['chaos','Constantly']],'aiCheat');
+  $('#optKing').checked=OPT.kingRule;
+  $('#newModal').classList.add('show');
+}
+function openSettings(){
+  $('#optBrain').value=OPT.brain; $('#optPuterModel').value=OPT.puterModel; $('#puterModelField').style.display=OPT.brain==='puter'?'':'none';
+  segs('#segChatty',[['quiet','Quiet'],['normal','Normal'],['max','Never shuts up']],'chatty');
+  $('#optCoords').checked=OPT.coords; $('#optAnim').checked=OPT.anim; $('#optConfirmGod').checked=OPT.godEndsTurn;
+  Brain.setPill(); $('#setModal').classList.add('show');
+}
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('.modal').classList.remove('show'));
+document.querySelectorAll('.modal').forEach(m=>m.addEventListener('pointerdown',e=>{ if(e.target===m&&m.id!=='promoModal') m.classList.remove('show'); }));
+$('#startBtn').onclick=()=>{ OPT.kingRule=$('#optKing').checked; saveOpt(); $('#newModal').classList.remove('show'); newGame(); };
+$('#newBtn').onclick=()=>{ ensureAudio(); openNew(); };
+$('#overNew').onclick=()=>{ hideOver(); openNew(); };
+$('#overUndo').onclick=()=>{ hideOver(); CHEATS.find(c=>c.id==='undo').act(); };
+$('#overKeep').onclick=()=>{ hideOver(); toast('Game over, but the cheats still work. Bring it back to life.'); };
+$('#undoBtn').onclick=()=>CHEATS.find(c=>c.id==='undo').act();
+$('#godBtn').onclick=()=>{ ensureAudio(); toggleGod(); };
+$('#hintBtn').onclick=()=>showHint();
+$('#setBtn').onclick=openSettings;
+$('#soundBtn').onclick=()=>{ OPT.sound=!OPT.sound; saveOpt(); $('#soundBtn').textContent=OPT.sound?'\u{1F50A}':'\u{1F507}'; ensureAudio(); };
+$('#toolCancel').onclick=()=>setTool(null);
+$('#cheatSearch').oninput=renderCheats;
+$('#brainPill').onclick=openSettings;
+$('#optBrain').onchange=e=>{ OPT.brain=e.target.value; saveOpt(); Brain.status='starting'; Brain.okCount=0; Brain.failCount=0; Brain.coolUntil=0; $('#puterModelField').style.display=OPT.brain==='puter'?'':'none'; Brain.setPill(); if(OPT.brain==='local') Brain.loadLocal().then(()=>{Brain.status='ok';Brain.setPill();sysMsg('In-browser AI model loaded.');}).catch(err=>{Brain.status='fail';Brain.setPill();sysMsg('Could not load the in-browser model ('+(err&&err.message||err)+'). Using offline lines.');}); };
+$('#optPuterModel').onchange=e=>{ OPT.puterModel=e.target.value.trim()||'openai/gpt-5.4-nano'; saveOpt(); };
+$('#optCoords').onchange=e=>{ OPT.coords=e.target.checked; saveOpt(); };
+$('#optAnim').onchange=e=>{ OPT.anim=e.target.checked; saveOpt(); };
+$('#optConfirmGod').onchange=e=>{ OPT.godEndsTurn=e.target.checked; saveOpt(); };
+$('#brainTest').onclick=()=>{ $('#setModal').classList.remove('show'); Brain.coolUntil=Math.min(Brain.coolUntil,Date.now()); youSay('(testing your brain) Say something!'); Brain.userMessage('Say something to prove your brain works!'); };
+$('#chatForm').onsubmit=e=>{ e.preventDefault(); ensureAudio(); const v=$('#chatIn').value.trim(); if(!v) return; $('#chatIn').value=''; youSay(v); Brain.userMessage(v); };
+document.querySelectorAll('#quick button').forEach(b=>b.onclick=()=>{ ensureAudio(); Brain.quick(b.dataset.q); });
+document.querySelectorAll('#mobileTabs button').forEach(b=>b.onclick=()=>{ document.querySelectorAll('#mobileTabs button').forEach(x=>x.classList.toggle('sel',x===b)); document.body.className='tab-'+b.dataset.tab; });
+setInterval(()=>{ if(Brain.coolUntil>Date.now()||Brain.status==='loading') Brain.setPill(); },1000);
+
+// ---------- BOOT ----------
+initWorker();
+$('#soundBtn').textContent=OPT.sound?'\u{1F50A}':'\u{1F507}';
+newGame();
+requestAnimationFrame(render);
+if(window.ResizeObserver) new ResizeObserver(()=>layout()).observe($('#boardWrap'));
+window.__cheatchess={get G(){return G;},CHEATS,Brain,toolClick,setTool,doMove,legalMoves,OPT,newGame};
+
+</script>
+</body>
+</html>
