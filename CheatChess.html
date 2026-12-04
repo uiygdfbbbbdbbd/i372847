@@ -840,7 +840,7 @@ const CHEATS=[
  {cat:'Board',id:'moat',ic:'\u{1F525}',name:'Lava Moat',tip:'Surround the AI’s king with lava.',act(){ const ks=findRoyals(G.s,G.ai); if(!ks.length){toast('The AI has no king');return;} snapshot(); const W=G.s.W; let n=0; for(const k of ks) for(const[dx,dy]of D8){const x=k%W+dx,y=((k/W)|0)+dy; if(x<0||y<0||x>=W||y>=G.s.H) continue; const i=y*W+x; if(!G.s.board[i]&&G.s.tiles[i]===0){ G.s.tiles[i]=2; n++; }} useCheat('moat','poured a lava moat around the AI’s king','cheat',{anger:10}); checkEnd(); }},
  {cat:'Board',id:'cleanup',ic:'\u{1F9F9}',name:'Clear Floor',tip:'Remove all walls and lava.',act(){ snapshot(); G.s.tiles.fill(0); sysMsg('The floor is clean again.'); updateUI(); checkEnd(); }},
  {cat:'Board',id:'quake',ic:'\u{1F30B}',name:'Earthquake',tip:'Shuffle all the AI’s pieces around its half.',act(){ snapshot(); const ps=piecesOf(G.ai).map(i=>{const p=G.s.board[i]; G.s.board[i]=null; return p;}); for(const p of ps){ const pool=emptySquares(halfOf(G.ai)); const sq=pool.length?pick(pool):pick(emptySquares()); if(sq==null){ toTray(p,0); continue; } G.s.board[sq]=p; } shake(14); sfx('boom'); useCheat('quake','caused an earthquake that scrambled the AI’s army','cheat',{anger:12}); checkEnd(); }},
- {cat:'Board',id:'gravity',ic:'\u{1F34E}',name:'Gravity',tip:'Everything falls toward the AI’s side of the board.',act(){ snapshot(); const {W,H}=G.s; const down=G.ai==='b'?-1:1; for(let x=0;x<W;x++){ const col=[]; for(let y=0;y<H;y++){ const i=y*W+x; } let ys=[...Array(H).keys()]; if(down>0) ys.reverse(); /* compact pieces toward the AI's edge */ const pieces=[]; for(const y of ys){ const i=y*W+x; if(G.s.board[i]){ pieces.push(G.s.board[i]); G.s.board[i]=null; } } let k=0; for(const y of ys){ const i=y*W+x; if(G.s.tiles[i]!==0) continue; if(k<pieces.length){ G.s.board[i]=pieces[k++]; } } while(k<pieces.length) toTray(pieces[k++],0); } shake(8); sfx('boom'); useCheat('gravity','turned on gravity and dumped every piece toward the AI','cheat',{anger:10}); checkEnd(); }},
+ {cat:'Board',id:'gravity',ic:'\u{1F34E}',name:'Gravity',tip:'Everything falls toward the AI’s side of the board.',act(){ snapshot(); const {W,H}=G.s; const down=G.ai==='b'?-1:1; for(let x=0;x<W;x++){ let ys=[...Array(H).keys()]; if(down>0) ys.reverse(); /* compact pieces toward the AI's edge */ const pieces=[]; for(const y of ys){ const i=y*W+x; if(G.s.board[i]){ pieces.push(G.s.board[i]); G.s.board[i]=null; } } let k=0; for(const y of ys){ const i=y*W+x; if(G.s.tiles[i]!==0) continue; if(k<pieces.length){ G.s.board[i]=pieces[k++]; } } while(k<pieces.length) toTray(pieces[k++],0); } shake(8); sfx('boom'); useCheat('gravity','turned on gravity and dumped every piece toward the AI','cheat',{anger:10}); checkEnd(); }},
  {cat:'Board',id:'grow',ic:'➕',name:'Bigger Board',tip:'Add a ring of squares around the board (max 12×12).',act(){ if(G.s.W>=12){toast('Already max size');return;} snapshot(); resizeBoard(2); useCheat('grow','expanded the board','cheat',{anger:4}); }},
  {cat:'Board',id:'shrink',ic:'➖',name:'Smaller Board',tip:'Cut off the outer ring. Pieces on the edge fall off.',act(){ if(G.s.W<=5){toast('Already tiny');return;} snapshot(); resizeBoard(-2); useCheat('shrink','shrank the board so edge pieces fell into the void','cheat',{anger:8}); checkEnd(); }},
 
@@ -1094,7 +1094,7 @@ function tryMove(to){
 }
 function evPos(e){ const r=cv.getBoundingClientRect(); return [(e.clientX-r.left)*view.cw/r.width,(e.clientY-r.top)*view.ch/r.height]; }
 cv.addEventListener('pointerdown',e=>{
-  if(!G) return; ensureAudio(); cv.setPointerCapture(e.pointerId);
+  if(!G) return; ensureAudio(); try{cv.setPointerCapture(e.pointerId);}catch(_){}
   const [px,py]=evPos(e); const sq=hitSquare(px,py);
   if(tool){ if(sq>=0) toolClick(sq); updateUI(); return; }
   if(G.god){
@@ -1450,6 +1450,82 @@ newGame();
 requestAnimationFrame(render);
 if(window.ResizeObserver) new ResizeObserver(()=>layout()).observe($('#boardWrap'));
 window.__cheatchess={get G(){return G;},CHEATS,Brain,toolClick,setTool,doMove,legalMoves,OPT,newGame};
+
+/*SELFTEST-START*/
+if(location.hash.startsWith('#selftest')){
+  const errs=[], out=[]; const log=s=>{out.push(s); render2();};
+  window.addEventListener('error',e=>{errs.push('ERR '+e.message+' @'+e.lineno); render2();});
+  window.addEventListener('unhandledrejection',e=>{errs.push('REJ '+(e.reason&&e.reason.message||e.reason)); render2();});
+  const box=document.createElement('pre'); box.id='selftestOut'; box.style.cssText='position:fixed;left:0;bottom:0;max-height:45vh;overflow:auto;width:60vw;background:#000e;color:#0f0;font:11px monospace;z-index:999;margin:0;padding:6px;white-space:pre-wrap';
+  document.body.appendChild(box);
+  function render2(){ box.textContent='SELFTEST errors='+errs.length+'\n'+errs.join('\n')+'\n---\n'+out.join('\n'); }
+  const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  const waitFor=async(f,ms)=>{const t=Date.now(); while(!f()){ if(Date.now()-t>ms) return false; await wait(50);} return true;};
+  const mv=(f,t)=>{const ms=legalMoves(G.s,G.turn); const m=ms.find(m=>sqName(m.from)===f&&sqName(m.to)===t); if(!m) throw new Error('illegal '+f+t); doMove(m,G.turn);};
+  const sqOf=n=>{const W=G.s.W,H=G.s.H; return (H-parseInt(n.slice(1)))*W+FILES.indexOf(n[0]);};
+  const click=sq=>{ const [cx,cy]=sqCenter(sq); const r=cv.getBoundingClientRect(); const X=r.left+cx*r.width/view.cw, Y=r.top+cy*r.height/view.ch; for(const type of ['pointerdown','pointerup']) cv.dispatchEvent(new PointerEvent(type,{clientX:X,clientY:Y,pointerId:1,bubbles:true})); };
+  const dragTo=(sq,X2,Y2)=>{ const [cx,cy]=sqCenter(sq); const r=cv.getBoundingClientRect(); const X=r.left+cx*r.width/view.cw, Y=r.top+cy*r.height/view.ch; cv.dispatchEvent(new PointerEvent('pointerdown',{clientX:X,clientY:Y,pointerId:1,bubbles:true})); cv.dispatchEvent(new PointerEvent('pointermove',{clientX:X2,clientY:Y2,pointerId:1,bubbles:true})); cv.dispatchEvent(new PointerEvent('pointerup',{clientX:X2,clientY:Y2,pointerId:1,bubbles:true})); };
+  (async()=>{
+    await wait(800);
+    const brain=location.hash.includes('brain'); if(!brain) OPT.brain='offline';
+    try{
+      // real pointer clicks: e2 then e4
+      click(sqOf('e2')); click(sqOf('e4')); log('clicked e2-e4, last move '+JSON.stringify(G.lastMove));
+      await waitFor(()=>G.turn===G.human&&!G.thinking,10000); log('AI replied: '+G.aiMoveDesc);
+      // god hand drag: move AI queen (d8) to d5
+      toggleGod(true); const r=cv.getBoundingClientRect(); const [tx,ty]=sqCenter(sqOf('d5')); dragTo(sqOf('d8'),r.left+tx*r.width/view.cw,r.top+ty*r.height/view.ch); log('god drag d8->d5: '+(G.s.board[sqOf('d5')]&&G.s.board[sqOf('d5')].t));
+      // god hand: drag a black pawn into the top tray
+      const pawnSq=piecesOf(G.ai,p=>p.t==='P')[0]; const tr=trayRect(topColor()); dragTo(pawnSq,r.left+(tr.x+40)*r.width/view.cw,r.top+(tr.y+10)*r.height/view.ch); log('offboard tray b='+G.trays.b.length+' w='+G.trays.w.length);
+      // drag from tray back
+      const cell=trayCell('b',0); { const X=r.left+cell.x*r.width/view.cw, Y=r.top+cell.y*r.height/view.ch; const [ex,ey]=sqCenter(sqOf('a4')); cv.dispatchEvent(new PointerEvent('pointerdown',{clientX:X,clientY:Y,pointerId:1,bubbles:true})); cv.dispatchEvent(new PointerEvent('pointermove',{clientX:r.left+ex*r.width/view.cw,clientY:r.top+ey*r.height/view.ch,pointerId:1,bubbles:true})); cv.dispatchEvent(new PointerEvent('pointerup',{clientX:r.left+ex*r.width/view.cw,clientY:r.top+ey*r.height/view.ch,pointerId:1,bubbles:true})); }
+      log('revive a4: '+(G.s.board[sqOf('a4')]&&G.s.board[sqOf('a4')].t)+' tray b='+G.trays.b.length);
+      toggleGod(false);
+    }catch(e){ errs.push('pointer: '+e.stack); }
+    // every cheat
+    for(const c of CHEATS){
+      if(c.id==='regicide'||c.id==='swap'||c.id==='provoke') continue;
+      try{
+        if(G.over){ restore(1); }
+        if(c.tool){
+          setTool(c.id);
+          const ai=piecesOf(G.ai,p=>!PIECES[p.t].royal), mine=piecesOf(G.human,p=>!PIECES[p.t].royal), empty=emptySquares();
+          if(c.id==='spawn'){ for(const t of ['M','W','O','H','X','G']){ spawnType=t; click(pick(emptySquares())); } }
+          else if(c.id==='clone'){ click(mine[0]); click(pick(emptySquares())); click(pick(emptySquares())); }
+          else if(['convert','lightning','erase','freeze','shield','sticky'].includes(c.id)) click(pick(ai));
+          else if(c.id==='nuke') click(ai[0]);
+          else click(pick(empty));
+          setTool(null);
+        } else if(!c.tog||c.id==='spy'||c.id==='chaos'){ c.act(); if(c.id==='spy'||c.id==='chaos') c.act(); }
+        await wait(120);
+        log('ok '+c.id+' over='+(G.over?G.over.why:'-')+' turn='+G.turn);
+      }catch(e){ errs.push(c.id+': '+e.stack); }
+    }
+    try{ await wait(1500); // airstrike timers
+      // play out: human random vs AI engine for 30 plies
+      OPT.diff='easy';
+      for(let i=0;i<30&&!G.over;i++){
+        if(G.turn===G.human){ const ms=legalMoves(G.s,G.human); if(!ms.length) break; doMove(pick(ms),G.human); }
+        await waitFor(()=>G.over||(G.turn===G.human&&!G.thinking),10000);
+      }
+      log('playout done, over='+(G.over?G.over.why:'no')+' ply='+G.ply+' bombs='+G.bombs.length);
+      // regicide and undo (resurrect)
+      if(!G.over){ CHEATS.find(c=>c.id==='regicide').act(); log('regicide over='+(G.over&&G.over.why)); restore(1); log('after undo over='+!!G.over); }
+      // swap + provoke
+      CHEATS.find(c=>c.id==='swap').act(); await waitFor(()=>G.turn===G.human&&!G.thinking,10000); log('swap ok, human='+G.human);
+      CHEATS.find(c=>c.id==='provoke').act(); log('provoke ok');
+      // other setups and sizes
+      for(const [setup,size] of [['chaos',8],['fairy',10],['apoc',6],['random',12],['classic',12]]){
+        OPT.setup=setup; OPT.size=size; OPT.color=size===10?'b':'w'; newGame();
+        for(let i=0;i<8&&!G.over;i++){ if(G.turn===G.human){ const ms=legalMoves(G.s,G.human); if(!ms.length) break; doMove(pick(ms),G.human);} await waitFor(()=>G.over||(G.turn===G.human&&!G.thinking),12000); }
+        log('setup '+setup+' '+size+' ply='+G.ply+' over='+(G.over?G.over.why:'-'));
+      }
+      OPT.setup='classic'; OPT.size=8; OPT.color='w'; OPT.diff='normal'; saveOpt(); newGame();
+      if(brain){ OPT.brain='auto'; Brain.coolUntil=0; youSay('test message: are you cheating?'); Brain.userMessage('are you cheating?'); }
+    }catch(e){ errs.push('playout: '+e.stack); }
+    log('DONE');
+  })();
+}
+/*SELFTEST-END*/
 
 </script>
 </body>
