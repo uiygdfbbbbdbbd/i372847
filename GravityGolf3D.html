@@ -132,17 +132,19 @@ const WORLDS = [
   {name:'Event Horizon',neb:[[.25,.05,.40],[.05,.10,.35],[.45,.10,.30]], sun:[.85,.80,1], flag:0xffcc33}
 ];
 
+let _seed=12345; const rnd=()=>(_seed=(_seed*16807)%2147483647)/2147483647;
 /* ---------- hole builders ---------- */
-function P(r,x,y,z,mat,o){ o=o||{}; const g=o.g!=null?o.g:6; return Object.assign({kind:'planet',r,pos:[x,y,z],mu:g*r*r,mat:mat||'grass',seed:Math.random()*1000|0},o,{g:undefined}); }
+function P(r,x,y,z,mat,o){ o=o||{}; const g=o.g!=null?o.g:6; return Object.assign({kind:'planet',r,pos:[x,y,z],mu:g*r*r,mat:mat||'grass',seed:rnd()*1000|0},o,{g:undefined}); }
 function ORB(b,c,rad,w,ph,inc){ b.orbit={c:typeof c==='number'?c:-1,center:Array.isArray(c)?c:[0,0,0],rad,w,ph:ph||0,inc:inc||0}; return b; }
 function SUN(r,x,y,z,mu){ return {kind:'sun',r,pos:[x,y,z],mu:mu,mat:'sun'}; }
 function BH(r,x,y,z,mu){ return {kind:'bh',r,pos:[x,y,z],mu:mu,mat:'bh'}; }
-function AST(r,x,y,z){ return {kind:'ast',r,pos:[x,y,z],mu:0,mat:'rock',seed:Math.random()*1000|0}; }
+function AST(r,x,y,z){ return {kind:'ast',r,pos:[x,y,z],mu:0,mat:'rock',seed:rnd()*1000|0}; }
 function nrm(v){ const l=Math.hypot(v[0],v[1],v[2])||1; return [v[0]/l,v[1]/l,v[2]/l]; }
 function sph(az,el){ az*=Math.PI/180; el*=Math.PI/180; return [Math.cos(el)*Math.cos(az), Math.sin(el), Math.cos(el)*Math.sin(az)]; }
 
 const HOLES = [];
-function H(def){ def.world=def.world||0; def.worm=def.worm||[]; def.bounds=def.bounds||90; def.center=def.center||[0,0,0]; def.sunDir=def.sunDir||[0.6,0.8,0.4]; HOLES.push(def); }
+function H(def){ def.world=def.world||0; def.worm=def.worm||[]; def.center=def.center||[0,0,0];
+  let ext=0; def.bodies.forEach(bd=>{ const p=bd.orbit?bd.orbit.center:bd.pos; ext=Math.max(ext,Math.hypot(p[0]-def.center[0],p[1]-def.center[1],p[2]-def.center[2])+bd.r+(bd.orbit?bd.orbit.rad:0)); }); def.worm.forEach(w=>[w.a,w.b].forEach(p=>{ ext=Math.max(ext,Math.hypot(p[0]-def.center[0],p[1]-def.center[1],p[2]-def.center[2])+w.r); })); def.ext=ext; def.bounds=def.bounds||ext*2+25; def.sunDir=def.sunDir||[0.6,0.8,0.4]; HOLES.push(def); }
 
 /* --- World 1: Meadow Moons --- */
 H({name:'First Tee',par:2,tip:'Hold SPACE (or the swing button) to charge, release to hit. Low power rolls, high power flies.',
@@ -156,7 +158,7 @@ H({name:'Moonrise',par:3,tip:'A moon circles the green. Time your shot so it is 
 H({name:'Ice Rink',par:3,tip:'Ice barely slows the ball. Use less power than you think.',
   bodies:[P(7,0,0,0,'ice',{ring:true})], start:{b:0,dir:sph(0,90)}, cup:{b:0,dir:sph(90,-10)}});
 H({name:'Asteroid Alley',par:3,tip:'Asteroids have no gravity, but they will knock your ball around.',
-  bodies:(function(){const b=[P(5,0,0,0,'grass'),P(5,22,3,0,'grass',{seed:31})]; for(let i=0;i<9;i++) b.push(ORB(AST(.6+Math.random()*.5,0,0,0),[11,1.5,0],4.5,.5,i*Math.PI*2/9,Math.PI/2)); return b;})(),
+  bodies:(function(){const b=[P(5,0,0,0,'grass'),P(5,22,3,0,'grass',{seed:31})]; for(let i=0;i<9;i++) b.push(ORB(AST(.6+rnd()*.5,0,0,0),[11,1.5,0],4.5,.5,i*Math.PI*2/9,Math.PI/2)); return b;})(),
   start:{b:0,dir:sph(0,45)}, cup:{b:1,dir:sph(180,40)}, center:[11,0,0]});
 
 /* --- World 2: Solar Drift --- */
@@ -247,12 +249,14 @@ function step(S){
     if(i===h.cup.b){
       const c=bp[i], d=h.cup.dir; const nx=(p[0]-c[0]), ny=(p[1]-c[1]), nz=(p[2]-c[2]); const nl=Math.hypot(nx,ny,nz);
       const cosA=(nx*d[0]+ny*d[1]+nz*d[2])/nl; const ang=Math.acos(Math.max(-1,Math.min(1,cosA)));
-      if(ang*b.r<CUP_R && rs<5.5){ S.event='sink'; return; }
+      if(ang*b.r<CUP_R && rs<4.5){ S.event='sink'; return; }
     }
     if(b.mu>0 && rs<0.22){ S.restT+=DT; if(S.restT>0.3){ S.event='rest'; return; } } else S.restT=0;
   } else { S.airT+=DT; S.restT=0; }
   const cx=p[0]-h.center[0], cy=p[1]-h.center[1], cz=p[2]-h.center[2];
-  if(cx*cx+cy*cy+cz*cz>h.bounds*h.bounds){ S.event='lost'; return; }
+  const cd2=cx*cx+cy*cy+cz*cz;
+  if(cd2>h.bounds*h.bounds){ S.event='lost'; return; }
+  if(S.contact<0 && cd2>(h.ext+8)*(h.ext+8) && (cx*v[0]+cy*v[1]+cz*v[2])>0){ let E=(v[0]*v[0]+v[1]*v[1]+v[2]*v[2])*.5; for(let i=0;i<B.length;i++){ if(!B[i].mu) continue; E-=B[i].mu/Math.hypot(p[0]-bp[i][0],p[1]-bp[i][1],p[2]-bp[i][2]); } if(E>0){ S.event='lost'; return; } }
   if(S.airT>16){ S.event='orbit'; return; }
   if(S.shotT>45){ S.event=S.contact>=0&&B[S.contact].mu>0?'rest':'lost'; }
 }
@@ -419,7 +423,7 @@ const trail=new THREE.Line(trailG,new THREE.LineBasicMaterial({vertexColors:true
 function trailReset(p){ trailN=0; for(let i=0;i<TRAIL;i++){ trailP[i*3]=p[0]; trailP[i*3+1]=p[1]; trailP[i*3+2]=p[2]; } trailG.attributes.position.needsUpdate=true; }
 function trailPush(p){ trailP.copyWithin(3,0,(TRAIL-1)*3); trailP[0]=p[0]; trailP[1]=p[1]; trailP[2]=p[2]; trailN=Math.min(TRAIL,trailN+1); for(let i=0;i<TRAIL;i++){ const k=i<trailN?Math.pow(1-i/TRAIL,1.6):0; trailC[i*3]=.5*k; trailC[i*3+1]=.85*k; trailC[i*3+2]=1*k; } trailG.attributes.position.needsUpdate=true; trailG.attributes.color.needsUpdate=true; }
 const PREV=220; const prevG=new THREE.BufferGeometry(); const prevP=new Float32Array(PREV*3), prevC=new Float32Array(PREV*3); prevG.setAttribute('position',new THREE.BufferAttribute(prevP,3)); prevG.setAttribute('color',new THREE.BufferAttribute(prevC,3));
-const prevPts=new THREE.Points(prevG,new THREE.PointsMaterial({size:.22,vertexColors:true,transparent:true,map:GLOW_W,depthWrite:false,blending:THREE.AdditiveBlending})); prevPts.frustumCulled=false; scene.add(prevPts);
+const prevPts=new THREE.Points(prevG,new THREE.PointsMaterial({size:.34,vertexColors:true,transparent:true,map:GLOW_W,depthWrite:false,blending:THREE.AdditiveBlending})); prevPts.frustumCulled=false; scene.add(prevPts);
 const land=new THREE.Mesh(new THREE.RingGeometry(.3,.42,32),new THREE.MeshBasicMaterial({color:0xffe066,transparent:true,opacity:.9,side:THREE.DoubleSide,depthWrite:false})); scene.add(land);
 const arrow=new THREE.ArrowHelper(new THREE.Vector3(1,0,0),new THREE.Vector3(),1.6,0x7df9ff,.45,.3); scene.add(arrow);
 
@@ -532,7 +536,7 @@ addEventListener('keydown',e=>{
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
 });
 addEventListener('keyup',e=>{ keys[e.code]=false; if(e.code==='Space'){ e.preventDefault(); shoot(); } });
-function beginCharge(){ if(state!=='aim') return; state='charge'; chargeT=0; power=0; }
+function beginCharge(){ if(state==='intro'){ state='aim'; F=aimFrame(curHole,rest,T); } if(state!=='aim') return; state='charge'; chargeT=0; power=0; }
 function aimAtFlag(){ if(state==='aim'){ setRestFrame(true); camYawOff=0; SFX.ui(); } }
 function bindHold(id,on,off){ const el=$(id); el.addEventListener('pointerdown',e=>{ e.preventDefault(); audioInit(); el.setPointerCapture(e.pointerId); el.classList.add('on'); on(); }); const up=e=>{ el.classList.remove('on'); off&&off(); }; el.addEventListener('pointerup',up); el.addEventListener('pointercancel',up); }
 bindHold('bL',()=>hold.L=1,()=>hold.L=0); bindHold('bR',()=>hold.R=1,()=>hold.R=0); bindHold('bLU',()=>hold.U=1,()=>hold.U=0); bindHold('bLD',()=>hold.D=1,()=>hold.D=0);
@@ -670,7 +674,7 @@ function updateFlagMark(){
 }
 
 window.GG={HOLES,simShot,aimFrame,startHole,get state(){return state;},get strokes(){return strokes;},debugShoot(yaw,loftR,pw){ if(state==='intro') state='aim'; if(state!=='aim') return false; aimYaw=yaw; loft=loftR; state='charge'; power=pw; shoot(); return true; }};
-if(/thumb/.test(location.hash)){ document.querySelectorAll('.hud,#ctrl,#ctrlL').forEach(e=>e.style.display='none'); hideAll(); const hi=+(location.hash.split('=')[1]||13); tour=true; startHole(hi); introT=9; state='aim'; camPitch=.33; camDist=16; camYawOff=-.55; for(let i=0;i<300;i++) updateCamera(1/30); }
+if(/thumb/.test(location.hash)){ document.querySelectorAll('.hud,#ctrl,#ctrlL').forEach(e=>e.style.display='none'); hideAll(); const hi=+(location.hash.split('=')[1]||13); tour=true; startHole(hi); introT=9; state='aim'; camPitch=.33; camDist=16; camYawOff=-.55; for(let i=0;i<300;i++) updateCamera(1/30); camera.setViewOffset(innerWidth,innerHeight,-innerWidth*.2,0,innerWidth,innerHeight); }
 else showTitle();
 requestAnimationFrame(frame);
 })();
