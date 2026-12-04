@@ -488,7 +488,7 @@ let G=null;
 function newGame(){
   _pid=1;
   const n=OPT.size; const s=newState(n,n);
-  setupPosition(s,OPT.setup);
+  safeSetup(s,OPT.setup);
   G={s,turn:'w',human:OPT.color,ai:other(OPT.color),bombs:[],trays:{w:[],b:[]},hist:[],over:null,overDismissed:false,
      aiSkip:0,extra:0,aiPaused:false,dumbTurns:0,bribe:false,puppet:false,god:false,cheats:0,ply:0,lastMove:null,anger:0,
      hint:null,spy:false,chaos:false,gen:(G?G.gen+1:1),thinking:false,events:[],aiMoveDesc:'',steroids:false};
@@ -503,6 +503,26 @@ function newGame(){
   sysMsg('New game: '+SETUPS[OPT.setup]+', '+n+'×'+n+'. You play '+(G.human==='w'?'white':'black')+'.');
   setTimeout(()=>Brain.event('greet',{},true),300);
   if(G.turn===G.ai) scheduleAI(700);
+}
+// no side may start with its king under attack (fairy pieces can see far)
+function safeSetup(s,kind){
+  for(let tries=0;tries<60;tries++){
+    s.board.fill(null); s.tiles.fill(0); s.ep=-1;
+    setupPosition(s,kind);
+    for(let fix=0;fix<12;fix++){
+      let changed=false;
+      for(const c of ['w','b']){
+        const roy=new Set(findRoyals(s,other(c)));
+        for(const m of genMoves(s,c,true)){
+          if(!roy.has(m.to)) continue;
+          const p=s.board[m.from]; if(!p||PIECES[p.t].royal) continue;
+          s.board[m.from]=PIECES[p.t].pawn&&p.t==='P'?null:mkPiece('P',c); changed=true;
+        }
+      }
+      if(!changed) break;
+    }
+    if(!inCheck(s,'w')&&!inCheck(s,'b')) return;
+  }
 }
 function setupPosition(s,kind){
   const {W,H}=s;
@@ -1491,8 +1511,8 @@ if(location.hash.startsWith('#selftest')){
           const ai=piecesOf(G.ai,p=>!PIECES[p.t].royal), mine=piecesOf(G.human,p=>!PIECES[p.t].royal), empty=emptySquares();
           if(c.id==='spawn'){ for(const t of ['M','W','O','H','X','G']){ spawnType=t; click(pick(emptySquares())); } }
           else if(c.id==='clone'){ click(mine[0]); click(pick(emptySquares())); click(pick(emptySquares())); }
-          else if(['convert','lightning','erase','freeze','shield','sticky'].includes(c.id)) click(pick(ai));
-          else if(c.id==='nuke') click(ai[0]);
+          else if(['convert','lightning','erase','freeze','shield','sticky'].includes(c.id)) click(pick(ai.length?ai:mine.length?mine:piecesOf(G.ai)));
+          else if(c.id==='nuke') click(ai.length?ai[0]:pick(empty));
           else click(pick(empty));
           setTool(null);
         } else if(!c.tog||c.id==='spy'||c.id==='chaos'){ c.act(); if(c.id==='spy'||c.id==='chaos') c.act(); }
