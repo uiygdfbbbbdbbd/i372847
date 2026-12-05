@@ -257,6 +257,14 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 .seg .btn{border-color:transparent;background:transparent}
 .seg .btn:hover{background:rgba(255,255,255,.07)}
 .seg .btn.on{background:rgba(255,138,42,.16);border-color:rgba(255,150,60,.6)}
+.btn.sm{padding:5px 10px;font-size:12.5px}
+.wxBox{display:flex;flex-direction:column;gap:6px}
+.wxTop{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#wxName{font-weight:700;color:#ffd2a6;font-size:14px}
+.wxRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.wxL{width:86px;flex:none;font-size:12px;color:#8fa3c0;text-transform:uppercase;letter-spacing:.06em}
+.wxSeg .btn{padding:6px 10px;font-size:13px}
+@media (max-width:640px){.wxL{width:100%}}
 .row2{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px}
 .check{display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:13.5px;cursor:pointer;padding:9px 12px;border-radius:11px;background:rgba(255,255,255,.04);border:1px solid var(--line);margin-top:6px}
 .check input[type=checkbox]{-webkit-appearance:none;appearance:none;width:38px;height:22px;border-radius:11px;background:rgba(255,255,255,.15);position:relative;cursor:pointer;transition:background .15s;flex:none}
@@ -656,6 +664,15 @@ const ICONS = {
   zap: '<path d="M13 2 3 14h9l-1 8 10-12h-9z"/>',
   runway: '<path d="M2 21h20"/><path d="M6 17 3 13l2-.5 3 1.8 4.5-2.8L7 7l2.2-.7 7.8 3.4 3.3-2a1.8 1.8 0 0 1 1.9 3L9.5 17z"/>',
   cloud: '<path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 1 1 0 9z"/>',
+  rain: '<path d="M20 16.6A5 5 0 0 0 18 7h-1.3A8 8 0 1 0 4 15.3M16 14v6M8 14v6M12 16v6"/>',
+  snow: '<path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 2 3-2M9 20l3-2 3 2"/>',
+  hail: '<path d="M20 16.6A5 5 0 0 0 18 7h-1.3A8 8 0 1 0 4 15.3"/><circle cx="8" cy="18" r="1.2"/><circle cx="12" cy="21" r="1.2"/><circle cx="16" cy="18" r="1.2"/>',
+  fog: '<path d="M4 9h16M3 13h18M5 17h14M8 21h8"/>',
+  tornado: '<path d="M21 4H3M18 8H6M19 12H9M16 16h-6M11 20H9"/>',
+  zigzag: '<path d="m2 12 4-5 4 10 4-10 4 10 4-5"/>',
+  up: '<path d="M12 20V4M6 10l6-6 6 6"/>',
+  down: '<path d="M12 4v16M6 14l6 6 6-6"/>',
+  dice: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1"/><circle cx="16" cy="16" r="1"/><circle cx="12" cy="12" r="1"/>',
   anchor: '<circle cx="12" cy="5" r="3"/><path d="M12 22V8M5 12H2a10 10 0 0 0 20 0h-3"/>',
   ring: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>',
   star: '<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/>',
@@ -2120,7 +2137,7 @@ class Craft {
           const Q = .5 * rho * s2 * d.lift;
           // lift dir = (n*|vc| - c*cs*vn)/|v2|
           const lx = (n.x * avc - c.x * cs * vn) / vm, ly = (n.y * avc - c.y * cs * vn) / vm, lz = (n.z * avc - c.z * cs * vn) / vm;
-          const L = Q * CL, D = Q * CD / vm;
+          const ice = env.ice || 0, L = Q * CL * (1 - .28 * ice), D = Q * (CD + .03 * ice) / vm;
           const ax = lx * L - v2x * D, ay = ly * L - v2y * D, az = lz * L - v2z * D;
           px += ax; py += ay; pz += az;
           p.load = Math.sqrt(ax * ax + ay * ay + az * az);
@@ -2138,7 +2155,7 @@ class Craft {
         e.spool += clamp(target - e.spool, -d.spool * dt * 1.4, d.spool * dt);
         const vf = vpx * p.fwd.x + vpy * p.fwd.y + vpz * p.fwd.z;
         let fac = d.vmax ? Math.max(.08, 1 - Math.max(0, vf) / d.vmax) : 1 + Math.max(0, vf) / 900;
-        const T = d.thrust * (p.rec.p || 1) * e.spool * fac * Math.pow(rho / 1.225, .7);
+        const T = d.thrust * (p.rec.p || 1) * e.spool * fac * Math.pow(rho / 1.225, .7) * (env.thrustMul || 1);
         e.thrust = T;
         px += p.fwd.x * T; py += p.fwd.y * T; pz += p.fwd.z * T;
         if (d.burnTime) e.burn -= e.spool * dt; else burn += d.burn * (p.rec.p || 1) * e.spool;
@@ -2874,49 +2891,157 @@ const Sound = {
   chirp() { this.burst(3000, .12, .25, 'bandpass'); },
 };
 
-/* ===================== weather: clouds, rain, fog, wind, lightning ===================== */
+/* ===================== weather: stackable layers ===================== */
+// Each layer is one kind of weather. Any number can be stacked: winds add up, fog takes the thickest,
+// cloud decks pile on top of each other, and every effect (rain, hail, snow, lightning, tornadoes...) runs at once.
+const WCL = (n, base, top, col, kind) => ({ n, base, top, col, kind: kind || 'puff' });
 const WEATHER = {
-  clear: { sf: 0, name: 'Clear', wind: 2, gust: 1, fog: null, clouds: 70, cBase: 1100, cTop: 1500, cCol: 0xffffff, rain: 0, dark: 0, bolts: false },
-  windy: { sf: 0, name: 'Windy', wind: 12, gust: 7, fog: null, clouds: 110, cBase: 1000, cTop: 1600, cCol: 0xf4f6f9, rain: 0, dark: .06, bolts: false },
-  rain: { sf: 0.5, name: 'Rain', wind: 6, gust: 4, fog: [500, 5000], clouds: 240, cBase: 700, cTop: 2000, cCol: 0x9ba4ae, rain: .6, dark: .35, bolts: false },
-  fog: { sf: 0.92, name: 'Fog', wind: 2, gust: 1, fog: [30, 1300], clouds: 0, cBase: 0, cTop: 0, cCol: 0xffffff, rain: 0, dark: .25, bolts: false },
-  storm: { sf: 0.55, name: 'Lightning storm', wind: 14, gust: 10, fog: [300, 3800], clouds: 300, cBase: 500, cTop: 3300, cCol: 0x5d6570, rain: 1, dark: .58, bolts: true },
+  clear: { name: 'Clear', icon: 'sun', grp: 'Sky', wind: 2, gust: 1, clouds: [WCL(70, 1100, 1500, 0xffffff)] },
+  overcast: { name: 'Overcast', icon: 'cloud', grp: 'Sky', dark: .3, sf: .35, fog: [800, 7000], clouds: [WCL(380, 350, 900, 0xaab2bb, 'deck')] },
+  fog: { name: 'Fog', icon: 'fog', grp: 'Sky', wind: 2, gust: 1, sf: .92, dark: .25, fog: [30, 1300] },
+  aurora: { name: 'Aurora', icon: 'star', grp: 'Sky', aurora: true },
+  windy: { name: 'Windy', icon: 'wind', grp: 'Wind', wind: 12, gust: 7, dark: .06, clouds: [WCL(110, 1000, 1600, 0xf4f6f9)] },
+  gale: { name: 'Gale', icon: 'wind', grp: 'Wind', wind: 22, gust: 13, dark: .12, turb: .3, clouds: [WCL(140, 900, 1700, 0xe2e6ea)] },
+  crosswind: { name: 'Crosswind', icon: 'runway', grp: 'Wind', wind: 11, gust: 5, cross: true },
+  turbulence: { name: 'Turbulence', icon: 'zigzag', grp: 'Wind', gust: 4, turb: 1 },
+  thermals: { name: 'Thermals', icon: 'up', grp: 'Wind', wind: 2, thermals: 1, clouds: [WCL(160, 1300, 1700, 0xffffff, 'cumulus')] },
+  downdrafts: { name: 'Downdrafts', icon: 'down', grp: 'Wind', dark: .1, down: 1, clouds: [WCL(90, 900, 1400, 0xb8bfc8, 'cumulus')] },
+  rain: { name: 'Rain', icon: 'rain', grp: 'Storms', wind: 6, gust: 4, sf: .5, dark: .35, fog: [500, 5000], rain: .6, clouds: [WCL(240, 700, 2000, 0x9ba4ae)] },
+  downpour: { name: 'Downpour', icon: 'rain', grp: 'Storms', wind: 7, gust: 5, sf: .6, dark: .45, fog: [200, 2500], rain: 1.25, clouds: [WCL(260, 500, 1800, 0x7f8892)] },
+  lightning: { name: 'Lightning', icon: 'zap', grp: 'Storms', wind: 4, gust: 3, dark: .25, bolts: [2.5, 7], clouds: [WCL(150, 900, 2600, 0x6f7883)] },
+  storm: { name: 'Thunderstorm', icon: 'zap', grp: 'Storms', wind: 14, gust: 10, sf: .55, dark: .58, fog: [300, 3800], rain: 1, bolts: [4, 13], clouds: [WCL(300, 500, 3300, 0x5d6570)] },
+  hail: { name: 'Hail', icon: 'hail', grp: 'Storms', wind: 8, gust: 6, sf: .3, dark: .35, fog: [400, 4500], hail: 1, clouds: [WCL(220, 700, 2600, 0x7d8590)] },
+  tornado: { name: 'Tornadoes', icon: 'tornado', grp: 'Storms', wind: 9, gust: 7, dark: .4, fog: [500, 6000], rain: .3, tornado: true, clouds: [WCL(300, 600, 2600, 0x59616a)] },
+  hurricane: { name: 'Hurricane', icon: 'tornado', grp: 'Storms', wind: 28, gust: 18, sf: .6, dark: .6, fog: [150, 2200], rain: 1.25, bolts: [5, 14], turb: .6, clouds: [WCL(340, 400, 3500, 0x4f5862)] },
+  snow: { name: 'Snow', icon: 'snow', grp: 'Cold & dust', wind: 4, gust: 2, sf: .7, dark: .2, fog: [250, 3000], snow: 1, ice: .3, clouds: [WCL(200, 600, 1600, 0xdfe4ea)] },
+  blizzard: { name: 'Blizzard', icon: 'snow', grp: 'Cold & dust', wind: 18, gust: 12, sf: .9, dark: .3, fog: [40, 700], snow: 1.6, ice: .6, turb: .3 },
+  icing: { name: 'Icing', icon: 'snow', grp: 'Cold & dust', dark: .15, fog: [600, 6000], ice: 1, clouds: [WCL(260, 500, 2200, 0xc8d0d8)] },
+  sandstorm: { name: 'Sandstorm', icon: 'wind', grp: 'Cold & dust', wind: 16, gust: 9, sf: .95, dark: .2, fog: [60, 900], dust: 1, dustCol: 0xc9a36b, tint: [0xc19a62, .8] },
+  ash: { name: 'Volcanic ash', icon: 'flame', grp: 'Cold & dust', sf: .9, dark: .45, fog: [150, 2200], dust: .7, dustCol: 0x6d655e, tint: [0x5c5550, .8], ash: 1 },
 };
+const WX_KEYS = Object.keys(WEATHER);
+const CMAX = 760;
+// "rain+lightning+gale" -> ['rain','lightning','gale']; old single names still work
+function weatherKeys(w) {
+  const k = (Array.isArray(w) ? w : String(w || 'clear').split('+')).filter(x => WEATHER[x]);
+  const o = [...new Set(k.filter(x => x !== 'clear'))];
+  return o.length ? WX_KEYS.filter(x => o.includes(x)) : ['clear'];
+}
+function weatherName(w) { return weatherKeys(w).map(k => WEATHER[k].name).join(' + '); }
+function weatherMix(w) {
+  const keys = weatherKeys(w), L = keys.map(k => WEATHER[k]);
+  const M = { keys, name: weatherName(keys), wind: 0, gust: 0, fog: null, sf: 0, dark: 0, clouds: [], rain: 0, snow: 0, hail: 0, dust: 0, dustCol: 0xc9a36b, tint: null, bolts: null, ice: 0, ash: 0, tornado: false, thermals: 0, down: 0, turb: 0, aurora: false, cross: false };
+  let w2 = 0, g2 = 0, dk = 1;
+  for (const l of L) {
+    w2 += (l.wind || 0) ** 2; g2 += (l.gust || 0) ** 2; dk *= 1 - (l.dark || 0);
+    M.sf = Math.max(M.sf, l.sf || 0);
+    if (l.fog) M.fog = M.fog ? [Math.min(M.fog[0], l.fog[0]), Math.min(M.fog[1], l.fog[1])] : l.fog.slice();
+    if (l.clouds) l.clouds.forEach(c => M.clouds.push(Object.assign({ seed: keys.indexOf(keys.find(k => WEATHER[k] === l)) * 131 + c.n }, c)));
+    for (const f of ['rain', 'snow', 'hail', 'thermals', 'down', 'turb', 'ash']) M[f] = Math.max(M[f], l[f] || 0);
+    if ((l.dust || 0) > M.dust) { M.dust = l.dust; M.dustCol = l.dustCol; }
+    if (l.tint && (!M.tint || l.tint[1] > M.tint[1])) M.tint = l.tint;
+    if (l.bolts) M.bolts = M.bolts ? [Math.min(M.bolts[0], l.bolts[0]), Math.min(M.bolts[1], l.bolts[1])] : l.bolts.slice();
+    M.ice += l.ice || 0;
+    M.tornado = M.tornado || !!l.tornado; M.aurora = M.aurora || !!l.aurora; M.cross = M.cross || !!l.cross;
+  }
+  M.wind = Math.sqrt(w2); M.gust = Math.sqrt(g2); M.dark = Math.min(.8, 1 - dk); M.ice = Math.min(1, M.ice);
+  // a sky full of storm cloud doesn't also need the fair-weather puffs
+  if (M.clouds.length > 1) M.clouds = M.clouds.filter(c => !(c.col === 0xffffff && c.kind === 'puff'));
+  const tot = M.clouds.reduce((s, c) => s + c.n, 0);
+  if (tot > CMAX) M.clouds = M.clouds.map(c => Object.assign({}, c, { n: Math.floor(c.n * CMAX / tot) }));
+  M.cBase = M.clouds.length ? Math.min(...M.clouds.map(c => c.base)) : 900;
+  return M;
+}
 const WTILE = 20000;
 const wrapT = d => ((d + WTILE / 2) % WTILE + WTILE) % WTILE - WTILE / 2;
+const frand = (i, j, s) => hash2(i, j, s);
+
 const Weather = {
-  kind: 'clear', W: WEATHER.clear, flash: 0, inCloud: 0, boltT: 0,
+  W: null, flash: 0, inCloud: 0, boltT: 0, ice: 0, torDist: Infinity, tor: null,
   init(scene) {
     if (this.scene) return;
     this.scene = scene;
-    // clouds: flattened puffs, wrapped around the camera in true (voyage) coordinates
+    // clouds: flattened puffs with their own colour, wrapped around the camera in true (voyage) coordinates
     const geo = new THREE.IcosahedronGeometry(1, 2);
     this.cMat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: .93, depthWrite: true });
-    this.cMesh = new THREE.InstancedMesh(geo, this.cMat, 360);
+    this.cMesh = new THREE.InstancedMesh(geo, this.cMat, CMAX);
+    const wc = new THREE.Color(1, 1, 1); for (let i = 0; i < CMAX; i++) this.cMesh.setColorAt(i, wc);
     this.cMesh.frustumCulled = false; this.cMesh.count = 0; scene.add(this.cMesh);
-    // rain streaks
-    const RN = this.RN = 1600;
-    this.rPos = new Float32Array(RN * 6); this.rDrop = new Float32Array(RN * 3);
-    const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(this.rPos, 3).setUsage(THREE.DynamicDrawUsage));
-    this.rMat = new THREE.LineBasicMaterial({ color: 0xb4c0cc, transparent: true, opacity: .4, depthWrite: false });
-    this.rain = new THREE.LineSegments(rg, this.rMat); this.rain.frustumCulled = false; this.rain.visible = false; scene.add(this.rain);
-    for (let i = 0; i < RN; i++) { this.rDrop[i * 3] = rr(-45, 45); this.rDrop[i * 3 + 1] = rr(-30, 30); this.rDrop[i * 3 + 2] = rr(-45, 45); }
+    // precipitation: rain and hail are streaks, snow, sand and ash are flakes
+    this.ps = {
+      rain: this.mkPrecip(1600, 'line', 0xb4c0cc, { fall: 26, len: .035 }),
+      hail: this.mkPrecip(700, 'line', 0xf2f6ff, { fall: 38, len: .02 }),
+      snow: this.mkPrecip(2400, 'pts', 0xffffff, { fall: 2.2, sway: 1.1, size: .36 }),
+      dust: this.mkPrecip(2600, 'pts', 0xc9a36b, { fall: .3, sway: 2.2, size: .26 }),
+    };
     // lightning bolt
     this.bPos = new Float32Array(64 * 3);
     const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.BufferAttribute(this.bPos, 3).setUsage(THREE.DynamicDrawUsage));
     this.bolt = new THREE.Line(bg, new THREE.LineBasicMaterial({ color: 0xeef3ff, transparent: true, opacity: 1, fog: false }));
     this.bolt.frustumCulled = false; this.bolt.visible = false; scene.add(this.bolt);
     this.boltLight = new THREE.PointLight(0xcfdcff, 0, 9000, 1.2); scene.add(this.boltLight);
-    this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._s = V3(); this._p = V3();
+    this.mkTornado(scene); this.mkAurora(scene);
+    this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._s = V3(); this._p = V3(); this._c = new THREE.Color();
   },
-  apply(F, kind) {
+  mkPrecip(n, kind, col, o) {
+    const line = kind === 'line', per = line ? 6 : 3;
+    const P = new Float32Array(n * per), R = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { R[i * 3] = rr(-45, 45); R[i * 3 + 1] = rr(-30, 30); R[i * 3 + 2] = rr(-45, 45); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3).setUsage(THREE.DynamicDrawUsage));
+    const mat = line ? new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: .4, depthWrite: false })
+      : new THREE.PointsMaterial({ color: col, size: o.size, sizeAttenuation: true, transparent: true, opacity: .9, depthWrite: false, map: this.dotTex() });
+    const obj = line ? new THREE.LineSegments(g, mat) : new THREE.Points(g, mat);
+    obj.frustumCulled = false; obj.visible = false; this.scene.add(obj);
+    return Object.assign({ n, line, P, R, obj, mat, amt: 0 }, o);
+  },
+  dotTex() {
+    if (this._dot) return this._dot;
+    const cv = document.createElement('canvas'); cv.width = cv.height = 32; const g = cv.getContext('2d');
+    const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.45, 'rgba(255,255,255,.85)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 32, 32); return (this._dot = new THREE.CanvasTexture(cv));
+  },
+  mkTornado(scene) {
+    const prof = (r0, r1, H) => { const pts = []; for (let i = 0; i <= 14; i++) { const t = i / 14; pts.push(new THREE.Vector2(r0 + (r1 - r0) * Math.pow(t, 2.2) + Math.sin(t * 9) * 6, t * H)); } return pts; };
+    const g = this.torG = new THREE.Group();
+    const mk = (r0, r1, col, op) => { const m = new THREE.Mesh(new THREE.LatheGeometry(prof(r0, r1, 1), 18), new THREE.MeshLambertMaterial({ color: col, transparent: true, opacity: op, side: THREE.DoubleSide, depthWrite: false, flatShading: true })); g.add(m); return m; };
+    this.torOut = mk(28, 420, 0x8a9097, .78); this.torIn = mk(18, 300, 0x5f656c, .88);
+    // debris and spray swirling at the base
+    const n = 420, P = new Float32Array(n * 3); this.torD = [];
+    for (let i = 0; i < n; i++) this.torD.push([rr(0, TAU), rr(25, 170), rr(0, 140), rr(.6, 1.6)]);
+    const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.BufferAttribute(P, 3).setUsage(THREE.DynamicDrawUsage));
+    this.torDeb = new THREE.Points(dg, new THREE.PointsMaterial({ color: 0x5b5148, size: 3.2, transparent: true, opacity: .85, depthWrite: false }));
+    this.torDeb.frustumCulled = false; g.add(this.torDeb);
+    g.visible = false; scene.add(g);
+  },
+  mkAurora(scene) {
+    const g = this.aur = new THREE.Group();
+    for (let k = 0; k < 4; k++) {
+      const geo = new THREE.PlaneGeometry(14000, 1, 60, 1), pos = geo.attributes.position, cols = new Float32Array(pos.count * 3);
+      const ph = rr(0, TAU), z0 = -9000 - k * 1800, top = rr(1600, 2600);
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i), up = pos.getY(i) > 0, t = x / 14000;
+        pos.setXYZ(i, x + k * 1500 - 2000, up ? 2200 + top : 2200, z0 + Math.sin(t * 7 + ph) * 900 + Math.sin(t * 17 + ph * 2) * 260);
+        const c = up ? [.25, .05, .4] : [.15, 1, .55], f = .55 + .45 * Math.sin(t * 11 + ph);
+        cols[i * 3] = c[0] * f; cols[i * 3 + 1] = c[1] * f; cols[i * 3 + 2] = c[2] * f;
+      }
+      geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+      const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .7, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+      m.frustumCulled = false; g.add(m);
+    }
+    g.visible = false; scene.add(g);
+  },
+  apply(F, w) {
     this.init(F.scene);
-    this.kind = WEATHER[kind] ? kind : 'clear'; const W = this.W = WEATHER[this.kind];
-    this.flash = 0; this.inCloud = 0; this.boltT = rr(6, 14); this.bolt.visible = false; this.boltLight.intensity = 0;
-    // sky and light: darker and greyer the heavier the weather
+    const W = this.W = w && w.keys ? w : weatherMix(w);
+    this.flash = 0; this.inCloud = 0; this.boltT = W.bolts ? rr(3, 9) : 0; this.bolt.visible = false; this.boltLight.intensity = 0;
+    this.ice = 0; this.iceMsg = false; this.hailT = 0; this.hailN = 0; this.tor = null; this.torDist = Infinity; this.torMsg = false;
+    // sky and light: darker and greyer the heavier the weather, tinted for sand and ash
     const d = W.dark, nk = F.night ? .18 : 1;
-    const gTop = new THREE.Color(0x8a939d).lerp(new THREE.Color(0x22272d), d).multiplyScalar(nk), gHor = new THREE.Color(0xb7bec6).lerp(new THREE.Color(0x4a525b), d).multiplyScalar(nk);
-    this.top0 = F.skyU.top.value.clone().lerp(gTop, Math.min(1, d * 1.5)); this.hor0 = F.skyU.hor.value.clone().lerp(gHor, Math.min(1, d * 1.4));
+    const gTop = new THREE.Color(0x8a939d).lerp(new THREE.Color(0x22272d), d), gHor = new THREE.Color(0xb7bec6).lerp(new THREE.Color(0x4a525b), d);
+    if (W.tint) { gTop.lerp(new THREE.Color(W.tint[0]).multiplyScalar(1 - d * .5), W.tint[1]); gHor.lerp(new THREE.Color(W.tint[0]), W.tint[1]); }
+    gTop.multiplyScalar(nk); gHor.multiplyScalar(nk);
+    const tk = W.tint ? Math.max(d, W.tint[1] * .7) : d;
+    this.top0 = F.skyU.top.value.clone().lerp(gTop, Math.min(1, tk * 1.5)); this.hor0 = F.skyU.hor.value.clone().lerp(gHor, Math.min(1, tk * 1.4));
     this.top0.lerp(this.hor0, W.sf || 0);
     F.skyU.top.value.copy(this.top0); F.skyU.hor.value.copy(this.hor0);
     F.skyU.sunC.value.multiplyScalar(1 - d * .9); F.skyU.stars.value *= 1 - Math.min(1, d * 2);
@@ -2925,67 +3050,150 @@ const Weather = {
     F.scene.fog.color.copy(this.hor0);
     if (W.fog) { F.scene.fog.near = Math.min(F.scene.fog.near, W.fog[0]); F.scene.fog.far = Math.min(F.scene.fog.far, W.fog[1]); }
     this.fog0 = [F.scene.fog.near, F.scene.fog.far];
-    // clouds
-    const rnd = mulberry32(this.kind.length * 7919 + 17), n = W.clouds, P = this.puffs = [];
-    let k = 0;
-    while (P.length < n) {
-      const cx = (rnd() - .5) * WTILE, cz = (rnd() - .5) * WTILE, cy = lerp(W.cBase, W.cTop, rnd()), m = 2 + (rnd() * 4 | 0);
-      for (let j = 0; j < m && P.length < n; j++) {
-        const sx = 140 + rnd() * 280;
-        P.push({ x: cx + (rnd() - .5) * 520, y: cy + (rnd() - .5) * 90, z: cz + (rnd() - .5) * 520, sx, sy: sx * (.35 + rnd() * .25), sz: sx * (.8 + rnd() * .5) });
+    // clouds: one deck per layer, each with its own colour and shape
+    const P = this.puffs = [];
+    for (const L of W.clouds) {
+      const rnd = mulberry32(L.seed * 7919 + L.n * 31 + 17), start = P.length;
+      let k = 0;
+      while (P.length - start < L.n && k++ < 2000) {
+        const cx = (rnd() - .5) * WTILE, cz = (rnd() - .5) * WTILE, cy = lerp(L.base, L.top, rnd()), m = L.kind === 'deck' ? 4 + (rnd() * 4 | 0) : 2 + (rnd() * 4 | 0);
+        for (let j = 0; j < m && P.length - start < L.n; j++) {
+          const sx = L.kind === 'deck' ? 300 + rnd() * 380 : 140 + rnd() * 280;
+          const sy = sx * (L.kind === 'deck' ? .18 + rnd() * .1 : L.kind === 'cumulus' ? .6 + rnd() * .3 : .35 + rnd() * .25);
+          const sp = L.kind === 'deck' ? 900 : 520;
+          P.push({ x: cx + (rnd() - .5) * sp, y: cy + (rnd() - .5) * (L.kind === 'cumulus' ? 160 : 90), z: cz + (rnd() - .5) * sp, sx, sy, sz: sx * (.8 + rnd() * .5), col: L.col });
+        }
       }
-      if (++k > 999) break;
     }
-    this.cMesh.count = P.length; this.cMat.color.setHex(W.cCol); this.cMat.opacity = W.rain ? .97 : .9;
-    this.rain.visible = W.rain > 0; this.rMat.opacity = .45 * W.rain * (F.night ? .5 : 1);
+    const c = this._c || new THREE.Color();
+    P.forEach((p, i) => { c.setHex(p.col); if (F.night) c.multiplyScalar(.55); this.cMesh.setColorAt(i, c); });
+    if (this.cMesh.instanceColor) this.cMesh.instanceColor.needsUpdate = true;
+    this.cMesh.count = P.length; this.cMat.opacity = W.rain || W.hail || W.snow ? .97 : .9;
+    // precipitation
+    const ps = this.ps;
+    ps.rain.amt = Math.min(1, W.rain); ps.rain.mat.opacity = .45 * Math.min(1.3, W.rain) * (F.night ? .5 : 1);
+    ps.hail.amt = W.hail; ps.hail.mat.opacity = .8 * (F.night ? .6 : 1);
+    ps.snow.amt = Math.min(1, W.snow); ps.snow.mat.opacity = F.night ? .5 : .92; ps.snow.fall = W.snow > 1 ? 4 : 2.2;
+    ps.dust.amt = W.dust; ps.dust.mat.color.setHex(W.dustCol); ps.dust.mat.opacity = .55 * (F.night ? .5 : 1);
+    for (const k in ps) { const s = ps[k]; s.obj.visible = s.amt > 0; s.obj.geometry.setDrawRange(0, Math.floor(s.n * Math.min(1, s.amt)) * (s.line ? 2 : 1)); }
+    this.torG.visible = false;
+    const nightish = F.night || (F.opts && F.opts.time === 'sunset');
+    this.aur.visible = W.aurora; this.aur.children.forEach(m => m.material.opacity = F.night ? .75 : nightish ? .35 : .12);
+    if (W.keys[0] !== 'clear' || W.keys.length > 1) setTimeout(() => { if (F.active) toast('Weather: ' + W.name, 2600); }, 400);
     this._aud = null;
   },
-  rainSound(v) {
-    if (!Sound.on) return;
-    const ctx = Sound.ctx;
-    if (!this.rGain) {
-      const s = ctx.createBufferSource(); s.buffer = Sound.noiseBuf; s.loop = true;
-      const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2600; f.Q.value = .5;
-      this.rGain = ctx.createGain(); this.rGain.gain.value = 0; s.connect(f); f.connect(this.rGain); this.rGain.connect(Sound.master); s.start();
-    }
-    this.rGain.gain.setTargetAtTime(v * .16, ctx.currentTime, .4);
+  // rain hiss and a wind howl, both from the shared noise buffer
+  noiseLoop(freq, type, q) {
+    const ctx = Sound.ctx, s = ctx.createBufferSource(); s.buffer = Sound.noiseBuf; s.loop = true;
+    const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+    const g = ctx.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); g.connect(Sound.master); s.start(); return g;
   },
-  silence() { if (this.rGain) this.rGain.gain.setTargetAtTime(0, Sound.ctx.currentTime, .1); this._aud = false; },
-  audible(on) { if (on === this._aud || !Sound.on) return; this._aud = on; if (on) this.rainSound(this.W.rain); else this.silence(); },
+  sounds(on) {
+    if (!Sound.on || !Sound.ctx) return;
+    if (!this.rGain) { this.rGain = this.noiseLoop(2600, 'bandpass', .5); this.wGain = this.noiseLoop(420, 'lowpass', 1.2); }
+    const W = this.W, t = Sound.ctx.currentTime;
+    const rain = on ? Math.min(1.3, W.rain + W.hail * .8 + W.snow * .12) : 0;
+    const wind = on ? clamp((W.wind - 8) / 24, 0, 1) + W.dust * .5 + (this.torDist < 3000 ? (1 - this.torDist / 3000) * 1.5 : 0) : 0;
+    this.rGain.gain.setTargetAtTime(rain * .16, t, .4); this.wGain.gain.setTargetAtTime(Math.min(1.6, wind) * .22, t, .5);
+  },
+  silence() { if (this.rGain) { this.rGain.gain.setTargetAtTime(0, Sound.ctx.currentTime, .1); this.wGain.gain.setTargetAtTime(0, Sound.ctx.currentTime, .1); } this._aud = false; },
+  audible(on) { if (!Sound.on) return; if (!on) { if (this._aud !== false) this.silence(); return; } this._aud = true; },
+  // extra wind on top of the steady wind and gusts: turbulence, thermals, microbursts and tornadoes
+  windExtra(F, ts, w) {
+    const W = this.W, c = F.craft; if (!W || !c) return;
+    const ox = F.voy ? F.voy.off.x : 0, oz = F.voy ? F.voy.off.z : 0, tx = c.pos.x + ox, tz = c.pos.z + oz, y = c.pos.y;
+    if (W.turb) { const a = W.turb * 5.5; w.x += vnoise(ts * 1.7, 1.1, 21) * a; w.y += vnoise(ts * 2.1, 3.3, 23) * a * .8; w.z += vnoise(ts * 1.7, 5.5, 25) * a; }
+    if (W.thermals) {
+      // a rising column in some cells of a 1.6 km grid, gentle sink in between
+      const G = 1600, ci = Math.floor(tx / G), cj = Math.floor(tz / G); let up = -.5 * W.thermals;
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+        const i = ci + a, j = cj + b; if (frand(i, j, 41) > .55) continue;
+        const cx = (i + .2 + frand(i, j, 42) * .6) * G, cz = (j + .2 + frand(i, j, 43) * .6) * G, r = 250 + frand(i, j, 44) * 250;
+        const d = Math.hypot(tx - cx, tz - cz); up += (3 + frand(i, j, 45) * 4) * Math.exp(-((d / r) ** 2));
+      }
+      w.y += up * clamp(1 - y / 2400, 0, 1);
+    }
+    if (W.down) {
+      // microbursts: a hard downward punch, spreading out sideways near the ground
+      const G = 3000, ci = Math.floor(tx / G), cj = Math.floor(tz / G);
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+        const i = ci + a, j = cj + b; if (frand(i, j, 51) > .4) continue;
+        const cx = (i + .25 + frand(i, j, 52) * .5) * G, cz = (j + .25 + frand(i, j, 53) * .5) * G, r = 450 + frand(i, j, 54) * 450;
+        const dx = tx - cx, dz = tz - cz, d = Math.hypot(dx, dz) || 1, e = Math.exp(-((d / r) ** 2)), s = 8 + frand(i, j, 55) * 6;
+        if (y < 2000) w.y -= s * e * clamp(y / 120, .25, 1);
+        const out = s * .9 * Math.exp(-(((d - r) / (r * .6)) ** 2)) * clamp(1 - (F.agl || y) / 250, 0, 1);
+        w.x += dx / d * out; w.z += dz / d * out;
+      }
+    }
+    if (this.tor) {
+      const T = this.tor, dx = tx - T.x, dz = tz - T.z, r = Math.hypot(dx, dz) || 1, Rc = 130, Vm = 58;
+      this.torDist = r;
+      if (r < 4000 && y < T.h + 900) {
+        const vt = r < Rc ? Vm * r / Rc : Vm * Rc / r, fade = clamp(1 - (y - T.h) / 900, 0, 1);
+        w.x += (-dz / r * vt - dx / r * vt * .35) * fade; w.z += (dx / r * vt - dz / r * vt * .35) * fade;
+        w.y += 32 * Math.exp(-((r / (Rc * 1.7)) ** 2)) * clamp(1 - y / (T.h + 900), 0, 1);
+      }
+    }
+  },
   // tx,tz = true position of the local origin (voyage offset)
   update(F, dt, ox, oz) {
     const cam = F.cam.position, W = this.W, m = this._m, q = this._q, s = this._s, p = this._p;
-    const ctx = cam.x + ox, ctz = cam.z + oz;
+    const ctx = cam.x + ox, ctz = cam.z + oz, c = F.craft;
+    this.sounds(this._aud !== false);
     // clouds
     let inside = 0;
-    if (this.puffs) this.puffs.forEach((c, i) => {
-      const lx = cam.x + wrapT(c.x - ctx), lz = cam.z + wrapT(c.z - ctz);
-      p.set(lx, c.y, lz); s.set(c.sx, c.sy, c.sz); m.compose(p, q, s); this.cMesh.setMatrixAt(i, m);
-      const dx = (cam.x - lx) / c.sx, dy = (cam.y - c.y) / c.sy, dz = (cam.z - lz) / c.sz, r = dx * dx + dy * dy + dz * dz;
+    if (this.puffs) this.puffs.forEach((cl, i) => {
+      const lx = cam.x + wrapT(cl.x - ctx), lz = cam.z + wrapT(cl.z - ctz);
+      p.set(lx, cl.y, lz); s.set(cl.sx, cl.sy, cl.sz); q.identity(); m.compose(p, q, s); this.cMesh.setMatrixAt(i, m);
+      const dx = (cam.x - lx) / cl.sx, dy = (cam.y - cl.y) / cl.sy, dz = (cam.z - lz) / cl.sz, r = dx * dx + dy * dy + dz * dz;
       if (r < 1.3) inside = Math.max(inside, clamp((1.3 - r) / .5, 0, 1));
     });
     this.cMesh.instanceMatrix.needsUpdate = true;
     this.inCloud += (inside - this.inCloud) * (1 - Math.exp(-dt * 6));
     const fog = F.scene.fog, ic = this.inCloud;
     fog.near = lerp(this.fog0[0], 1, ic); fog.far = lerp(this.fog0[1], 70, ic);
-    if (ic > .5 && F.craft && !F.craft.onGround) F.shake = Math.min(1.2, F.shake + dt * ic * (W.rain ? 2 : .8));
-    // rain: drops fall in the world, streaked by the plane's own speed
-    if (W.rain) {
-      const v = F.craft ? F.craft.vel : s.set(0, 0, 0), wind = F.env.wind, R = this.rDrop, P = this.rPos;
-      const fx = wind.x, fy = -26, fz = wind.z, L = .035;
-      for (let i = 0; i < this.RN; i++) {
-        let x = R[i * 3] + (fx - v.x) * dt, y = R[i * 3 + 1] + (fy - v.y) * dt, z = R[i * 3 + 2] + (fz - v.z) * dt;
+    if (ic > .5 && c && !c.onGround) F.shake = Math.min(1.2, F.shake + dt * ic * (W.rain ? 2 : .8));
+    if (W.turb && c && !c.onGround) F.shake = Math.min(1, F.shake + dt * W.turb * .6);
+    // falling things: they fall in the world and stream past at the plane's own speed
+    const v = c ? c.vel : s.set(0, 0, 0), wind = F.env.wind;
+    for (const k in this.ps) {
+      const S = this.ps[k]; if (!(S.amt > 0)) continue;
+      const R = S.R, P = S.P, n = Math.floor(S.n * Math.min(1, S.amt)), sw = S.sway || 0, tt = F.t || 0;
+      const fx = wind.x - v.x, fy = -S.fall - v.y, fz = wind.z - v.z;
+      for (let i = 0; i < n; i++) {
+        let x = R[i * 3] + fx * dt, y = R[i * 3 + 1] + fy * dt, z = R[i * 3 + 2] + fz * dt;
+        if (sw) { x += Math.sin(tt * 1.3 + i) * sw * dt; z += Math.cos(tt * 1.1 + i * 1.7) * sw * dt; }
         if (x > 45) x -= 90; else if (x < -45) x += 90; if (y < -30) y += 60; else if (y > 30) y -= 60; if (z > 45) z -= 90; else if (z < -45) z += 90;
         R[i * 3] = x; R[i * 3 + 1] = y; R[i * 3 + 2] = z;
-        const j = i * 6; P[j] = cam.x + x; P[j + 1] = cam.y + y; P[j + 2] = cam.z + z;
-        P[j + 3] = P[j] - (fx - v.x) * L; P[j + 4] = P[j + 1] - (fy - v.y) * L; P[j + 5] = P[j + 2] - (fz - v.z) * L;
+        if (S.line) {
+          const j = i * 6; P[j] = cam.x + x; P[j + 1] = cam.y + y; P[j + 2] = cam.z + z;
+          P[j + 3] = P[j] - fx * S.len; P[j + 4] = P[j + 1] - fy * S.len; P[j + 5] = P[j + 2] - fz * S.len;
+        } else { const j = i * 3; P[j] = cam.x + x; P[j + 1] = cam.y + y; P[j + 2] = cam.z + z; }
       }
-      this.rain.geometry.attributes.position.needsUpdate = true;
+      S.obj.geometry.attributes.position.needsUpdate = true;
+    }
+    // hail rattles on the airframe and chips at it
+    if (W.hail && c && !c.onGround && !c.crashed && F.active) {
+      this.hailT -= dt;
+      if (this.hailT <= 0) {
+        this.hailT = rr(.05, .16) / W.hail;
+        if (Sound.on) Sound.burst(rr(2500, 4200), .04, .05 + Math.random() * .05, 'highpass');
+        if (++this.hailN % 12 === 0) { const al = c.parts.filter(p => p.alive); const pt = al[Math.random() * al.length | 0]; if (pt) c.damage(pt, pt.maxHp * .012, 'hail', F.env); }
+      }
+    }
+    // ice builds on the wings in cold cloud and melts in the warmer air down low
+    if (c && F.env) {
+      const agl = F.agl || 0, cold = W.ice * (ic > .3 || W.snow || W.rain ? 1 : .45);
+      if (W.ice && agl > 300 && !c.onGround) this.ice = Math.min(1, this.ice + cold * dt * .011);
+      else this.ice = Math.max(0, this.ice - dt * (agl < 300 || c.onGround ? .03 : .006));
+      F.env.ice = this.ice;
+      if (this.ice > .15 && !this.iceMsg && F.msg) { this.iceMsg = true; F.msg('Ice is building on the wings and lift is dropping. Get below 300 m to melt it.', '#bfe6ff', 6); }
+      if (this.ice < .05) this.iceMsg = false;
     }
     // lightning
     if (W.bolts) {
       this.boltT -= dt;
-      if (this.boltT <= 0) { this.boltT = rr(4, 13); this.strike(F, null); }
+      if (this.boltT <= 0) { this.boltT = rr(W.bolts[0], W.bolts[1]); this.strike(F, null); }
     }
     if (this.flash > 0) {
       this.flash = Math.max(0, this.flash - dt * 2.2);
@@ -2996,6 +3204,30 @@ const Weather = {
       this.bolt.visible = this.flash > .05;
       if (this.flash === 0) { F.hemi.intensity = this.hemi0; F.skyU.top.value.copy(this.top0); F.skyU.hor.value.copy(this.hor0); this.bolt.visible = false; this.boltLight.intensity = 0; }
     }
+    if (W.tornado && c) this.updTornado(F, dt, ox, oz);
+    if (W.aurora) this.aur.position.set(cam.x, 0, cam.z);
+  },
+  updTornado(F, dt, ox, oz) {
+    const c = F.craft, tx = c.pos.x + ox, tz = c.pos.z + oz;
+    let T = this.tor;
+    // keep one twister in view: drop it ahead of the plane, off to one side, when it falls far behind
+    if (!T || Math.hypot(tx - T.x, tz - T.z) > 15000) {
+      const h = F.heading ? F.heading() : 0, fw = rr(3500, 7000), sd = rr(1400, 3500) * (Math.random() < .5 ? -1 : 1);
+      const a = rr(0, TAU), sp = rr(6, 12);
+      T = this.tor = { x: tx + Math.sin(h) * fw + Math.cos(h) * sd, z: tz - Math.cos(h) * fw + Math.sin(h) * sd, vx: Math.sin(a) * sp, vz: -Math.cos(a) * sp, rot: 0, h: Math.max(this.W.cBase + 200, 900) };
+      this.torDist = Infinity; this.torMsg = false;
+    }
+    T.x += T.vx * dt; T.z += T.vz * dt; T.rot += dt * 2.4;
+    const lx = T.x - ox, lz = T.z - oz, gy = Math.max(0, F.world.far ? 0 : F.world.heightAt(lx, lz));
+    const g = this.torG; g.visible = true; g.position.set(lx, gy, lz);
+    this.torOut.scale.set(1, T.h - gy, 1); this.torIn.scale.set(1, T.h - gy, 1);
+    this.torOut.rotation.y = T.rot; this.torIn.rotation.y = -T.rot * 1.4;
+    this.torOut.rotation.z = Math.sin(T.rot * .3) * .05; this.torIn.rotation.z = this.torOut.rotation.z;
+    const D = this.torD, P = this.torDeb.geometry.attributes.position.array;
+    for (let i = 0; i < D.length; i++) { const d = D[i]; d[0] += dt * d[3] * 60 / d[1] * 2; P[i * 3] = Math.cos(d[0]) * d[1]; P[i * 3 + 1] = d[2] + Math.sin(d[0] * 3 + i) * 8; P[i * 3 + 2] = Math.sin(d[0]) * d[1]; }
+    this.torDeb.geometry.attributes.position.needsUpdate = true;
+    if (this.torDist < 5000 && !this.torMsg && F.msg) { this.torMsg = true; F.msg(`Tornado ${(this.torDist / 1000).toFixed(1)} km away. Keep clear of it!`, '#ffcf7a', 5); }
+    if (this.torDist < 450 && !c.onGround) { F.shake = Math.min(2, F.shake + dt * 3); if (Math.random() < dt * 4) Pad.rumble(.6, .9, 200); }
   },
   // at: local position the bolt hits (the plane), or null for a random strike in the distance
   strike(F, at) {
@@ -3196,18 +3428,18 @@ const Flight = {
     this.craftEnv = makeEnv(T.top, hor.getHex(), T.hemiG, this.sunDir, opts.time === 'night' ? .2 : opts.time === 'day' ? .55 : .42);
     this.scene.fog = new THREE.Fog(hor, 900, opts.time === 'night' ? 6000 : 9500);
     this.night = opts.time === 'night';
-    const WX = WEATHER[opts.weather] || WEATHER.clear;
+    const WX = this.WX = weatherMix(opts.weather || (opts.wind === 'storm' ? 'storm' : opts.wind === 'strong' ? 'windy' : 'clear'));
     this.lightsOn = opts.time !== 'day' || WX.dark >= .3;
     if (this.scenery.userData.lights) this.scenery.userData.lights.visible = this.lightsOn;
     this.pitLight.intensity = this.night ? .8 : 0;
     // wind
-    const wdir = Math.random() * TAU;
+    const r0 = world.def.runways[0], wdir = WX.cross && r0 ? r0.hdg + (Math.random() < .5 ? 1 : -1) * Math.PI / 2 : Math.random() * TAU;
     const surv = opts.mode === 'survival', Dg = DIFF[opts.difficulty || 'normal'].gust;
     this.windBase = Math.max(surv ? Dg * .8 : (WINDS[opts.wind] || 0), WX.wind);
     this.windDir = V3(Math.sin(wdir), 0, -Math.cos(wdir));
     this.gustAmp = Math.max(surv ? Dg : this.windBase * .55 + (opts.wind === 'storm' ? 4 : 0), WX.gust);
-    this.env = { world, wind: V3(), infiniteFuel: opts.mode === 'creative', invincible: !!opts.god && opts.mode !== 'survival', fuelMul: surv && opts.mission === 'ocean' ? .4 : 1 };
-    Weather.apply(this, opts.weather || (opts.wind === 'storm' ? 'storm' : opts.wind === 'strong' ? 'windy' : 'clear'));
+    this.env = { world, wind: V3(), infiniteFuel: opts.mode === 'creative', invincible: !!opts.god && opts.mode !== 'survival', fuelMul: surv && opts.mission === 'ocean' ? .4 : 1, ice: 0, thrustMul: 1 - .25 * WX.ash };
+    Weather.apply(this, WX);
     this.camMode = opts.mode === 'survival' ? 'cockpit' : (Store.get('aeroforge.cam', 'chase') === 'cockpit' ? 'cockpit' : 'chase');
     this.ctl.assist = Store.get('aeroforge.assist', true);
     this.invert = Store.get('aeroforge.invert', false);
@@ -3333,6 +3565,7 @@ const Flight = {
     const ts = this.t;
     const w = this.windBase, ga = this.gustAmp * (this.voy && this.t < this.voy.turbT ? 3 : 1);
     this.env.wind.set(this.windDir.x * w + vnoise(ts * .25, .5, 7) * ga, vnoise(ts * .4, 2.5, 9) * ga * .3, this.windDir.z * w + vnoise(ts * .25, 4.5, 11) * ga);
+    Weather.windExtra(this, ts, this.env.wind);
     if (this.mode === 'survival' && !this.voy) this.failures(dt);
     this.prevPos.copy(c.pos);
     const h = 1 / 240; this.acc += dt; let n = 0;
@@ -3685,6 +3918,8 @@ const Flight = {
     else if (c.stallWarn > .5 && !c.onGround && this.agl > 2) { w = 'STALL'; if ((this._beepT = (this._beepT || 0) - .1) <= 0) { this._beepT = .45; Sound.beep(); Pad.rumble(.15, .45, 120); } }
     else if (closing && this.mode !== 'survival' || (closing && this.agl > 40)) { w = 'PULL UP'; col = '#ffb23f'; }
     else if (!this.env.infiniteFuel && c.fuelCap && fr < .08 && c.engines.some(p => !p.d.burnTime)) { w = fr <= 0 ? 'OUT OF FUEL' : 'LOW FUEL'; col = '#ffb23f'; }
+    else if (Weather.torDist < 1500 && !c.onGround) { w = (this.t * 3 | 0) % 2 ? 'TORNADO' : ''; col = '#ffb23f'; }
+    else if (Weather.ice > .2 && !c.onGround) { w = `ICING ${Math.round(Weather.ice * 100)}%`; col = '#9fd8ff'; }
     const we = $('warn'); we.textContent = w; we.style.color = col;
     // objective
     const ob = $('objective');
@@ -3993,6 +4228,8 @@ Object.assign(Flight, {
     if (this.agl < 400) return 'Climb above 400 m for time warp';
     if (c.engines.some(p => p.alive && !p.d.burnTime && (p.eng.state !== 'ok' || p.eng.fire))) return 'Fix the engines before using time warp';
     if (this.t < V.turbT) return 'Not in turbulence';
+    if (Weather.torDist < 4000) return 'Tornado nearby';
+    if (Weather.ice > .35) return 'Too much ice on the wings for time warp';
     return '';
   },
   toggleWarp() {
@@ -4267,15 +4504,15 @@ const UI = {
         <div class="row2" style="gap:22px;align-items:flex-start;margin-top:4px">
         <div><h3 class="lbl">Start</h3>${this.seg('spawn', [['runway', ic('runway') + 'Runway'], ['air', ic('cloud') + 'In the air'], ...(isl ? [['carrier', ic('anchor') + 'Carrier deck']] : [])], S.spawn)}</div>
         <div><h3 class="lbl">Time of day</h3>${this.seg('time', [['day', ic('sun') + 'Day'], ['sunset', ic('sunset') + 'Sunset'], ['night', ic('moon') + 'Night']], S.time)}</div>
-        <div><h3 class="lbl">Weather</h3>${this.weatherSeg(S.weather)}</div>
         ${mode === 'creative' ? `<div><h3 class="lbl">Rings</h3>${this.seg('rings', [['1', ic('ring') + 'Ring course'], ['0', 'Off']], S.rings)}</div>` : ''}
         <div><h3 class="lbl">Damage</h3>${this.seg('god', [['0', ic('zap') + 'Parts break'], ['1', ic('shield') + 'Unbreakable']], S.god)}</div>
         </div>
+        <h3 class="lbl">Weather</h3>${this.weatherSeg(S.weather)}
         <p class="note">${mode === 'creative' ? 'Creative: infinite fuel, respawn any time with R.' : 'Sandbox: real fuel and real damage. Lose a wing and it will fight you.'}</p>
         <div class="actions"><button class="btn go big" id="fGo">${ic('play')}Take off<span class="gponly gpw">START</span></button><button class="btn big" id="dClose">Back to hangar</button></div>`);
       S._change = () => { if (S.map !== this._lastMap) { this._lastMap = S.map; render(); } };
       this._lastMap = S.map;
-      this.bindSegs(b, S); this.bindMaps(b, S);
+      this.bindSegs(b, S); this.bindMaps(b, S); this.bindWeather(b, S);
       b.querySelector('#fGo').onclick = () => {
         if (!st.cockpits) return toast('Add a cockpit first');
         const o = { map: S.map, spawn: S.spawn, time: S.time, weather: S.weather, god: S.god, rings: S.rings };
@@ -4286,7 +4523,21 @@ const UI = {
     };
     render();
   },
-  weatherSeg(cur) { return this.seg('weather', [['clear', ic('sun') + 'Clear'], ['windy', ic('wind') + 'Windy'], ['rain', ic('cloud') + 'Rain'], ['fog', ic('cloud') + 'Fog'], ['storm', ic('zap') + 'Lightning storm']], cur); },
+  // weather chips: tick as many as you like and they all stack
+  weatherSeg(cur) {
+    const sel = weatherKeys(cur), grps = [...new Set(WX_KEYS.map(k => WEATHER[k].grp))];
+    return `<div class="wxBox"><div class="wxTop"><span id="wxName">${esc(weatherName(sel))}</span><button class="btn sm" data-wxr="1">${ic('dice')}Surprise me</button></div>${grps.map(g => `<div class="wxRow"><span class="wxL">${esc(g)}</span><div class="seg wxSeg">${WX_KEYS.filter(k => WEATHER[k].grp === g).map(k => `<button class="btn${sel.includes(k) ? ' on' : ''}" data-wx="${k}">${ic(WEATHER[k].icon)}${esc(WEATHER[k].name)}</button>`).join('')}</div></div>`).join('')}<p class="note" style="margin:4px 0 0">Tick as many as you like. They all stack.</p></div>`;
+  },
+  bindWeather(box, S) {
+    const sync = () => { const sel = weatherKeys(S.weather); S.weather = sel.join('+'); box.querySelectorAll('[data-wx]').forEach(b => b.classList.toggle('on', sel.includes(b.dataset.wx))); const n = box.querySelector('#wxName'); if (n) n.textContent = weatherName(sel); };
+    box.querySelectorAll('[data-wx]').forEach(b => b.onclick = () => {
+      const k = b.dataset.wx; let sel = weatherKeys(S.weather).filter(x => x !== 'clear');
+      if (k === 'clear') sel = []; else sel = sel.includes(k) ? sel.filter(x => x !== k) : [...sel, k];
+      S.weather = sel.length ? sel.join('+') : 'clear'; Sound.click(); sync();
+    });
+    const r = box.querySelector('[data-wxr]');
+    if (r) r.onclick = () => { const pool = WX_KEYS.filter(k => k !== 'clear'), pick = []; const n = 2 + (Math.random() * 2 | 0); while (pick.length < n) { const k = pool[Math.random() * pool.length | 0]; if (!pick.includes(k)) pick.push(k); } S.weather = pick.join('+'); Sound.click(); sync(); };
+  },
   paxOf(p) { return p.pax != null ? p.pax : Math.max(0, Math.round((p.parts.filter(r => r.t === 'fuselage').length - 1) * .5)); },
   survivalDialog() {
     const saves = Store.get('aeroforge.saves', []).sort((a, b) => b.t - a.t);
@@ -4311,7 +4562,7 @@ const UI = {
       <div class="actions"><button class="btn go big" id="sGo">${ic('play')}${oc ? 'Start the crossing' : 'Start emergency'}<span class="gponly gpw">START</span></button><button class="btn big" id="dClose">Main menu</button></div>`, () => { if (App.state === 'survivalSetup') App.toMenu(); });
       S._change = () => { if (S.mission !== this._lastMis) { this._lastMis = S.mission; render(); } };
       this._lastMis = S.mission;
-      this.bindSegs(b, S); this.bindMaps(b, S);
+      this.bindSegs(b, S); this.bindMaps(b, S); this.bindWeather(b, S);
       b.querySelectorAll('[data-pl]').forEach(c => c.onclick = () => { S.plane = planes[+c.dataset.pl].name; b.querySelectorAll('[data-pl]').forEach(x => x.classList.toggle('on', x === c)); Sound.click(); });
       b.querySelector('#sGo').onclick = () => {
         const p = planes.find(p => p.name === S.plane) || planes[0];
