@@ -43,6 +43,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .card.sel{border-color:var(--lime);box-shadow:0 0 10px rgba(125,255,106,.3)}
 .card .nm{font-weight:800;letter-spacing:.06em}
 .card .ds{font-size:.78rem;opacity:.75;margin-top:2px}
+.card .perk{font-size:.74rem;color:var(--lime);margin-top:3px;font-weight:700}
 .stats{display:grid;grid-template-columns:70px 1fr;gap:3px 8px;font-size:.72rem;margin-top:6px;align-items:center;opacity:.9}
 .bar{height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--pink))}
@@ -1227,11 +1228,18 @@ const PAINTS = [
 ];
 const CARS = {
   volt: { name: 'Volt GT', desc: 'Balanced street coupe. Grips well, forgives mistakes.', price: 0, accel: 27, max: 42, grip: 8.5, hp: 100, nitro: 100, L: 4.4, W: 2.0, H: 1.0, kind: 'coupe' },
+  pip: { name: 'Pip', desc: 'Tiny city hatch. Slow, but it turns on a coin.', perk: 'nimble', perkTxt: 'Turns 25% sharper', price: 1500, accel: 31, max: 39, grip: 10, hp: 75, nitro: 110, L: 3.6, W: 1.8, H: 1.2, kind: 'mini', roof: 2.05 },
+  brawler: { name: 'Brawler', desc: 'Old-school muscle car. Loud, heavy, all torque.', perk: 'torque', perkTxt: 'Nitro shoves 30% harder', price: 3000, accel: 29, max: 44, grip: 7.4, hp: 135, nitro: 100, L: 4.9, W: 2.1, H: 1.0, kind: 'muscle' },
   razor: { name: 'Razorline', desc: 'Featherweight hyper-car. Blistering top speed, twitchy tail.', price: 4500, accel: 32, max: 51, grip: 7.0, hp: 80, nitro: 120, L: 4.7, W: 2.05, H: 0.85, kind: 'hyper' },
-  bulwark: { name: 'Bulwark', desc: 'Armored courier van. Rams drones out of the sky.', price: 6500, accel: 22, max: 37, grip: 9.0, hp: 190, nitro: 90, L: 5.0, W: 2.2, H: 1.5, kind: 'van' },
-  phantom: { name: 'Phantom', desc: 'Stealth prototype. Nitro self-recharges, cloaks last longer.', price: 14000, accel: 30, max: 47, grip: 9.5, hp: 115, nitro: 110, L: 4.6, W: 2.0, H: 0.95, kind: 'stealth' }
+  kitsune: { name: 'Kitsune', desc: 'Tuned drift coupe with a giant wing. Lives sideways.', perk: 'drift', perkTxt: 'Drifts pay 50% more and refill nitro twice as fast', price: 5500, accel: 28, max: 45, grip: 8.0, hp: 95, nitro: 110, L: 4.4, W: 2.0, H: 0.95, kind: 'jdm' },
+  bulwark: { name: 'Bulwark', desc: 'Armored courier van. Rams drones out of the sky.', perk: 'ram', perkTxt: 'Smashes drones and roadblocks at lower speed', price: 6500, accel: 22, max: 37, grip: 9.0, hp: 190, nitro: 90, L: 5.0, W: 2.2, H: 1.5, kind: 'van', roof: 2.3 },
+  dune: { name: 'Dune Rat', desc: 'Caged buggy on monster tyres. Built to take hits.', perk: 'tough', perkTxt: 'Crashes hurt 40% less, spikes wear off fast', price: 8000, accel: 29, max: 43, grip: 9.5, hp: 140, nitro: 100, L: 4.2, W: 2.0, H: 1.6, kind: 'buggy', roof: 2.4 },
+  phantom: { name: 'Phantom', desc: 'Stealth prototype. Nitro self-recharges, cloaks last longer.', perk: 'stealth', perkTxt: 'Nitro recharges, Ghost lasts 8s', price: 14000, accel: 30, max: 47, grip: 9.5, hp: 115, nitro: 110, L: 4.6, W: 2.0, H: 0.95, kind: 'stealth' },
+  monarch: { name: 'Monarch', desc: 'Wedge-shaped supercar. Fastest thing on four wheels.', perk: 'cash', perkTxt: 'Earns 20% more cash', price: 22000, accel: 35, max: 55, grip: 9.0, hp: 105, nitro: 130, L: 4.8, W: 2.15, H: 0.8, kind: 'super' },
+  aether: { name: 'Aether', desc: 'Hover car from the next decade. No wheels, no rules.', perk: 'hover', perkTxt: 'Floats over spike strips, shrugs off EMPs', price: 35000, accel: 33, max: 53, grip: 11, hp: 120, nitro: 140, L: 4.6, W: 2.0, H: 1.0, kind: 'hover', roof: 2.05 }
 };
-const CAR_ORDER = ['volt', 'razor', 'bulwark', 'phantom'];
+const CAR_ORDER = ['volt', 'pip', 'brawler', 'razor', 'kitsune', 'bulwark', 'dune', 'phantom', 'monarch', 'aether'];
+const hasPerk = p => !!(car && car.def && car.def.perk === p);
 const UPGRADES = {
   engine: { name: 'Engine', desc: '+6% top speed, +8% acceleration per level' },
   tires: { name: 'Tires', desc: '+8% grip, shrugs off spike strips' },
@@ -1841,38 +1849,95 @@ function makeCarMesh(def, paint, holo) {
   const neonMat = new THREE.MeshBasicMaterial({ color: pc.clone().multiplyScalar(1.4) });
   const add = (geo, mat, x, y, z, sx, sy, sz) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); g.add(m); return m; };
   const k = def.kind;
-  const wheelMat = MAT.wheel.clone(), glassMat = MAT.glass.clone(), headMat = MAT.head.clone();
-  const bodyH = k === 'van' ? 1.25 : 0.55;
-  add(GEO.box, bodyMat, 0, 0.45 + bodyH / 2, 0, W, bodyH, L);
-  if (k === 'van') {
-    add(GEO.box, holo ? bodyMat : glassMat, 0, 1.45, L * 0.33, W * 0.92, 0.55, L * 0.22);
+  const wheelMat = MAT.wheel.clone(), glassMat = holo ? bodyMat : MAT.glass.clone(), headMat = MAT.head.clone(), darkMat = holo ? bodyMat : MAT.wheel;
+  const lift = k === 'buggy' ? 0.25 : k === 'hover' ? 0.3 : 0;
+  const base = 0.45 + lift;
+  const bodyH = k === 'van' ? 1.25 : k === 'mini' ? 0.62 : k === 'super' ? 0.42 : k === 'buggy' ? 0.4 : k === 'hover' ? 0.45 : 0.55;
+  const top = base + bodyH;
+  if (k === 'buggy') {
+    // open tub with a roll cage
+    add(GEO.box, bodyMat, 0, base + bodyH / 2, 0, W * 0.8, bodyH, L * 0.8);
+    add(GEO.box, bodyMat, 0, base + 0.1, L * 0.42, W * 0.7, 0.3, L * 0.18);
+    for (const sx of [-1, 1]) {
+      add(GEO.box, neonMat, sx * W * 0.34, top + 0.55, -L * 0.12, 0.09, 1.1, 0.09);
+      add(GEO.box, neonMat, sx * W * 0.34, top + 0.45, L * 0.18, 0.09, 0.9, 0.09);
+      add(GEO.box, neonMat, sx * W * 0.34, top + 1.08, 0.03, 0.09, 0.09, L * 0.34);
+    }
+    add(GEO.box, neonMat, 0, top + 1.08, -L * 0.12, W * 0.7, 0.09, 0.09);
+    add(GEO.box, neonMat, 0, top + 0.88, L * 0.18, W * 0.7, 0.09, 0.09);
+    add(GEO.box, darkMat, 0, top + 0.2, -L * 0.05, W * 0.5, 0.4, 0.5);
+    add(GEO.box, darkMat, 0, top + 0.1, -L * 0.42, W * 0.6, 0.4, 0.6);
+  } else if (k === 'van') {
+    add(GEO.box, bodyMat, 0, base + bodyH / 2, 0, W, bodyH, L);
+    add(GEO.box, glassMat, 0, 1.45, L * 0.33, W * 0.92, 0.55, L * 0.22);
     add(GEO.box, bodyMat, 0, 1.25 + 0.5, -L * 0.1, W * 0.98, 0.5, L * 0.75);
+  } else if (k === 'mini') {
+    add(GEO.box, bodyMat, 0, base + bodyH / 2, 0, W, bodyH, L);
+    add(GEO.box, bodyMat, 0, top + 0.06, -L * 0.06, W * 0.94, 0.12, L * 0.7);
+    add(GEO.box, glassMat, 0, top + 0.38, -L * 0.08, W * 0.86, 0.55, L * 0.58);
+    add(GEO.box, bodyMat, 0, top + 0.7, -L * 0.08, W * 0.9, 0.08, L * 0.6);
+  } else if (k === 'muscle') {
+    add(GEO.box, bodyMat, 0, base + bodyH / 2, 0, W, bodyH, L);
+    add(GEO.box, bodyMat, 0, top + 0.1, -L * 0.14, W * 0.94, 0.2, L * 0.56);
+    add(GEO.box, glassMat, 0, top + 0.42, -L * 0.18, W * 0.8, 0.45, L * 0.34);
+    add(GEO.box, darkMat, 0, top + 0.12, L * 0.22, W * 0.32, 0.22, L * 0.2);
+    add(GEO.box, neonMat, -W * 0.12, top + 0.01, L * 0.25, 0.14, 0.03, L * 0.48);
+    add(GEO.box, neonMat, W * 0.12, top + 0.01, L * 0.25, 0.14, 0.03, L * 0.48);
+    add(GEO.box, bodyMat, 0, top + 0.14, -L * 0.47, W * 0.9, 0.06, 0.3);
+    for (const sx of [-1, 1]) add(GEO.box, darkMat, sx * W * 0.28, 0.45, -L / 2 - 0.12, 0.18, 0.16, 0.3);
+  } else if (k === 'super') {
+    add(GEO.box, bodyMat, 0, base + bodyH / 2, 0, W, bodyH, L);
+    add(GEO.box, bodyMat, 0, top + 0.06, L * 0.3, W * 0.86, 0.1, L * 0.36);
+    add(GEO.box, glassMat, 0, top + 0.24, -L * 0.02, W * 0.7, 0.4, L * 0.32);
+    add(GEO.box, bodyMat, 0, top + 0.12, -L * 0.3, W * 0.9, 0.26, L * 0.3);
+    for (const sx of [-1, 1]) { add(GEO.box, darkMat, sx * (W / 2 + 0.01), base + 0.22, -L * 0.1, 0.04, 0.24, L * 0.22); add(GEO.box, neonMat, sx * W * 0.3, top + 0.27, -L * 0.42, 0.12, 0.05, 0.4); }
+    add(GEO.box, bodyMat, 0, top + 0.32, -L * 0.48, W * 0.92, 0.05, 0.3);
+  } else if (k === 'hover') {
+    add(GEO.box, bodyMat, 0, base + bodyH / 2, 0, W * 0.9, bodyH, L);
+    add(GEO.box, bodyMat, 0, base + bodyH / 2, 0, W, bodyH * 0.5, L * 0.82);
+    add(GEO.box, glassMat, 0, top + 0.24, L * 0.02, W * 0.62, 0.48, L * 0.46);
+    add(GEO.box, bodyMat, 0, top + 0.55, -L * 0.4, 0.08, 0.7, 0.6);
+    add(GEO.box, neonMat, 0, top + 0.86, -L * 0.42, 0.1, 0.06, 0.5);
+    for (const sx of [-1, 1]) add(GEO.box, bodyMat, sx * (W / 2 + 0.25), base + 0.2, -L * 0.2, 0.5, 0.08, L * 0.36);
   } else {
-    add(GEO.box, bodyMat, 0, 0.45 + bodyH + 0.12, L * 0.08, W * 0.96, 0.25, L * 0.86);
-    const ch = k === 'hyper' ? 0.42 : 0.55;
-    add(GEO.box, holo ? bodyMat : glassMat, 0, 0.45 + bodyH + 0.24 + ch / 2, k === 'hyper' ? -L * 0.02 : -L * 0.08, W * 0.78, ch, L * (k === 'hyper' ? 0.38 : 0.44));
+    add(GEO.box, bodyMat, 0, base + bodyH / 2, 0, W, bodyH, L);
+    add(GEO.box, bodyMat, 0, top + 0.12, L * 0.08, W * 0.96, 0.25, L * 0.86);
+    const ch = k === 'hyper' ? 0.42 : k === 'jdm' ? 0.46 : 0.55;
+    add(GEO.box, glassMat, 0, top + 0.24 + ch / 2, k === 'hyper' ? -L * 0.02 : -L * 0.08, W * 0.78, ch, L * (k === 'hyper' ? 0.38 : 0.44));
   }
   if (k === 'hyper' || k === 'stealth') {
     add(GEO.box, bodyMat, 0, 1.55, -L * 0.47, W * 0.95, 0.08, 0.45);
     add(GEO.box, bodyMat, -W * 0.35, 1.35, -L * 0.47, 0.1, 0.35, 0.3); add(GEO.box, bodyMat, W * 0.35, 1.35, -L * 0.47, 0.1, 0.35, 0.3);
   }
+  if (k === 'jdm') {
+    // tall drift wing, canards and a fender flare
+    add(GEO.box, bodyMat, 0, 1.85, -L * 0.45, W * 1.02, 0.07, 0.5);
+    add(GEO.box, neonMat, 0, 1.9, -L * 0.45 - 0.24, W * 1.02, 0.04, 0.04);
+    add(GEO.box, bodyMat, -W * 0.33, 1.5, -L * 0.44, 0.08, 0.7, 0.22); add(GEO.box, bodyMat, W * 0.33, 1.5, -L * 0.44, 0.08, 0.7, 0.22);
+    for (const sx of [-1, 1]) { add(GEO.box, neonMat, sx * W * 0.48, 0.62, L * 0.46, 0.25, 0.04, 0.12); add(GEO.box, bodyMat, sx * (W / 2 + 0.06), 0.82, -L * 0.32, 0.12, 0.2, L * 0.26); }
+  }
   // neon side strips & light bars
-  add(GEO.box, neonMat, -W / 2 - 0.02, 0.55, 0, 0.05, 0.08, L * 0.9); add(GEO.box, neonMat, W / 2 + 0.02, 0.55, 0, 0.05, 0.08, L * 0.9);
-  add(GEO.box, neonMat, 0, 0.45 + bodyH + 0.02, L / 2 + 0.01, W * 0.7, 0.05, 0.05);
-  const heads = [add(GEO.box, headMat, -W * 0.33, 0.75, L / 2 + 0.01, W * 0.22, 0.14, 0.06), add(GEO.box, headMat, W * 0.33, 0.75, L / 2 + 0.01, W * 0.22, 0.14, 0.06)];
+  const sw = k === 'buggy' ? W * 0.8 : W;
+  add(GEO.box, neonMat, -sw / 2 - 0.02, base + 0.1, 0, 0.05, 0.08, L * (k === 'buggy' ? 0.7 : 0.9)); add(GEO.box, neonMat, sw / 2 + 0.02, base + 0.1, 0, 0.05, 0.08, L * (k === 'buggy' ? 0.7 : 0.9));
+  if (k !== 'buggy') add(GEO.box, neonMat, 0, top + 0.02, L / 2 + 0.01, W * 0.7, 0.05, 0.05);
+  const hz = k === 'buggy' ? L * 0.51 : L / 2 + 0.01;
+  add(GEO.box, headMat, -W * 0.33, base + 0.3, hz, W * 0.22, 0.14, 0.06); add(GEO.box, headMat, W * 0.33, base + 0.3, hz, W * 0.22, 0.14, 0.06);
+  if (k === 'buggy') add(GEO.box, headMat, 0, top + 1.16, -L * 0.12 + 0.06, W * 0.55, 0.1, 0.06);
   const tailMat = MAT.tail.clone();
-  add(GEO.box, tailMat, 0, 0.8, -L / 2 - 0.01, W * 0.9, 0.12, 0.06);
-  // wheels
+  add(GEO.box, tailMat, 0, base + 0.35, (k === 'buggy' ? -L * 0.4 : -L / 2) - 0.01, (k === 'buggy' ? W * 0.7 : W * 0.9), 0.12, 0.06);
+  // wheels (the hover car keeps hidden ones so the shared wheel code still runs)
   const wheels = [], fronts = [];
+  const ws = k === 'buggy' ? 1.38 : k === 'muscle' ? 1.08 : k === 'mini' ? 0.85 : 1;
   for (const [sx, sz] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) {
-    const piv = new THREE.Group(); piv.position.set(sx * (W / 2 - 0.08), 0.46, sz * L * 0.32); g.add(piv);
-    const w = new THREE.Mesh(GEO.wheel, wheelMat); piv.add(w);
+    const piv = new THREE.Group(); piv.position.set(sx * (W / 2 - 0.08 + (k === 'buggy' ? 0.2 : 0)), 0.46 * ws, sz * L * (k === 'mini' ? 0.36 : 0.32)); g.add(piv);
+    const w = new THREE.Mesh(GEO.wheel, wheelMat); w.scale.set(k === 'buggy' ? 1.5 : 1, ws, ws); piv.add(w);
     const rim = new THREE.Mesh(GEO.rim, neonMat); rim.position.x = sx * 0.18; w.add(rim);
+    if (k === 'hover') { w.visible = false; const pad = new THREE.Mesh(GEO.wheel, neonMat); pad.scale.set(0.25, 1.1, 1.1); pad.rotation.z = Math.PI / 2; pad.position.set(0, -0.05, 0); piv.add(pad); }
     wheels.push(w); if (sz > 0) fronts.push(piv);
   }
   // underglow
   const glow = new THREE.Mesh(GEO.plane, new THREE.MeshBasicMaterial({ map: TEX.glow, color: paint, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.9 }));
-  glow.scale.set(W * 2.6, 1, L * 1.7); glow.position.y = 0.06; g.add(glow);
+  glow.scale.set(W * (k === 'hover' ? 3.4 : 2.6), 1, L * (k === 'hover' ? 2.1 : 1.7)); glow.position.y = 0.06; g.add(glow);
   const mats = [];
   g.traverse(o => { if (o.material && mats.indexOf(o.material) < 0) mats.push(o.material); });
   return { group: g, wheels, fronts, tailMat, glow, bodyMat, mats };
@@ -2064,7 +2129,7 @@ function addHeat(v) {
   if (r.level > before) { feed('HEAT LEVEL ' + r.level, '#ff3b5c'); Audio.alarm(); r.spottedT = 0; r.evade = 0; r.lastKnown.x = car.x; r.lastKnown.z = car.z; }
   r.maxHeat = Math.max(r.maxHeat, r.level);
 }
-function earn(v, label, col) { G.run.cash += v; if (label) feed(label + ' +' + fmt(v), col || '#7dff6a', true); }
+function earn(v, label, col) { if (hasPerk('cash')) v = Math.round(v * 1.2); G.run.cash += v; if (label) feed(label + ' +' + fmt(v), col || '#7dff6a', true); }
 
 // ---------------- Car physics ----------------
 function updateCar(dt) {
@@ -2075,10 +2140,10 @@ function updateCar(dt) {
   car.boosting = IN.nitro && car.nitro > 0 && !emped && IN.throttle > 0;
   let maxS = st.max * (car.boosting ? 1.42 : 1) * (spiked ? 0.72 : 1) * (emped ? 0.62 : 1);
   if (car.boosting) car.nitro = Math.max(0, car.nitro - 34 * dt);
-  else if (save.car === 'phantom') car.nitro = Math.min(st.nitro, car.nitro + 3 * dt);
+  else if (hasPerk('stealth')) car.nitro = Math.min(st.nitro, car.nitro + 3 * dt);
   if (IN.throttle > 0) {
     if (vf < -0.5) vf += 40 * IN.throttle * dt;
-    else if (vf < maxS) vf += st.accel * (car.boosting ? 1.7 : 1) * IN.throttle * dt * (1 - clamp(vf / maxS, 0, 1) * 0.6);
+    else if (vf < maxS) vf += st.accel * (car.boosting ? (hasPerk('torque') ? 2.2 : 1.7) : 1) * IN.throttle * dt * (1 - clamp(vf / maxS, 0, 1) * 0.6);
   }
   if (IN.brake > 0) { if (vf > 0.8) vf -= 46 * IN.brake * dt; else vf = Math.max(vf - 18 * IN.brake * dt, -15); }
   if (!IN.throttle && !IN.brake) vf *= Math.exp(-0.45 * dt);
@@ -2100,15 +2165,15 @@ function updateCar(dt) {
   car.vx = fx * vf + rx * vr; car.vz = fz * vf + rz * vr;
   // steering
   car.steer = lerp(car.steer, IN.steer, 1 - Math.exp(-10 * dt));
-  const rate = (save.settings.sens || 1) * (2.0 + (1 - car.gk) * 1.6) * clamp(sp / 5, 0, 1) * (1 - clamp(sp / (st.max * 1.5), 0, 0.42));
+  const rate = (save.settings.sens || 1) * (hasPerk('nimble') ? 1.25 : 1) * (2.0 + (1 - car.gk) * 1.6) * clamp(sp / 5, 0, 1) * (1 - clamp(sp / (st.max * 1.5), 0, 0.42));
   car.a -= car.steer * rate * dt * (vf < -0.5 ? -1 : 1);
   car.x += car.vx * dt; car.z += car.vz * dt;
   // drifting
   const speed = Math.hypot(car.vx, car.vz);
   car.drifting = speed > 12 && Math.abs(vr) > 4.2;
   if (car.drifting) {
-    r.drift.score += Math.abs(vr) * speed * dt * 0.05; r.drift.idle = 0;
-    car.nitro = Math.min(st.nitro, car.nitro + dt * 9 * st.drift);
+    r.drift.score += Math.abs(vr) * speed * dt * (hasPerk('drift') ? 0.075 : 0.05); r.drift.idle = 0;
+    car.nitro = Math.min(st.nitro, car.nitro + dt * 9 * st.drift * (hasPerk('drift') ? 2 : 1));
   } else if (r.drift.score > 0) {
     r.drift.idle += dt;
     if (r.drift.idle > 0.7) {
@@ -2136,7 +2201,7 @@ function updateCar(dt) {
   collideCar(fx, fz);
   // visuals
   const m = car.mesh;
-  m.group.position.set(car.x, car.bounce, car.z);
+  m.group.position.set(car.x, car.bounce + (car.def.kind === 'hover' ? 0.08 + Math.sin(G.time * 3) * 0.07 : 0), car.z);
   car.bounce = Math.max(0, car.bounce - dt * 3);
   car.tilt = lerp(car.tilt, clamp(-(IN.throttle - IN.brake) * 0.03 + (car.boosting ? -0.04 : 0), -0.06, 0.06), 1 - Math.exp(-5 * dt));
   car.roll = lerp(car.roll, clamp(car.steer * speed * 0.004 + vr * 0.01, -0.12, 0.12), 1 - Math.exp(-6 * dt));
@@ -2169,7 +2234,7 @@ function hitCar(nx, nz, pen, kind, obj) {
   car.vx *= keep; car.vz *= keep;
   if (impact > 1.5 && impact <= 8 && Math.random() < 0.7) { const px = car.x - nx * 1.2, pz = car.z - nz * 1.2; Particles.emit(px, 0.7, pz, car.vx * 0.3 + rand(-3, 3), rand(2, 5), car.vz * 0.3 + rand(-3, 3), 0.35, 0.5, 1, 0.85, 0.4, 0.1, 1, 12); }
   if (impact > 8) {
-    const dmg = (impact - 8) * 1.1 * car.st.dmg * (kind === 'barrier' ? 1.4 : 1);
+    const dmg = (impact - 8) * 1.1 * car.st.dmg * (kind === 'barrier' ? 1.4 : 1) * (hasPerk('tough') ? 0.6 : 1);
     damageCar(dmg);
     const px = car.x - nx * 1.5, pz = car.z - nz * 1.5;
     Particles.burst(px, 0.9, pz, Math.min(40, 6 + impact * 1.2), 9 + impact * 0.3, 0.6, 0.6, 0.1, 0xffb040, 1, 12);
@@ -2215,7 +2280,7 @@ function collideCar(fx, fz) {
       const dx = car.x - px, dz = car.z - pz, d = Math.hypot(dx, dz);
       if (d < rad + 0.2 && d > 1e-4) {
         const speed = Math.hypot(car.vx, car.vz);
-        if (speed > 25 || (save.car === 'bulwark' && speed > 17)) {
+        if (speed > 25 || (hasPerk('ram') && speed > 17)) {
           p.flying = true; p.vx = car.vx * 0.8 + rand(-4, 4); p.vz = car.vz * 0.8 + rand(-4, 4); p.vy = rand(8, 14); p.spin = rand(-8, 8);
           car.vx *= 0.75; car.vz *= 0.75; damageCar(7 * car.st.dmg); addHeat(0.2);
           Particles.burst(p.x, 1, p.z, 30, 14, 0.6, 0.8, 0.1, 0xff3355, 1, 10); Audio.crash(0.8); G.shake += 0.5;
@@ -2225,8 +2290,9 @@ function collideCar(fx, fz) {
     }
     if (b.spikeOn && Math.abs(car.x - b.sx) < b.sw / 2 + 1 && Math.abs(car.z - b.sz) < b.sd / 2 + 1) {
       b.spikeOn = false; b.spike.visible = false;
-      if (car.st.runflat) feed('RUN-FLAT TIRES!', '#2ff3ff', true);
-      else { r.spikeT = Math.max(2, 6 - save.up.tires * 0.9); feed('SPIKE STRIP! TIRES SHREDDED', '#ff3b5c'); Audio.crash(0.5); }
+      if (hasPerk('hover')) feed('HOVERED OVER THE SPIKES', '#2ff3ff', true);
+      else if (car.st.runflat) feed('RUN-FLAT TIRES!', '#2ff3ff', true);
+      else { r.spikeT = Math.max(2, 6 - save.up.tires * 0.9) * (hasPerk('tough') ? 0.5 : 1); feed('SPIKE STRIP! TIRES SHREDDED', '#ff3b5c'); Audio.crash(0.5); }
     }
   }
 }
@@ -2327,7 +2393,7 @@ function updateDrones(dt) {
       if (dist < 2.8) { // bump
         const nx = ddx / (dist || 1), nz = ddz / (dist || 1);
         const rel = carSpeed;
-        if ((rel > 26 || (save.car === 'bulwark' && rel > 14)) && d.type !== 'warden') {
+        if ((rel > 26 || (hasPerk('ram') && rel > 14)) && d.type !== 'warden') {
           d.hp--; d.vx = car.vx * 0.9 + nx * -6; d.vz = car.vz * 0.9 + nz * -6; d.vy = 10; car.vx *= 0.9; car.vz *= 0.9;
           if (d.hp <= 0) { d.dead = true; r.downed++; earn(T.bounty, 'RAMMED A DRONE', '#ffd84a'); addHeat(0.35); }
           Audio.crash(0.6); damageCar(3 * car.st.dmg);
@@ -2347,7 +2413,7 @@ function updateDrones(dt) {
           d.mesh.ringMat.color.setHex(T.ring); d.empCD = rand(6, 9);
           Markers.empD.visible = true; Markers.empD.position.set(d.x, 0.5, d.z); Markers.empD.userData.t = 0;
           Audio.zap();
-          if (Math.hypot(car.x - d.x, car.z - d.z) < 22 && r.ghostT <= 0) { r.empT = 2.4; feed('EMP HIT! SYSTEMS DOWN', '#ffd84a'); }
+          if (Math.hypot(car.x - d.x, car.z - d.z) < 22 && r.ghostT <= 0) { r.empT = hasPerk('hover') ? 1.1 : 2.4; feed('EMP HIT! SYSTEMS DOWN', '#ffd84a'); }
         }
       } else if (d.empCD <= 0 && d.sees && dist < 20) { d.charge = 1.1; }
     }
@@ -2376,7 +2442,7 @@ function updateDrones(dt) {
   if (anySees) { r.spottedT = 0; r.evade = 0; r.lastKnown.x = car.x; r.lastKnown.z = car.z; }
   else { r.spottedT += dt; if (r.level >= 1) r.evade += dt; }
   // busted meter
-  const slow = carSpeed < (save.car === 'bulwark' ? 11 : 14);
+  const slow = carSpeed < (hasPerk('ram') ? 11 : 14);
   if (close > 0 && slow && r.ghostT <= 0) r.bust = Math.min(1, r.bust + dt * 0.45 * (1 + 0.35 * (close - 1)) * car.st.jam);
   else r.bust = Math.max(0, r.bust - dt * (close > 0 ? 0.12 : 0.32));
   if (r.bust >= 1) endRun('busted');
@@ -2485,7 +2551,7 @@ function useItem() {
     feed(n ? 'EMP! ' + n + ' DRONE' + (n > 1 ? 'S' : '') + ' DOWN, RAM THEM' : 'EMP FIRED', '#ffd84a');
     if (n) addHeat(0.1 * n);
   } else if (it === 'ghost') {
-    r.ghostT = save.car === 'phantom' ? 8 : 5.5; Audio.ghost(); feed('GHOST CLOAK', '#8a5cff');
+    r.ghostT = hasPerk('stealth') ? 8 : 5.5; Audio.ghost(); feed('GHOST CLOAK', '#8a5cff');
     r.spottedT = 99;
   } else if (it === 'decoy') {
     const m = makeCarMesh(car.def, 0xff2bd6, true); scene.add(m.group);
@@ -2540,7 +2606,7 @@ function updateJobs(dt) {
       j.timer = d / (j.type === 'rush' ? 25 : 18.5) + 14;
       j.base = 160 + d * 1.0;
       Markers.pick.group.visible = false; Markers.drop.group.visible = true; Markers.drop.group.position.set(j.dx, 0, j.dz);
-      Markers.roof.position.set(0, car.def.kind === 'van' ? 2.3 : 1.75, -0.3); car.mesh.group.add(Markers.roof);
+      Markers.roof.position.set(0, car.def.roof || 1.75, -0.3); car.mesh.group.add(Markers.roof);
       Markers.roof.material.color.set(JT.col);
       addHeat(JT.heat);
       feed(JT.name + ' LOADED', JT.col); Audio.pickup();
@@ -2668,7 +2734,7 @@ function updateRun(dt) {
   const A = Markers.arrow;
   if (tx !== null && dist2(car.x, car.z, tx, tz) > 22) {
     A.visible = true; A.material.color.setHex(col);
-    A.position.set(car.x, 3.6 + (car.def.kind === 'van' ? 0.6 : 0) + Math.sin(G.time * 4) * 0.15, car.z);
+    A.position.set(car.x, 3.6 + ((car.def.roof || 1.75) - 1.75) + Math.sin(G.time * 4) * 0.15, car.z);
     A.rotation.set(0, Math.atan2(tx - car.x, tz - car.z), 0);
   } else A.visible = false;
   // audio params
@@ -3060,10 +3126,10 @@ const UI = {
     const body = $('gBody'); let h = '';
     if (gTab === 'cars') {
       h += '<h2>Cars</h2>';
-      const mx = { accel: 34, max: 52, grip: 10, hp: 200, nitro: 130 };
+      const mx = { accel: 36, max: 56, grip: 11.5, hp: 200, nitro: 145 };
       for (const id of CAR_ORDER) {
         const c = CARS[id], own = save.cars.indexOf(id) >= 0, sel = save.car === id;
-        h += '<div class="card' + (sel ? ' sel' : '') + '"><div style="flex:1"><div class="nm">' + c.name + '</div><div class="ds">' + c.desc + '</div><div class="stats">' +
+        h += '<div class="card' + (sel ? ' sel' : '') + '"><div style="flex:1"><div class="nm">' + c.name + '</div><div class="ds">' + c.desc + '</div>' + (c.perkTxt ? '<div class="perk">\u2605 ' + c.perkTxt + '</div>' : '') + '<div class="stats">' +
           ['max:Top speed', 'accel:Accel', 'grip:Grip', 'hp:Hull', 'nitro:Nitro'].map(s => { const [k, l] = s.split(':'); return '<span>' + l + '</span><div class="bar"><i style="width:' + Math.round(c[k] / mx[k] * 100) + '%"></i></div>'; }).join('') +
           '</div></div><div>' + (sel ? '<span style="color:var(--lime);font-weight:800">DRIVING</span>' : own ? '<button class="btn small" data-sel="' + id + '">Select</button>' : '<button class="btn small" data-buy="' + id + '"' + (save.bank < c.price ? ' disabled' : '') + '>' + fmt(c.price) + '</button>') + '</div></div>';
       }
