@@ -42,7 +42,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .mdesc{font-size:.78rem;opacity:.78}
 .mbest{font-size:.72rem;color:var(--lime);margin-top:3px}
 .mbest:empty{display:none}
-.carsel .mname{font-size:1.05rem}
+.carsel .mname,.modesel .mname{font-size:1.05rem}
 .carsel .mdesc{color:var(--lime);opacity:.9}
 .row.main{margin-bottom:12px}
 .row.main .btn.big{min-width:240px;font-size:1.4rem}
@@ -261,6 +261,11 @@ button{font:inherit;color:inherit;cursor:pointer}
     <div class="logo"><span class="a glow">NEON</span> <span class="b glow">GETAWAY</span><small>3D</small></div>
     <div class="tag">Grab hot cargo, drift the midnight streets and shake the police drone swarm. The hotter the heat, the bigger the payout.</div>
     <div class="pick">
+      <div class="mapsel modesel">
+        <button class="btn small arrow" id="mdPrev" aria-label="Previous mode">&#8249;</button>
+        <div class="mapinfo"><div class="mtag">MODE <span id="mdNum"></span></div><div class="mname" id="mdName"></div><div class="mdesc" id="mdDesc"></div></div>
+        <button class="btn small arrow" id="mdNext" aria-label="Next mode">&#8250;</button>
+      </div>
       <div class="mapsel">
         <button class="btn small arrow" id="mPrev" aria-label="Previous map">&#8249;</button>
         <div class="mapinfo"><div class="mtag">MAP <span id="mNum"></span></div><div class="mname" id="mName"></div><div class="mdesc" id="mDesc"></div><div class="mbest" id="mBest"></div></div>
@@ -1307,9 +1312,15 @@ window.addEventListener('error', e => {
 // ---------------- Save data ----------------
 const SAVE_KEY = 'neonGetaway3d.v1';
 const DEFAULT_KEYS = () => ({ gas: ['KeyW', 'ArrowUp'], brake: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], drift: ['Space', ''], nitro: ['ShiftLeft', 'ShiftRight'], item: ['KeyE', 'KeyQ'], cam: ['KeyC', ''], back: ['KeyB', ''], reset: ['KeyR', ''], pause: ['Escape', 'KeyP'], mute: ['KeyM', ''] });
+const MODES = {
+  getaway: { name: 'Getaway', desc: 'Grab cargo, outrun the police, bank your cash.', col: '#ff2bd6' },
+  rush: { name: 'Checkpoint Rush', desc: 'Hit each gate before the clock runs out. No police.', col: '#2ff3ff' },
+  cruise: { name: 'Free Roam', desc: 'No police, no clock. Drift, jump, grab cash, bank it at a safehouse.', col: '#7dff6a' }
+};
+const MODE_ORDER = ['getaway', 'rush', 'cruise'];
 const DEFAULT_SAVE = {
   bank: 0, up: { engine: 0, tires: 0, nitro: 0, armor: 0, jammer: 0, scanner: 0 },
-  cars: ['volt'], car: 'volt', map: 'core', mapBest: {}, paint: 0, best: 0, deliveries: 0, runs: 0, escapes: 0, downed: 0, bestDrift: 0, maxHeat: 0,
+  cars: ['volt'], car: 'volt', map: 'core', mapBest: {}, mode: 'getaway', rushBest: {}, paint: 0, best: 0, deliveries: 0, runs: 0, escapes: 0, downed: 0, bestDrift: 0, maxHeat: 0,
   settings: { keys: DEFAULT_KEYS(), sens: 1, steerMode: 'stick', quality: 'med', cap: 60, rain: true, traffic: true, music: 0.55, sfx: 0.8, autoGas: true, fps: false }
 };
 function clone(o) { return JSON.parse(JSON.stringify(o)); }
@@ -2446,14 +2457,15 @@ function startRun() {
   };
   const ri = roadInfo(s0.x, s0.z);
   placeCar(s0.x, s0.z, ri.onV ? 0 : Math.PI / 2);
-  for (let k = 0; k < 2; k++) { const m = Markers.safe[k]; m.group.visible = true; m.group.position.set(run.safes[k].x, 0, run.safes[k].z); }
+  run.mode = MODES[save.mode] ? save.mode : 'getaway'; run.gates = 0;
+  for (let k = 0; k < 2; k++) { const m = Markers.safe[k]; m.group.visible = run.mode !== 'rush'; m.group.position.set(run.safes[k].x, 0, run.safes[k].z); }
   for (let k = 0; k < 8; k++) run.pickups.push(spawnPickup());
   for (const o of cashOrbs) respawnOrb(o);
-  newJob();
+  if (run.mode === 'getaway') newJob(); else if (run.mode === 'rush') placeGate();
   G.state = 'run'; G.slowmo = 1;
   Particles.clear(); Trails.clear();
   UI.showRun();
-  feed('GRAB THE CARGO', '#ffd84a');
+  feed(run.mode === 'rush' ? 'HIT THE GATES' : run.mode === 'cruise' ? 'FREE ROAM: NO POLICE' : 'GRAB THE CARGO', run.mode === 'rush' ? '#2ff3ff' : run.mode === 'cruise' ? '#7dff6a' : '#ffd84a');
 }
 function clearRunObjects() {
   Cruisers.reset();
@@ -2494,7 +2506,8 @@ function newJob() {
   Markers.drop.group.visible = false;
 }
 function addHeat(v) {
-  const r = G.run; const before = r.level;
+  const r = G.run; if (r.mode && r.mode !== 'getaway') return;
+  const before = r.level;
   r.heat = clamp(r.heat + v, 0, 5.99);
   r.level = Math.floor(r.heat);
   if (r.level > before) { feed('HEAT LEVEL ' + r.level, '#ff3b5c'); Audio.alarm(); r.spottedT = 0; r.evade = 0; r.lastKnown.x = car.x; r.lastKnown.z = car.z; }
@@ -3051,6 +3064,35 @@ function updateJobs(dt) {
     }
   }
 }
+// ---------------- Other modes ----------------
+function placeGate() {
+  const r = G.run, p = randomRoadPoint(car.x, car.z, 90, 210), d = dist2(car.x, car.z, p.x, p.z);
+  const left = r.job ? Math.max(0, r.job.timer) : 6;
+  const add = d / 26 + 4 - Math.min(2.5, r.gates * 0.1);
+  r.job = { phase: 'drop', type: 'rush', dx: p.x, dz: p.z, timer: left + add, timerMax: left + add, frag: 1 };
+  Markers.drop.group.visible = true; Markers.drop.group.position.set(p.x, 0, p.z);
+}
+function updateMode(dt) {
+  const r = G.run;
+  if (r.mode === 'rush') {
+    const j = r.job; j.timer -= dt;
+    if (dist2(car.x, car.z, j.dx, j.dz) < 9) {
+      r.gates++; earn(100 + r.gates * 30, 'GATE ' + r.gates, '#2ff3ff'); Audio.coin();
+      Particles.burst(j.dx, 2, j.dz, 50, 16, 1, 1.2, 0.2, 0x2ff3ff, 1.2, 6);
+      placeGate();
+    } else if (j.timer <= 0) endRun('timeup');
+    return;
+  }
+  // free roam: bank the cash at a safehouse
+  r.safeCD -= dt;
+  for (let k = 0; k < 2; k++) {
+    const s = r.safes[k]; Markers.safe[k].ring.rotation.y += dt * 0.6;
+    if (dist2(car.x, car.z, s.x, s.z) < 8 && r.time > 3) {
+      if (r.cash > 0) { endRun('escaped'); return; }
+      if (r.safeCD <= 0) { feed('GRAB SOME CASH FIRST', '#ffd84a', true); r.safeCD = 4; }
+    }
+  }
+}
 function fadeBeam(m, base) {
   if (!m || !m.group.visible) return;
   const gp = m.group.position, d = Math.hypot(camera.position.x - gp.x, camera.position.z - gp.z);
@@ -3106,7 +3148,7 @@ function updateRun(dt) {
   if (IN.item) { IN.item = false; useItem(); }
   updateCar(dt);
   if (r.over) return;
-  updateJobs(dt);
+  if (r.mode === 'getaway') updateJobs(dt); else updateMode(dt);
   if (r.over) return;
   updatePickups(dt);
   manageDroneCount(dt);
@@ -3137,7 +3179,7 @@ function updateRun(dt) {
   const j = r.job; let tx = null, tz = null, col = 0xffd84a;
   if (j && j.phase === 'pickup') { tx = j.px; tz = j.pz; }
   else if (j && j.phase === 'drop') { tx = j.dx; tz = j.dz; col = 0x2ff3ff; }
-  if (r.level === 0 && r.deliveries > 0 && (!j || j.phase === 'pickup')) {
+  if (r.mode !== 'rush' && r.level === 0 && (r.deliveries > 0 || (r.mode === 'cruise' && r.cash > 0)) && (!j || j.phase === 'pickup')) {
     const s = r.safes[0], s2 = r.safes[1];
     const ds = Math.min(dist2(car.x, car.z, s.x, s.z), dist2(car.x, car.z, s2.x, s2.z));
     if (tx === null || ds < 120) { const near = dist2(car.x, car.z, s.x, s.z) < dist2(car.x, car.z, s2.x, s2.z) ? s : s2; tx = near.x; tz = near.z; col = 0x7dff6a; }
@@ -3149,7 +3191,8 @@ function updateRun(dt) {
     A.rotation.set(0, Math.atan2(tx - car.x, tz - car.z), 0);
   } else A.visible = false;
   // audio params
-  Audio.update(dt, Math.hypot(car.vx, car.vz) / car.st.max, IN.throttle, car.boosting, car.drifting, r.level, nearest);
+  let nearCop = nearest; for (const c of Cruisers.list) if (c.state !== 'wreck') nearCop = Math.min(nearCop, Math.hypot(c.x - car.x, c.z - car.z));
+  Audio.update(dt, Math.hypot(car.vx, car.vz) / car.st.max, IN.throttle, car.boosting, car.drifting, r.level, nearCop);
 }
 function updateCarVisualOnly(dt) {
   car.vx *= Math.exp(-2 * dt); car.vz *= Math.exp(-2 * dt);
@@ -3166,16 +3209,17 @@ function updateCarVisualOnly(dt) {
 function endRun(result) {
   const r = G.run; if (r.over) return;
   r.over = true; r.overT = 0; r.result = result;
-  const fine = result === 'escaped' ? 0 : Math.round(r.cash * 0.4);
+  const fine = result === 'escaped' || result === 'timeup' ? 0 : Math.round(r.cash * 0.4);
   const bonus = result === 'escaped' ? Math.round(r.cash * 0.1 + r.deliveries * 50) : 0;
   r.fine = fine; r.bonus = bonus; r.banked = r.cash - fine + bonus;
   save.bank += r.banked; save.runs++; save.deliveries += r.deliveries; save.downed += r.downed;
   r.newBest = r.banked > 0 && r.banked > save.best; r.newMapBest = r.banked > 0 && r.banked > (save.mapBest[mapId] || 0) && !r.newBest; r.newDrift = r.bestDrift > save.bestDrift && r.bestDrift > 0;
   save.best = Math.max(save.best, r.banked); save.mapBest[mapId] = Math.max(save.mapBest[mapId] || 0, r.banked); save.bestDrift = Math.max(save.bestDrift, r.bestDrift); save.maxHeat = Math.max(save.maxHeat, r.maxHeat);
   if (result === 'escaped') save.escapes++;
+  if (r.mode === 'rush') { r.newGates = r.gates > (save.rushBest[mapId] || 0); save.rushBest[mapId] = Math.max(save.rushBest[mapId] || 0, r.gates); }
   persist();
-  UI.banner(result === 'escaped' ? 'ESCAPED' : result === 'wrecked' ? 'WRECKED' : 'BUSTED', result === 'escaped' ? '#7dff6a' : '#ff3b5c');
-  if (result === 'escaped') Audio.deliver(); else Audio.busted();
+  UI.banner(result === 'escaped' ? 'ESCAPED' : result === 'wrecked' ? 'WRECKED' : result === 'timeup' ? 'TIME UP' : 'BUSTED', result === 'escaped' ? '#7dff6a' : result === 'timeup' ? '#ffd84a' : '#ff3b5c');
+  if (result === 'escaped' || result === 'timeup') Audio.deliver(); else Audio.busted();
   if (result === 'wrecked') { Particles.burst(car.x, 1.2, car.z, 120, 20, 1.2, 2.2, 0.3, 0xff6a1f, 1.5, 8); }
 }
 function showSummary() {
@@ -3584,7 +3628,7 @@ function menuSide(d) {
   const id = topScreen(), a = document.activeElement;
   if (a && a.tagName === 'INPUT' && a.type === 'range') { a.value = +a.value + d * (+a.step || 0.05); a.dispatchEvent(new Event('input')); a.dispatchEvent(new Event('change')); return; }
   if (a && a.tagName === 'SELECT') { a.selectedIndex = clamp(a.selectedIndex + d, 0, a.options.length - 1); a.dispatchEvent(new Event('change')); return; }
-  if (id === 'title') { if (a && (a.id === 'cPrev' || a.id === 'cNext')) UI.cycleCar(d); else UI.cycleMap(d); }
+  if (id === 'title') { if (a && (a.id === 'cPrev' || a.id === 'cNext')) UI.cycleCar(d); else if (a && (a.id === 'mdPrev' || a.id === 'mdNext')) UI.cycleMode(d); else UI.cycleMap(d); }
   else if (id === 'garage') { const tabs = Array.from($('gTabs').children), i = tabs.findIndex(t => t.classList.contains('on')); gTab = tabs[(i + d + tabs.length) % tabs.length].dataset.t; UI.renderGarage(); }
   else menuMove(d);
 }
@@ -3723,11 +3767,12 @@ function updateHUD(dt) {
   else if (j && j.phase === 'pickup') { obj.innerHTML = tag(j.type) + 'Pick up · ' + Math.round(dist2(car.x, car.z, j.px, j.pz)) + 'm'; tb.classList.add('hidden'); }
   else if (j) {
     const tl = Math.max(0, j.timer);
-    obj.innerHTML = tag(j.type) + 'Deliver · ' + Math.round(dist2(car.x, car.z, j.dx, j.dz)) + 'm<span class="t' + (tl < 6 ? ' low' : '') + '">' + tl.toFixed(1) + 's</span>';
+    obj.innerHTML = tag(j.type) + (r.mode === 'rush' ? 'Gate ' + (r.gates + 1) + ' · ' : 'Deliver · ') + Math.round(dist2(car.x, car.z, j.dx, j.dz)) + 'm<span class="t' + (tl < 6 ? ' low' : '') + '">' + tl.toFixed(1) + 's</span>';
     tb.classList.remove('hidden'); tb.firstElementChild.style.width = (clamp(tl / (j.timerMax || 30), 0, 1) * 100).toFixed(1) + '%';
     if (j.type === 'fragile') sub.push('<div style="color:#7dff6a">Cargo condition ' + Math.round(j.frag * 100) + '%</div>');
-  } else { obj.innerHTML = ''; tb.classList.add('hidden'); }
-  if (r.level === 0 && r.deliveries > 0) sub.push('<div style="color:#7dff6a">Clean! Bank it at a green safehouse, or keep going</div>');
+  } else { obj.innerHTML = r.mode === 'cruise' ? '<span class="tag2" style="color:#7dff6a">FREE ROAM</span>' + fmt(r.cash) + ' on hand' : ''; tb.classList.add('hidden'); }
+  if (r.mode === 'cruise' && r.cash > 0) sub.push('<div style="color:#7dff6a">Bank it at a green safehouse to end the run</div>');
+  if (r.mode === 'getaway' && r.level === 0 && r.deliveries > 0) sub.push('<div style="color:#7dff6a">Clean! Bank it at a green safehouse, or keep going</div>');
   if (r.spikeT > 0) sub.push('<div style="color:#ff8a1f">Tires shredded ' + r.spikeT.toFixed(1) + 's</div>');
   if (r.empT > 0) sub.push('<div style="color:#ffd84a">EMP: nitro offline</div>');
   $('hSub').innerHTML = sub.join('');
@@ -3751,15 +3796,24 @@ const UI = {
     G.state = 'title'; clearRunObjects(); if (!car) buildPlayerCar();
     placeCar(3 * C, 3 * C + 40, 0.6);
     this.show('title'); $('hud').classList.add('hidden'); $('touch').classList.add('hidden');
-    this.renderMap(); this.renderCarPick();
+    this.renderMode(); this.renderMap(); this.renderCarPick();
     $('tHint').textContent = isTouch ? '' : '← → change map · ↑ ↓ move · Enter drive';
     $('tBank').textContent = save.bank > 0 ? 'BANK ' + fmt(save.bank) + (save.best ? ' · BEST RUN ' + fmt(save.best) : '') : '';
+  },
+  renderMode() {
+    if (!MODES[save.mode]) save.mode = 'getaway';
+    const m = MODES[save.mode], i = MODE_ORDER.indexOf(save.mode);
+    $('mdNum').textContent = (i + 1) + ' / ' + MODE_ORDER.length; $('mdName').textContent = m.name.toUpperCase(); $('mdName').style.color = m.col; $('mdDesc').textContent = m.desc;
+  },
+  cycleMode(d) {
+    const i = (MODE_ORDER.indexOf(save.mode) + d + MODE_ORDER.length) % MODE_ORDER.length;
+    save.mode = MODE_ORDER[i]; persist(); this.renderMode(); this.renderMap();
   },
   renderMap() {
     const m = MAPS[mapId], i = MAP_ORDER.indexOf(mapId);
     $('mNum').textContent = (i + 1) + ' / ' + MAP_ORDER.length; $('mName').textContent = m.name.toUpperCase(); $('mDesc').textContent = m.desc;
     $('mName').style.color = '#' + new THREE.Color(m.districts[0].col).getHexString();
-    const b = save.mapBest[mapId]; $('mBest').textContent = b ? 'BEST HERE ' + fmt(b) : '';
+    const b = save.mode === 'rush' ? save.rushBest[mapId] : save.mapBest[mapId]; $('mBest').textContent = b ? 'BEST HERE ' + (save.mode === 'rush' ? b + ' GATES' : fmt(b)) : '';
   },
   renderCarPick() {
     const own = CAR_ORDER.filter(id => save.cars.indexOf(id) >= 0), c = CARS[save.car];
@@ -3782,7 +3836,7 @@ const UI = {
     if (on && G.state === 'run') {
       G.state = 'paused'; this.show('pause'); if (Audio.ctx) Audio.ctx.suspend();
       const r = G.run;
-      $('pInfo').textContent = MAP.name.toUpperCase() + ' · ' + CARS[save.car].name.toUpperCase();
+      $('pInfo').textContent = MODES[G.run.mode || 'getaway'].name.toUpperCase() + ' · ' + MAP.name.toUpperCase() + ' · ' + CARS[save.car].name.toUpperCase();
       $('pStats').innerHTML = [['Run cash', fmt(r.cash)], ['Deliveries', r.deliveries], ['Heat', '★'.repeat(r.level) || 'none'], ['Time', Math.floor(r.time / 60) + ':' + String(Math.floor(r.time % 60)).padStart(2, '0')], ['Fine if you quit', fmt(Math.round(r.cash * 0.4))]].map(x => '<span>' + x[0] + '</span><span>' + x[1] + '</span>').join('');
       focusFirst('pause');
     }
@@ -3791,15 +3845,17 @@ const UI = {
   banner(text, col) { const b = $('banner'); b.textContent = text; b.style.color = col; b.className = 'glow'; $('touch').classList.add('hidden'); },
   summary(r) {
     this.show('summary'); $('hud').classList.add('hidden');
-    const t = $('sumTitle'); t.textContent = r.result === 'escaped' ? 'ESCAPED' : r.result === 'wrecked' ? 'WRECKED' : 'BUSTED';
-    t.style.color = r.result === 'escaped' ? '#7dff6a' : '#ff3b5c'; t.className = 'logo glow';
-    const rows = [['Deliveries', r.deliveries], ['Run cash', fmt(r.cash)]];
+    const t = $('sumTitle'); t.textContent = r.result === 'escaped' ? (r.mode === 'cruise' ? 'BANKED' : 'ESCAPED') : r.result === 'wrecked' ? 'WRECKED' : r.result === 'timeup' ? 'TIME UP' : 'BUSTED';
+    t.style.color = r.result === 'escaped' ? '#7dff6a' : r.result === 'timeup' ? '#ffd84a' : '#ff3b5c'; t.className = 'logo glow';
+    const rows = [r.mode === 'rush' ? ['Gates', r.gates] : r.mode === 'cruise' ? ['Mode', 'Free Roam'] : ['Deliveries', r.deliveries], ['Run cash', fmt(r.cash)]];
     if (r.fine) rows.push(['Fine (40%)', '-' + fmt(r.fine)]);
-    if (r.bonus) rows.push(['Escape bonus', '+' + fmt(r.bonus)]);
-    rows.push(['Banked', '<b>' + fmt(r.banked) + '</b>'], ['Max heat', '★'.repeat(r.maxHeat) || '–'], ['Drones downed', r.downed], ['Cop cars wrecked', r.copsWrecked || 0], ['Near misses', r.nearMiss || 0], ['Jumps', (r.jumps || 0) + (r.bestAir ? ' · best ' + r.bestAir.toFixed(1) + 's' : '')], ['Best drift', fmt(r.bestDrift)], ['Time', Math.floor(r.time / 60) + ':' + String(Math.floor(r.time % 60)).padStart(2, '0')], ['Bank total', fmt(save.bank)]);
+    if (r.bonus) rows.push([r.mode === 'cruise' ? 'Bank bonus' : 'Escape bonus', '+' + fmt(r.bonus)]);
+    rows.push(['Banked', '<b>' + fmt(r.banked) + '</b>']);
+    if (r.mode === 'getaway') rows.push(['Max heat', '★'.repeat(r.maxHeat) || '–'], ['Drones downed', r.downed], ['Cop cars wrecked', r.copsWrecked || 0]);
+    rows.push(['Near misses', r.nearMiss || 0], ['Jumps', (r.jumps || 0) + (r.bestAir ? ' · best ' + r.bestAir.toFixed(1) + 's' : '')], ['Best drift', fmt(r.bestDrift)], ['Time', Math.floor(r.time / 60) + ':' + String(Math.floor(r.time % 60)).padStart(2, '0')], ['Bank total', fmt(save.bank)]);
     $('sumGrid').innerHTML = rows.map((x, i) => '<span style="animation-delay:' + (i * 0.07).toFixed(2) + 's">' + x[0] + '</span><span style="animation-delay:' + (i * 0.07 + 0.03).toFixed(2) + 's">' + x[1] + '</span>').join('');
-    $('sumInfo').textContent = MAP.name.toUpperCase() + ' · ' + CARS[save.car].name.toUpperCase();
-    $('sumBadges').innerHTML = [r.newBest && 'NEW BEST RUN', r.newMapBest && 'BEST ON THIS MAP', r.newDrift && 'NEW DRIFT RECORD'].filter(Boolean).map(b => '<span>' + b + '</span>').join('');
+    $('sumInfo').textContent = MODES[r.mode || 'getaway'].name.toUpperCase() + ' · ' + MAP.name.toUpperCase() + ' · ' + CARS[save.car].name.toUpperCase();
+    $('sumBadges').innerHTML = [r.newBest && 'NEW BEST RUN', r.newMapBest && 'BEST ON THIS MAP', r.newDrift && 'NEW DRIFT RECORD', r.newGates && 'MOST GATES ON THIS MAP'].filter(Boolean).map(b => '<span>' + b + '</span>').join('');
     focusFirst('summary', 'sumAgain');
   },
   garage() {
@@ -3839,6 +3895,7 @@ function bindUI() {
   const on = (id, fn) => $(id).addEventListener('click', () => { Audio.init(); Audio.resume(); Audio.click(); fn(); });
   on('bPlay', startRun); on('bGarage', () => UI.garage()); on('bHow', () => { UI.renderHowKeys(); UI.show('how'); });
   on('bSet', () => { UI.openSettings('title'); });
+  on('mdPrev', () => UI.cycleMode(-1)); on('mdNext', () => UI.cycleMode(1));
   on('mPrev', () => UI.cycleMap(-1)); on('mNext', () => UI.cycleMap(1));
   on('gBack', () => UI.title()); on('gDrive', startRun);
   on('pResume', () => UI.pause(false)); on('pSet', () => UI.openSettings('pause'));
@@ -4036,7 +4093,7 @@ function boot() {
   requestAnimationFrame(frame);
 }
 boot();
-if (TEST) window.__NG = { G, IN, get car() { return car; }, startRun, step, endRun, addHeat, useItem, tryRoadblock, spawnDrone, UI, save: () => save, Traffic, Particles, lots, setMap, MAP_ORDER, get mapId() { return mapId; }, heightAt, randomRoadPoint, updateHUD, WORLD, groundAt, Cruisers };
+if (TEST) window.__NG = { G, IN, get car() { return car; }, startRun, step, endRun, addHeat, useItem, tryRoadblock, spawnDrone, UI, save: () => save, Traffic, Particles, lots, setMap, MAP_ORDER, get mapId() { return mapId; }, heightAt, randomRoadPoint, updateHUD, WORLD, groundAt, Cruisers, MODE_ORDER };
 
 })();
 </script>
