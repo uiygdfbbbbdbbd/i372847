@@ -312,6 +312,102 @@ textarea:focus{border-color:var(--acc)}
  #throttle3p{height:min(200px,60vh)}
  #minimap{width:110px;height:110px}#rightCol{width:110px}
 }
+
+/* ===== console dashboard ===== */
+#menu{display:block;padding:0;background:radial-gradient(ellipse at 70% 10%,rgba(255,138,42,.10),transparent 55%),linear-gradient(180deg,rgba(6,9,15,.55),rgba(6,9,15,.88))}
+#menu.enter .dash{animation:dashIn .45s cubic-bezier(.2,.8,.2,1)}
+@keyframes dashIn{from{opacity:0;transform:scale(1.03)}to{opacity:1;transform:none}}
+.dash{position:absolute;inset:0;display:flex;flex-direction:column;padding:calc(22px + env(safe-area-inset-top,0px)) calc(34px + var(--sr)) calc(16px + var(--sb)) calc(34px + var(--sl))}
+.dTop{display:flex;align-items:center;gap:22px}
+.dLogo{display:flex;align-items:center;gap:11px}
+.dLogo .mk{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(145deg,#ffb35c,#ff6a10);color:#1c0c00;box-shadow:0 6px 22px rgba(255,120,30,.4)}
+.dLogo .mk svg{width:22px;height:22px}
+.dLogo b{font-weight:900;letter-spacing:.14em;font-size:17px}
+.dTabs{display:flex;align-items:center;gap:4px;margin-left:10px}
+.dTabs .sh{margin:0 6px;opacity:.75}
+.dTabs .kq{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:5px;border:1px solid var(--line);font-size:10.5px;font-weight:800;color:var(--tx2)}
+.dTab{position:relative;background:none;border:0;color:var(--tx2);font:inherit;font-size:16px;font-weight:700;padding:10px 16px;border-radius:12px;cursor:pointer;transition:color .15s,background .15s}
+.dTab:hover{color:#fff;background:rgba(255,255,255,.05)}
+.dTab.on{color:#fff}
+.dTab.on::after{content:"";position:absolute;left:16px;right:16px;bottom:2px;height:3px;border-radius:3px;background:var(--acc);box-shadow:0 0 12px var(--acc);animation:ul .25s ease-out}
+@keyframes ul{from{transform:scaleX(.2);opacity:0}to{transform:none;opacity:1}}
+.dStat{margin-left:auto;display:flex;align-items:center;gap:16px;font-size:13px;color:var(--tx2)}
+.dStat #dClock{font-family:var(--num);font-size:17px;font-weight:600;color:#fff;letter-spacing:.04em}
+.padState{display:inline-flex;align-items:center;gap:7px;color:#a9f5c4;font-weight:700}
+.padState svg{width:18px;height:18px}
+.dBody{flex:1;min-height:0;position:relative;margin-top:22px;overflow:hidden}
+.dPage{display:none;position:absolute;inset:0;overflow:auto;padding:12px 6px 18px;scrollbar-width:none}
+.dPage::-webkit-scrollbar{display:none}
+.dPage.on{display:block;animation:pageIn .34s cubic-bezier(.2,.8,.2,1)}
+.dPage.on.fromL{animation-name:pageInL}
+@keyframes pageIn{from{opacity:0;transform:translateX(46px)}to{opacity:1;transform:none}}
+@keyframes pageInL{from{opacity:0;transform:translateX(-46px)}to{opacity:1;transform:none}}
+.tiles{display:grid;grid-template-columns:2.15fr 1fr 1fr;grid-template-rows:minmax(250px,1fr) auto;gap:16px;height:100%;min-height:400px;max-width:1280px}
+.tile{--mc:var(--cy);--mg:rgba(98,203,255,.16);position:relative;border-radius:22px;overflow:hidden;cursor:pointer;background:linear-gradient(160deg,rgba(32,42,62,.92),rgba(13,18,29,.94));border:1px solid rgba(255,255,255,.09);box-shadow:0 14px 40px rgba(0,0,0,.4);transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s,border-color .2s;animation:tileIn .45s cubic-bezier(.2,.8,.2,1) backwards}
+.dPage.on .tile:nth-child(2),.dPage.on .ltile:nth-child(2){animation-delay:.04s}.dPage.on .tile:nth-child(3),.dPage.on .ltile:nth-child(3){animation-delay:.08s}.dPage.on .tile:nth-child(4),.dPage.on .ltile:nth-child(4){animation-delay:.12s}.dPage.on .tile:nth-child(5),.dPage.on .ltile:nth-child(5){animation-delay:.16s}.dPage.on .tile:nth-child(6),.dPage.on .ltile:nth-child(6){animation-delay:.2s}.dPage.on .ltile:nth-child(n+7){animation-delay:.24s}
+@keyframes tileIn{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}
+.tile::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 85% 0%,var(--mg),transparent 60%);pointer-events:none}
+.tile:hover,.tile.gpfocus,.ltile:hover,.ltile.gpfocus{transform:scale(1.035);border-color:transparent;z-index:2;box-shadow:0 22px 60px rgba(0,0,0,.55),0 0 0 3px var(--mc),0 0 36px var(--mg)!important;outline:none!important}
+.tile.gpfocus,.ltile.gpfocus{animation:glow 1.8s ease-in-out infinite}
+@keyframes glow{0%,100%{box-shadow:0 22px 60px rgba(0,0,0,.55),0 0 0 3px var(--mc),0 0 30px var(--mg)}50%{box-shadow:0 22px 60px rgba(0,0,0,.55),0 0 0 3px var(--mc),0 0 54px var(--mc)}}
+.tile.m-creative{--mc:#ff8a2a;--mg:rgba(255,138,42,.28)}.tile.m-survival{--mc:#ff5a4a;--mg:rgba(255,90,74,.26)}.tile.m-sandbox{--mc:#62cbff;--mg:rgba(98,203,255,.24)}
+.tile.hero{grid-row:1;grid-column:1;display:flex;flex-direction:column;justify-content:flex-end}
+.tile.hero .art{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,rgba(255,170,90,.18),transparent 65%)}
+.tile.hero .art img{width:78%;max-height:78%;object-fit:contain;filter:drop-shadow(0 20px 30px rgba(0,0,0,.5));transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.tile.hero:hover .art img,.tile.hero.gpfocus .art img{transform:scale(1.06) translateY(-6px)}
+.tile .tInfo{position:relative;padding:22px 24px;background:linear-gradient(180deg,transparent,rgba(7,10,17,.86) 45%)}
+.kicker{display:flex;align-items:center;gap:7px;font-size:11.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--mc)}
+.kicker svg{width:15px;height:15px}
+.tile h2{font-size:clamp(28px,3.4vw,44px);font-weight:900;margin:4px 0 6px;line-height:1.05}
+.tile h3{font-size:26px;font-weight:900;margin:4px 0 6px}
+.tile p{font-size:14px;color:#c4d1e6;line-height:1.5;max-width:520px}
+.tile .go{position:absolute;right:22px;top:22px;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:var(--mc);color:#1c0c00;box-shadow:0 8px 26px var(--mg);transition:transform .2s}
+.tile .go svg{width:24px;height:24px}
+.tile.hero:hover .go,.tile.hero.gpfocus .go{transform:scale(1.12)}
+.tile.tall{grid-row:1;display:flex;flex-direction:column;justify-content:flex-end}
+.tile .big{position:absolute;inset:0 0 34%;display:grid;place-items:center;color:var(--mc)}
+.tile .big svg{width:min(42%,110px);height:auto;stroke-width:1.4;filter:drop-shadow(0 0 26px var(--mg));transition:transform .4s cubic-bezier(.2,.8,.2,1)}
+.tile.tall:hover .big svg,.tile.tall.gpfocus .big svg{transform:scale(1.12) rotate(-4deg)}
+.tile.sm{grid-row:2;display:flex;align-items:center;gap:14px;padding:16px 18px;min-height:84px}
+.tile.sm .si{width:48px;height:48px;border-radius:14px;flex:none;display:grid;place-items:center;background:rgba(255,255,255,.07);color:var(--mc)}
+.tile.sm .si svg{width:24px;height:24px}
+.tile.sm h4{font-size:16px;font-weight:800}.tile.sm small{font-size:12.5px;color:var(--tx2)}
+.lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px;max-width:1280px}
+.libHead{grid-column:1/-1;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--tx3);margin-top:6px}
+.ltile{--mc:var(--acc);--mg:rgba(255,138,42,.25);position:relative;border-radius:18px;overflow:hidden;cursor:pointer;background:linear-gradient(160deg,rgba(32,42,62,.92),rgba(13,18,29,.94));border:1px solid rgba(255,255,255,.09);transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s;animation:tileIn .4s cubic-bezier(.2,.8,.2,1) backwards}
+.ltile .pv{aspect-ratio:16/9;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 45%,rgba(255,255,255,.08),transparent 70%)}
+.ltile .pv img{width:88%;height:88%;object-fit:contain}
+.ltile .li2{padding:11px 14px 13px}
+.ltile b{display:block;font-size:15.5px}.ltile small{font-size:12px;color:var(--tx2)}
+.ltile .badge{position:absolute;left:10px;top:10px;font-size:10.5px;font-weight:800;letter-spacing:.1em;padding:3px 8px;border-radius:99px;background:rgba(0,0,0,.45);color:var(--mc);border:1px solid var(--mc)}
+.setWrap{max-width:820px;background:rgba(12,16,24,.78);border:1px solid rgba(255,255,255,.08);border-radius:20px;padding:18px 20px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.setWrap .lbl{margin-top:8px}
+.dHints{display:flex;align-items:center;gap:22px;justify-content:flex-end;padding-top:12px;font-size:13px;color:var(--tx2);font-weight:600}
+.dHints>span{display:inline-flex;align-items:center;gap:7px}
+.dHints .dim{color:var(--tx3);font-weight:500}
+@media (max-width:900px){
+ .dash{padding:14px 14px calc(10px + var(--sb))}
+ .dTop{flex-wrap:wrap;gap:8px}.dTabs{margin-left:0;order:3;width:100%;overflow-x:auto}.dTab{font-size:14px;padding:8px 11px}
+ .dTabs .sh{display:none!important}
+ .tiles{grid-template-columns:1fr 1fr;grid-template-rows:auto;height:auto}
+ .tile.hero{grid-column:1/-1;min-height:250px}.tile.tall{grid-row:auto;min-height:190px}.tile.sm{grid-row:auto}
+ .tile.sm:last-child{grid-column:1/-1}
+ .tile.hero{min-height:0;padding-top:170px}.tile.hero .art{inset:0 0 auto;height:190px}.tile.hero .art img{width:70%;max-height:88%}
+ .tile.tall{min-height:0;padding-top:96px}.tile .big{inset:0 0 auto;height:110px}.tile .big svg{width:62px}
+ .tile.tall p{font-size:13px}
+ .dHints{display:none}
+}
+@media (max-height:560px) and (min-width:700px){.tiles{min-height:0}.tile .tInfo{padding:14px 16px}.tile p{display:none}}
+/* editor pad cursor */
+#padCursor{position:fixed;left:0;top:0;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:2.5px solid #fff;box-shadow:0 0 0 2px rgba(0,0,0,.45),0 0 18px rgba(98,203,255,.8);pointer-events:none;z-index:15;transition:opacity .2s,transform .15s}
+#padCursor::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:var(--cy)}
+#padCursor.menuMode{opacity:.25;transform:scale(.8)}
+#padHint{position:absolute;left:50%;bottom:calc(14px + var(--sb));transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;align-items:center;padding:9px 16px;border-radius:99px;font-size:12px;color:var(--tx2);font-weight:600;white-space:nowrap;max-width:calc(100% - 520px)}
+#padHint>span{display:inline-flex;align-items:center;gap:5px}
+body.pad #hint{display:none}
+#padHint b{color:#fff}
+#editorUI:not(.hidden){animation:fadeIn .3s ease-out}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
 </style>
 </head>
 <body>
@@ -319,33 +415,43 @@ textarea:focus{border-color:var(--acc)}
 <div id="loading"><div>LOADING AEROFORGE</div><div class="bar"><i></i></div></div>
 
 <div id="menu" class="hidden">
-  <div class="brand">
-    <div class="logo"><div class="mark"><i class="ic" data-i="plane"></i></div><h1>AEROFORGE</h1></div>
-    <div class="sub">Build a plane out of parts, then fly it with real lift, thrust and weight. Try not to lose a wing.</div>
-    <div class="hangarTag"><i class="ic" data-i="hangar"></i>In your hangar: <b id="mHangar">Sky Pup</b></div>
-  </div>
-  <div class="modes">
-    <div class="mode m-creative" data-mode="creative"><div class="mi"><i class="ic" data-i="wrench"></i></div><h2>Creative</h2>
-      <p>Build anything and test it. Infinite fuel, quick respawn and a ring course on every map.</p>
-      <ul><li>Every part, mirror building, paint</li><li>Optional unbreakable parts</li><li>Ring challenge with best times</li></ul>
-      <div class="cta">Open the hangar <i class="ic" data-i="arrow"></i></div></div>
-    <div class="mode m-survival" data-mode="survival"><div class="mi"><i class="ic" data-i="flame"></i></div><h2>Survival</h2>
-      <p>Your engines are failing and you're stuck in the cockpit. Get it down on the runway in one piece.</p>
-      <ul><li>Forced first person, 3D cockpit</li><li>Sputtering engines, fires and gusts</li><li>Landing score with stars</li></ul>
-      <div class="cta">Pick a plane <i class="ic" data-i="arrow"></i></div></div>
-    <div class="mode m-sandbox" data-mode="sandbox"><div class="mi"><i class="ic" data-i="globe"></i></div><h2>Sandbox</h2>
-      <p>The full editor plus free flight anywhere. Real damage, real fuel, your choice of weather and time.</p>
-      <ul><li>Tune part strength and engine power</li><li>5 maps, carrier, air or runway start</li><li>Day, sunset or night, wind and storms</li></ul>
-      <div class="cta">Open the hangar <i class="ic" data-i="arrow"></i></div></div>
-  </div>
-  <div class="menuFoot">
-    <div class="panel"><h4><i class="ic" data-i="keyboard"></i>Flying</h4><kbd>W</kbd><kbd>S</kbd> pitch · <kbd>A</kbd><kbd>D</kbd> roll · <kbd>Q</kbd><kbd>E</kbd> rudder<br><kbd>Shift</kbd><kbd>Z</kbd> throttle · <kbd>F</kbd> flaps · <kbd>B</kbd> brakes · <kbd>C</kbd> camera</div>
-    <div class="panel"><h4><i class="ic" data-i="cursor"></i>Building</h4>Click a face to attach · right click deletes<br>Right drag orbits · <kbd>R</kbd><kbd>T</kbd> rotate · <kbd>M</kbd> mirror · <kbd>Ctrl</kbd><kbd>Z</kbd> undo</div>
-    <div class="panel"><h4><i class="ic" data-i="gamepad"></i>Controller &amp; touch</h4><span class="kbonly">Plug in a controller and press any button. The on-screen stick works with a mouse or a finger.</span><span class="gponly"><span class="padBadge"><i class="ic" data-i="check"></i><span class="padName">Controller ready</span></span><br>D-pad moves, <span class="gpb a">A</span> selects, <span class="gpb b">B</span> goes back</span></div>
-  </div>
+ <div class="dash">
+  <header class="dTop">
+    <div class="dLogo"><div class="mk"><i class="ic" data-i="plane"></i></div><b>AEROFORGE</b></div>
+    <nav class="dTabs" id="dTabs"><span class="gpw gponly sh">LB</span><span class="kbonly sh kq">Q</span>
+      <button class="dTab on" data-tab="play">Play</button><button class="dTab" data-tab="hangar">Hangar</button><button class="dTab" data-tab="settings">Settings</button><button class="dTab" data-tab="controls">Controls</button>
+      <span class="gpw gponly sh">RB</span><span class="kbonly sh kq">E</span></nav>
+    <div class="dStat"><span class="padState gponly"><i class="ic" data-i="gamepad"></i><span class="padName">Controller ready</span></span><span id="dClock"></span></div>
+  </header>
+  <main class="dBody">
+    <section class="dPage on" data-page="play">
+      <div class="tiles">
+        <div class="tile hero m-creative" data-mode="creative" data-default>
+          <div class="art"><img id="heroImg" alt=""></div>
+          <div class="tInfo"><div class="kicker"><i class="ic" data-i="wrench"></i>Creative · in your hangar</div><h2 id="mHangar">Sky Pup</h2><p>Build anything and test it. Infinite fuel, quick respawn and a ring course on every map.</p></div>
+          <div class="go"><i class="ic" data-i="play"></i></div>
+        </div>
+        <div class="tile tall m-survival" data-mode="survival"><div class="big"><i class="ic" data-i="flame"></i></div><div class="tInfo"><div class="kicker">Mode</div><h3>Survival</h3><p>Engines failing, stuck in the cockpit. Get it down in one piece.</p></div></div>
+        <div class="tile tall m-sandbox" data-mode="sandbox"><div class="big"><i class="ic" data-i="globe"></i></div><div class="tInfo"><div class="kicker">Mode</div><h3>Sandbox</h3><p>Full editor, real fuel and damage, any weather and time.</p></div></div>
+        <div class="tile sm" data-act="quick"><div class="si"><i class="ic" data-i="runway"></i></div><div><h4>Quick flight</h4><small>Fly your hangar plane now</small></div></div>
+        <div class="tile sm" data-act="presets"><div class="si"><i class="ic" data-i="plane"></i></div><div><h4>Ready-made planes</h4><small>Six planes to start from</small></div></div>
+        <div class="tile sm" data-act="library"><div class="si"><i class="ic" data-i="folder"></i></div><div><h4>Your planes</h4><small id="dSaveCount">Saved designs</small></div></div>
+      </div>
+    </section>
+    <section class="dPage" data-page="hangar"><div class="lib" id="dLib"></div></section>
+    <section class="dPage" data-page="settings"><div class="setWrap" id="dSet"></div></section>
+    <section class="dPage" data-page="controls"><div class="setWrap" id="dCtl"></div></section>
+  </main>
+  <footer class="dHints">
+    <span class="gponly"><span class="gpb a">A</span>Select</span><span class="gponly"><span class="gpb b">B</span>Back</span><span class="gponly"><span class="gpw">LB</span><span class="gpw">RB</span>Switch tab</span>
+    <span class="kbonly"><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd>Move</span><span class="kbonly"><kbd>Enter</kbd>Select</span><span class="kbonly"><kbd>Q</kbd><kbd>E</kbd>Switch tab</span><span class="kbonly dim">or just click or tap</span>
+  </footer>
+ </div>
 </div>
 
 <div id="editorUI" class="hidden">
+  <div id="padCursor" class="gponly"></div>
+  <div id="padHint" class="panel gponly"></div>
   <div id="topbar" class="panel">
     <div class="brandS"><div class="mk"><i class="ic" data-i="plane"></i></div><b class="bl">AEROFORGE</b></div><span id="modeTag">CREATIVE</span>
     <label class="nameBox"><i class="ic" data-i="pen"></i><input id="planeName" maxlength="32" placeholder="Name your plane"></label>
@@ -554,7 +660,8 @@ const Thumbs = {
     const S = 2, RW = W * S, RH = H * S;
     const rt = new THREE.WebGLRenderTarget(RW, RH);
     const g = new THREE.Group();
-    for (const m of buildDesignMeshes(records).values()) g.add(m);
+    const ms = buildDesignMeshes(records);
+    for (const r of records) { const m = ms.get(cellKey(r.x, r.y, r.z)); if (m) { m.position.set(r.x, r.y, r.z); g.add(m); } }
     applyEnv(g, this.env, .8);
     this.scene.add(g);
     const box = new THREE.Box3().setFromObject(g), c = box.getCenter(V3()), sz = box.getSize(V3());
@@ -578,7 +685,7 @@ const Thumbs = {
     return url;
   },
   part(t) { return this.cache[t] || (this.cache[t] = this.make([{ t, x: 0, y: 0, z: 0, ry: 0, rz: 0 }], 84)); },
-  plane(key, recs) { return this.cache['pl:' + key] || (this.cache['pl:' + key] = this.make(recs, 260, { aspect: .55, th: .9, ph: .42, zoom: .62 })); }
+  plane(key, recs, size) { size = size || 260; const k = 'pl:' + size + ':' + key; return this.cache[k] || (this.cache[k] = this.make(recs, size, { aspect: .55, th: .9, ph: .42, zoom: .5 })); }
 };
 
 /* ===================== gamepad ===================== */
@@ -587,7 +694,7 @@ const Pad = {
   init() {
     addEventListener('gamepadconnected', e => { if (!e.gamepad) return; this.name = this.niceName(e.gamepad.id); toast(`Controller connected: ${this.name}`, 2200); this.markUse(true); this.setName(); });
     addEventListener('gamepaddisconnected', () => { const any = this.find(); if (!any) { toast('Controller disconnected', 1800); this.markUse(false); } });
-    addEventListener('keydown', () => this.markUse(false), true);
+    addEventListener('keydown', e => { const navKey = /^(Arrow|Enter$| $|Escape$)/.test(e.key) || /^Key[QE]$/.test(e.code); this.markUse(false, navKey && App.state === 'menu'); }, true);
     addEventListener('pointerdown', () => { if (this.using) this.markUse(false); this.blur(); }, true);
   },
   niceName(id) {
@@ -598,7 +705,7 @@ const Pad = {
     return s.replace(/\(.*?\)/g, '').trim().slice(0, 28) || 'Controller';
   },
   setName() { document.querySelectorAll('.padName').forEach(e => e.textContent = `${this.name || 'Controller'} ready`); },
-  markUse(on) { if (this.using === on) return; this.using = on; document.body.classList.toggle('pad', on); if (!on) this.blur(); if (Flight.active) Flight.updateKeys(); },
+  markUse(on, keep) { if (this.using === on) return; this.using = on; document.body.classList.toggle('pad', on); if (!on && !keep) this.blur(); if (Flight.active) Flight.updateKeys(); if (App.state === 'editor') Editor.padHint(); },
   find() {
     const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(g => g && g.connected && g.buttons.length) : [];
     return pads.find(g => g.mapping === 'standard') || pads[0] || null;
@@ -627,7 +734,7 @@ const Pad = {
     } catch (e) { }
   },
   /* ----- menu navigation ----- */
-  SEL: 'button:not([disabled]), .mode, .card, input[type=range], label.check, [data-nav]',
+  SEL: 'button:not([disabled]), .mode, .tile, .ltile, .card, input[type=range], label.check, [data-nav]',
   root() {
     if (UI.isOpen()) return $('modalBox');
     if (App.state === 'menu') return $('menu');
@@ -635,13 +742,14 @@ const Pad = {
     return null;
   },
   navActive() { return !!this.root() && !(App.state === 'flight' && !UI.isOpen()); },
-  items(root) { return [...root.querySelectorAll(this.SEL)].filter(e => { const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2 && e.offsetParent !== null && !e.closest('.hidden'); }); },
+  scope(root) { if (root.id === 'menu') { const pg = root.querySelector('.dPage.on'); return [...root.querySelectorAll('.dTab'), ...(pg ? [pg] : [])]; } return [root]; },
+  items(root) { return (root.id === 'menu' ? [...root.querySelectorAll('.dTab'), ...root.querySelector('.dPage.on').querySelectorAll(this.SEL)] : [...root.querySelectorAll(this.SEL)]).filter(e => { const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2 && e.offsetParent !== null && !e.closest('.hidden'); }); },
   blur() { if (this.cur) this.cur.classList.remove('gpfocus'); this.cur = null; },
   focus(el) { this.blur(); if (!el) return; this.cur = el; el.classList.add('gpfocus'); el.scrollIntoView && el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); },
   move(dx, dy) {
     const root = this.root(); if (!root) return;
     const items = this.items(root); if (!items.length) return;
-    if (!this.cur || !items.includes(this.cur)) { this.focus(root.querySelector('.btn.go:not(.hidden)') && items.includes(root.querySelector('.btn.go')) ? root.querySelector('.btn.go') : items[0]); return; }
+    if (!this.cur || !items.includes(this.cur)) { this.focusDefault(); return; }
     const a = this.cur.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2;
     let best = null, bs = Infinity;
     for (const e of items) {
@@ -654,6 +762,13 @@ const Pad = {
     }
     if (best) { this.focus(best); Sound.click && Sound.click(); }
   },
+  focusDefault() {
+    const root = this.root(); if (!root) return;
+    const items = this.items(root); if (!items.length) return;
+    const scope = root.id === 'menu' ? root.querySelector('.dPage.on') : root;
+    const pref = [scope.querySelector('[data-default]'), scope.querySelector('.btn.go'), items.find(e => !e.classList.contains('dTab'))].find(e => e && items.includes(e));
+    this.focus(pref || items[0]);
+  },
   activate() {
     const e = this.cur; if (!e) return this.move(0, 1);
     if (e.matches('input[type=range]')) return;
@@ -662,10 +777,14 @@ const Pad = {
     setTimeout(() => { const root = this.root(); if (root && this.cur && !root.contains(this.cur)) this.blur(); if (root && !this.cur) this.move(0, 1); }, 30);
   },
   back() {
+    if (!UI.isOpen() && App.state === 'menu') { App.menuTab('play'); return; }
+    if (!UI.isOpen() && App.state === 'editor') { Editor.setPadMode('build'); return; }
     if (UI.isOpen()) { const x = $('mX') || $('dClose'); if (Flight.active && Flight.paused) return UI.close(); if (x) x.click(); else UI.close(); this.blur(); }
   },
   nav(st, dt) {
     const { edge, ax, b } = st;
+    const editBuild = App.state === 'editor' && !UI.isOpen() && Editor.padMode === 'build';
+    if (editBuild) { this.blur(); Editor.padBuild(st, dt); return; }
     let dir = '';
     if (b(12) || ax[1] < -.55) dir = 'u'; else if (b(13) || ax[1] > .55) dir = 'd'; else if (b(14) || ax[0] < -.55) dir = 'l'; else if (b(15) || ax[0] > .55) dir = 'r';
     const R = this.rep;
@@ -679,12 +798,13 @@ const Pad = {
       if (UI.isOpen()) { const go = $('modalBox').querySelector('.btn.go'); if (go) go.click(); }
       else if (App.state === 'editor') App.flySetup();
     }
-    if (App.state === 'editor' && !UI.isOpen()) {
-      if (edge(4) || edge(5)) { const i = PART_ORDER.indexOf(Editor.type), n = PART_ORDER.length; Editor.setType(PART_ORDER[(i + (edge(5) ? 1 : n - 1)) % n]); const el = $('plist').querySelector('.pbtn.on'); el && el.scrollIntoView({ block: 'nearest' }); }
-      if (ax[2] || ax[3]) { Editor.orbit.th -= ax[2] * dt * 2.2; Editor.orbit.ph = clamp(Editor.orbit.ph - ax[3] * dt * 1.6, .15, 3); }
-      const z = st.val(7) - st.val(6); if (z) Editor.orbit.dist = clamp(Editor.orbit.dist * (1 - z * dt * 1.2), 5, 120);
-      if (edge(3)) Editor.rotate('y'); if (edge(2)) Editor.doUndo();
+    if (edge(4) || edge(5)) {
+      const d = edge(5) ? 1 : -1;
+      if (!UI.isOpen() && App.state === 'menu') App.menuTab(d);
+      else if (UI.isOpen()) { const tabs = [...$('modalBox').querySelectorAll('[data-tab]')]; if (tabs.length) { const i = Math.max(0, tabs.findIndex(t => t.classList.contains('on'))); tabs[(i + d + tabs.length) % tabs.length].click(); } }
+      else if (App.state === 'editor') Editor.padCategory(d);
     }
+    if (App.state === 'editor' && !UI.isOpen() && edge(8)) Editor.setPadMode('build');
   },
   step(dir) {
     const e = this.cur;
@@ -2461,6 +2581,61 @@ const Editor = {
     else if (k === 'p') this.setTool('place');
     else if (k === 'enter') App.flySetup();
   },
+  /* ----- controller building ----- */
+  padMode: 'build', cur: { x: 0, y: 0, init: false },
+  setPadMode(m) {
+    this.padMode = m; $('padCursor').classList.toggle('menuMode', m !== 'build');
+    if (m === 'build') Pad.blur(); else { Pad.focus($('plist').querySelector('.pbtn.on') || null); if (!Pad.cur) Pad.focusDefault(); }
+    this.padHint();
+  },
+  padHint() {
+    const el = $('padHint'); if (!el) return;
+    const G = (k, c) => `<span class="${c ? 'gpb ' + c : 'gpw'}">${k}</span>`;
+    const tool = { place: 'Place', delete: 'Delete', paint: 'Paint', tune: 'Select' }[this.tool] || 'Use';
+    el.innerHTML = this.padMode === 'build'
+      ? `<span>${G('L')}Aim</span><span>${G('A', 'a')}${tool}</span><span>${G('X', 'x')}Delete</span><span>${G('Y', 'y')}Turn</span><span>${G('B', 'b')}Undo</span><span>${G('LB')}${G('RB')}Category</span><span>${G('◀')}${G('▶')}Part</span><span>${G('▲')}${G('▼')}Tool</span><span>${G('R')}Orbit</span><span>${G('VIEW')}Menus</span><span>${G('START')}Fly</span>`
+      : `<span>${G('D-pad')}Move</span><span>${G('A', 'a')}Select</span><span>${G('LB')}${G('RB')}Category</span><span>${G('B', 'b')}${G('VIEW')}Back to building</span>`;
+  },
+  padCategory(d) {
+    const cats = [...new Set(PART_ORDER.map(t => PART_DEFS[t].cat))];
+    const ci = cats.indexOf(PART_DEFS[this.type].cat), nc = cats[(ci + d + cats.length) % cats.length];
+    this.setType(PART_ORDER.find(t => PART_DEFS[t].cat === nc)); if (this.tool !== 'place') this.setTool('place');
+    const el = $('plist').querySelector('.pbtn.on'); el && el.scrollIntoView({ block: 'nearest' });
+    if (this.padMode !== 'build' && el) Pad.focus(el);
+    toast(`${nc}: ${PART_DEFS[this.type].name}`, 900);
+  },
+  padPart(d) {
+    const n = PART_ORDER.length, i = PART_ORDER.indexOf(this.type);
+    this.setType(PART_ORDER[(i + d + n) % n]); if (this.tool !== 'place') this.setTool('place');
+    const el = $('plist').querySelector('.pbtn.on'); el && el.scrollIntoView({ block: 'nearest' });
+    toast(PART_DEFS[this.type].name, 800);
+  },
+  padTool(d) {
+    const tools = ['place', 'delete', 'paint', ...(this.advanced ? ['tune'] : [])];
+    const i = Math.max(0, tools.indexOf(this.tool)); this.setTool(tools[(i + d + tools.length) % tools.length]);
+    toast({ place: 'Place parts', delete: 'Delete parts', paint: 'Paint', tune: 'Tune a part' }[this.tool], 800); this.padHint();
+  },
+  padBuild(st, dt) {
+    const { edge, ax, b } = st, c = this.cur;
+    if (!c.init) { c.x = innerWidth / 2; c.y = innerHeight * .48; c.init = true; }
+    const lx = ax[0] || 0, ly = ax[1] || 0, m = Math.hypot(lx, ly);
+    if (m) { const sp = 820 * Math.pow(Math.min(1, m), 1.7) / m; c.x = clamp(c.x + lx * sp * dt, 6, innerWidth - 6); c.y = clamp(c.y + ly * sp * dt, 6, innerHeight - 6); }
+    const pc = $('padCursor'); pc.style.transform = `translate(${c.x}px,${c.y}px)`; pc.style.left = pc.style.top = '0px';
+    this.hover(c.x, c.y);
+    if (ax[2] || ax[3]) { this.orbit.th -= ax[2] * dt * 2.2; this.orbit.ph = clamp(this.orbit.ph - ax[3] * dt * 1.6, .12, 1.62); }
+    const z = st.val(7) - st.val(6); if (z) this.orbit.dist = clamp(this.orbit.dist * (1 - z * dt * 1.2), 5, 120);
+    if (edge(0)) { this.click(c.x, c.y); Pad.rumble(.15, .3, 60); }
+    if (edge(2)) { const h = this.pick(c.x, c.y); if (h && h.key) { this.deleteAt(h.key); Pad.rumble(.3, .2, 70); } }
+    if (edge(1)) this.doUndo();
+    if (edge(3)) this.rotate('y');
+    if (edge(11)) this.rotate('z');
+    if (edge(10)) $('bMirror').onclick();
+    if (edge(4) || edge(5)) this.padCategory(edge(5) ? 1 : -1);
+    if (edge(14) || edge(15)) this.padPart(edge(15) ? 1 : -1);
+    if (edge(12) || edge(13)) this.padTool(edge(13) ? 1 : -1);
+    if (edge(8)) this.setPadMode('menu');
+    if (edge(9)) App.flySetup();
+  },
   render(dt) {
     this.updateCam();
     renderer.render(this.scene, this.cam);
@@ -3586,6 +3761,24 @@ const UI = {
     if (tab === 'touch') return `<div class="ctlGrid">${row('Pitch and roll', 'Drag the round stick (bottom right)')}${row('Rudder', 'Slide the bar under the stick')}${row('Throttle', 'Drag the lever (bottom left)')}${row('Look around', 'Drag anywhere else')}${row('Flaps, brakes, camera', 'Buttons under the map')}${row('Pause', 'Top button under the map')}</div><p class="note">Pull the stick down to climb, push it up to dive. It works with a mouse too.</p>`;
     return `<div class="ctlGrid">${row('Pitch', K('W S'))}${row('Roll', K('A D'))}${row('Rudder and nose wheel', K('Q E'))}${row('Throttle', K('Shift Z'))}${row('Cut throttle', K('X'))}${row('Brakes', K('B') + K('Space'))}${row('Flaps', K('F'))}${row('Camera view', K('C'))}${row('Flight assist', K('H'))}${row('Respawn', K('R'))}${row('Pause', K('Esc'))}${surv ? row('Extinguisher / restart', K('G I')) : ''}${row('Look around', 'Drag the view')}${row('Zoom / throttle in cockpit', 'Mouse wheel')}</div>`;
   },
+  settingsHTML() {
+    return `<div class="check" style="cursor:default"><span style="display:flex;align-items:center;gap:8px">${ic('volume')}Volume</span><input type="range" class="sVol" min="0" max="1" step=".05" value="${Sound.vol}" style="flex:1;max-width:220px;width:auto;height:22px"></div>
+      <label class="check"><span>On-screen joystick and rudder</span><input type="checkbox" class="sJoy" ${Store.get('aeroforge.joy', true) ? 'checked' : ''}></label>
+      <label class="check"><span>Flight assist (steadier, still breakable)</span><input type="checkbox" class="sAs" ${Store.get('aeroforge.assist', true) ? 'checked' : ''}></label>
+      <label class="check"><span>Invert pitch (W pulls up)</span><input type="checkbox" class="sInv" ${Store.get('aeroforge.invert', false) ? 'checked' : ''}></label>
+      <label class="check"><span>Invert camera drag</span><input type="checkbox" class="sCam" ${Store.get('aeroforge.invcam', false) ? 'checked' : ''}></label>
+      <label class="check"><span>Controller rumble</span><input type="checkbox" class="sRum" ${Store.get('aeroforge.rumble', true) ? 'checked' : ''}></label>`;
+  },
+  bindSettings(b) {
+    const q = c => b.querySelector(c);
+    q('.sVol').oninput = e => { Sound.setVol(+e.target.value); rangeFill(e.target); };
+    q('.sCam').onchange = e => Store.set('aeroforge.invcam', e.target.checked);
+    q('.sRum').onchange = e => { Store.set('aeroforge.rumble', e.target.checked); if (e.target.checked) Pad.rumble(.5, .5, 200); };
+    q('.sJoy').onchange = e => { Store.set('aeroforge.joy', e.target.checked); if (App.state === 'flight') App.show('ctlUI', e.target.checked); };
+    q('.sInv').onchange = e => { Flight.invert = e.target.checked; Store.set('aeroforge.invert', Flight.invert); };
+    q('.sAs').onchange = e => { Flight.ctl.assist = e.target.checked; Store.set('aeroforge.assist', Flight.ctl.assist); };
+    hydrateRanges(b);
+  },
   pauseMenu() {
     const F = Flight, surv = F.mode === 'survival';
     let tab = Pad.using ? 'pad' : App.touch ? 'touch' : 'kb';
@@ -3599,12 +3792,7 @@ const UI = {
         </div>
         <div>
           <div class="lbl" style="margin-bottom:4px">Settings</div>
-          <div class="check" style="cursor:default"><span style="display:flex;align-items:center;gap:8px">${ic('volume')}Volume</span><input type="range" id="pVol" min="0" max="1" step=".05" value="${Sound.vol}" style="flex:1;max-width:220px;width:auto;height:22px;background:transparent;border-radius:0"></div>
-          <label class="check"><span>On-screen joystick and rudder</span><input type="checkbox" id="pJoy" ${Store.get('aeroforge.joy', true) ? 'checked' : ''}></label>
-          <label class="check"><span>Flight assist (steadier, still breakable)</span><input type="checkbox" id="pAs" ${F.ctl.assist ? 'checked' : ''}></label>
-          <label class="check"><span>Invert pitch (W pulls up)</span><input type="checkbox" id="pInv" ${F.invert ? 'checked' : ''}></label>
-          <label class="check"><span>Invert camera drag</span><input type="checkbox" id="pCam" ${Store.get('aeroforge.invcam', false) ? 'checked' : ''}></label>
-          <label class="check"><span>Controller rumble</span><input type="checkbox" id="pRum" ${Store.get('aeroforge.rumble', true) ? 'checked' : ''}></label>
+          ${this.settingsHTML()}
         </div>
       </div>
       <h3 class="lbl">Controls</h3>
@@ -3616,12 +3804,7 @@ const UI = {
     b.querySelector('#pRe').onclick = () => { this.close(); F.spawn(); };
     b.querySelector('#pHan').onclick = () => { this.onClose = null; this.close(); App.toHangar(); };
     b.querySelector('#pMenu').onclick = () => { this.onClose = null; this.close(); App.toMenu(); };
-    b.querySelector('#pVol').oninput = e => Sound.setVol(+e.target.value);
-    b.querySelector('#pCam').onchange = e => Store.set('aeroforge.invcam', e.target.checked);
-    b.querySelector('#pRum').onchange = e => { Store.set('aeroforge.rumble', e.target.checked); if (e.target.checked) Pad.rumble(.5, .5, 200); };
-    b.querySelector('#pJoy').onchange = e => { Store.set('aeroforge.joy', e.target.checked); App.show('ctlUI', e.target.checked); };
-    b.querySelector('#pInv').onchange = e => { F.invert = e.target.checked; Store.set('aeroforge.invert', F.invert); };
-    b.querySelector('#pAs').onchange = e => { F.ctl.assist = e.target.checked; Store.set('aeroforge.assist', F.ctl.assist); };
+    this.bindSettings(b);
   },
   result(r) {
     if (!Flight.active) return;
@@ -3667,15 +3850,84 @@ const App = {
       if (tag === 'INPUT' && e.target.type !== 'range' && e.target.type !== 'checkbox' || tag === 'TEXTAREA') { if (e.key === 'Escape') e.target.blur(); return; }
       if (this.state === 'flight') { if (UI.isOpen() && e.code !== 'Escape' && e.code !== 'KeyP') return; if (UI.isOpen() && !Flight.paused) { if (e.code === 'Escape') UI.close(); return; } Flight.onKeyDown(e); return; }
       if (UI.isOpen()) { if (e.key === 'Escape') UI.close(); return; }
+      if (this.state === 'menu') {
+        const dir = { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r' }[e.key];
+        if (dir) { e.preventDefault(); Pad.step(dir); return; }
+        if ((e.key === 'Enter' || e.key === ' ') && Pad.cur) { e.preventDefault(); Pad.activate(); return; }
+        if (e.code === 'KeyQ' || e.code === 'KeyE') { this.menuTab(e.code === 'KeyE' ? 1 : -1); return; }
+        if (e.key === 'Escape') { this.menuTab('play'); return; }
+        return;
+      }
       if (this.state === 'editor') Editor.onKey(e);
     });
     addEventListener('keyup', e => Flight.onKeyUp(e));
     addEventListener('blur', () => Flight.keys.clear());
-    document.querySelectorAll('#menu .mode').forEach(m => m.onclick = () => { Sound.init(); Sound.click(); this.startMode(m.dataset.mode); });
+    this.bindMenu();
     $('modal').addEventListener('pointerdown', e => { if (e.target.id === 'modal' && this.state !== 'flight') UI.close(); });
     this.toMenu();
     $('loading').classList.add('hidden');
     requestAnimationFrame(t => this.loop(t));
+  },
+  TABS: ['play', 'hangar', 'settings', 'controls'],
+  tab: 'play',
+  bindMenu() {
+    const M = $('menu');
+    M.querySelectorAll('[data-mode]').forEach(m => m.onclick = () => { Sound.init(); Sound.click(); this.startMode(m.dataset.mode); });
+    M.querySelectorAll('.dTab').forEach(t => t.onclick = () => { Sound.init(); this.menuTab(t.dataset.tab); });
+    M.querySelector('[data-act=quick]').onclick = () => { Sound.init(); this.startMode('sandbox'); this.flySetup(); };
+    M.querySelector('[data-act=presets]').onclick = () => { Sound.init(); this.startMode('creative'); UI.presetDialog(); };
+    M.querySelector('[data-act=library]').onclick = () => { Sound.init(); this.menuTab('hangar'); };
+    M.addEventListener('pointerover', e => { const t = e.target.closest('.tile,.ltile'); if (t && t !== Pad.cur) Pad.focus(t); });
+    const clock = () => { const d = new Date(); $('dClock').textContent = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); };
+    clock(); setInterval(clock, 15000);
+  },
+  menuTab(t) {
+    const i0 = this.TABS.indexOf(this.tab);
+    if (typeof t === 'number') t = this.TABS[(i0 + t + this.TABS.length) % this.TABS.length];
+    if (t === this.tab) { if (Pad.using) Pad.focusDefault(); return; }
+    const i1 = this.TABS.indexOf(t); this.tab = t; Sound.click && Sound.click();
+    const M = $('menu');
+    M.querySelectorAll('.dTab').forEach(x => x.classList.toggle('on', x.dataset.tab === t));
+    M.querySelectorAll('.dPage').forEach(p => { const on = p.dataset.page === t; p.classList.toggle('on', on); p.classList.toggle('fromL', on && i1 < i0); });
+    this.fillPage(t);
+    const had = !!Pad.cur; Pad.blur(); if (Pad.using || had) setTimeout(() => { if (this.state === 'menu') Pad.focusDefault(); }, 0);
+  },
+  planeKey(recs) { let h = 0; const j = JSON.stringify(recs); for (let i = 0; i < j.length; i++) h = (h * 31 + j.charCodeAt(i)) | 0; return 'h' + h; },
+  fillPage(t) {
+    if (t === 'play') {
+      const recs = Editor.records(), name = ($('planeName').value || Editor.name || 'My Plane').trim() || 'My Plane';
+      $('mHangar').textContent = name;
+      try { $('heroImg').src = recs.length ? Thumbs.plane(this.planeKey(recs), recs, 560) : ''; } catch (e) { }
+      const n = Store.get('aeroforge.saves', []).length; $('dSaveCount').textContent = n ? `${n} saved design${n === 1 ? '' : 's'}` : 'Nothing saved yet';
+    } else if (t === 'hangar') {
+      const saves = Store.get('aeroforge.saves', []), cur = Editor.records();
+      const card = (img, name, meta, badge, attr) => `<div class="ltile" ${attr}>${badge ? `<span class="badge">${badge}</span>` : ''}<div class="pv">${img}</div><div class="li2"><b>${esc(name)}</b><small>${meta}</small></div></div>`;
+      const img = (k, r) => { try { return `<img alt="" src="${Thumbs.plane(k, r)}">`; } catch (e) { return ''; } };
+      const meta = r => { const st = designStats(r); return `${st.count} parts · ${Math.round(st.mass)} kg · ${((st.thrust + st.rocketT) / 1000).toFixed(1)} kN`; };
+      let h = '';
+      if (cur.length) h += `<div class="libHead">In the hangar now</div>` + card(img(this.planeKey(cur), cur), $('planeName').value || Editor.name, meta(cur), 'CURRENT', 'data-lib="cur" data-default');
+      h += `<div class="libHead">Your planes</div>` + (saves.length ? saves.map((sv, i) => card(img(this.planeKey(sv.parts), sv.parts), sv.name, meta(sv.parts), '', `data-lib="s${i}"`)).join('') : `<p class="note" style="grid-column:1/-1;margin:0">Nothing saved yet. Build a plane, name it and press Save in the hangar.</p>`);
+      h += `<div class="libHead">Ready-made</div>` + PRESETS.map((p, i) => { const r = p.build(); return card(img(p.name + ':' + r.length, r), p.name, meta(r), '', `data-lib="p${i}"`); }).join('');
+      const L = $('dLib'); L.innerHTML = h;
+      L.querySelectorAll('[data-lib]').forEach(x => x.onclick = () => {
+        Sound.init(); const k = x.dataset.lib;
+        if (k !== 'cur') {
+          const isP = k[0] === 'p', src = isP ? PRESETS[+k.slice(1)] : saves[+k.slice(1)];
+          Editor.snapshot(); Editor.name = src.name; $('planeName').value = src.name; Editor.load(isP ? src.build() : src.parts);
+          toast(`${src.name} is in the hangar`);
+        }
+        this.startMode(this.mode === 'sandbox' ? 'sandbox' : 'creative');
+      });
+    } else if (t === 'settings') {
+      const b = $('dSet'); b.innerHTML = `<div class="lbl">Sound and controls</div>${UI.settingsHTML()}<p class="note">These also live in the pause menu while you fly.</p>`;
+      hydrateIcons(b); UI.bindSettings(b);
+    } else if (t === 'controls') {
+      const b = $('dCtl'); let tab = Pad.using ? 'pad' : this.touch ? 'touch' : 'kb';
+      b.innerHTML = `<div class="tabs"><button class="btn" data-tab="kb">${ic('keyboard')}Keyboard</button><button class="btn" data-tab="pad">${ic('gamepad')}Controller</button><button class="btn" data-tab="touch">${ic('touch')}Touch &amp; stick</button></div><div class="cb"></div>
+        <h3 class="lbl">Building with a controller</h3><div class="ctlGrid"><div><span>Aim the cursor</span><span><span class="gpw">Left stick</span></span></div><div><span>Place / use tool</span><span><span class="gpb a">A</span></span></div><div><span>Delete part</span><span><span class="gpb x">X</span></span></div><div><span>Undo</span><span><span class="gpb b">B</span></span></div><div><span>Turn / roll part</span><span><span class="gpb y">Y</span><span class="gpw">R3</span></span></div><div><span>Mirror on/off</span><span><span class="gpw">L3</span></span></div><div><span>Part category</span><span><span class="gpw">LB</span><span class="gpw">RB</span></span></div><div><span>Next part / tool</span><span><span class="gpw">D-pad</span></span></div><div><span>Orbit and zoom</span><span><span class="gpw">Right stick</span><span class="gpw">LT</span><span class="gpw">RT</span></span></div><div><span>Buttons and menus</span><span><span class="gpw">VIEW</span></span></div><div><span>Fly</span><span><span class="gpw">START</span></span></div></div>`;
+      const show = t2 => { tab = t2; b.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x.dataset.tab === t2)); b.querySelector('.cb').innerHTML = UI.controlsHTML(t2, true); };
+      b.querySelectorAll('[data-tab]').forEach(x => x.onclick = () => show(x.dataset.tab)); show(tab);
+    }
   },
   resize() {
     const w = innerWidth, h = innerHeight;
@@ -3687,7 +3939,8 @@ const App = {
     if (Flight.active) Flight.stop();
     UI.onClose = null; UI.close();
     this.state = 'menu';
-    $('mHangar').textContent = ($('planeName').value || Editor.name || 'My Plane').trim() || 'My Plane';
+    const M = $('menu'); M.classList.remove('enter'); void M.offsetWidth; M.classList.add('enter');
+    this.tab = ''; this.menuTab('play');
     this.show('menu', true); this.show('editorUI', false); this.show('hud', false); this.show('ctlUI', false);
   },
   startMode(mode) {
@@ -3702,7 +3955,7 @@ const App = {
     if (Flight.active) Flight.stop();
     this.state = 'editor';
     this.show('menu', false); this.show('editorUI', true); this.show('hud', false); this.show('ctlUI', false);
-    Editor.refreshStats(); Editor.hint();
+    Editor.refreshStats(); Editor.hint(); Editor.cur.init = false; Editor.setPadMode('build');
   },
   toHangar() {
     if (this.mode === 'survival') { if (Flight.active) Flight.stop(); this.show('hud', false); this.show('ctlUI', false); this.show('menu', false); UI.survivalDialog(); }
