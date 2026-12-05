@@ -1407,7 +1407,7 @@ class Car {
     this.braking = brakeF > 0 && vf > 1;
     let FxF = Fd * s.awd - brakeF * 0.62 * sgn(vf), FxR = Fd * (1 - s.awd) - brakeF * 0.38 * sgn(vf);
     this.hand = !!inp.hand;
-    if (inp.hand && avf > 0.3) FxR -= capR * 0.6 * sgn(vf) * clamp(avf / 2, 0, 1);
+    if (inp.hand && avf > 0.3) FxR -= capR * 0.32 * sgn(vf) * clamp(avf / 2, 0, 1);
     // traction assist: straight-line launch without spinning out
     const tcs = !inp.hand && Math.abs(inp.steer) < 0.25 && Math.abs(beta) < 0.1 && env.assist !== 'off';
     this.spinR = Fd > 0 && !tcs ? clamp((FxR * s.slide - capR * 0.9) / (capR * 0.6), 0, 1) : 0;
@@ -1416,11 +1416,11 @@ class Car {
     let loss = 0;
     if (Fd > 0 && vf > 0 && !tcs) {
       const st = clamp((Math.abs(inp.steer) - 0.25) / 0.6, 0, 1);
-      loss = sliding ? inp.gas * 0.44 * s.slide : inp.gas * 0.34 * s.slide * Math.max(st, this.spinR);
+      loss = sliding ? inp.gas * 0.42 * s.slide : inp.gas * 0.26 * s.slide * Math.max(st * clamp((spd - 8) / 10, 0, 1), this.spinR);
       loss *= clamp(Fd / (capR * 0.6), 0.35, 1);
     }
     loss = clamp(loss, 0, 0.78);
-    const latR = capR * (1 - loss) * (inp.hand ? 0.3 : 1);
+    const latR = capR * (1 - loss) * (inp.hand ? 0.45 : 1);
     const latF = Math.sqrt(Math.max(capF * capF - FxF * FxF, capF * capF * 0.05));
     // ---- tires
     const vlong = Math.max(avf, 2.0), K = 8.5;
@@ -1474,8 +1474,11 @@ class Car {
     // drift stabiliser: steer and throttle set a target angle, the car is nudged toward it (assist setting scales it)
     if (env.assist !== 'off' && sliding && vf > 3) {
       const into = clamp(inp.steer * sgn(beta), -1, 1);
-      let bt = inp.gas > 0.05 ? (0.52 + 0.36 * into) * (0.75 + 0.25 * inp.gas) * clamp(s.slide, 0.9, 1.3) : 0.12;
-      if (inp.hand) bt = Math.max(bt, 0.95);
+      // hold the turn key + gas = keep (or grow) the angle, centre the wheel = it bleeds off, countersteer or lift = straighten
+      let bt = 0;
+      if (inp.gas > 0.05 && into > 0.15) bt = (0.32 + 0.42 * into) * (0.7 + 0.3 * inp.gas) * clamp(s.slide, 0.9, 1.25);
+      else if (inp.gas > 0.05 && into > -0.15) bt = 0.16 * inp.gas;
+      if (inp.hand) bt = Math.max(bt, 0.62);
       bt = clamp(bt, 0, 1.15) * sgn(beta);
       const wDes = this.wv + 2.6 * (beta - bt), r = (env.assist === 'high' ? 7 : 4.2) * clamp(spd / 10, 0.3, 1);
       this.w = damp(this.w, wDes, r, dt);
@@ -1725,7 +1728,13 @@ function buildWorld(map, Q) {
 function buildTrackMap(W, map, Q) {
   const scene = W.scene, col = W.col, { S, L, N } = sampleTrack(map), w2 = map.width / 2, sh = map.shoulder, wallOff = w2 + sh;
   W.track = { S, L, N, w2, wallOff }; const grid = new SampleGrid(S, 12); W.sgrid = grid;
-  W.heightAt = (x, z) => { const n = grid.nearest(x, z, 40); return n ? S[n.i].y : 0; };
+  // road surface height: project onto the centre line between the nearest sample and its neighbour, so it matches the road mesh
+  W.heightAt = (x, z) => {
+    const n = grid.nearest(x, z, 40); if (!n) return 0;
+    const i = n.i, s = S[i], along = (x - s.x) * s.tx + (z - s.z) * s.tz, o = S[along >= 0 ? (i + 1) % N : (i - 1 + N) % N];
+    const seg = Math.hypot(o.x - s.x, o.z - s.z) || 1, t = clamp(Math.abs(along) / seg, 0, 1);
+    return s.y + (o.y - s.y) * t + 0.02;
+  };
   W.nearest = (x, z) => grid.nearest(x, z, 40);
   // spawn
   const s0 = S[4]; W.spawn = { x: s0.x, z: s0.z, h: Math.atan2(s0.tx, s0.tz) };
@@ -2119,11 +2128,11 @@ function buildVehicleMesh(v, looks, Q) {
   const heads = [];
   for (const sx of [1, -1]) {
     if (B.popup) { const pu = boxAt(0.34, 0.12, 0.3, sx * wid * 0.3, top[top.length - 2][1] + 0.02, zFront - 0.35, paint); shell.add(pu); const lens = boxAt(0.28, 0.07, 0.02, sx * wid * 0.3, top[top.length - 2][1] + 0.02, zFront - 0.19, M.head); shell.add(lens); heads.push(lens, pu); }
-    else { const h = boxAt(wid * 0.22, 0.09, 0.05, sx * wid * 0.32, lightY, zFront + 0.02, M.head); shell.add(h); }
+    else { const h = boxAt(wid * 0.22, 0.09, 0.06, sx * wid * 0.32, lightY, zFront + 0.09, M.head); shell.add(h); }
   }
   const tailMat = new THREE.MeshBasicMaterial({ color: '#8a0d12' });
-  for (const sx of [1, -1]) shell.add(boxAt(wid * 0.26, 0.09, 0.05, sx * wid * 0.3, top[1][1] - 0.05, zBack - 0.02, tailMat));
-  if (v.type !== 'truck' || v.body === 'pickup') shell.add(boxAt(0.5, 0.13, 0.02, 0, top[1][1] - 0.22, zBack - 0.03, M.plate));
+  for (const sx of [1, -1]) shell.add(boxAt(wid * 0.26, 0.1, 0.06, sx * wid * 0.3, top[1][1] - 0.06, zBack - 0.09, tailMat));
+  if (v.type !== 'truck' || v.body === 'pickup') shell.add(boxAt(0.5, 0.13, 0.02, 0, top[1][1] - 0.22, zBack - 0.08, M.plate));
   // grille / bumpers
   shell.add(boxAt(wid * 0.5, 0.12, 0.04, 0, lightY - 0.12, zFront + 0.01, M.trim));
   shell.add(boxAt(wid * 0.96, 0.12, 0.2, 0, cl + 0.06, zFront - 0.05, M.trim));
@@ -2426,9 +2435,10 @@ function onResize() { if (!renderer || TEST) return; applyQuality(); }
 function makeEnv(top, mid, bot, panels) {
   if (TEST || !renderer) return null;
   const s = new THREE.Scene();
-  s.add(new THREE.Mesh(new THREE.SphereGeometry(50, 24, 12), new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { a: { value: new THREE.Color(top) }, b: { value: new THREE.Color(mid) }, c: { value: new THREE.Color(bot) } },
-    vertexShader: 'varying vec3 p; void main(){ p=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
-    fragmentShader: 'uniform vec3 a,b,c; varying vec3 p; void main(){ vec3 col = p.y>0.0 ? mix(b,a,p.y) : mix(b,c,-p.y*2.0); gl_FragColor=vec4(col,1.0);}' })));
+  const sg = new THREE.SphereGeometry(50, 24, 12), ca = new THREE.Color(top), cb = new THREE.Color(mid), cc = new THREE.Color(bot), pos = sg.attributes.position, col = new Float32Array(pos.count * 3), t = new THREE.Color();
+  for (let i = 0; i < pos.count; i++) { const y = pos.getY(i) / 50; if (y > 0) t.copy(cb).lerp(ca, clamp(y, 0, 1)); else t.copy(cb).lerp(cc, clamp(-y * 2, 0, 1)); col[i * 3] = t.r; col[i * 3 + 1] = t.g; col[i * 3 + 2] = t.b; }
+  sg.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  s.add(new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ side: THREE.BackSide, vertexColors: true })));
   (panels || []).forEach(([x, y, z, w, h, c]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m); });
   const pm = new THREE.PMREMGenerator(renderer), rt = pm.fromScene(s, 0.02, 0.1, 100); pm.dispose();
   s.traverse(n => { if (n.geometry) n.geometry.dispose(); if (n.material) n.material.dispose(); });
@@ -2669,7 +2679,7 @@ function updateMesh(dt) {
   const car = GS.car, vm = GS.vm, W = GS.world; if (!vm) return;
   const sin = Math.sin(car.h), cos = Math.cos(car.h), s = car.s;
   const hy = W.heightAt(car.x, car.z);
-  GS.yS = dt > 0 ? damp(GS.yS, hy, 12, dt) : hy;
+  GS.yS = dt > 0 ? damp(GS.yS, hy, 40, dt) : hy;
   let pitch = 0;
   if (W.track) { const hf = W.heightAt(car.x + sin * s.a, car.z + cos * s.a), hr = W.heightAt(car.x - sin * s.b, car.z - cos * s.b); pitch = Math.atan2(hf - hr, s.wb); }
   vm.root.position.set(car.x, GS.yS, car.z); vm.root.rotation.set(-pitch, car.h, 0, 'YXZ');
@@ -2732,7 +2742,8 @@ function updateCamera(dt, snap) {
   if (far) { dist *= 1.55; hgt *= 1.7; }
   dist += clamp(car.speed / 60, 0, 1) * 1.4;
   let px, py, pz, tx, ty, tz;
-  if (GS.camMode === 2) {
+  if (GS.camOverride) { GS.camOverride(camera, car, y); }
+  else if (GS.camMode === 2) {
     const s = Math.sin(car.h), c = Math.cos(car.h), up = v.type === 'truck' ? v.hgt * 0.75 : v.hgt * 0.86;
     px = car.x + s * (v.len * 0.12); py = y + up; pz = car.z + c * (v.len * 0.12); tx = px + s * 20; ty = py - 1.2; tz = pz + c * 20;
     camera.position.set(px, py, pz); camera.lookAt(tx, ty, tz); camera.rotateZ(clamp(car.ayS * 0.004, -0.05, 0.05));
