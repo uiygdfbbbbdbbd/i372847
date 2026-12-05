@@ -303,6 +303,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     <p>When drones get close and you slow down, the busted meter fills. Break line of sight to lose them, and heat cools off. Reach a <b style="color:var(--lime)">green safehouse</b> with zero heat to bank everything. Get busted or wrecked and you pay a 40% fine.</p>
     <table id="howKeys"></table>
     <p>Pick a <b style="color:var(--cyan)">map</b> and a <b style="color:var(--pink)">car</b> on the title screen. Every car has its own perk (shown in the garage), and some maps change the grip: Glacier Grid is icy. Plazas have <b style="color:var(--cyan)">stunt ramps</b> (cyan on the minimap): hit one fast for BIG AIR cash.</p>
+    <p>From heat 2, <b style="color:var(--red,#ff3b5c)">police cruisers</b> chase you on the streets. Ram one hard to wreck it, or lose them with EMP, ghost or a decoy.</p>
     <p>Pick up crates on the road: <b style="color:#4aa8ff">N</b> nitro, <b style="color:var(--lime)">+</b> repair, <b style="color:var(--gold)">E</b> EMP, <b style="color:var(--violet)">G</b> ghost, <b style="color:var(--pink)">D</b> decoy. EMP'd drones fall out of the sky; ram them for a bounty.</p>
     <div class="row"><button class="btn" data-close="how">Got it</button></div>
   </div>
@@ -2436,7 +2437,7 @@ const Traffic = {
 function startRun() {
   Audio.init();
   buildPlayerCar();
-  clearRunObjects(); Traffic.reset();
+  clearRunObjects(); Traffic.reset(); Cruisers.reset();
   const s0 = randomRoadPoint(), s1 = randomRoadPoint(s0.x, s0.z, 420, 900);
   const run = G.run = {
     time: 0, cash: 0, deliveries: 0, combo: 0, heat: 0, level: 0, maxHeat: 0, spottedT: 99, evade: 0, bust: 0, job: null, jobDelay: 0,
@@ -2455,6 +2456,7 @@ function startRun() {
   feed('GRAB THE CARGO', '#ffd84a');
 }
 function clearRunObjects() {
+  Cruisers.reset();
   const r = G.run; if (!r) return;
   for (const d of r.drones) scene.remove(d.mesh.group);
   for (const b of r.bolts) scene.remove(b.mesh);
@@ -2844,10 +2846,11 @@ function updateDrones(dt) {
   }
   r.hitCD -= dt;
   // heat/evade bookkeeping
-  if (anySees) { r.spottedT = 0; r.evade = 0; r.lastKnown.x = car.x; r.lastKnown.z = car.z; }
+  if (anySees || r.copSees) { r.spottedT = 0; r.evade = 0; r.lastKnown.x = car.x; r.lastKnown.z = car.z; }
   else { r.spottedT += dt; if (r.level >= 1) r.evade += dt; }
   // busted meter
   const slow = carSpeed < (hasPerk('ram') ? 11 : 14);
+  close += r.copClose || 0;
   if (close > 0 && slow && r.ghostT <= 0) r.bust = Math.min(1, r.bust + dt * 0.45 * (1 + 0.35 * (close - 1)) * car.st.jam);
   else r.bust = Math.max(0, r.bust - dt * (close > 0 ? 0.12 : 0.32));
   if (r.bust >= 1) endRun('busted');
@@ -2952,8 +2955,9 @@ function useItem() {
     let n = 0;
     for (const d of r.drones) { if (d.dead || d.leave) continue; if (Math.hypot(d.x - car.x, d.z - car.z) < 40) { d.stun = d.type === 'warden' ? 3 : 5; d.vy = 0; n++; } }
     for (const b of r.bolts) b.life = 0;
+    for (const c of Cruisers.list) if (c.state !== 'wreck' && Math.hypot(c.x - car.x, c.z - car.z) < 40) { c.stun = 4; n++; }
     Particles.burst(car.x, 1.5, car.z, 80, 30, 0.6, 1.2, 0.2, 0xffe066, 0.3, 0);
-    feed(n ? 'EMP! ' + n + ' DRONE' + (n > 1 ? 'S' : '') + ' DOWN, RAM THEM' : 'EMP FIRED', '#ffd84a');
+    feed(n ? 'EMP! ' + n + ' UNIT' + (n > 1 ? 'S' : '') + ' DOWN, RAM THEM' : 'EMP FIRED', '#ffd84a');
     if (n) addHeat(0.1 * n);
   } else if (it === 'ghost') {
     r.ghostT = hasPerk('stealth') ? 8 : 5.5; Audio.ghost(); feed('GHOST CLOAK', '#8a5cff');
@@ -3106,6 +3110,8 @@ function updateRun(dt) {
   if (r.over) return;
   updatePickups(dt);
   manageDroneCount(dt);
+  Cruisers.update(dt);
+  if (r.over) return;
   const nearest = updateDrones(dt);
   if (r.over) return;
   updateBolts(dt);
@@ -3177,6 +3183,168 @@ function showSummary() {
   G.state = 'summary'; G.slowmo = 1;
   UI.summary(r);
 }
+
+// ---------------- Police cruisers (ground units from heat 2) ----------------
+const COP_COUNT = [0, 0, 1, 2, 3, 4], COP_SPEED = [0, 0, 33, 37, 41, 45];
+const Cruisers = {
+  list: [],
+  def: { L: 4.6, W: 2.0, H: 1.0, kind: 'coupe', roof: 1.75 },
+  spawn() {
+    const r = G.run;
+    const pkx = clamp(Math.round(car.x / C), 0, N), pkz = clamp(Math.round(car.z / C), 0, N);
+    let kx = 0, kz = 0, ok = false;
+    for (let t = 0; t < 40 && !ok; t++) {
+      kx = pkx + randi(-3, 3); kz = pkz + randi(-3, 3);
+      const md = Math.abs(kx - pkx) + Math.abs(kz - pkz);
+      ok = kx >= 0 && kx <= N && kz >= 0 && kz <= N && md >= 2 && md <= 4 && dist2(kx * C, kz * C, car.x, car.z) > 110;
+    }
+    if (!ok) return null;
+    const mesh = makeCarMesh(this.def, 0xdfe8ff);
+    const by = this.def.roof - 0.12, bar = [];
+    for (const [sx, col] of [[-0.35, 0xff2040], [0.35, 0x2060ff]]) {
+      const m = new THREE.Mesh(GEO.box, new THREE.MeshBasicMaterial({ color: col })); m.scale.set(0.62, 0.16, 0.34); m.position.set(sx, by, -0.25); mesh.group.add(m); bar.push(m);
+    }
+    scene.add(mesh.group);
+    // first node: the junction next to the spawn that heads toward the player
+    const c = { mesh, bar, x: kx * C, z: kz * C, vx: 0, vz: 0, h: 0, nx: kx, nz: kz, px: -1, pz: -1, next: null, state: 'chase', t: 0, stun: 0, stuckT: 0, phase: Math.random() * 6, direct: false, leave: false, spin: 0 };
+    this.advance(c, r);
+    c.h = Math.atan2(c.nx * C - c.x, c.nz * C - c.z);
+    const s0 = COP_SPEED[r.level] * 0.7; c.vx = Math.sin(c.h) * s0; c.vz = Math.cos(c.h) * s0;
+    this.list.push(c);
+    return c;
+  },
+  target(r) {
+    if (r.decoy) return { x: r.decoy.x, z: r.decoy.z };
+    if (r.ghostT > 0) return { x: r.lastKnown.x, z: r.lastKnown.z };
+    return { x: car.x, z: car.z };
+  },
+  pickNext(c, r, fromX, fromZ, avoidX, avoidZ) {
+    const tg = c.leave ? { x: 2 * c.x - car.x, z: 2 * c.z - car.z } : this.target(r);
+    let best = null, bd = 1e18;
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const kx = fromX + dx, kz = fromZ + dz;
+      if (kx < 0 || kx > N || kz < 0 || kz > N) continue;
+      let s = dist2(kx * C, kz * C, tg.x, tg.z) + rand(0, 20);
+      if (kx === avoidX && kz === avoidZ) s += 1e5;
+      if (s < bd) { bd = s; best = [kx, kz]; }
+    }
+    return best;
+  },
+  advance(c, r) {
+    const nb = c.next || this.pickNext(c, r, c.nx, c.nz, c.px, c.pz);
+    c.px = c.nx; c.pz = c.nz; c.nx = nb[0]; c.nz = nb[1]; c.next = null;
+  },
+  // back onto the road graph after a direct chase: head for a junction along the road we're on
+  rejoin(c, r) {
+    const ri = roadInfo(c.x, c.z), tg = this.target(r);
+    let kx = Math.round(c.x / C), kz = Math.round(c.z / C);
+    if (ri.onV && !ri.onH) { kx = ri.kx; kz = tg.z > c.z ? Math.ceil(c.z / C) : Math.floor(c.z / C); }
+    else if (ri.onH && !ri.onV) { kz = ri.kz; kx = tg.x > c.x ? Math.ceil(c.x / C) : Math.floor(c.x / C); }
+    c.nx = clamp(kx, 0, N); c.nz = clamp(kz, 0, N); c.px = c.pz = -1; c.next = null;
+  },
+  wreck(c, why) {
+    const r = G.run;
+    c.state = 'wreck'; c.t = 5; c.spin = rand(-4, 4);
+    for (const b of c.bar) b.visible = false;
+    Particles.burst(c.x, 1, c.z, 40, 14, 0.6, 0.9, 0.1, 0xff8a1f, 1.2, 10); Audio.crash(0.7); G.shake = Math.min(1.2, G.shake + 0.35);
+    r.copsWrecked = (r.copsWrecked || 0) + 1;
+    earn(why === 'rammed' ? 300 : 180, why === 'rammed' ? 'COP CAR WRECKED' : 'COP CAR CRASHED', '#ffd84a');
+    addHeat(0.25);
+  },
+  remove(i) {
+    const c = this.list[i]; scene.remove(c.mesh.group);
+    for (const m of c.mesh.mats) if (m.dispose) m.dispose();
+    for (const b of c.bar) b.material.dispose();
+    this.list.splice(i, 1);
+  },
+  reset() { for (let i = this.list.length - 1; i >= 0; i--) this.remove(i); },
+  update(dt) {
+    const r = G.run; r.copClose = 0; r.copSees = false;
+    const want = COP_COUNT[r.level] || 0;
+    const live = this.list.filter(c => c.state !== 'wreck' && !c.leave).length;
+    r.copT = (r.copT || 0) - dt;
+    if (live < want && r.copT <= 0) { r.copT = 3.5; if (this.spawn()) feed(live ? 'MORE COP CARS INBOUND' : 'COP CAR ON YOUR TAIL', '#ff3b5c', true); }
+    if (live > want) { let extra = live - want; for (const c of this.list) if (extra > 0 && c.state !== 'wreck' && !c.leave) { c.leave = true; c.next = null; extra--; } }
+    const top = COP_SPEED[Math.max(2, r.level)];
+    for (let i = this.list.length - 1; i >= 0; i--) {
+      const c = this.list[i], g = c.mesh.group;
+      const pd = Math.hypot(car.x - c.x, car.z - c.z);
+      if (c.state === 'wreck') {
+        c.t -= dt; c.vx *= Math.exp(-2 * dt); c.vz *= Math.exp(-2 * dt); c.h += c.spin * dt; c.spin *= Math.exp(-1.5 * dt);
+        c.x += c.vx * dt; c.z += c.vz * dt;
+        if (Math.random() < 0.4) Particles.emit(c.x, 1.2, c.z, rand(-1, 1), rand(2, 4), rand(-1, 1), 1.4, 1.6, 0.15, 0.15, 0.17, 0.5, 2, -1);
+        if (pd < 3 && pd > 1e-3) hitCar((car.x - c.x) / pd, (car.z - c.z) / pd, 3 - pd, 'wall');
+        g.position.set(c.x, 0, c.z); g.rotation.set(0, c.h, 0.12);
+        if (c.t <= 0 && pd > 50) this.remove(i);
+        continue;
+      }
+      if ((c.leave && pd > 150) || pd > 320) { this.remove(i); continue; }
+      c.stun = Math.max(0, c.stun - dt);
+      const tg = this.target(r);
+      // direct chase when it can see the player up close
+      const wasDirect = c.direct;
+      c.direct = !c.leave && r.ghostT <= 0 && !r.decoy && pd < 55 && !losBlocked(c.x, c.z, 1.3, car.x, car.z, 1.3);
+      if (wasDirect && !c.direct) this.rejoin(c, r);
+      let wx, wz, slow = 1;
+      if (c.direct) { wx = car.x + car.vx * 0.35; wz = car.z + car.vz * 0.35; r.copSees = true; }
+      else {
+        wx = c.nx * C; wz = c.nz * C;
+        const nd = Math.hypot(wx - c.x, wz - c.z);
+        if (nd < 34 && !c.next) c.next = this.pickNext(c, r, c.nx, c.nz, c.px, c.pz);
+        if (c.next && nd < 30) {
+          const inX = c.nx - c.px, inZ = c.nz - c.pz, outX = c.next[0] - c.nx, outZ = c.next[1] - c.nz;
+          if (inX !== outX || inZ !== outZ) slow = Math.min(slow, lerp(0.45, 1, clamp((nd - 8) / 22, 0, 1)));
+        }
+        if (nd < 6) { this.advance(c, r); }
+      }
+      const want_h = Math.atan2(wx - c.x, wz - c.z), diff = angDiff(c.h, want_h);
+      c.h += clamp(diff, -2.6 * dt, 2.6 * dt);
+      const fx = Math.sin(c.h), fz = Math.cos(c.h), rx = -fz, rz = fx;
+      let vf = c.vx * fx + c.vz * fz, vr = c.vx * rx + c.vz * rz;
+      const tgt = c.stun > 0 ? 0 : top * slow * (1 - Math.min(0.6, Math.abs(diff) * 0.6)) * (c.direct && pd < 10 ? 1.15 : 1);
+      vf += clamp(tgt - vf, -45 * dt, 30 * dt);
+      vr *= Math.exp(-6 * dt);
+      c.vx = fx * vf + rx * vr; c.vz = fz * vf + rz * vr;
+      c.x += c.vx * dt; c.z += c.vz * dt;
+      // buildings
+      let hit = 0;
+      forNearBoxes(c.x, c.z, b => {
+        const px = clamp(c.x, b.x0, b.x1), pz = clamp(c.z, b.z0, b.z1), dx = c.x - px, dz = c.z - pz, d = Math.hypot(dx, dz);
+        if (d < 1.3 && d > 1e-4) { const nx = dx / d, nz = dz / d, vn = c.vx * nx + c.vz * nz; c.x += nx * (1.3 - d); c.z += nz * (1.3 - d); if (vn < 0) { hit = Math.max(hit, -vn); c.vx -= vn * nx * 1.2; c.vz -= vn * nz * 1.2; } }
+      });
+      c.x = clamp(c.x, -HALF + 1.4, SIZE + HALF - 1.4); c.z = clamp(c.z, -HALF + 1.4, SIZE + HALF - 1.4);
+      if (hit > 26) { this.wreck(c, 'crash'); continue; }
+      // stuck behind something: drop it and send another later
+      if (Math.hypot(c.vx, c.vz) < 2 && c.stun <= 0) { c.stuckT += dt; if (c.stuckT > 3) { if (pd > 45) { this.remove(i); continue; } this.rejoin(c, r); c.stuckT = 0; } } else c.stuckT = 0;
+      // contact with the player
+      if (pd < 3.4 && pd > 1e-4 && car.y < 1.4 && r.ghostT <= 0) {
+        const nx = (car.x - c.x) / pd, nz = (car.z - c.z) / pd, pen = 3.4 - pd;
+        car.x += nx * pen * 0.6; car.z += nz * pen * 0.6; c.x -= nx * pen * 0.4; c.z -= nz * pen * 0.4;
+        const rv = (car.vx - c.vx) * nx + (car.vz - c.vz) * nz;
+        if (rv < 0) {
+          const pIn = -(car.vx * nx + car.vz * nz); // how hard the player drove into the cop
+          const j = -rv * 0.9;
+          car.vx += nx * j * 0.5; car.vz += nz * j * 0.5; c.vx -= nx * j * 0.55; c.vz -= nz * j * 0.55;
+          if (-rv > 8) {
+            damageCar((-rv - 8) * 0.8 * car.st.dmg * (hasPerk('tough') ? 0.6 : 1));
+            Particles.burst((car.x + c.x) / 2, 0.9, (car.z + c.z) / 2, 16, 9, 0.5, 0.6, 0.1, 0xffb040, 1, 10);
+            G.shake = Math.min(1.2, G.shake + -rv * 0.02); Audio.crash(Math.min(1, -rv / 30));
+          }
+          if (pIn > 24 || (hasPerk('ram') && pIn > 16)) { this.wreck(c, 'rammed'); if (r.over) return; continue; }
+          if (r.over) return;
+        }
+      }
+      if (pd < 8 && c.stun <= 0 && r.ghostT <= 0) r.copClose++;
+      // visuals
+      c.phase += dt;
+      const on = Math.sin(c.phase * 14) > 0, lit = c.stun <= 0;
+      c.bar[0].visible = lit && on; c.bar[1].visible = lit && !on;
+      c.mesh.glow.material.color.setHex(!lit ? 0x333344 : on ? 0xff2040 : 0x2060ff);
+      g.position.set(c.x, 0, c.z); g.rotation.set(0, c.h, clamp(-vr * 0.012, -0.1, 0.1), 'YXZ');
+      for (const w of c.mesh.wheels) w.rotation.x += vf * dt / 0.46;
+    }
+  }
+};
 
 // ---------------- Audio (all synthesized) ----------------
 const Audio = {
@@ -3502,6 +3670,7 @@ function drawMinimap() {
     g.fillStyle = '#2b2152'; for (const b of L.boxes) g.fillRect(b.x0, b.z0, b.x1 - b.x0, b.z1 - b.z0);
   }
   if (WORLD.ramps) { g.fillStyle = 'rgba(47,243,255,.8)'; for (const rp of WORLD.ramps) { if (rp.ax === 'x') g.fillRect(rp.cx - rp.hl, rp.cz - 2.5, rp.hl * 2, 5); else g.fillRect(rp.cx - 2.5, rp.cz - rp.hl, 5, rp.hl * 2); } }
+  for (const c of Cruisers.list) { g.fillStyle = c.state === 'wreck' ? 'rgba(120,120,140,.7)' : (Math.sin(G.time * 12) > 0 ? '#ff2040' : '#2f6bff'); g.fillRect(c.x - 3, c.z - 3, 6, 6); }
   if (Traffic.on()) { g.fillStyle = 'rgba(200,200,220,.55)'; for (const c of Traffic.list) if (c.state === 'drive') g.fillRect(c.x - 1.6, c.z - 1.6, 3.2, 3.2); }
   g.strokeStyle = 'rgba(255,80,120,.6)'; g.lineWidth = 3 / scale; g.strokeRect(-HALF, -HALF, SIZE + R, SIZE + R);
   const dot = (x, z, col, rad, ring) => {
@@ -3627,7 +3796,7 @@ const UI = {
     const rows = [['Deliveries', r.deliveries], ['Run cash', fmt(r.cash)]];
     if (r.fine) rows.push(['Fine (40%)', '-' + fmt(r.fine)]);
     if (r.bonus) rows.push(['Escape bonus', '+' + fmt(r.bonus)]);
-    rows.push(['Banked', '<b>' + fmt(r.banked) + '</b>'], ['Max heat', '★'.repeat(r.maxHeat) || '–'], ['Drones downed', r.downed], ['Near misses', r.nearMiss || 0], ['Jumps', (r.jumps || 0) + (r.bestAir ? ' · best ' + r.bestAir.toFixed(1) + 's' : '')], ['Best drift', fmt(r.bestDrift)], ['Time', Math.floor(r.time / 60) + ':' + String(Math.floor(r.time % 60)).padStart(2, '0')], ['Bank total', fmt(save.bank)]);
+    rows.push(['Banked', '<b>' + fmt(r.banked) + '</b>'], ['Max heat', '★'.repeat(r.maxHeat) || '–'], ['Drones downed', r.downed], ['Cop cars wrecked', r.copsWrecked || 0], ['Near misses', r.nearMiss || 0], ['Jumps', (r.jumps || 0) + (r.bestAir ? ' · best ' + r.bestAir.toFixed(1) + 's' : '')], ['Best drift', fmt(r.bestDrift)], ['Time', Math.floor(r.time / 60) + ':' + String(Math.floor(r.time % 60)).padStart(2, '0')], ['Bank total', fmt(save.bank)]);
     $('sumGrid').innerHTML = rows.map((x, i) => '<span style="animation-delay:' + (i * 0.07).toFixed(2) + 's">' + x[0] + '</span><span style="animation-delay:' + (i * 0.07 + 0.03).toFixed(2) + 's">' + x[1] + '</span>').join('');
     $('sumInfo').textContent = MAP.name.toUpperCase() + ' · ' + CARS[save.car].name.toUpperCase();
     $('sumBadges').innerHTML = [r.newBest && 'NEW BEST RUN', r.newMapBest && 'BEST ON THIS MAP', r.newDrift && 'NEW DRIFT RECORD'].filter(Boolean).map(b => '<span>' + b + '</span>').join('');
@@ -3867,7 +4036,7 @@ function boot() {
   requestAnimationFrame(frame);
 }
 boot();
-if (TEST) window.__NG = { G, IN, get car() { return car; }, startRun, step, endRun, addHeat, useItem, tryRoadblock, spawnDrone, UI, save: () => save, Traffic, Particles, lots, setMap, MAP_ORDER, get mapId() { return mapId; }, heightAt, randomRoadPoint, updateHUD, WORLD, groundAt };
+if (TEST) window.__NG = { G, IN, get car() { return car; }, startRun, step, endRun, addHeat, useItem, tryRoadblock, spawnDrone, UI, save: () => save, Traffic, Particles, lots, setMap, MAP_ORDER, get mapId() { return mapId; }, heightAt, randomRoadPoint, updateHUD, WORLD, groundAt, Cruisers };
 
 })();
 </script>
