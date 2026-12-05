@@ -437,6 +437,29 @@ body.pad #hint{display:none}
 #padHint b{color:#fff}
 #editorUI:not(.hidden){animation:fadeIn .3s ease-out}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+/* photo mode */
+body.photo #hud,body.photo #ctlUI{display:none!important}
+#photoUI{position:fixed;inset:0;z-index:12;pointer-events:none}
+#photoUI .panel,#photoUI .btn,#photoUI input{pointer-events:auto}
+#phTop{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;gap:12px;align-items:center;padding:8px 14px;font-size:12px;color:#c8d6ea;white-space:nowrap}
+#phTop b{color:#ffb15c;letter-spacing:.12em}
+#phBar{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);width:min(720px,calc(100vw - 24px));padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+#phFilters{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+#phFilters .btn{flex:0 0 auto;padding:6px 12px;font-size:12.5px}
+#phBar .btn.on{background:rgba(255,138,42,.25);border-color:rgba(255,160,80,.7)}
+.phRow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.phRow label{display:flex;align-items:center;gap:8px;flex:1;min-width:140px;font-size:12px;color:#9fb6d6}
+.phRow label input{flex:1}
+.phRow .btn.go{margin-left:auto}
+#phShow{position:absolute;right:14px;bottom:14px;width:44px;height:44px;padding:0;border-radius:14px;display:none}
+#photoUI.min #phBar,#photoUI.min #phTop{display:none}
+#photoUI.min #phShow{display:flex;opacity:.55}
+#phVigLayer{position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 45%,rgba(0,0,0,.6) 100%)}
+#phFlash{position:absolute;inset:0;background:#fff;opacity:0}
+#phFlash.go{animation:phFl .45s ease-out}
+@keyframes phFl{0%{opacity:.85}100%{opacity:0}}
+@media (max-width:560px){#phTop span{display:none}.phRow label{min-width:110px}}
 </style>
 </head>
 <body>
@@ -571,6 +594,26 @@ body.pad #hint{display:none}
     <div id="joy"><div class="ax h"></div><div class="ax v"></div><span class="tag u">DIVE</span><span class="tag d">CLIMB</span><span class="tag l">L</span><span class="tag r">R</span><div id="joyKnob"></div></div>
     <div id="rud"><span class="tag l">◀ YAW</span><span class="tag r">YAW ▶</span><div id="rudKnob"></div></div>
   </div>
+</div>
+
+<div id="photoUI" class="hidden">
+  <div id="phVigLayer" class="hidden"></div>
+  <div id="phFlash"></div>
+  <div id="phTop" class="panel"><b>PHOTO MODE</b><span class="kbonly">Drag to orbit · wheel or pinch to zoom · Enter saves · O or Esc to leave</span><span class="gponly">Sticks orbit · triggers zoom · A saves · Y filter · B leaves</span></div>
+  <div id="phBar" class="panel">
+    <div id="phFilters"></div>
+    <div class="phRow">
+      <label><span>Lens</span><input type="range" id="phFov" min="12" max="95" step="1" value="55"></label>
+      <label><span>Tilt</span><input type="range" id="phRoll" min="-35" max="35" step="1" value="0"></label>
+      <button class="btn" id="phVig">Vignette</button>
+    </div>
+    <div class="phRow">
+      <button class="btn" id="phHide"><i class="ic" data-i="x"></i>Hide controls</button>
+      <button class="btn" id="phExit"><i class="ic" data-i="play"></i>Back to flying</button>
+      <button class="btn go" id="phSave"><i class="ic" data-i="camera"></i>Save photo</button>
+    </div>
+  </div>
+  <button class="btn" id="phShow"><i class="ic" data-i="camera"></i></button>
 </div>
 
 <div id="modal" class="hidden"><div id="modalBox" class="panel"></div></div>
@@ -3713,6 +3756,7 @@ const Flight = {
       c.group.add(L, L.target);
     }
     this.exSpawn();
+    this.navSetup(); this.co = null;
     const st = designStats(this.design);
     let sp, as;
     this.voy = null; this.warp = 1;
@@ -3792,6 +3836,7 @@ const Flight = {
   /* ---------- main update ---------- */
   update(dt) {
     if (!this.active) return;
+    if (this.photo) { this.photoCam(Math.min(dt, .1)); return; }
     this.pollGamepad();
     if (this.paused) { Sound.silence(); Weather.audible(false); return; }
     Weather.audible(true);
@@ -3831,6 +3876,7 @@ const Flight = {
     this.logic(dt);
     this.updateVisuals(dt);
     this.updateCamera(rdt);
+    this.lightsUpdate(rdt);
     Weather.update(this, rdt, this.voy ? this.voy.off.x : 0, this.voy ? this.voy.off.z : 0);
     this.updateHud(rdt);
     this.drawAtt(); this.syncStick(rdt);
@@ -4174,7 +4220,7 @@ const Flight = {
     else if (!this.env.infiniteFuel && c.fuelCap && fr < .08 && c.engines.some(p => !p.d.burnTime)) { w = fr <= 0 ? 'OUT OF FUEL' : 'LOW FUEL'; col = '#ffb23f'; }
     else if (Weather.torDist < 1500 && !c.onGround) { w = (this.t * 3 | 0) % 2 ? 'TORNADO' : ''; col = '#ffb23f'; }
     else if (Weather.ice > .2 && !c.onGround) { w = `ICING ${Math.round(Weather.ice * 100)}%`; col = '#9fd8ff'; }
-    const we = $('warn'); we.textContent = w; we.style.color = col;
+    const we = $('warn'); we.textContent = w; we.style.color = col; this.voiceWarn(w);
     // objective
     const ob = $('objective');
     if (this.voy && !this.done) this.voyHud();
@@ -4330,6 +4376,7 @@ const Flight = {
   },
   setPaused(p) { this.paused = p; if (p) UI.pauseMenu(); else UI.close(); },
   onKeyDown(e) {
+    if (this.photo) { if (!e.repeat && ['Escape', 'KeyO', 'KeyP'].includes(e.code)) this.photoClose(); else if (e.code === 'Enter' && !e.repeat) this.photoSave(); return; }
     if (e.repeat && !['KeyW', 'KeyS', 'KeyA', 'KeyD'].includes(e.code)) { if (this.keys.has(e.code)) return; }
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', 'Tab'].includes(e.code)) e.preventDefault();
     if (e.code === 'Escape' || e.code === 'KeyP') { if (!e.repeat) this.setPaused(!this.paused); return; }
@@ -4347,6 +4394,7 @@ const Flight = {
       case 'KeyT': this.toggleWarp(); break;
       case 'KeyK': this.toggleSmoke(); break;
       case 'KeyJ': this.dropCargo(); break;
+      case 'KeyO': this.photoOpen(); break;
     }
   },
   onKeyUp(e) { this.keys.delete(e.code); },
@@ -4357,11 +4405,13 @@ const Flight = {
     return this.ray.intersectObject(this.leverPick, false).length > 0;
   },
   onDown(e) {
+    if (this.photo) return this.photoDown(e);
     if (this.paused) return;
     if (this.camMode === 'cockpit' && this.pit.visible && this.pickLever(e)) { this.drag = { mode: 'lever', y: e.clientY, thr: this.ctl.throttle, id: e.pointerId }; renderer.domElement.style.cursor = 'ns-resize'; return; }
     this.drag = { mode: 'look', x: e.clientX, y: e.clientY, id: e.pointerId }; this.look.held = true;
   },
   onMove(e) {
+    if (this.photo) return this.photoMove(e);
     const d = this.drag;
     if (!d || d.id !== e.pointerId) {
       if (this.camMode === 'cockpit' && this.pit.visible && !d && e.pointerType === 'mouse') renderer.domElement.style.cursor = this.pickLever(e) ? 'grab' : '';
@@ -4374,8 +4424,9 @@ const Flight = {
     else { const inv = Store.get('aeroforge.invcam', false) ? -1 : 1; this.look.yaw += dx * .006 * inv; this.look.pitch = clamp(this.look.pitch - dy * .005 * inv, -1.1, 1.3); }
     this.look.idle = 0;
   },
-  onUp(e) { if (this.drag && this.drag.id === e.pointerId) { this.drag = null; this.look.held = false; this.look.idle = 0; renderer.domElement.style.cursor = ''; } },
+  onUp(e) { if (this.photo) return this.photoUp(e); if (this.drag && this.drag.id === e.pointerId) { this.drag = null; this.look.held = false; this.look.idle = 0; renderer.domElement.style.cursor = ''; } },
   onWheel(e) {
+    if (this.photo) { this.photo.dist = clamp(this.photo.dist * (1 + Math.sign(e.deltaY) * .1), 3, 600); return; }
     if (this.camMode === 'cockpit') { this.ctl.throttle = clamp(this.ctl.throttle - Math.sign(e.deltaY) * .05, 0, 1); return; }
     const base = this.craft.boundR * 1.7 + 5;
     this.orbit.dist = clamp(this.orbit.dist * (1 + Math.sign(e.deltaY) * .1), base * .4, base * 6);
@@ -4408,7 +4459,7 @@ const Flight = {
     if (edge(10)) { this.ctl.throttle = 0; this._hudT = 0; }
   },
   start() { this.active = true; this.paused = false; this.keys.clear(); },
-  stop() { this.active = false; this.paused = false; this.keys.clear(); Sound.silence(); Weather.audible(false); this.warp = 1; this.drag = null; this.look.held = false; },
+  stop() { if (this.photo) this.photoClose(); Voice.hush(); this.active = false; this.paused = false; this.keys.clear(); Sound.silence(); Weather.audible(false); this.warp = 1; this.drag = null; this.look.held = false; },
 };
 function fmtT(s) { const m = Math.floor(s / 60), r = s - m * 60; return `${m}:${r < 10 ? '0' : ''}${r.toFixed(1)}`; }
 
@@ -5102,6 +5153,362 @@ Object.assign(Flight, {
   },
 });
 
+/* ===================== lights, voice callouts, photo mode, menu music ===================== */
+function glowMat(tex) {
+  return new THREE.ShaderMaterial({
+    uniforms: { map: { value: tex }, scale: { value: 600 }, gain: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `attribute float size; attribute vec3 col; varying vec3 vc; varying float vf; uniform float scale, gain;
+      #include <common>
+      #include <logdepthbuf_pars_vertex>
+      void main(){ vec4 mv=modelViewMatrix*vec4(position,1.); float d=max(.1,-mv.z);
+        gl_PointSize=clamp(size*scale/d, 3.4, 40.); vc=col*gain; vf=clamp(1.3-d/8000.,0.,1.); gl_Position=projectionMatrix*mv;
+      #include <logdepthbuf_vertex>
+      }`,
+    fragmentShader: `uniform sampler2D map; varying vec3 vc; varying float vf;
+      #include <common>
+      #include <logdepthbuf_pars_fragment>
+      void main(){
+      #include <logdepthbuf_fragment>
+      float a=texture2D(map,gl_PointCoord).a; a=a*a*vf; if(a<.01) discard; gl_FragColor=vec4(vc,a); }`
+  });
+}
+class GlowSet {
+  constructor(n, tex) {
+    this.n = n; this.pos = new Float32Array(n * 3); this.col = new Float32Array(n * 3); this.size = new Float32Array(n);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('col', new THREE.BufferAttribute(this.col, 3).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('size', new THREE.BufferAttribute(this.size, 1).setUsage(THREE.DynamicDrawUsage));
+    this.points = new THREE.Points(g, glowMat(tex)); this.points.frustumCulled = false; this.points.renderOrder = 3;
+  }
+  set(i, x, y, z, c, s) { this.pos[i * 3] = x; this.pos[i * 3 + 1] = y; this.pos[i * 3 + 2] = z; this.rgb(i, c); if (s != null) this.size[i] = s; }
+  rgb(i, c) { this.col[i * 3] = c[0]; this.col[i * 3 + 1] = c[1]; this.col[i * 3 + 2] = c[2]; }
+  dirty(p) { const a = this.points.geometry.attributes; a.col.needsUpdate = true; if (p) { a.position.needsUpdate = a.size.needsUpdate = true; } }
+}
+const LC = { white: [1, .93, .78], green: [.3, 1, .45], red: [1, .2, .14], off: [0, 0, 0], strobe: [1.4, 1.4, 1.5], amber: [1, .7, .25] };
+const PAPI_TH = [2.5, 2.83, 3.17, 3.5].map(d => d * Math.PI / 180);
+
+/* ---------- spoken callouts ---------- */
+const Voice = {
+  ok: typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined',
+  on: Store.get('aeroforge.voice', true), last: {}, _v: undefined,
+  set(on) { this.on = on; Store.set('aeroforge.voice', on); if (!on && this.ok) try { speechSynthesis.cancel(); } catch (e) { } },
+  voice() {
+    if (this._v !== undefined && this._v) return this._v;
+    let vs = []; try { vs = speechSynthesis.getVoices() || []; } catch (e) { }
+    const en = vs.filter(v => /^en/i.test(v.lang));
+    this._v = en.find(v => /daniel|uk english male|google uk|alex|fred|male/i.test(v.name)) || en[0] || null;
+    return this._v;
+  },
+  say(txt, key, gap, cut) {
+    if (!this.on || !this.ok || Sound.vol <= 0 || !Sound.on) return;
+    const now = performance.now(); key = key || txt;
+    if (now - (this.last[key] || -1e9) < (gap || 0) * 1000) return;
+    this.last[key] = now;
+    try {
+      if (cut) speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(txt); u.rate = 1.3; u.pitch = .75; u.volume = Math.min(1, Sound.vol * 1.5);
+      const v = this.voice(); if (v) u.voice = v;
+      speechSynthesis.speak(u);
+    } catch (e) { }
+  },
+  hush() { if (this.ok) try { speechSynthesis.cancel(); } catch (e) { } }
+};
+
+/* ---------- menu music: a soft generated pad and plucks ---------- */
+const Music = {
+  vol: Store.get('aeroforge.music', .5), playing: false, next: 0, bar: 0, step: 0,
+  // Cmaj9, Am9, Fmaj7#11, G6sus: midi notes
+  CH: [[48, 55, 59, 62, 64], [45, 52, 55, 59, 60], [41, 48, 52, 55, 59], [43, 50, 55, 57, 62]],
+  PENT: [60, 62, 64, 67, 69, 72, 74, 76, 79],
+  setVol(v) { this.vol = v; Store.set('aeroforge.music', v); if (this.out) this.out.gain.setTargetAtTime(this.playing ? v * .16 : 0, Sound.ctx.currentTime, .3); },
+  build() {
+    const ctx = Sound.ctx; if (!ctx || this.out) return;
+    this.out = ctx.createGain(); this.out.gain.value = 0;
+    this.lp = ctx.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 1800;
+    const dl = ctx.createDelay(1.5), fb = ctx.createGain(), wet = ctx.createGain();
+    dl.delayTime.value = .42; fb.gain.value = .38; wet.gain.value = .35;
+    this.lp.connect(this.out); this.lp.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(this.out);
+    this.out.connect(Sound.master);
+  },
+  hz: m => 440 * Math.pow(2, (m - 69) / 12),
+  note(m, t, dur, vol, type, att) {
+    const ctx = Sound.ctx, o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.value = this.hz(m); o.detune.value = (Math.random() - .5) * 10;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + att); g.gain.setTargetAtTime(0, t + dur, dur * .35);
+    o.connect(g); g.connect(this.lp); o.start(t); o.stop(t + dur * 2.6);
+  },
+  tick(want) {
+    if (!Sound.on || !Sound.ctx) return;
+    if (!this.out) this.build();
+    const ctx = Sound.ctx, now = ctx.currentTime;
+    if (want !== this.playing) {
+      this.playing = want;
+      this.out.gain.setTargetAtTime(want ? this.vol * .16 : 0, now, want ? 1.2 : .25);
+      if (want) this.next = Math.max(this.next, now + .1);
+    }
+    if (!this.playing || this.vol <= 0) return;
+    while (this.next < now + .4) {
+      const t = this.next, beat = .55, ch = this.CH[this.bar % 4];
+      if (this.step === 0) {
+        for (const m of ch.slice(1)) this.note(m, t, beat * 7, .05, 'triangle', 1.4);
+        this.note(ch[0] - 12, t, beat * 7, .09, 'sine', .6);
+      }
+      if (Math.random() < (this.step % 2 ? .3 : .6)) {
+        const pool = this.PENT.filter(m => ch.some(c => (m - c) % 12 === 0) || Math.random() < .4);
+        const m = pool[Math.random() * pool.length | 0] || 72;
+        this.note(m, t, .35, .045, 'sine', .01);
+      }
+      this.next += beat; this.step++;
+      if (this.step >= 8) { this.step = 0; this.bar++; }
+    }
+  }
+};
+
+/* ---------- airport glow lights, PAPI, nav lights, callouts ---------- */
+Object.assign(Flight, {
+  buildApLights() {
+    const w = this.world, def = w.def, S = this.scenery, tex = this._lt || (this._lt = softTex());
+    const night = [], papi = [], rabbits = [];
+    const wl = w.water > -1e8 ? w.water : -1e9;
+    for (const r of def.runways) {
+      const P = (a, ac) => [r.x + r.dx * a - r.dz * ac, r.z + r.dz * a + r.dx * ac];
+      for (let a = -r.len / 2; a <= r.len / 2 + .1; a += 60) for (const s of [-1, 1]) {
+        const [x, z] = P(a, s * (r.w / 2 + 2)), end = Math.abs(a) > r.len / 2 - 61;
+        night.push([x, r.elev + .7, z, end ? (a < 0 ? LC.green : LC.red) : LC.white, end ? 2 : 1.6]);
+      }
+      for (const s of [-1, 1]) {
+        // threshold bar
+        for (let ac = -r.w / 2; ac <= r.w / 2 + .1; ac += 3) { const [x, z] = P(s * r.len / 2, ac); night.push([x, r.elev + .5, z, LC.green, 1.7]); }
+        // approach lights with a running "rabbit" strobe
+        const rb = [];
+        for (let k = 10; k >= 1; k--) {
+          const a = s * (r.len / 2 + k * 30), [cx, cz] = P(a, 0), h = Math.max(w.heightAt(cx, cz), wl);
+          if (h > r.elev + 3 || h < r.elev - 30) continue;
+          const y = Math.max(h + 1.2, r.elev - 2);
+          for (const ac of [-6, -3, 3, 6]) { const [x, z] = P(a, ac); night.push([x, y, z, LC.white, 1.8]); }
+          rb.push(night.length); night.push([cx, y + .2, cz, LC.white, 2.6]);
+        }
+        if (rb.length) rabbits.push(rb);
+        // PAPI: four lights left of the touchdown zone, seen from the approach side
+        const inn = Math.min(300, r.len * .22), a = s * (r.len / 2 - inn), lights = [];
+        for (let i = 0; i < 4; i++) {
+          const ac = s * (r.w / 2 + 15 + (3 - i) * 9), [x, z] = P(a, ac);
+          lights.push(papi.length); papi.push([x, r.elev + 1, z, LC.red, 2.6]);
+        }
+        papi[lights[0]].push({ out: [r.dx * s, r.dz * s], lights, x: P(a, 0)[0], z: P(a, 0)[1], y: r.elev + 1 });
+      }
+    }
+    const mk = list => { const G = new GlowSet(Math.max(1, list.length), tex); list.forEach((p, i) => G.set(i, p[0], p[1], p[2], p[3], p[4])); G.dirty(true); S.add(G.points); return G; };
+    const N = mk(night), Pp = mk(papi);
+    N.base = night.map(p => p[3]);
+    S.userData.ap = { N, P: Pp, rabbits, papis: papi.filter(p => p[5]).map(p => p[5]) };
+  },
+  navSetup() {
+    const c = this.craft;
+    if (this.nav) this.nav.points.removeFromParent();
+    this.nav = new GlowSet(6, this._lt || (this._lt = softTex()));
+    c.group.add(this.nav.points);
+    this._navT = 0;
+  },
+  navPlace() {
+    const c = this.craft, N = this.nav; if (!N) return;
+    let L = null, R = null, T = null, U = null;
+    for (const p of c.parts) {
+      if (!p.alive) continue;
+      const r = p.rel;
+      if (!L || r.x < L.rel.x) L = p; if (!R || r.x > R.rel.x) R = p;
+      if (!T || r.z > T.rel.z + .01 || (Math.abs(r.z - T.rel.z) < .01 && r.y > T.rel.y)) T = p;
+      if (Math.abs(r.x) < 1.6 && (!U || r.y > U.rel.y)) U = p;
+    }
+    const wide = L && R && R.rel.x - L.rel.x > 2.5;
+    const put = (i, p, dx, dy, dz, s) => { if (!p) { N.size[i] = 0; N.pos[i * 3 + 1] = -1e5; return; } N.pos[i * 3] = p.rel.x + dx; N.pos[i * 3 + 1] = p.rel.y + dy; N.pos[i * 3 + 2] = p.rel.z + dz; N.size[i] = s; };
+    put(0, wide && L, -.5, .1, 0, .55); put(1, wide && R, .5, .1, 0, .55);   // red / green
+    put(2, wide && L, -.5, .1, .15, .7); put(3, wide && R, .5, .1, .15, .7); // strobes
+    put(4, T, 0, .3, .5, .5);                                                // tail
+    put(5, U, 0, .6, 0, .6);                                                 // beacon
+    N.dirty(true);
+  },
+  lightsUpdate(dt) {
+    const c = this.craft, t = this.t, cam = this.cam, S = this.scenery;
+    const ps = renderer.domElement.clientHeight / (2 * Math.tan(cam.fov * Math.PI / 360)) * renderer.getPixelRatio();
+    const dayGain = this.night ? 1.15 : this.lightsOn ? .85 : .45;
+    // nav lights
+    if (this.nav) {
+      if ((this._navT -= dt) <= 0) { this._navT = .5; this.navPlace(); }
+      const N = this.nav, on = c.core.alive || c.parts.some(p => p.alive && p.eng);
+      const ph = t % 1.3, st = ph < .05 || (ph > .17 && ph < .22), bc = (t + .4) % 1.1 < .12;
+      N.rgb(0, on ? LC.red : LC.off); N.rgb(1, on ? LC.green : LC.off);
+      N.rgb(2, on && st ? LC.strobe : LC.off); N.rgb(3, on && st ? LC.strobe : LC.off);
+      const fp = this.camMode === 'cockpit' && c.core.alive;
+      N.rgb(4, on && !fp ? LC.white : LC.off); N.rgb(5, on && bc && !fp ? LC.red : LC.off);
+      N.points.material.uniforms.scale.value = ps; N.points.material.uniforms.gain.value = dayGain;
+      N.dirty(false);
+    }
+    // airport lights
+    if (!S.userData.ap) this.buildApLights();
+    const A = S.userData.ap, far = this.world.far;
+    A.N.points.visible = this.lightsOn && !far; A.P.points.visible = !far;
+    A.N.points.material.uniforms.scale.value = A.P.points.material.uniforms.scale.value = ps;
+    A.P.points.material.uniforms.gain.value = this.night ? 1 : .9;
+    if (A.N.points.visible) {
+      const k = Math.floor((t * 2.2 % 1) * 13);
+      for (const rb of A.rabbits) rb.forEach((i, j) => A.N.rgb(i, j === k ? LC.strobe : LC.off));
+      A.N.dirty(false);
+    }
+    if (A.P.points.visible) {
+      const ox = this.voy ? this.voy.off.x : 0, oz = this.voy ? this.voy.off.z : 0, vx = c.pos.x + ox, vz = c.pos.z + oz;
+      for (const B of A.papis) {
+        const dx = vx - B.x, dz = vz - B.z, along = dx * B.out[0] + dz * B.out[1], d = Math.hypot(dx, dz);
+        const ang = Math.atan2(c.pos.y - B.y, d), see = along > 30 && d < 9000;
+        B.lights.forEach((i, j) => A.P.rgb(i, !see ? LC.off : ang > PAPI_TH[j] ? LC.white : LC.red));
+      }
+      A.P.dirty(false);
+    }
+    this.callouts();
+  },
+  callouts() {
+    const c = this.craft, C = this.co || (this.co = { armed: false, prev: 0 });
+    if (c.crashed || !c.core.alive || this.done) { C.armed = false; return; }
+    const a = this.agl;
+    if (a > 130 && !c.onGround) C.armed = true;
+    if (C.armed && !c.onGround && c.vel.y < -.6) {
+      for (const h of [100, 50, 40, 30, 20, 10]) if (C.prev > h && a <= h) {
+        Voice.say(h === 100 ? 'one hundred' : String(h), 'alt', 0, true);
+        if (h === 10) C.armed = false;
+      }
+    }
+    C.prev = a;
+    if (!c.onGround && a < 250 && this.airspeed > 20) {
+      const ry = this._v.set(1, 0, 0).applyQuaternion(c.q).y;
+      if (Math.abs(ry) > .8) Voice.say('Bank angle', 'bank', 5, true);
+    }
+  },
+  voiceWarn(w) {
+    if (!w) return;
+    if (w === 'STALL') Voice.say('Stall, stall', 'stall', 3, true);
+    else if (w === 'PULL UP') Voice.say('Pull up', 'pull', 2.2, true);
+    else if (w === 'ENGINE FIRE') Voice.say('Engine fire', 'fire', 8);
+    else if (w === 'LOW FUEL') Voice.say('Low fuel', 'fuel', 30);
+    else if (w === 'OUT OF FUEL') Voice.say('Out of fuel', 'fuel0', 30);
+    else if (w === 'TORNADO') Voice.say('Windshear', 'tor', 10);
+  }
+});
+
+/* ---------- photo mode ---------- */
+const PHOTO_FILTERS = [
+  { name: 'Natural', css: '' },
+  { name: 'Vivid', css: 'saturate(1.45) contrast(1.1)' },
+  { name: 'Film', css: 'sepia(.32) contrast(1.08) saturate(1.15) brightness(1.03)' },
+  { name: 'Golden', css: 'sepia(.22) saturate(1.35) hue-rotate(-10deg) brightness(1.04)' },
+  { name: 'Cold', css: 'saturate(.8) hue-rotate(12deg) brightness(1.06) contrast(1.05)' },
+  { name: 'Mono', css: 'grayscale(1) contrast(1.22)' },
+  { name: 'Noir', css: 'grayscale(1) contrast(1.6) brightness(.9)' },
+];
+Object.assign(Flight, {
+  photoOpen() {
+    if (!this.active || this.photo || !this.craft) return;
+    if (UI.isOpen()) { UI.onClose = null; UI.close(); }
+    const c = this.craft, cam = this.cam, off = this._v.copy(cam.position).sub(c.pos);
+    let dist = off.length(), th = Math.atan2(off.x, off.z), ph = Math.acos(clamp(off.y / Math.max(dist, .01), -1, 1));
+    if (!(dist > 2 && dist < 90) || ph < .25) { dist = c.boundR * 2.2 + 7; const f = this._v2.set(0, 0, -1).applyQuaternion(c.q); th = Math.atan2(-f.x, -f.z) + .75; ph = 1.32; }
+    this.photo = { th, ph, dist, fov: Math.round(cam.fov), filter: 0, vig: false, roll: 0, ptrs: new Map(), wasPaused: this.paused };
+    this.paused = true;
+    c.core.mesh.visible = true; this.pit.visible = false;
+    document.body.classList.add('photo'); $('photoUI').classList.remove('hidden', 'min');
+    Sound.silence(); Weather.audible(false); Voice.hush();
+    this.photoUIUpdate();
+  },
+  photoClose() {
+    if (!this.photo) return;
+    this.photo = null; this.paused = false;
+    renderer.domElement.style.filter = '';
+    document.body.classList.remove('photo'); $('photoUI').classList.add('hidden');
+    this.setCam(this.camMode, true);
+  },
+  photoUIUpdate() {
+    const P = this.photo; if (!P) return;
+    $('phFilters').querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', i === P.filter));
+    renderer.domElement.style.filter = PHOTO_FILTERS[P.filter].css || '';
+    $('phVig').classList.toggle('on', P.vig); $('phVigLayer').classList.toggle('hidden', !P.vig);
+    const f = $('phFov'); f.value = P.fov; rangeFill(f);
+    const r = $('phRoll'); r.value = P.roll; rangeFill(r);
+  },
+  photoBind() {
+    const UIb = $('photoUI');
+    $('phFilters').innerHTML = PHOTO_FILTERS.map((f, i) => `<button class="btn" data-f="${i}">${f.name}</button>`).join('');
+    $('phFilters').querySelectorAll('button').forEach(b => b.onclick = () => { if (!this.photo) return; this.photo.filter = +b.dataset.f; this.photoUIUpdate(); Sound.click(); });
+    $('phFov').oninput = e => { if (this.photo) { this.photo.fov = +e.target.value; rangeFill(e.target); } };
+    $('phRoll').oninput = e => { if (this.photo) { this.photo.roll = +e.target.value; rangeFill(e.target); } };
+    $('phVig').onclick = () => { if (this.photo) { this.photo.vig = !this.photo.vig; this.photoUIUpdate(); } };
+    $('phHide').onclick = e => { e.stopPropagation(); UIb.classList.add('min'); };
+    $('phShow').onclick = () => UIb.classList.remove('min');
+    $('phSave').onclick = () => this.photoSave();
+    $('phExit').onclick = () => this.photoClose();
+  },
+  photoCam(dt) {
+    const P = this.photo, c = this.craft, cam = this.cam;
+    const S = Pad.st;
+    if (S) {
+      const lx = S.ax[0] || 0, ly = S.ax[1] || 0, rx = S.ax[2] || 0, ry = S.ax[3] || 0;
+      P.th -= (lx + rx) * dt * 1.6; P.ph = clamp(P.ph - (ly + ry) * dt * 1.2, .08, 3.06);
+      const z = (S.val(7) || 0) - (S.val(6) || 0); if (z) P.dist = clamp(P.dist * (1 - z * dt * 1.2), 3, 600);
+      if (S.edge(1) || S.edge(9)) return this.photoClose();
+      if (S.edge(0)) this.photoSave();
+      if (S.edge(3)) { P.filter = (P.filter + 1) % PHOTO_FILTERS.length; this.photoUIUpdate(); }
+    }
+    const tg = c.pos, d = P.dist;
+    cam.position.set(tg.x + Math.sin(P.ph) * Math.sin(P.th) * d, tg.y + Math.cos(P.ph) * d, tg.z + Math.sin(P.ph) * Math.cos(P.th) * d);
+    this.world.groundAt(cam.position.x, cam.position.z, cam.position.y, this._g);
+    cam.position.y = Math.max(cam.position.y, this._g.h + 1, this.world.water > -1e8 ? this.world.water + .8 : -1e9);
+    cam.up.set(0, 1, 0); cam.lookAt(tg.x, tg.y + .5, tg.z);
+    if (P.roll) cam.rotateZ(P.roll * Math.PI / 180);
+    if (Math.abs(cam.fov - P.fov) > .01) { cam.fov = P.fov; cam.near = .3; cam.updateProjectionMatrix(); }
+    this.sky.position.copy(cam.position);
+    const ps = renderer.domElement.clientHeight / (2 * Math.tan(cam.fov * Math.PI / 360)) * renderer.getPixelRatio();
+    this.smoke.mat.uniforms.scale.value = this.glow.mat.uniforms.scale.value = ps;
+  },
+  photoDown(e) { const P = this.photo; P.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); P.pinch = null; },
+  photoMove(e) {
+    const P = this.photo, p = P.ptrs.get(e.pointerId); if (!p) return;
+    if (P.ptrs.size >= 2) {
+      p.x = e.clientX; p.y = e.clientY;
+      const [a, b] = [...P.ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (P.pinch) P.dist = clamp(P.dist * P.pinch / Math.max(20, d), 3, 600);
+      P.pinch = d; return;
+    }
+    P.th -= (e.clientX - p.x) * .008; P.ph = clamp(P.ph - (e.clientY - p.y) * .008, .08, 3.06);
+    p.x = e.clientX; p.y = e.clientY;
+  },
+  photoUp(e) { const P = this.photo; P.ptrs.delete(e.pointerId); P.pinch = null; },
+  photoSave() {
+    const P = this.photo; if (!P) return;
+    this.photoCam(0); this.render();
+    const src = renderer.domElement, w = src.width, h = src.height;
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d');
+    const css = PHOTO_FILTERS[P.filter].css;
+    if (css && 'filter' in g) g.filter = css;
+    g.drawImage(src, 0, 0); g.filter = 'none';
+    if (P.vig) {
+      const gr = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * .35, w / 2, h / 2, Math.hypot(w, h) * .55);
+      gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.6)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    }
+    const fs = Math.max(12, h * .022);
+    g.font = `700 ${fs}px system-ui, sans-serif`; g.fillStyle = 'rgba(255,255,255,.8)'; g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = fs * .4;
+    g.fillText(`AEROFORGE · ${(this.opts.name || 'My Plane').toUpperCase()}`, fs * 1.1, h - fs * 1.1);
+    const name = 'aeroforge-' + String(this.opts.name || 'plane').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + Date.now().toString(36) + '.png';
+    const done = url => { const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); };
+    try {
+      if (cv.toBlob) cv.toBlob(b => { if (!b) return; const u = URL.createObjectURL(b); done(u); setTimeout(() => URL.revokeObjectURL(u), 5000); }, 'image/png');
+      else done(cv.toDataURL('image/png'));
+    } catch (e) { toast('Could not save the photo here'); return; }
+    this._lastShot = cv;
+    const fl = $('phFlash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');
+    Sound.init(); Sound.burst(4200, .08, .35, 'highpass'); setTimeout(() => Sound.burst(2600, .1, .25, 'highpass'), 90);
+    toast('Photo saved', 1200);
+  }
+});
+
 /* ===================== dialogs ===================== */
 const SHARE_TYPES = SHARE_ORDER;
 const UI = {
@@ -5311,10 +5718,12 @@ const UI = {
     const G = (k, c) => `<span class="${c ? 'gpb ' + c : 'gpw'}">${k}</span>`;
     if (tab === 'pad') return `<div class="ctlGrid">${row('Pitch and roll', G('Left stick'))}${row('Throttle up / down', G('RT') + G('LT'))}${row('Throttle steps', G('D-pad ▲') + G('▼'))}${row('Rudder', G('LB') + G('RB'))}${row('Flaps', G('A', 'a'))}${row('Brakes (hold)', G('B', 'b'))}${row('Flight assist', G('X', 'x'))}${row('Camera view', G('Y', 'y'))}${row('Look around', G('Right stick'))}${row('Centre camera', G('R3'))}${row('Cut throttle', G('L3'))}${row('Respawn', G('Back'))}${row('Pause', G('Start'))}${surv ? row('Extinguisher / repair or restart', G('D-pad ◀') + G('▶')) : ''}${surv ? row('Time warp (ocean)', G('View')) : ''}${row('Menus', G('D-pad') + G('A', 'a') + G('B', 'b'))}${row('Hangar', G('LB') + G('RB') + ' part · ' + G('Y', 'y') + ' turn')}</div><p class="note">Rumble kicks in on hard landings, impacts, stalls and when parts break off.</p>`;
     if (tab === 'touch') return `<div class="ctlGrid">${row('Pitch and roll', 'Drag the round stick (bottom right)')}${row('Rudder', 'Slide the bar under the stick')}${row('Throttle', 'Drag the lever (bottom left)')}${row('Look around', 'Drag anywhere else')}${row('Flaps, brakes, camera', 'Buttons under the map')}${row('Pause', 'Top button under the map')}</div><p class="note">Pull the stick down to climb, push it up to dive. It works with a mouse too.</p>`;
-    return `<div class="ctlGrid">${row('Pitch', K('W S'))}${row('Roll', K('A D'))}${row('Rudder and nose wheel', K('Q E'))}${row('Throttle', K('Shift Z'))}${row('Cut throttle', K('X'))}${row('Brakes', K('B') + K('Space'))}${row('Flaps', K('F'))}${row('Camera view', K('C'))}${row('Flight assist', K('H'))}${row('Respawn', K('R'))}${row('Pause', K('Esc'))}${surv ? row('Extinguisher / repair or restart', K('G I')) : ''}${surv ? row('Time warp (ocean)', K('T')) : ''}${row('Look around', 'Drag the view')}${row('Zoom / throttle in cockpit', 'Mouse wheel')}</div>`;
+    return `<div class="ctlGrid">${row('Pitch', K('W S'))}${row('Roll', K('A D'))}${row('Rudder and nose wheel', K('Q E'))}${row('Throttle', K('Shift Z'))}${row('Cut throttle', K('X'))}${row('Brakes', K('B') + K('Space'))}${row('Flaps', K('F'))}${row('Camera view', K('C'))}${row('Flight assist', K('H'))}${row('Respawn', K('R'))}${row('Photo mode', K('O'))}${row('Pause', K('Esc'))}${surv ? row('Extinguisher / repair or restart', K('G I')) : ''}${surv ? row('Time warp (ocean)', K('T')) : ''}${row('Look around', 'Drag the view')}${row('Zoom / throttle in cockpit', 'Mouse wheel')}</div>`;
   },
   settingsHTML() {
     return `<div class="check" style="cursor:default"><span style="display:flex;align-items:center;gap:8px">${ic('volume')}Volume</span><input type="range" class="sVol" min="0" max="1" step=".05" value="${Sound.vol}" style="flex:1;max-width:220px;width:auto;height:22px"></div>
+      <div class="check" style="cursor:default"><span style="display:flex;align-items:center;gap:8px">${ic('star')}Menu music</span><input type="range" class="sMus" min="0" max="1" step=".05" value="${Music.vol}" style="flex:1;max-width:220px;width:auto;height:22px"></div>
+      <label class="check"><span>Voice callouts (altitude, stall, pull up)${Voice.ok ? '' : ' · not supported in this browser'}</span><input type="checkbox" class="sVoice" ${Voice.on ? 'checked' : ''}></label>
       <label class="check"><span>On-screen joystick and rudder</span><input type="checkbox" class="sJoy" ${Store.get('aeroforge.joy', true) ? 'checked' : ''}></label>
       <label class="check"><span>Flight assist (steadier, still breakable)</span><input type="checkbox" class="sAs" ${Store.get('aeroforge.assist', true) ? 'checked' : ''}></label>
       <label class="check"><span>Invert pitch (W pulls up)</span><input type="checkbox" class="sInv" ${Store.get('aeroforge.invert', false) ? 'checked' : ''}></label>
@@ -5324,6 +5733,8 @@ const UI = {
   bindSettings(b) {
     const q = c => b.querySelector(c);
     q('.sVol').oninput = e => { Sound.setVol(+e.target.value); rangeFill(e.target); };
+    q('.sMus').oninput = e => { Music.setVol(+e.target.value); rangeFill(e.target); };
+    q('.sVoice').onchange = e => { Voice.set(e.target.checked); if (e.target.checked) { Sound.init(); Voice.say('Callouts on', 'test', 0, true); } };
     q('.sCam').onchange = e => Store.set('aeroforge.invcam', e.target.checked);
     q('.sRum').onchange = e => { Store.set('aeroforge.rumble', e.target.checked); if (e.target.checked) Pad.rumble(.5, .5, 200); };
     q('.sJoy').onchange = e => { Store.set('aeroforge.joy', e.target.checked); if (App.state === 'flight') App.show('ctlUI', e.target.checked); };
@@ -5340,6 +5751,7 @@ const UI = {
           <button class="btn go big" id="pRes">${ic('play')}Resume</button>
           <button class="btn big" id="pRe">${ic('reset')}${surv ? 'Restart emergency' : 'Respawn'}</button>
           <button class="btn big" id="pHan">${ic(surv ? 'plane' : F.mode === 'mission' ? 'target' : 'hangar')}${surv ? 'Choose another plane' : F.mode === 'mission' ? 'Missions' : 'Back to hangar'}</button>
+          <button class="btn big" id="pPhoto">${ic('camera')}Photo mode</button>
           <button class="btn big" id="pMenu">${ic('home')}Main menu</button>
         </div>
         <div>
@@ -5355,6 +5767,7 @@ const UI = {
     b.querySelector('#pRes').onclick = () => this.close();
     b.querySelector('#pRe').onclick = () => { this.close(); F.spawn(); };
     b.querySelector('#pHan').onclick = () => { this.onClose = null; this.close(); App.toHangar(); };
+    b.querySelector('#pPhoto').onclick = () => F.photoOpen();
     b.querySelector('#pMenu').onclick = () => { this.onClose = null; this.close(); App.toMenu(); };
     this.bindSettings(b);
   },
@@ -5380,7 +5793,7 @@ const App = {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     hydrateIcons(); Pad.init();
-    Editor.init(); Flight.init();
+    Editor.init(); Flight.init(); Flight.photoBind();
     Editor.env = makeEnv(0xc9d6ea, 0x6f7d92, 0x22262e, V3(.5, .8, .4), .45);
     const cur = Store.get('aeroforge.current', null);
     if (cur && cur.parts && cur.parts.length) { Editor.name = cur.name || 'My Plane'; Editor.load(cur.parts); }
@@ -5540,6 +5953,7 @@ const App = {
     requestAnimationFrame(t2 => this.loop(t2));
     const dt = Math.min(.1, Math.max(0, (t - this.last) / 1000)); this.last = t;
     Pad.poll(dt);
+    Music.tick(this.state !== 'flight' && this.state !== 'loading' && !document.hidden);
     if (this.state === 'flight') { Flight.update(dt); Flight.render(); }
     else {
       if (this.state !== 'editor') Editor.orbit.th += dt * .12;
