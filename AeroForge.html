@@ -526,6 +526,8 @@ body.photo #hud,body.photo #ctlUI{display:none!important}
     <div class="lbl">Tool</div>
     <button class="tbtn on" data-tool="place"><span class="k">P</span><i class="ic" data-i="plus"></i>Place</button>
     <button class="tbtn" data-tool="delete"><span class="k">X</span><i class="ic" data-i="eraser"></i>Delete</button>
+    <button class="tbtn" data-tool="move"><span class="k">V</span><i class="ic" data-i="arrow"></i>Move</button>
+    <button class="tbtn" data-tool="pick"><span class="k">Q</span><i class="ic" data-i="target"></i>Copy</button>
     <button class="tbtn" data-tool="paint"><i class="ic" data-i="brush"></i>Paint</button>
     <button class="tbtn" data-tool="tune"><i class="ic" data-i="sliders"></i>Tune</button>
     <div class="lbl">Rotate</div>
@@ -536,6 +538,7 @@ body.photo #hud,body.photo #ctlUI{display:none!important}
     <div class="lbl">Edit</div>
     <button class="tbtn" id="bUndo"><i class="ic" data-i="undo"></i>Undo</button>
     <button class="tbtn" id="bRedo"><i class="ic" data-i="redo"></i>Redo</button>
+    <button class="tbtn" id="bCentre" style="grid-column:1/-1;height:40px;flex-direction:row;gap:7px" title="Move the plane to the middle (arrow keys and Page Up/Down nudge it)"><i class="ic" data-i="target"></i>Centre plane</button>
     <button class="tbtn red" id="bClear" style="grid-column:1/-1;height:40px;flex-direction:row;gap:7px"><i class="ic" data-i="trash"></i>Clear all</button>
   </div>
   <div id="stats" class="panel"></div>
@@ -551,7 +554,7 @@ body.photo #hud,body.photo #ctlUI{display:none!important}
       <div class="mini"><div><span>Climb</span><b id="hVs">0</b></div><div><span>Throttle</span><b id="hThr">0%</b></div><div><span>G</span><b id="hG">1.0</b></div></div>
       <div id="fuelRow"><span>FUEL</span><div id="fuelbar"><div></div></div><b id="hFuel">-</b></div>
       <div id="engines"></div>
-      <div id="flags"><span id="fAssist">ASSIST</span><span id="fFlaps">FLAPS</span><span id="fBrake">BRAKE</span><span id="fGod">UNBREAKABLE</span></div>
+      <div id="flags"><span id="fAssist">ASSIST</span><span id="fFlaps">FLAPS</span><span id="fBrake">BRAKE</span><span id="fGod">UNBREAKABLE</span><span id="fTrim" style="display:none">TRIM</span></div>
     </div>
     <canvas id="att" width="208" height="208"></canvas>
   </div>
@@ -2740,6 +2743,8 @@ const Editor = {
   refreshPalette() { $('palette').querySelectorAll('.pbtn').forEach(b => b.classList.toggle('on', b.dataset.t === this.type)); },
   setTool(t) {
     if (t === 'tune' && !this.advanced) { toast('Part tuning is a Sandbox mode tool'); return; }
+    if (this.moving && t !== 'move') this.cancelMove();
+    if (t === 'pick') { toast('Point at a part and click it to copy it', 1400); }
     this.tool = t; document.querySelectorAll('#tools [data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
     if (t !== 'tune') this.sel = null;
     this.makeGhost(); this.updateTune(); this.hint();
@@ -2748,6 +2753,7 @@ const Editor = {
     document.querySelectorAll('#tools [data-tool]').forEach(b => b.onclick = () => this.setTool(b.dataset.tool));
     $('bRotY').onclick = () => this.rotate('y'); $('bRotZ').onclick = () => this.rotate('z');
     $('bMirror').onclick = () => { this.mirror = !this.mirror; $('bMirror').classList.toggle('on', this.mirror); this.makeGhost(); };
+    $('bCentre').onclick = () => this.centre();
     $('bUndo').onclick = () => this.doUndo(); $('bRedo').onclick = () => this.doRedo();
     $('bMarkers').onclick = () => { this.markers = !this.markers; $('bMarkers').classList.toggle('on', this.markers); this.refreshStats(); };
     $('bMarkers').classList.toggle('on', this.markers);
@@ -2761,14 +2767,16 @@ const Editor = {
     $('planeName').oninput = e => { this.name = e.target.value; this.autosave(); };
     $('flyBtn').onclick = () => App.flySetup();
   },
-  rotate(ax) { if (ax === 'y') this.ry = (this.ry + 1) % 4; else this.rz = (this.rz + 1) % 4; this.makeGhost(); toast(ax === 'y' ? `Turned ${this.ry * 90}°` : `Rolled ${this.rz * 90}°`, 700); },
+  rotate(ax) {
+    if (this.moving) { const r = this.moving.rec; if (ax === 'y') r.ry = ((r.ry || 0) + 1) % 4; else r.rz = ((r.rz || 0) + 1) % 4; this.makeGhost(); return; }
+    if (ax === 'y') this.ry = (this.ry + 1) % 4; else this.rz = (this.rz + 1) % 4; this.makeGhost(); toast(ax === 'y' ? `Turned ${this.ry * 90}°` : `Rolled ${this.rz * 90}°`, 700); },
   records() { return [...this.parts.values()].map(o => o.rec); },
   snapshot() { this.undo.push(JSON.stringify(this.records())); if (this.undo.length > 80) this.undo.shift(); this.redo = []; },
-  doUndo() { if (!this.undo.length) return toast('Nothing to undo'); this.redo.push(JSON.stringify(this.records())); this.load(JSON.parse(this.undo.pop()), true); },
+  doUndo() { if (this.moving) return this.cancelMove(); if (!this.undo.length) return toast('Nothing to undo'); this.redo.push(JSON.stringify(this.records())); this.load(JSON.parse(this.undo.pop()), true); },
   doRedo() { if (!this.redo.length) return toast('Nothing to redo'); this.undo.push(JSON.stringify(this.records())); this.load(JSON.parse(this.redo.pop()), true); },
   load(list, keepName) {
     for (const o of this.parts.values()) { if (o.mesh) this.group.remove(o.mesh); this.picks.remove(o.pick); }
-    this.parts.clear(); this.sel = null;
+    this.parts.clear(); this.sel = null; if (this.moving) { this.moving = null; this.makeGhost(); }
     for (const r of list) this.addRec(Object.assign({ ry: 0, rz: 0, c: null, s: 1, p: 1 }, r));
     this.changed(true);
   },
@@ -2822,6 +2830,8 @@ const Editor = {
     const t = this.tool, d = PART_DEFS[this.type];
     const msg = t === 'place' ? `<b>${d.name}:</b> ${esc(d.desc)}<br>Click a part face to attach. <kbd>R</kbd> turn · <kbd>T</kbd> roll · <kbd>M</kbd> mirror ${this.mirror ? 'on' : 'off'} · right click deletes · right drag orbits<span class="gponly"> · <span class="gpw">LB</span><span class="gpw">RB</span> change part · right stick orbits</span>.`
       : t === 'delete' ? 'Click parts to remove them. Mirror removes both sides.'
+      : t === 'move' ? (this.moving ? `Moving <b>${PART_DEFS[this.moving.rec.t].name}</b>: click where it should go. <kbd>R</kbd> turn · <kbd>T</kbd> roll · <kbd>Esc</kbd> or right click puts it back.` : 'Click a part to pick it up, then click where it should go. Mirror moves both sides.')
+      : t === 'pick' ? 'Click a part to copy its type and angle, then place copies of it. Shortcut: point and press <kbd>Q</kbd>.'
         : t === 'paint' ? 'Pick a colour on the right, then click parts to paint them.'
           : 'Click a part to tune its strength, engine power and colour.';
     $('hint').innerHTML = msg;
@@ -2856,10 +2866,12 @@ const Editor = {
   makeGhost() {
     for (const g of [this.ghost, this.ghost2]) if (g) this.scene.remove(g);
     this.ghost = this.ghost2 = null;
-    if (this.tool !== 'place') return;
-    const mk = (ry, rz) => { const g = buildPartMesh(this.type, null); g.traverse(m => { if (m.isMesh) { m.material = this.ghostMat; m.castShadow = false; } }); g.quaternion.copy(partQuat(ry, rz)); g.visible = false; this.scene.add(g); return g; };
-    this.ghost = mk(this.ry, this.rz);
-    const mp = mirrorPart({ t: this.type, x: 1, y: 0, z: 0, ry: this.ry, rz: this.rz });
+    const mv = this.tool === 'move' && this.moving;
+    if (this.tool !== 'place' && !mv) return;
+    const T = mv ? this.moving.rec.t : this.type, RY = mv ? this.moving.rec.ry || 0 : this.ry, RZ = mv ? this.moving.rec.rz || 0 : this.rz;
+    const mk = (ry, rz) => { const g = buildPartMesh(T, mv ? this.moving.rec.c : null); g.traverse(m => { if (m.isMesh) { m.material = this.ghostMat; m.castShadow = false; } }); g.quaternion.copy(partQuat(ry, rz)); g.visible = false; this.scene.add(g); return g; };
+    this.ghost = mk(RY, RZ);
+    const mp = mirrorPart({ t: T, x: 1, y: 0, z: 0, ry: RY, rz: RZ });
     this.ghost2 = mk(mp.ry, mp.rz);
   },
   setGhostMat(g, ok) { g.traverse(m => { if (m.isMesh) m.material = ok ? this.ghostMat : this.badMat; }); },
@@ -2889,13 +2901,14 @@ const Editor = {
     return null;
   },
   hover(cx, cy) {
-    if (this.tool !== 'place' || !this.ghost) return;
+    this.lastPtr = { x: cx, y: cy };
+    if ((this.tool !== 'place' && !(this.tool === 'move' && this.moving)) || !this.ghost) return;
     const h = this.pick(cx, cy);
     if (!h) { this.ghost.visible = this.ghost2.visible = false; this.target = null; return; }
     const [x, y, z] = h.cell; this.target = h.cell;
-    const err = this.canPlace(x, y, z, this.type);
+    const err = this.canPlace(x, y, z, this.moving ? this.moving.rec.t : this.type);
     this.ghost.visible = true; this.ghost.position.set(x, y, z); this.setGhostMat(this.ghost, !err);
-    const mirrorOk = this.mirror && x !== 0;
+    const mirrorOk = this.moving ? !!this.moving.m && x !== 0 : this.mirror && x !== 0;
     this.ghost2.visible = mirrorOk; if (mirrorOk) { this.ghost2.position.set(-x, y, z); this.setGhostMat(this.ghost2, !err); }
   },
   click(cx, cy) {
@@ -2908,12 +2921,52 @@ const Editor = {
       if (this.mirror && x !== 0) { const m = mirrorPart(rec); if (!this.parts.has(cellKey(m.x, m.y, m.z)) && !PART_DEFS[m.t].core && Math.abs(m.x) <= BOUNDS.x) this.addRec(m); }
       Sound.click(); this.changed(); this.hover(cx, cy);
     } else if (this.tool === 'delete') { if (h.key) this.deleteAt(h.key); }
+    else if (this.tool === 'pick') { if (h.key) this.copyPart(h.rec); }
+    else if (this.tool === 'move') {
+      if (!this.moving) {
+        if (!h.key) return;
+        this.snapshot();
+        const r = h.rec, mk = cellKey(-r.x, r.y, r.z), mo = this.mirror && r.x !== 0 ? this.parts.get(mk) : null, m = mo && mo.rec.t === r.t ? mo.rec : null;
+        this.moving = { rec: r, m, orig: [Object.assign({}, r), m && Object.assign({}, m)].filter(Boolean) };
+        this.removeKey(h.key); if (m) this.removeKey(mk);
+        Sound.click(); this.changed(); this.makeGhost(); this.hover(cx, cy); this.hint();
+      } else {
+        const [x, y, z] = h.cell, M = this.moving, err = this.canPlace(x, y, z, M.rec.t);
+        if (err) { toast(err); return; }
+        const r = Object.assign({}, M.rec, { x, y, z }); this.addRec(r);
+        if (M.m && x !== 0) { const mp = mirrorPart(r); if (!this.parts.has(cellKey(mp.x, mp.y, mp.z)) && Math.abs(mp.x) <= BOUNDS.x) this.addRec(Object.assign(mp, { c: M.m.c, s: M.m.s, p: M.m.p })); }
+        this.moving = null; Sound.click(); this.changed(); this.makeGhost(); this.hint();
+      }
+    }
     else if (this.tool === 'paint') {
       if (!h.key) return; this.snapshot();
       const recs = [h.rec]; if (this.mirror && h.rec.x) { const m = this.parts.get(cellKey(-h.rec.x, h.rec.y, h.rec.z)); if (m) recs.push(m.rec); }
       for (const r of recs) { const k = cellKey(r.x, r.y, r.z); r.c = this.paint; this.removeKey(k); this.addRec(r); }
       Sound.click(); this.changed();
     } else if (this.tool === 'tune') { this.sel = h.key; this.updateTune(); }
+  },
+  cancelMove() {
+    const M = this.moving; if (!M) return; this.moving = null;
+    for (const r of M.orig) if (!this.parts.has(cellKey(r.x, r.y, r.z))) this.addRec(r);
+    this.undo.pop(); this.changed(); this.makeGhost(); this.hint();
+  },
+  copyPart(r) {
+    this.type = r.t; this.ry = r.ry || 0; this.rz = r.rz || 0;
+    this.setTool('place'); this.refreshPalette(); this.makeGhost(); this.hint();
+    const el = $('plist').querySelector('.pbtn.on'); el && el.scrollIntoView({ block: 'nearest' });
+    toast(`Copied ${PART_DEFS[r.t].name}`, 900); Sound.click();
+  },
+  shiftAll(dy, dz) {
+    const recs = this.records(); if (!recs.length || this.moving) return;
+    if (recs.some(r => r.y + dy < BOUNDS.y0 || r.y + dy > BOUNDS.y1 || Math.abs(r.z + dz) > BOUNDS.z)) return toast('It would leave the build area', 900);
+    this.snapshot(); this.load(recs.map(r => Object.assign({}, r, { y: r.y + dy, z: r.z + dz })), true);
+    Sound.click();
+  },
+  centre() {
+    const recs = this.records(); if (!recs.length) return;
+    const st = designStats(recs), dz = -Math.round(st.com.z), dy = BOUNDS.y0 - Math.min(...recs.map(r => r.y));
+    if (!dz && !dy) return toast('Already centred', 900);
+    this.shiftAll(dy, dz); toast('Plane centred', 900);
   },
   deleteAt(k) {
     const o = this.parts.get(k); if (!o) return; this.snapshot();
@@ -2963,6 +3016,7 @@ const Editor = {
     const I = this.input; const had = I.ptrs.has(e.pointerId); I.ptrs.delete(e.pointerId);
     if (!had) return;
     if (I.mode === 'click' && I.moved <= 7) this.click(e.clientX, e.clientY);
+    else if (I.mode === 'orbit' && I.btn === 2 && I.moved <= 7 && this.moving) this.cancelMove();
     else if (I.mode === 'orbit' && I.btn === 2 && I.moved <= 7) { const h = this.pick(e.clientX, e.clientY); if (h && h.key) this.deleteAt(h.key); }
     if (!I.ptrs.size) I.mode = null;
   },
@@ -2973,6 +3027,11 @@ const Editor = {
     if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); e.shiftKey ? this.doRedo() : this.doUndo(); return; }
     if ((e.ctrlKey || e.metaKey) && k === 'y') { e.preventDefault(); this.doRedo(); return; }
     if ((e.ctrlKey || e.metaKey) && k === 's') { e.preventDefault(); this.save(); return; }
+    if (k === 'escape' && this.moving) { this.cancelMove(); return; }
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); this.shiftAll(0, e.key === 'ArrowUp' ? -1 : 1); return; }
+    if (e.key === 'PageUp' || e.key === 'PageDown') { e.preventDefault(); this.shiftAll(e.key === 'PageUp' ? 1 : -1, 0); return; }
+    if (k === 'q') { const L = this.lastPtr, h = L && this.pick(L.x, L.y); if (h && h.key) this.copyPart(h.rec); else toast('Point at a part first', 900); return; }
+    if (k === 'v') { this.setTool('move'); return; }
     if (k === 'r') this.rotate('y'); else if (k === 't') this.rotate('z');
     else if (k === 'm') $('bMirror').onclick();
     else if (k === 'x' || k === 'delete') this.setTool('delete');
@@ -2989,7 +3048,7 @@ const Editor = {
   padHint() {
     const el = $('padHint'); if (!el) return;
     const G = (k, c) => `<span class="${c ? 'gpb ' + c : 'gpw'}">${k}</span>`;
-    const tool = { place: 'Place', delete: 'Delete', paint: 'Paint', tune: 'Select' }[this.tool] || 'Use';
+    const tool = { place: 'Place', delete: 'Delete', move: this.moving ? 'Drop' : 'Pick up', paint: 'Paint', tune: 'Select' }[this.tool] || 'Use';
     el.innerHTML = this.padMode === 'build'
       ? `<span>${G('L')}Aim</span><span>${G('A', 'a')}${tool}</span><span>${G('X', 'x')}Delete</span><span>${G('Y', 'y')}Turn</span><span>${G('B', 'b')}Undo</span><span>${G('LB')}${G('RB')}Category</span><span>${G('◀')}${G('▶')}Part</span><span>${G('▲')}${G('▼')}Tool</span><span>${G('R')}Orbit</span><span>${G('VIEW')}Menus</span><span>${G('START')}Fly</span>`
       : `<span>${G('D-pad')}Move</span><span>${G('A', 'a')}Select</span><span>${G('LB')}${G('RB')}Category</span><span>${G('B', 'b')}${G('VIEW')}Back to building</span>`;
@@ -3009,9 +3068,9 @@ const Editor = {
     toast(PART_DEFS[this.type].name, 800);
   },
   padTool(d) {
-    const tools = ['place', 'delete', 'paint', ...(this.advanced ? ['tune'] : [])];
+    const tools = ['place', 'delete', 'move', 'paint', ...(this.advanced ? ['tune'] : [])];
     const i = Math.max(0, tools.indexOf(this.tool)); this.setTool(tools[(i + d + tools.length) % tools.length]);
-    toast({ place: 'Place parts', delete: 'Delete parts', paint: 'Paint', tune: 'Tune a part' }[this.tool], 800); this.padHint();
+    toast({ place: 'Place parts', delete: 'Delete parts', move: 'Move parts', paint: 'Paint', tune: 'Tune a part' }[this.tool], 800); this.padHint();
   },
   padBuild(st, dt) {
     const { edge, ax, b } = st, c = this.cur;
@@ -3024,7 +3083,7 @@ const Editor = {
     const z = st.val(7) - st.val(6); if (z) this.orbit.dist = clamp(this.orbit.dist * (1 - z * dt * 1.2), 5, 120);
     if (edge(0)) { this.click(c.x, c.y); Pad.rumble(.15, .3, 60); }
     if (edge(2)) { const h = this.pick(c.x, c.y); if (h && h.key) { this.deleteAt(h.key); Pad.rumble(.3, .2, 70); } }
-    if (edge(1)) this.doUndo();
+    if (edge(1)) { if (this.moving) this.cancelMove(); else this.doUndo(); }
     if (edge(3)) this.rotate('y');
     if (edge(11)) this.rotate('z');
     if (edge(10)) $('bMirror').onclick();
@@ -3535,6 +3594,7 @@ const TIMES = {
   sunset: { sun: [-.88, .13, -.45], sunC: 0xffa765, sunI: 1.05, hemiS: 0xffc29a, hemiG: 0x40303a, hemiI: .5, top: 0x30427e, hor: 0xf3a07a, stars: 0 },
   night: { sun: [.35, .6, .45], sunC: 0x9fb4ff, sunI: .32, hemiS: 0x3a4c80, hemiG: 0x0c0e16, hemiI: .32, top: 0x030714, hor: 0x111d38, stars: 1 }
 };
+const STICK = { smooth: { e: 1.7, k: 2.2 }, normal: { e: 1.3, k: 3.2 }, sharp: { e: 1, k: 4.6 } };
 const WINDS = { calm: 0, breeze: 5, strong: 11, storm: 17 };
 const CAUSE = { overload: 'torn off', landing: 'collapsed', crash: 'smashed', scrape: 'ground away', fire: 'burned away', splash: 'ripped off' };
 const DIFF = {
@@ -3756,7 +3816,7 @@ const Flight = {
       c.group.add(L, L.target);
     }
     this.exSpawn();
-    this.navSetup(); this.co = null;
+    this.navSetup(); this.co = null; this.ctl.trim = 0;
     const st = designStats(this.design);
     let sp, as;
     this.voy = null; this.warp = 1;
@@ -3890,14 +3950,18 @@ const Flight = {
     const tr = (has('KeyD', 'ArrowRight') ? 1 : 0) - (has('KeyA', 'ArrowLeft') ? 1 : 0);
     let ty = (has('KeyE') ? 1 : 0) - (has('KeyQ') ? 1 : 0);
     if (this.invert) tp = -tp;
-    const ramp = (cur, tgt) => cur + clamp(tgt - cur, -(tgt ? 3.2 : 5) * dt, (tgt ? 3.2 : 5) * dt);
-    c.pitch = ramp(c.pitch, tp); c.roll = ramp(c.roll, tr); c.yaw = ramp(c.yaw, ty);
+    const R = STICK[Store.get('aeroforge.stick', 'normal')] || STICK.normal, cv = x => Math.sign(x) * Math.pow(Math.abs(x), R.e);
+    const ramp = (cur, tgt) => cur + clamp(tgt - cur, -(tgt ? R.k : 5) * dt, (tgt ? R.k : 5) * dt);
+    c.pitchIn = ramp((c.pitch || 0) - (c.trim || 0), tp); c.roll = ramp(c.roll, tr); c.yaw = ramp(c.yaw, ty);
     const T = this.touch, G = this.gp;
-    if (T.active) { c.pitch = T.y * (this.invert ? -1 : 1); c.roll = T.x; }
+    if (T.active) { c.pitchIn = cv(T.y) * (this.invert ? -1 : 1); c.roll = cv(T.x); }
     if (T.rudActive || T.rud) c.yaw = T.rud;
+    // pitch trim: [ nose down, ] nose up, backslash sets it to the stick you are holding
+    if (has('BracketLeft')) c.trim = clamp((c.trim || 0) - dt * .25, -.6, .6);
+    if (has('BracketRight')) c.trim = clamp((c.trim || 0) + dt * .25, -.6, .6);
     if (G) {
-      if (Math.abs(G.p) > .1) c.pitch = G.p * (this.invert ? -1 : 1);
-      if (Math.abs(G.r) > .1) c.roll = G.r;
+      if (Math.abs(G.p) > .1) c.pitchIn = cv(G.p) * (this.invert ? -1 : 1);
+      if (Math.abs(G.r) > .1) c.roll = cv(G.r);
       if (Math.abs(G.y) > .1) c.yaw = G.y;
       if (G.thr) c.throttle = clamp(c.throttle + G.thr * dt * .7, 0, 1);
       if (G.thrStep) { c.throttle = clamp(Math.round((c.throttle + G.thrStep * .1) * 10) / 10, 0, 1); G.thrStep = 0; this._hudT = 0; }
@@ -3905,7 +3969,9 @@ const Flight = {
     if (has('ShiftLeft', 'ShiftRight', 'PageUp', 'Equal', 'NumpadAdd')) c.throttle = clamp(c.throttle + dt * .6, 0, 1);
     if (has('KeyZ', 'PageDown', 'Minus', 'NumpadSubtract')) c.throttle = clamp(c.throttle - dt * .6, 0, 1);
     c.brake = has('KeyB', 'Space') || T.brake || !!(G && G.brake);
+    c.pitch = clamp(c.pitchIn + (c.trim || 0), -1, 1);
   },
+  setTrim(v) { this.ctl.trim = clamp(v, -.6, .6); toast(Math.abs(this.ctl.trim) < .005 ? 'Trim centred' : `Trim ${this.ctl.trim > 0 ? 'nose up' : 'nose down'} ${Math.round(Math.abs(this.ctl.trim) * 100)}%`, 900); this._hudT = 0; },
   failures(dt) {
     const c = this.craft, D = DIFF[this.opts.difficulty || 'normal'];
     for (const f of this.fails) {
@@ -4207,7 +4273,8 @@ const Flight = {
     $('fuelbar').firstElementChild.style.width = (this.env.infiniteFuel ? 100 : fr * 100) + '%';
     $('engines').innerHTML = c.parts.filter(p => p.eng).map(p => `<i style="background:${this.engColor(p)}"></i>`).join('');
     $('fAssist').classList.toggle('on', ctl.assist); $('fFlaps').classList.toggle('on', ctl.flaps); $('fBrake').classList.toggle('on', ctl.brake); $('fGod').classList.toggle('on', this.env.invincible);
-    $('thrHandle').style.top = (1 - ctl.throttle) * 100 + '%'; $('thrFill').style.height = `calc(${ctl.throttle * 100}% - 6px)`; $('thrFill').style.opacity = ctl.throttle > .01 ? 1 : 0; $('thrVal').textContent = Math.round(ctl.throttle * 100) + '%';
+    const tr = this.ctl.trim || 0, fT = $('fTrim'); fT.style.display = Math.abs(tr) > .005 ? '' : 'none'; fT.textContent = `TRIM ${tr > 0 ? '▲' : '▼'}${Math.round(Math.abs(tr) * 100)}`; fT.classList.toggle('on', Math.abs(tr) > .005);
+    $('thrHandle').style.top = `calc(15px + ${(1 - ctl.throttle).toFixed(4)} * (100% - 30px))`; $('thrFill').style.height = `calc(${ctl.throttle * 100}% - 6px)`; $('thrFill').style.opacity = ctl.throttle > .01 ? 1 : 0; $('thrVal').textContent = Math.round(ctl.throttle * 100) + '%';
     $('hbFlaps').classList.toggle('on', ctl.flaps); $('hbBrake').classList.toggle('on', ctl.brake); $('hbSmoke').classList.toggle('on', !!this.smokeOn);
     // warnings
     let w = '', col = '#ff5a4a';
@@ -4395,6 +4462,7 @@ const Flight = {
       case 'KeyK': this.toggleSmoke(); break;
       case 'KeyJ': this.dropCargo(); break;
       case 'KeyO': this.photoOpen(); break;
+      case 'Backslash': this.setTrim(Math.abs(this.ctl.pitchIn || 0) > .05 ? (this.ctl.trim || 0) + this.ctl.pitchIn : 0); break;
     }
   },
   onKeyUp(e) { this.keys.delete(e.code); },
@@ -5718,7 +5786,7 @@ const UI = {
     const G = (k, c) => `<span class="${c ? 'gpb ' + c : 'gpw'}">${k}</span>`;
     if (tab === 'pad') return `<div class="ctlGrid">${row('Pitch and roll', G('Left stick'))}${row('Throttle up / down', G('RT') + G('LT'))}${row('Throttle steps', G('D-pad ▲') + G('▼'))}${row('Rudder', G('LB') + G('RB'))}${row('Flaps', G('A', 'a'))}${row('Brakes (hold)', G('B', 'b'))}${row('Flight assist', G('X', 'x'))}${row('Camera view', G('Y', 'y'))}${row('Look around', G('Right stick'))}${row('Centre camera', G('R3'))}${row('Cut throttle', G('L3'))}${row('Respawn', G('Back'))}${row('Pause', G('Start'))}${surv ? row('Extinguisher / repair or restart', G('D-pad ◀') + G('▶')) : ''}${surv ? row('Time warp (ocean)', G('View')) : ''}${row('Menus', G('D-pad') + G('A', 'a') + G('B', 'b'))}${row('Hangar', G('LB') + G('RB') + ' part · ' + G('Y', 'y') + ' turn')}</div><p class="note">Rumble kicks in on hard landings, impacts, stalls and when parts break off.</p>`;
     if (tab === 'touch') return `<div class="ctlGrid">${row('Pitch and roll', 'Drag the round stick (bottom right)')}${row('Rudder', 'Slide the bar under the stick')}${row('Throttle', 'Drag the lever (bottom left)')}${row('Look around', 'Drag anywhere else')}${row('Flaps, brakes, camera', 'Buttons under the map')}${row('Pause', 'Top button under the map')}</div><p class="note">Pull the stick down to climb, push it up to dive. It works with a mouse too.</p>`;
-    return `<div class="ctlGrid">${row('Pitch', K('W S'))}${row('Roll', K('A D'))}${row('Rudder and nose wheel', K('Q E'))}${row('Throttle', K('Shift Z'))}${row('Cut throttle', K('X'))}${row('Brakes', K('B') + K('Space'))}${row('Flaps', K('F'))}${row('Camera view', K('C'))}${row('Flight assist', K('H'))}${row('Respawn', K('R'))}${row('Photo mode', K('O'))}${row('Pause', K('Esc'))}${surv ? row('Extinguisher / repair or restart', K('G I')) : ''}${surv ? row('Time warp (ocean)', K('T')) : ''}${row('Look around', 'Drag the view')}${row('Zoom / throttle in cockpit', 'Mouse wheel')}</div>`;
+    return `<div class="ctlGrid">${row('Pitch', K('W S'))}${row('Roll', K('A D'))}${row('Rudder and nose wheel', K('Q E'))}${row('Throttle', K('Shift Z'))}${row('Cut throttle', K('X'))}${row('Brakes', K('B') + K('Space'))}${row('Flaps', K('F'))}${row('Pitch trim (centre with \\ )', K('[ ]'))}${row('Camera view', K('C'))}${row('Flight assist', K('H'))}${row('Respawn', K('R'))}${row('Photo mode', K('O'))}${row('Pause', K('Esc'))}${surv ? row('Extinguisher / repair or restart', K('G I')) : ''}${surv ? row('Time warp (ocean)', K('T')) : ''}${row('Look around', 'Drag the view')}${row('Zoom / throttle in cockpit', 'Mouse wheel')}</div>`;
   },
   settingsHTML() {
     return `<div class="check" style="cursor:default"><span style="display:flex;align-items:center;gap:8px">${ic('volume')}Volume</span><input type="range" class="sVol" min="0" max="1" step=".05" value="${Sound.vol}" style="flex:1;max-width:220px;width:auto;height:22px"></div>
@@ -5726,6 +5794,7 @@ const UI = {
       <label class="check"><span>Voice callouts (altitude, stall, pull up)${Voice.ok ? '' : ' · not supported in this browser'}</span><input type="checkbox" class="sVoice" ${Voice.on ? 'checked' : ''}></label>
       <label class="check"><span>On-screen joystick and rudder</span><input type="checkbox" class="sJoy" ${Store.get('aeroforge.joy', true) ? 'checked' : ''}></label>
       <label class="check"><span>Flight assist (steadier, still breakable)</span><input type="checkbox" class="sAs" ${Store.get('aeroforge.assist', true) ? 'checked' : ''}></label>
+      <div class="check" style="cursor:default"><span>Stick response</span><span class="seg sStick">${['smooth', 'normal', 'sharp'].map(k => `<button class="btn${Store.get('aeroforge.stick', 'normal') === k ? ' on' : ''}" data-k="${k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</span></div>
       <label class="check"><span>Invert pitch (W pulls up)</span><input type="checkbox" class="sInv" ${Store.get('aeroforge.invert', false) ? 'checked' : ''}></label>
       <label class="check"><span>Invert camera drag</span><input type="checkbox" class="sCam" ${Store.get('aeroforge.invcam', false) ? 'checked' : ''}></label>
       <label class="check"><span>Controller rumble</span><input type="checkbox" class="sRum" ${Store.get('aeroforge.rumble', true) ? 'checked' : ''}></label>`;
@@ -5735,6 +5804,7 @@ const UI = {
     q('.sVol').oninput = e => { Sound.setVol(+e.target.value); rangeFill(e.target); };
     q('.sMus').oninput = e => { Music.setVol(+e.target.value); rangeFill(e.target); };
     q('.sVoice').onchange = e => { Voice.set(e.target.checked); if (e.target.checked) { Sound.init(); Voice.say('Callouts on', 'test', 0, true); } };
+    b.querySelectorAll('.sStick .btn').forEach(x => x.onclick = () => { Store.set('aeroforge.stick', x.dataset.k); b.querySelectorAll('.sStick .btn').forEach(y => y.classList.toggle('on', y === x)); Sound.click(); });
     q('.sCam').onchange = e => Store.set('aeroforge.invcam', e.target.checked);
     q('.sRum').onchange = e => { Store.set('aeroforge.rumble', e.target.checked); if (e.target.checked) Pad.rumble(.5, .5, 200); };
     q('.sJoy').onchange = e => { Store.set('aeroforge.joy', e.target.checked); if (App.state === 'flight') App.show('ctlUI', e.target.checked); };
