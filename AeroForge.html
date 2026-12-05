@@ -189,6 +189,21 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 #hudBtns{display:flex;gap:5px;justify-content:space-between}
 #hudBtns .btn{width:36px;height:36px;padding:0;border-radius:11px;background:linear-gradient(180deg,var(--p1),var(--p2));backdrop-filter:blur(12px)}
 #hudBtns .btn.on{background:rgba(255,138,42,.22)}
+#repairs{position:absolute;left:calc(14px + var(--sl));top:206px;width:300px;padding:10px 12px;font-size:12px;display:flex;flex-direction:column;gap:6px}
+#repairs .rpH{display:flex;justify-content:space-between;font-size:10px;letter-spacing:.12em;text-transform:uppercase;font-weight:800;color:var(--tx3)}
+#repairs .rpH span:last-child{letter-spacing:.02em;text-transform:none;font-size:11.5px;color:#cfe2ff}
+#rpList{display:flex;flex-direction:column;gap:5px}
+.rpE{display:grid;grid-template-columns:auto 1fr;gap:1px 10px;align-items:center}
+.rpE .nm{font-weight:700;color:#fff}
+.rpE em{font-style:normal;text-align:right;font-weight:700;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rpE .bar{grid-column:1/3;height:5px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden}
+.rpE .bar i{display:block;height:100%;border-radius:9px;transition:width .1s}
+.rpB{display:flex;gap:6px;margin-top:2px}
+.rpB .btn{height:38px;padding:0 10px;border-radius:11px;font-size:12.5px;gap:6px;touch-action:none;user-select:none;-webkit-user-select:none}
+.rpB #rbFix{flex:1}
+.rpB .btn b{font-family:var(--num)}
+.rpB .btn.on{background:rgba(127,212,255,.25);box-shadow:inset 0 0 0 2px #7fd4ff}
+.rpB .btn.dim{opacity:.45}
 #parts{position:absolute;left:calc(116px + var(--sl));bottom:calc(14px + var(--sb));padding:9px 13px;font-size:12px;max-width:280px;line-height:1.5;color:var(--tx2)}
 #parts b{color:#fff}
 #keys{position:absolute;left:50%;bottom:calc(12px + var(--sb));transform:translateX(-50%);font-size:11.5px;color:var(--tx2);display:flex;gap:12px;align-items:center;padding:7px 14px;white-space:nowrap;border-radius:99px}
@@ -293,6 +308,9 @@ textarea:focus{border-color:var(--acc)}
  #hudBtns .btn svg{width:14px;height:14px}
  #keys{display:none}
  #parts{display:none}
+ #repairs{top:108px;width:224px;padding:8px 9px;gap:4px}
+ #repairs .rpH{display:none}
+ .rpB .btn{height:34px;font-size:11.5px}
  #compass{top:auto;bottom:calc(12px + var(--sb));width:34vw}
  #objective{top:14px;font-size:11.5px;max-width:40vw;overflow:hidden;text-overflow:ellipsis}
  #msgs{top:52px}
@@ -431,7 +449,7 @@ body.pad #hint{display:none}
           <div class="tInfo"><div class="kicker"><i class="ic" data-i="wrench"></i>Creative · in your hangar</div><h2 id="mHangar">Sky Pup</h2><p>Build anything and test it. Infinite fuel, quick respawn and a ring course on every map.</p></div>
           <div class="go"><i class="ic" data-i="play"></i></div>
         </div>
-        <div class="tile tall m-survival" data-mode="survival"><div class="big"><i class="ic" data-i="flame"></i></div><div class="tInfo"><div class="kicker">Mode</div><h3>Survival</h3><p>Engines failing, stuck in the cockpit. Get it down in one piece.</p></div></div>
+        <div class="tile tall m-survival" data-mode="survival"><div class="big"><i class="ic" data-i="flame"></i></div><div class="tInfo"><div class="kicker">Mode</div><h3>Survival</h3><p>Dead engines 100 miles out at sea, 50 passengers aboard. Fix them and make the airport.</p></div></div>
         <div class="tile tall m-sandbox" data-mode="sandbox"><div class="big"><i class="ic" data-i="globe"></i></div><div class="tInfo"><div class="kicker">Mode</div><h3>Sandbox</h3><p>Full editor, real fuel and damage, any weather and time.</p></div></div>
         <div class="tile sm" data-act="quick"><div class="si"><i class="ic" data-i="runway"></i></div><div><h4>Quick flight</h4><small>Fly your hangar plane now</small></div></div>
         <div class="tile sm" data-act="presets"><div class="si"><i class="ic" data-i="plane"></i></div><div><h4>Ready-made planes</h4><small>Six planes to start from</small></div></div>
@@ -513,6 +531,15 @@ body.pad #hint{display:none}
       <button class="btn pa" id="hbFlaps" title="Flaps (F)"><i class="ic" data-i="flaps"></i></button>
       <button class="btn pa" id="hbBrake" title="Brakes (hold B)"><i class="ic" data-i="brake"></i></button>
       <button class="btn pa" id="hbReset" title="Respawn (R)"><i class="ic" data-i="reset"></i></button>
+    </div>
+  </div>
+  <div id="repairs" class="panel hidden">
+    <div class="rpH"><span>Engines</span><span id="rpPax"></span></div>
+    <div id="rpList"></div>
+    <div class="rpB">
+      <button class="btn pa" id="rbFix" title="Hold to repair (I)"><i class="ic" data-i="wrench"></i><span>Hold to repair</span></button>
+      <button class="btn pa" id="rbExt" title="Fire extinguisher (G)"><i class="ic" data-i="flame"></i><b>2</b></button>
+      <button class="btn pa" id="rbWarp" title="Time warp (T)"><i class="ic" data-i="play"></i><b>1×</b></button>
     </div>
   </div>
   <div id="parts" class="panel"></div>
@@ -975,6 +1002,60 @@ const PRESETS = [
       for (const z of [-1, 0]) a.push(P('wingTip', 6, 2, z, 0, 0, B));
       a.push(P('wing', 1, 1, 3), P('wing', 2, 1, 3), P('wingTip', 3, 1, 3, 0, 0, B), P('strut', 1, 1, -1), P('strut', 1, 1, 0));
       for (let z = -2; z <= 1; z++) a.push(P('float', 1, 0, z));
+      return withMirror(a);
+    }
+  },
+  {
+    name: 'Skyliner 50', pax: 50, liner: true, desc: 'Twin-jet airliner with 50 seats. Heavy, steady and long-legged.', build() {
+      const W = 0xf2f4f7, B = 0x1e3f8a, G = 0xc9ced6, a = [];
+      for (let z = -10; z <= 7; z++) for (const x of [0, 1]) for (const y of [1, 2]) {
+        if (x === 0 && y === 2 && z === -10) continue;
+        a.push(P(x === 0 && y === 1 && z >= -3 && z <= 2 ? 'tank' : 'fuselage', x, y, z, 0, 0, y === 1 && z > -10 ? (x === 1 ? B : G) : W));
+      }
+      a.push(P('cockpit', 0, 2, -10));
+      for (const x of [0, 1]) for (const y of [1, 2]) a.push(P('nose', x, y, -11, 0, 0, W), P('tail', x, y, 8, 0, 0, y === 1 ? G : W));
+      a.push(P('tail', 0, 2, 9, 0, 0, B));
+      for (let x = 2; x <= 10; x++) for (let z = -3; z <= (x <= 6 ? -1 : -2); z++) a.push(P('wingR', x, 1, z, 0, 0, G));
+      for (const z of [-3, -2]) a.push(P('wingTip', 11, 1, z, 0, 0, B));
+      a.push(Object.assign(P('jet', 4, 0, -3, 0, 0, 0x9aa3ad), { p: 1.7 }));
+      for (let x = 2; x <= 4; x++) for (const z of [6, 7]) a.push(P('wing', x, 2, z, 0, 0, W));
+      for (const z of [6, 7]) a.push(P('wingTip', 5, 2, z, 0, 0, B));
+      for (const [y, z] of [[3, 5], [3, 6], [3, 7], [3, 8], [4, 6], [4, 7], [4, 8], [5, 7], [5, 8]]) a.push(P('fin', 0, y, z, 0, 0, B));
+      for (const [x, z] of [[0, -8], [1, -1], [1, 0]]) { a.push(Object.assign(P('strut', x, 0, z), { s: 3.5 }), Object.assign(P(x ? 'gearBig' : 'gear', x, -1, z), { s: 2 })); }
+      return withMirror(a);
+    }
+  },
+  {
+    name: 'Island Hopper', pax: 19, liner: true, desc: 'Twin-prop commuter with a high wing and 19 seats. Forgiving and slow.', build() {
+      const W = 0xf4f4f4, T = 0x22c3c9, a = [];
+      for (let z = -4; z <= 5; z++) for (const y of [1, 2]) { if (y === 2 && z === -4) continue; a.push(P(y === 1 && (z === -1 || z === 0) ? 'tank' : 'fuselage', 0, y, z, 0, 0, y === 1 ? T : W)); }
+      a.push(P('cockpit', 0, 2, -4), P('nose', 0, 1, -5, 0, 0, W), P('nose', 0, 2, -5, 0, 0, W), P('tail', 0, 1, 6, 0, 0, T), P('tail', 0, 2, 6, 0, 0, W), P('tail', 0, 2, 7, 0, 0, T));
+      for (let x = 1; x <= 8; x++) for (const z of [-1, 0]) a.push(P('wing', x, 3, z, 0, 0, x === 8 ? T : W));
+      for (const z of [-1, 0]) a.push(P('wing', 0, 3, z, 0, 0, W), P('wingTip', 9, 3, z, 0, 0, T));
+      a.push(Object.assign(P('prop', 3, 3, -2, 0, 0, T), { p: 1.5 }));
+      for (let x = 1; x <= 3; x++) for (const z of [5, 6]) a.push(P('wing', x, 2, z, 0, 0, W)); a.push(P('wingTip', 4, 2, 5, 0, 0, T), P('wingTip', 4, 2, 6, 0, 0, T));
+      for (const [y, z] of [[3, 5], [3, 6], [3, 7], [4, 6], [4, 7]]) a.push(P('fin', 0, y, z, 0, 0, T));
+      a.push(P('fuselage', 1, 1, 0, 0, 0, T), P('fuselage', 1, 1, 1, 0, 0, T), Object.assign(P('gear', 1, 0, 1), { s: 1.6 }), P('gear', 0, 0, -3));
+      return withMirror(a);
+    }
+  },
+  {
+    name: 'Ocean Star', pax: 120, liner: true, desc: 'Four-jet long-hauler with 120 seats. Huge wings, needs room to stop.', build() {
+      const W = 0xf6f6f2, R = 0xd63b3b, G = 0xc9ced6, a = [];
+      for (let z = -12; z <= 10; z++) for (const x of [0, 1]) for (const y of [1, 2]) {
+        if (x === 0 && y === 2 && z === -12) continue;
+        a.push(P(x === 0 && y === 1 && z >= -4 && z <= 3 ? 'tank' : 'fuselage', x, y, z, 0, 0, y === 1 && x === 1 ? R : W));
+      }
+      a.push(P('cockpit', 0, 2, -12));
+      for (const x of [0, 1]) for (const y of [1, 2]) a.push(P('nose', x, y, -13, 0, 0, W), P('tail', x, y, 11, 0, 0, W));
+      a.push(P('tail', 0, 2, 12, 0, 0, R));
+      for (let x = 2; x <= 13; x++) for (let z = -4; z <= (x <= 5 ? -1 : x <= 9 ? -2 : -3); z++) a.push(P('wingR', x, 1, z, 0, 0, G));
+      for (let z = -4; z <= -3; z++) a.push(P('wingTip', 14, 1, z, 0, 0, R));
+      a.push(Object.assign(P('jet', 4, 0, -4, 0, 0, 0x9aa3ad), { p: 1.5 }), Object.assign(P('jet', 8, 0, -4, 0, 0, 0x9aa3ad), { p: 1.5 }));
+      for (let x = 2; x <= 5; x++) for (const z of [8, 9]) a.push(P('wing', x, 2, z, 0, 0, W));
+      for (const z of [8, 9]) a.push(P('wingTip', 6, 2, z, 0, 0, R));
+      for (const [y, z] of [[3, 7], [3, 8], [3, 9], [3, 10], [4, 8], [4, 9], [4, 10], [5, 9], [5, 10], [6, 10]]) a.push(P('fin', 0, y, z, 0, 0, R));
+      for (const [x, z] of [[0, -10], [1, -2], [1, -1], [1, 0]]) a.push(Object.assign(P('strut', x, 0, z), { s: 4 }), Object.assign(P(x ? 'gearBig' : 'gear', x, -1, z), { s: 2.5 }));
       return withMirror(a);
     }
   },
@@ -1606,6 +1687,28 @@ const MAPS = [
       return c;
     }
   },
+  {
+    id: 'ocean', name: 'Open Ocean', desc: 'Endless sea with one island airport, Port Haven. Survival flights start 100 miles out.', sw: 'linear-gradient(180deg,#5d9fd8,#b9d8f0 45%,#1d6f9e 46%,#0f4566 80%,#e8d9a6 81%)',
+    water: 0, trees: { kind: 'round', n: 1100, min: 4, max: 200 }, haze: 0xc3d9ec,
+    runways: [{ x: 0, z: 0, hdg: .35, len: 2800, w: 60, elev: 7, name: 'Port Haven Intl' }, { x: 3300, z: -2500, hdg: -.9, len: 700, w: 26, elev: 5, name: 'Gull Cay' }],
+    base(x, z) {
+      const a = .35, dx = Math.sin(a), dz = -Math.cos(a);
+      const along = x * dx + z * dz, across = x * -dz + z * dx;
+      const e = Math.hypot(along / 2700, across / 1250);
+      let h = -70 + 92 * Math.exp(-Math.pow(e, 4)) + fbm(x / 700, z / 700, 4, 31) * 26 * Math.exp(-e * e * .6);
+      const d2 = Math.hypot(x - 3300, z + 2500) / 650; h += 85 * Math.exp(-Math.pow(d2, 3));
+      const d3 = Math.hypot(x + 3600, z - 2900) / 520; h += 120 * Math.exp(-d3 * d3);
+      const d4 = Math.hypot(x - 4200, z - 3800) / 300; h += 80 * Math.exp(-d4 * d4);
+      return h;
+    },
+    color(h, sl, x, z) {
+      if (h < 3) return mix3(C(0xe7d7a0), C(0xc9b47a), sstep(3, -30, h));
+      let c = mix3(C(0x4d9a42), C(0x6fb24e), vnoise(x / 70, z / 70, 8) * .5 + .5);
+      c = mix3(C(0xe2d29a), c, sstep(3, 9, h));
+      c = mix3(c, C(0x8b8070), sstep(.5, .9, sl));
+      return c;
+    }
+  },
 ];
 
 class World {
@@ -1638,6 +1741,7 @@ class World {
     return h;
   }
   heightAt(x, z) {
+    if (this.far) return -80;
     const N = this.N, H = WORLD_HALF;
     let fx = (x + H) / this.cell, fz = (z + H) / this.cell;
     fx = clamp(fx, 0, N - 1e-4); fz = clamp(fz, 0, N - 1e-4);
@@ -1646,6 +1750,7 @@ class World {
     return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
   }
   runwayAt(x, z, pad) {
+    if (this.far) return null;
     for (const r of this.def.runways) {
       const rx = x - r.x, rz = z - r.z;
       const along = rx * r.dx + rz * r.dz, across = rx * -r.dz + rz * r.dx;
@@ -1661,6 +1766,7 @@ class World {
   }
   // out: {h,type,fric,nx,ny,nz}
   groundAt(x, z, y, out) {
+    if (this.far) { out.h = this.water; out.type = GT.WATER; out.fric = .1; out.nx = 0; out.ny = 1; out.nz = 0; return out; }
     if (this.cr && this.carrierAt(x, z)) {
       out.nx = 0; out.ny = 1; out.nz = 0;
       if (y > this.cr.top - 2.5) { out.h = this.cr.top; out.type = GT.DECK; out.fric = .7; return out; }
@@ -2042,7 +2148,7 @@ class Craft {
       tx += r.y * pz - r.z * py; ty += r.z * px - r.x * pz; tz += r.x * py - r.y * px;
     }
     this.stallWarn = maxStall;
-    if (!env.infiniteFuel && burn > 0) { this.fuel = Math.max(0, this.fuel - burn * dt); }
+    if (!env.infiniteFuel && burn > 0) { this.fuel = Math.max(0, this.fuel - burn * dt * (env.fuelMul || 1)); }
     // assist: gentle rate damping + auto trim (capped so it cannot save a broken plane)
     const I = this.I;
     // natural aerodynamic rate damping: grows with airspeed and air density, so a fast plane
@@ -2768,6 +2874,153 @@ const Sound = {
   chirp() { this.burst(3000, .12, .25, 'bandpass'); },
 };
 
+/* ===================== weather: clouds, rain, fog, wind, lightning ===================== */
+const WEATHER = {
+  clear: { sf: 0, name: 'Clear', wind: 2, gust: 1, fog: null, clouds: 70, cBase: 1100, cTop: 1500, cCol: 0xffffff, rain: 0, dark: 0, bolts: false },
+  windy: { sf: 0, name: 'Windy', wind: 12, gust: 7, fog: null, clouds: 110, cBase: 1000, cTop: 1600, cCol: 0xf4f6f9, rain: 0, dark: .06, bolts: false },
+  rain: { sf: 0.5, name: 'Rain', wind: 6, gust: 4, fog: [500, 5000], clouds: 240, cBase: 700, cTop: 2000, cCol: 0x9ba4ae, rain: .6, dark: .35, bolts: false },
+  fog: { sf: 0.92, name: 'Fog', wind: 2, gust: 1, fog: [30, 1300], clouds: 0, cBase: 0, cTop: 0, cCol: 0xffffff, rain: 0, dark: .25, bolts: false },
+  storm: { sf: 0.55, name: 'Lightning storm', wind: 14, gust: 10, fog: [300, 3800], clouds: 300, cBase: 500, cTop: 3300, cCol: 0x5d6570, rain: 1, dark: .58, bolts: true },
+};
+const WTILE = 20000;
+const wrapT = d => ((d + WTILE / 2) % WTILE + WTILE) % WTILE - WTILE / 2;
+const Weather = {
+  kind: 'clear', W: WEATHER.clear, flash: 0, inCloud: 0, boltT: 0,
+  init(scene) {
+    if (this.scene) return;
+    this.scene = scene;
+    // clouds: flattened puffs, wrapped around the camera in true (voyage) coordinates
+    const geo = new THREE.IcosahedronGeometry(1, 2);
+    this.cMat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: .93, depthWrite: true });
+    this.cMesh = new THREE.InstancedMesh(geo, this.cMat, 360);
+    this.cMesh.frustumCulled = false; this.cMesh.count = 0; scene.add(this.cMesh);
+    // rain streaks
+    const RN = this.RN = 1600;
+    this.rPos = new Float32Array(RN * 6); this.rDrop = new Float32Array(RN * 3);
+    const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(this.rPos, 3).setUsage(THREE.DynamicDrawUsage));
+    this.rMat = new THREE.LineBasicMaterial({ color: 0xb4c0cc, transparent: true, opacity: .4, depthWrite: false });
+    this.rain = new THREE.LineSegments(rg, this.rMat); this.rain.frustumCulled = false; this.rain.visible = false; scene.add(this.rain);
+    for (let i = 0; i < RN; i++) { this.rDrop[i * 3] = rr(-45, 45); this.rDrop[i * 3 + 1] = rr(-30, 30); this.rDrop[i * 3 + 2] = rr(-45, 45); }
+    // lightning bolt
+    this.bPos = new Float32Array(64 * 3);
+    const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.BufferAttribute(this.bPos, 3).setUsage(THREE.DynamicDrawUsage));
+    this.bolt = new THREE.Line(bg, new THREE.LineBasicMaterial({ color: 0xeef3ff, transparent: true, opacity: 1, fog: false }));
+    this.bolt.frustumCulled = false; this.bolt.visible = false; scene.add(this.bolt);
+    this.boltLight = new THREE.PointLight(0xcfdcff, 0, 9000, 1.2); scene.add(this.boltLight);
+    this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._s = V3(); this._p = V3();
+  },
+  apply(F, kind) {
+    this.init(F.scene);
+    this.kind = WEATHER[kind] ? kind : 'clear'; const W = this.W = WEATHER[this.kind];
+    this.flash = 0; this.inCloud = 0; this.boltT = rr(6, 14); this.bolt.visible = false; this.boltLight.intensity = 0;
+    // sky and light: darker and greyer the heavier the weather
+    const d = W.dark, nk = F.night ? .18 : 1;
+    const gTop = new THREE.Color(0x8a939d).lerp(new THREE.Color(0x22272d), d).multiplyScalar(nk), gHor = new THREE.Color(0xb7bec6).lerp(new THREE.Color(0x4a525b), d).multiplyScalar(nk);
+    this.top0 = F.skyU.top.value.clone().lerp(gTop, Math.min(1, d * 1.5)); this.hor0 = F.skyU.hor.value.clone().lerp(gHor, Math.min(1, d * 1.4));
+    this.top0.lerp(this.hor0, W.sf || 0);
+    F.skyU.top.value.copy(this.top0); F.skyU.hor.value.copy(this.hor0);
+    F.skyU.sunC.value.multiplyScalar(1 - d * .9); F.skyU.stars.value *= 1 - Math.min(1, d * 2);
+    F.sun.intensity *= 1 - d * .8; F.hemi.intensity *= 1 - d * .3;
+    this.hemi0 = F.hemi.intensity;
+    F.scene.fog.color.copy(this.hor0);
+    if (W.fog) { F.scene.fog.near = Math.min(F.scene.fog.near, W.fog[0]); F.scene.fog.far = Math.min(F.scene.fog.far, W.fog[1]); }
+    this.fog0 = [F.scene.fog.near, F.scene.fog.far];
+    // clouds
+    const rnd = mulberry32(this.kind.length * 7919 + 17), n = W.clouds, P = this.puffs = [];
+    let k = 0;
+    while (P.length < n) {
+      const cx = (rnd() - .5) * WTILE, cz = (rnd() - .5) * WTILE, cy = lerp(W.cBase, W.cTop, rnd()), m = 2 + (rnd() * 4 | 0);
+      for (let j = 0; j < m && P.length < n; j++) {
+        const sx = 140 + rnd() * 280;
+        P.push({ x: cx + (rnd() - .5) * 520, y: cy + (rnd() - .5) * 90, z: cz + (rnd() - .5) * 520, sx, sy: sx * (.35 + rnd() * .25), sz: sx * (.8 + rnd() * .5) });
+      }
+      if (++k > 999) break;
+    }
+    this.cMesh.count = P.length; this.cMat.color.setHex(W.cCol); this.cMat.opacity = W.rain ? .97 : .9;
+    this.rain.visible = W.rain > 0; this.rMat.opacity = .45 * W.rain * (F.night ? .5 : 1);
+    this._aud = null;
+  },
+  rainSound(v) {
+    if (!Sound.on) return;
+    const ctx = Sound.ctx;
+    if (!this.rGain) {
+      const s = ctx.createBufferSource(); s.buffer = Sound.noiseBuf; s.loop = true;
+      const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2600; f.Q.value = .5;
+      this.rGain = ctx.createGain(); this.rGain.gain.value = 0; s.connect(f); f.connect(this.rGain); this.rGain.connect(Sound.master); s.start();
+    }
+    this.rGain.gain.setTargetAtTime(v * .16, ctx.currentTime, .4);
+  },
+  silence() { if (this.rGain) this.rGain.gain.setTargetAtTime(0, Sound.ctx.currentTime, .1); this._aud = false; },
+  audible(on) { if (on === this._aud || !Sound.on) return; this._aud = on; if (on) this.rainSound(this.W.rain); else this.silence(); },
+  // tx,tz = true position of the local origin (voyage offset)
+  update(F, dt, ox, oz) {
+    const cam = F.cam.position, W = this.W, m = this._m, q = this._q, s = this._s, p = this._p;
+    const ctx = cam.x + ox, ctz = cam.z + oz;
+    // clouds
+    let inside = 0;
+    if (this.puffs) this.puffs.forEach((c, i) => {
+      const lx = cam.x + wrapT(c.x - ctx), lz = cam.z + wrapT(c.z - ctz);
+      p.set(lx, c.y, lz); s.set(c.sx, c.sy, c.sz); m.compose(p, q, s); this.cMesh.setMatrixAt(i, m);
+      const dx = (cam.x - lx) / c.sx, dy = (cam.y - c.y) / c.sy, dz = (cam.z - lz) / c.sz, r = dx * dx + dy * dy + dz * dz;
+      if (r < 1.3) inside = Math.max(inside, clamp((1.3 - r) / .5, 0, 1));
+    });
+    this.cMesh.instanceMatrix.needsUpdate = true;
+    this.inCloud += (inside - this.inCloud) * (1 - Math.exp(-dt * 6));
+    const fog = F.scene.fog, ic = this.inCloud;
+    fog.near = lerp(this.fog0[0], 1, ic); fog.far = lerp(this.fog0[1], 70, ic);
+    if (ic > .5 && F.craft && !F.craft.onGround) F.shake = Math.min(1.2, F.shake + dt * ic * (W.rain ? 2 : .8));
+    // rain: drops fall in the world, streaked by the plane's own speed
+    if (W.rain) {
+      const v = F.craft ? F.craft.vel : s.set(0, 0, 0), wind = F.env.wind, R = this.rDrop, P = this.rPos;
+      const fx = wind.x, fy = -26, fz = wind.z, L = .035;
+      for (let i = 0; i < this.RN; i++) {
+        let x = R[i * 3] + (fx - v.x) * dt, y = R[i * 3 + 1] + (fy - v.y) * dt, z = R[i * 3 + 2] + (fz - v.z) * dt;
+        if (x > 45) x -= 90; else if (x < -45) x += 90; if (y < -30) y += 60; else if (y > 30) y -= 60; if (z > 45) z -= 90; else if (z < -45) z += 90;
+        R[i * 3] = x; R[i * 3 + 1] = y; R[i * 3 + 2] = z;
+        const j = i * 6; P[j] = cam.x + x; P[j + 1] = cam.y + y; P[j + 2] = cam.z + z;
+        P[j + 3] = P[j] - (fx - v.x) * L; P[j + 4] = P[j + 1] - (fy - v.y) * L; P[j + 5] = P[j + 2] - (fz - v.z) * L;
+      }
+      this.rain.geometry.attributes.position.needsUpdate = true;
+    }
+    // lightning
+    if (W.bolts) {
+      this.boltT -= dt;
+      if (this.boltT <= 0) { this.boltT = rr(4, 13); this.strike(F, null); }
+    }
+    if (this.flash > 0) {
+      this.flash = Math.max(0, this.flash - dt * 2.2);
+      const f = this.flash * (Math.random() < .3 ? .4 : 1);
+      F.hemi.intensity = this.hemi0 + f * 1.6;
+      F.skyU.top.value.copy(this.top0).lerp(new THREE.Color(0xc8d4ff), f * .5); F.skyU.hor.value.copy(this.hor0).lerp(new THREE.Color(0xdde4ff), f * .6);
+      this.boltLight.intensity = f * 6; this.bolt.material.opacity = f > .15 ? 1 : f * 6;
+      this.bolt.visible = this.flash > .05;
+      if (this.flash === 0) { F.hemi.intensity = this.hemi0; F.skyU.top.value.copy(this.top0); F.skyU.hor.value.copy(this.hor0); this.bolt.visible = false; this.boltLight.intensity = 0; }
+    }
+  },
+  // at: local position the bolt hits (the plane), or null for a random strike in the distance
+  strike(F, at) {
+    const cam = F.cam.position, B = this.bPos;
+    let x, z, y0, y1;
+    if (at) { x = at.x; z = at.z; y1 = at.y; y0 = at.y + 900; }
+    else { const a = rr(0, TAU), d = rr(1200, 8000); x = cam.x + Math.sin(a) * d; z = cam.z - Math.cos(a) * d; y0 = this.W.cBase + 150; y1 = 0; }
+    const n = 22;
+    for (let i = 0; i < n; i++) {
+      const t = i / (n - 1), j = i && i < n - 1 ? 1 : 0;
+      B[i * 3] = x + j * rr(-60, 60) * (at ? .5 : 1); B[i * 3 + 1] = lerp(y0, y1, t); B[i * 3 + 2] = z + j * rr(-60, 60) * (at ? .5 : 1);
+    }
+    for (let i = 1; i < n - 1; i++) { B[i * 3] = (B[i * 3] + B[i * 3 - 3]) * .5 + rr(-35, 35); B[i * 3 + 2] = (B[i * 3 + 2] + B[i * 3 - 1]) * .5 + rr(-35, 35); }
+    if (at) { B[(n - 1) * 3] = at.x; B[(n - 1) * 3 + 2] = at.z; }
+    this.bolt.geometry.setDrawRange(0, n); this.bolt.geometry.attributes.position.needsUpdate = true;
+    this.boltLight.position.set(x, (y0 + y1) / 2, z);
+    const dist = at ? 0 : Math.hypot(x - cam.x, z - cam.z);
+    this.flash = at ? 1.4 : clamp(1.2 - dist / 9000, .35, 1);
+    this.bolt.visible = true;
+    const delay = dist / 340;
+    setTimeout(() => { if (!F.active) return; Sound.burst(90, 2.6, clamp(1 - dist / 12000, .25, 1)); Sound.burst(320, .8, clamp(.7 - dist / 12000, .1, .7)); if (dist < 2500) Sound.burst(2000, .25, .4, 'highpass'); }, delay * 1000);
+    return dist;
+  },
+};
+
 /* ===================== flight mode ===================== */
 const EYE = V3(0, .45, .05);
 const TIMES = {
@@ -2922,12 +3175,16 @@ const Flight = {
   /* ---------- setup ---------- */
   setup(design, opts) {
     this.design = design; this.opts = opts; this.mode = opts.mode;
+    if (opts.mode === 'survival' && opts.mission === 'ocean') opts.map = 'ocean';
+    this.voy = null; this.warp = 1;
+    if (this.world) this.world.far = false;
     const def = MAPS.find(m => m.id === opts.map) || MAPS[0];
     const world = this.worlds[def.id] || (this.worlds[def.id] = new World(def));
     if (this.scenery && this.world !== world) this.scene.remove(this.scenery);
     if (!this.sceneries[def.id]) this.sceneries[def.id] = buildScenery(world, this.scene);
     else if (this.world !== world) this.scene.add(this.sceneries[def.id]);
     this.world = world; this.scenery = this.sceneries[def.id];
+    world.far = false; for (const ch of this.scenery.children) ch.visible = true;
     if (!this.mapBgs[def.id]) { const cv = $('minimap').querySelector('canvas'); this.mapBgs[def.id] = drawMinimap(world, cv); }
     this.mapBg = this.mapBgs[def.id];
     // time of day
@@ -2939,14 +3196,18 @@ const Flight = {
     this.craftEnv = makeEnv(T.top, hor.getHex(), T.hemiG, this.sunDir, opts.time === 'night' ? .2 : opts.time === 'day' ? .55 : .42);
     this.scene.fog = new THREE.Fog(hor, 900, opts.time === 'night' ? 6000 : 9500);
     this.night = opts.time === 'night';
-    if (this.scenery.userData.lights) this.scenery.userData.lights.visible = opts.time !== 'day';
+    const WX = WEATHER[opts.weather] || WEATHER.clear;
+    this.lightsOn = opts.time !== 'day' || WX.dark >= .3;
+    if (this.scenery.userData.lights) this.scenery.userData.lights.visible = this.lightsOn;
     this.pitLight.intensity = this.night ? .8 : 0;
     // wind
     const wdir = Math.random() * TAU;
-    this.windBase = opts.mode === 'survival' ? DIFF[opts.difficulty || 'normal'].gust * .8 : (WINDS[opts.wind] || 0);
+    const surv = opts.mode === 'survival', Dg = DIFF[opts.difficulty || 'normal'].gust;
+    this.windBase = Math.max(surv ? Dg * .8 : (WINDS[opts.wind] || 0), WX.wind);
     this.windDir = V3(Math.sin(wdir), 0, -Math.cos(wdir));
-    this.gustAmp = opts.mode === 'survival' ? DIFF[opts.difficulty || 'normal'].gust : this.windBase * .55 + (opts.wind === 'storm' ? 4 : 0);
-    this.env = { world, wind: V3(), infiniteFuel: opts.mode === 'creative', invincible: !!opts.god && opts.mode !== 'survival' };
+    this.gustAmp = Math.max(surv ? Dg : this.windBase * .55 + (opts.wind === 'storm' ? 4 : 0), WX.gust);
+    this.env = { world, wind: V3(), infiniteFuel: opts.mode === 'creative', invincible: !!opts.god && opts.mode !== 'survival', fuelMul: surv && opts.mission === 'ocean' ? .4 : 1 };
+    Weather.apply(this, opts.weather || (opts.wind === 'storm' ? 'storm' : opts.wind === 'strong' ? 'windy' : 'clear'));
     this.camMode = opts.mode === 'survival' ? 'cockpit' : (Store.get('aeroforge.cam', 'chase') === 'cockpit' ? 'cockpit' : 'chase');
     this.ctl.assist = Store.get('aeroforge.assist', true);
     this.invert = Store.get('aeroforge.invert', false);
@@ -2974,7 +3235,8 @@ const Flight = {
     if (this.craft) this.scene.remove(this.craft.group);
     for (const d of this.debris) this.scene.remove(d.group);
     this.debris = []; this.smoke.clear(); this.glow.clear();
-    const c = this.craft = new Craft(this.design, { fuel: this.mode === 'survival' ? .5 : 1 });
+    const ocean = this.mode === 'survival' && this.opts.mission === 'ocean';
+    const c = this.craft = new Craft(this.design, { fuel: this.mode === 'survival' && !ocean ? .5 : 1 });
     this.scene.add(c.group);
     applyEnv(c.group, this.craftEnv);
     c.group.add(this.pit);
@@ -2985,7 +3247,9 @@ const Flight = {
     }
     const st = designStats(this.design);
     let sp, as;
-    if (this.mode === 'survival') { sp = this.survivalSpawn(); as = clamp(st.stall * 1.35, 42, 105); }
+    this.voy = null; this.warp = 1;
+    if (ocean) { sp = this.voyageSpawn(st); as = clamp(st.stall * 1.6, 50, 130); }
+    else if (this.mode === 'survival') { sp = this.survivalSpawn(); as = clamp(st.stall * 1.35, 42, 105); }
     else {
       sp = this.world.spawnPoint(this.opts.spawn === 'carrier' && !this.world.cr ? 'runway' : this.opts.spawn);
       as = clamp(st.stall * 1.45, 45, 130);
@@ -3001,7 +3265,8 @@ const Flight = {
     this.prevPos = c.pos.clone();
     // survival failures
     this.fails = [];
-    if (this.mode === 'survival') {
+    if (ocean) this.voyageFaults();
+    else if (this.mode === 'survival') {
       const D = DIFF[this.opts.difficulty || 'normal'];
       const engs = c.engines.filter(p => !p.d.burnTime).sort(() => Math.random() - .5);
       let t = rr(...D.first);
@@ -3013,9 +3278,15 @@ const Flight = {
     if (this.mode === 'creative' && this.opts.rings !== false) this.makeRings();
     this.beacon.visible = this.mode === 'survival';
     if (this.mode === 'survival') { const r = this.target; this.beacon.position.set(r.x - r.dx * r.len / 2, r.elev, r.z - r.dz * r.len / 2); }
+    if (!ocean) { $('repairs').classList.add('hidden'); this.pax = this.opts.pax || 0; this.disc = 0; }
     this.setCam(this.camMode, true);
     this.msgs = []; $('msgs').innerHTML = '';
-    if (this.mode === 'survival') this.msg(`Get down safely on ${this.target.name}. Your engines won't last.`, '#ffd166', 6);
+    if (ocean) {
+      const n = c.engines.filter(p => !p.d.burnTime).length;
+      this.msg(`MAYDAY! ${n === 1 ? 'Your engine has' : n === 2 ? 'Both engines have' : `All ${n} engines have`} quit, 100 miles out over the ocean${this.voy.pax ? ` with ${this.voy.pax} passengers` : ''}.`, '#ff8a7a', 7);
+      setTimeout(() => { if (this.active && this.voy) this.msg(`${this.fixKey()} to fix them, then fly to Port Haven and land.`, '#ffd166', 7); }, 1600);
+    }
+    else if (this.mode === 'survival') this.msg(`Get down safely on ${this.target.name}. Your engines won't last.`, '#ffd166', 6);
     else if (!sp.air) this.msg(Pad.using ? 'Throttle up with RT, pull back on the left stick to lift off' : 'Throttle up (Shift or the lever), then pull back (S or the stick) to lift off', '#cfe2ff', 5);
     this.updateKeys();
     this.updateHudStatic();
@@ -3052,19 +3323,22 @@ const Flight = {
   update(dt) {
     if (!this.active) return;
     this.pollGamepad();
-    if (this.paused) { Sound.silence(); return; }
-    dt = Math.min(dt, .1);
+    if (this.paused) { Sound.silence(); Weather.audible(false); return; }
+    Weather.audible(true);
+    const rdt = dt = Math.min(dt, .1);
+    dt *= this.warp || 1;
     const c = this.craft;
-    this.readControls(dt);
+    this.readControls(rdt);
     this.t += dt;
     const ts = this.t;
-    const w = this.windBase, ga = this.gustAmp;
+    const w = this.windBase, ga = this.gustAmp * (this.voy && this.t < this.voy.turbT ? 3 : 1);
     this.env.wind.set(this.windDir.x * w + vnoise(ts * .25, .5, 7) * ga, vnoise(ts * .4, 2.5, 9) * ga * .3, this.windDir.z * w + vnoise(ts * .25, 4.5, 11) * ga);
-    if (this.mode === 'survival') this.failures(dt);
+    if (this.mode === 'survival' && !this.voy) this.failures(dt);
     this.prevPos.copy(c.pos);
     const h = 1 / 240; this.acc += dt; let n = 0;
-    while (this.acc >= h && n < 26) { c.step(h, this.ctl, this.env); this.acc -= h; n++; if (c.toBreak.length) this.handleBreaks(); }
-    if (n >= 26) this.acc = 0;
+    const cap = 26 * (this.warp || 1), ap = this.warp > 1;
+    while (this.acc >= h && n < cap) { if (ap && !(n & 3)) this.autopilot(); c.step(h, this.ctl, this.env); this.acc -= h; n++; if (c.toBreak.length) this.handleBreaks(); }
+    if (n >= cap) this.acc = 0;
     const sub = Math.max(1, Math.ceil(dt / (1 / 60)));
     for (let i = this.debris.length - 1; i >= 0; i--) {
       const d = this.debris[i];
@@ -3075,13 +3349,17 @@ const Flight = {
     this.world.groundAt(c.pos.x, c.pos.z, c.pos.y, this._g);
     this.agl = c.pos.y - this._g.h - 1;
     this.airspeed = this._v.copy(c.vel).sub(this.env.wind).length();
+    if (this.voy) this.voyUpdate(dt, rdt);
+    else if (Weather.W.bolts && !c.onGround && !c.crashed && this.agl > 150) { this._boltT = (this._boltT == null ? rr(40, 80) : this._boltT) - dt; if (this._boltT <= 0) { this._boltT = rr(45, 100); this.lightningHit(); } }
+    if (this.pax && !this.voy && !c.onGround && !c.crashed) this.disc += Math.max(0, c.gForce - 2.2, -.1 - c.gForce) * dt;
     this.processEvents();
     this.fx(dt);
     this.logic(dt);
     this.updateVisuals(dt);
-    this.updateCamera(dt);
-    this.updateHud(dt);
-    this.drawAtt(); this.syncStick(dt);
+    this.updateCamera(rdt);
+    Weather.update(this, rdt, this.voy ? this.voy.off.x : 0, this.voy ? this.voy.off.z : 0);
+    this.updateHud(rdt);
+    this.drawAtt(); this.syncStick(rdt);
     let prop = 0, np = 0, jet = 0;
     for (const p of c.engines) { if (!p.alive) continue; if (p.d.vmax) { prop += p.eng.spool; np++; } else jet = Math.max(jet, p.eng.spool * (p.d.burnTime && p.eng.burn <= 0 ? 0 : 1)); }
     Sound.engine(np ? prop / np : 0, jet, this.airspeed, c.onGround && c.wheelsDown > 0, this.camMode === 'cockpit');
@@ -3132,7 +3410,7 @@ const Flight = {
     const burning = this.craft.engines.filter(p => p.alive && p.eng.fire);
     if (!burning.length) return this.msg('No fire to put out', '#cfe2ff', 2);
     if (!this.extinguisher) return this.msg('The extinguisher is empty', '#ff6a5a', 3);
-    this.extinguisher = 0; burning.forEach(p => p.eng.fire = false); this.msg('Fire out. Extinguisher used up.', '#6be675', 4); Sound.burst(2400, 1.2, .35, 'highpass');
+    this.extinguisher--; burning.forEach(p => p.eng.fire = false); this.msg(this.extinguisher ? `Fire out. ${this.extinguisher} extinguisher charge${this.extinguisher > 1 ? 's' : ''} left.` : 'Fire out. Extinguisher used up.', '#6be675', 4); Sound.burst(2400, 1.2, .35, 'highpass');
   },
   restartEngines() {
     if (this.mode !== 'survival') return;
@@ -3275,7 +3553,7 @@ const Flight = {
     w.groundAt(c.pos.x, c.pos.z, c.pos.y, this._g);
     const water = this._g.type === GT.WATER;
     const vn = Math.abs(Math.min(c.touchVn, L.vn0));
-    let stars = 0, title = 'CRASHED', where = 'Wreckage';
+    let stars = 0, title = this.voy && c.pos.y < 30 ? 'CRASHED INTO THE SEA' : 'CRASHED', where = 'Wreckage';
     if (ok) {
       stars = 1; title = 'YOU SURVIVED';
       where = rw ? rw.name : deck ? 'Aircraft carrier' : water ? (c.nFloatPts ? 'Water landing on floats' : 'Ditched in the water') : 'Off-field landing';
@@ -3287,7 +3565,17 @@ const Flight = {
     }
     const engLost = c.parts.filter(p => p.eng && (!p.alive || p.eng.state === 'dead')).length, engAll = c.parts.filter(p => p.eng).length;
     if (stars === 3) Sound.ding();
-    setTimeout(() => UI.result({ title, stars, ok, rows: [['Where', where], ['Touchdown', vn.toFixed(1) + ' m/s down'], ['Parts lost', `${c.lost} of ${c.startCount}`], ['Engines out', `${engLost} of ${engAll}`], ['Flight time', fmtT(this.t)]] }), ok ? 300 : 0);
+    const rows = [['Where', where], ['Touchdown', vn.toFixed(1) + ' m/s down'], ['Parts lost', `${c.lost} of ${c.startCount}`], ['Engines out', `${engLost} of ${engAll}`], ['Flight time', fmtT(this.t)]];
+    if (this.voy) {
+      const safe = this.voyRows(rows, ok, water, vn), V = this.voy;
+      if (ok && V.pax && safe >= V.pax && stars >= 2) title = 'ALL ' + V.pax + ' PASSENGERS SAFE';
+      if (!ok && V.flown < 2000) title = 'LOST AT SEA';
+      if (ok && !rw && water) where = 'Ditched in the ocean';
+    } else if (this.pax) {
+      const hurt = Math.min(this.pax, Math.floor(this.disc * this.pax * .12)), safe = ok ? (water && !c.nFloatPts ? Math.round(this.pax * clamp(1.05 - vn / 10, .3, 1)) : this.pax - hurt) : 0;
+      rows.unshift(['Passengers safe', `${safe} of ${this.pax}`]);
+    }
+    setTimeout(() => UI.result({ title, stars, ok, rows }), ok ? 300 : 0);
   },
   /* ---------- visuals ---------- */
   updateVisuals(dt) {
@@ -3370,7 +3658,7 @@ const Flight = {
     const c = this.craft;
     const alive = c.parts.filter(p => p.alive).length;
     const lost = this.lostLog.slice(-4).map(esc).join(', ');
-    $('parts').innerHTML = `<b>${esc(this.opts.name || 'Plane')}</b> · ${alive}/${c.startCount} parts${lost ? `<br><span style="color:#ffb08a">Lost: ${lost}${this.lostLog.length > 4 ? '…' : ''}</span>` : ''}${this.mode === 'survival' ? `<br><span style="color:#9fb6d6">G: extinguisher (${this.extinguisher ? 'ready' : 'used'}) · I: restart engine</span>` : ''}`;
+    $('parts').innerHTML = `<b>${esc(this.opts.name || 'Plane')}</b> · ${alive}/${c.startCount} parts${lost ? `<br><span style="color:#ffb08a">Lost: ${lost}${this.lostLog.length > 4 ? '…' : ''}</span>` : ''}${this.mode === 'survival' && !this.voy ? `<br><span style="color:#9fb6d6">G: extinguisher (${this.extinguisher ? 'ready' : 'used'}) · I: restart engine</span>` : ''}`;
   },
   updateHud(dt) {
     this._hudT = (this._hudT || 0) - dt; if (this._hudT > 0) return; this._hudT = .1;
@@ -3400,7 +3688,8 @@ const Flight = {
     const we = $('warn'); we.textContent = w; we.style.color = col;
     // objective
     const ob = $('objective');
-    if (this.mode === 'survival' && !this.done) {
+    if (this.voy && !this.done) this.voyHud();
+    else if (this.mode === 'survival' && !this.done) {
       const r = this.target, tx = r.x - r.dx * r.len / 2, tz = r.z - r.dz * r.len / 2;
       const d = Math.hypot(tx - c.pos.x, tz - c.pos.z);
       const br = angDiff(this.heading(), Math.atan2(tx - c.pos.x, -(tz - c.pos.z))) * 180 / Math.PI;
@@ -3417,6 +3706,7 @@ const Flight = {
   },
   heading() { const f = this._v.set(0, 0, -1).applyQuaternion(this.craft.q); return Math.atan2(f.x, -f.z); },
   objectivePos() {
+    if (this.voy) { const T = this.voyThreshold(); return { x: T.x - this.voy.off.x, z: T.z - this.voy.off.z }; }
     if (this.mode === 'survival') { const r = this.target; return { x: r.x - r.dx * r.len / 2, z: r.z - r.dz * r.len / 2 }; }
     if (this.rings.length && this.ringIdx < this.rings.length) return this.rings[this.ringIdx].pos;
     return null;
@@ -3441,6 +3731,7 @@ const Flight = {
     g.fillStyle = '#ffb066'; g.fillRect(W / 2 - 2, 0, 4, 26);
   },
   drawMap() {
+    if (this.voy && this.voy.far) return this.drawFarMap();
     const cv = $('minimap').firstElementChild, g = cv.getContext('2d'), S = cv.width, w = this.world, c = this.craft;
     const k = S / (2 * WORLD_HALF), X = x => (x + WORLD_HALF) * k;
     g.drawImage(this.mapBg, 0, 0);
@@ -3467,6 +3758,10 @@ const Flight = {
     $('hbReset').onclick = () => this.respawn();
     const hb = $('hbBrake');
     hb.onpointerdown = e => { e.preventDefault(); this.touch.brake = true; }; hb.onpointerup = hb.onpointerleave = hb.onpointercancel = () => { this.touch.brake = false; };
+    const fx = $('rbFix');
+    fx.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); this.touch.fix = true; }; fx.onpointerup = fx.onpointerleave = fx.onpointercancel = () => { this.touch.fix = false; };
+    $('rbExt').onclick = e => { e.stopPropagation(); this.extinguish(); this.updateHudStatic(); };
+    $('rbWarp').onclick = e => { e.stopPropagation(); this.toggleWarp(); };
     // on-screen joystick (right side): pitch and roll
     const st = $('joy'), kn = $('joyKnob'), T = this.touch;
     const stickMove = e => {
@@ -3527,8 +3822,8 @@ const Flight = {
     const k = $('keys'); if (!k) return;
     const surv = this.mode === 'survival';
     k.innerHTML = Pad.using
-      ? `<span>${'<span class="gpw">L</span>'} fly</span><span><span class="gpw">RT</span><span class="gpw">LT</span> throttle</span><span><span class="gpw">LB</span><span class="gpw">RB</span> rudder</span><span><span class="gpb a">A</span> flaps</span><span><span class="gpb b">B</span> brake</span><span><span class="gpb y">Y</span> camera</span><span><span class="gpb x">X</span> assist</span><span><span class="gpw">R</span> look</span>${surv ? '<span><span class="gpw">◀</span> extinguish <span class="gpw">▶</span> restart</span>' : ''}`
-      : `<span><kbd>W</kbd><kbd>S</kbd> pitch</span><span><kbd>A</kbd><kbd>D</kbd> roll</span><span><kbd>Q</kbd><kbd>E</kbd> rudder</span><span><kbd>Shift</kbd><kbd>Z</kbd> throttle</span><span><kbd>F</kbd> flaps</span><span><kbd>B</kbd> brake</span><span><kbd>C</kbd> camera</span><span><kbd>Esc</kbd> pause</span>`;
+      ? `<span>${'<span class="gpw">L</span>'} fly</span><span><span class="gpw">RT</span><span class="gpw">LT</span> throttle</span><span><span class="gpw">LB</span><span class="gpw">RB</span> rudder</span><span><span class="gpb a">A</span> flaps</span><span><span class="gpb b">B</span> brake</span><span><span class="gpb y">Y</span> camera</span><span><span class="gpb x">X</span> assist</span><span><span class="gpw">R</span> look</span>${surv ? `<span><span class="gpw">◀</span> extinguish <span class="gpw">▶</span> ${this.voy ? 'hold: repair' : 'restart'}</span>` : ''}${this.voy ? '<span><span class="gpw">View</span> time warp</span>' : ''}`
+      : `<span><kbd>W</kbd><kbd>S</kbd> pitch</span><span><kbd>A</kbd><kbd>D</kbd> roll</span><span><kbd>Q</kbd><kbd>E</kbd> rudder</span><span><kbd>Shift</kbd><kbd>Z</kbd> throttle</span><span><kbd>F</kbd> flaps</span><span><kbd>B</kbd> brake</span><span><kbd>C</kbd> camera</span>${this.voy ? '<span><kbd>I</kbd> hold: repair</span><span><kbd>G</kbd> extinguish</span><span><kbd>T</kbd> time warp</span>' : ''}<span><kbd>Esc</kbd> pause</span>`;
   },
   cycleCam() {
     if (this.mode === 'survival') return toast('Survival is first person only');
@@ -3554,7 +3849,8 @@ const Flight = {
       case 'KeyR': this.respawn(); break;
       case 'KeyX': this.ctl.throttle = 0; break;
       case 'KeyG': this.extinguish(); this.updateHudStatic(); break;
-      case 'KeyI': this.restartEngines(); break;
+      case 'KeyI': if (!this.voy) this.restartEngines(); break;
+      case 'KeyT': this.toggleWarp(); break;
     }
   },
   onKeyUp(e) { this.keys.delete(e.code); },
@@ -3608,17 +3904,281 @@ const Flight = {
     if (edge(0)) this.toggleFlaps();
     if (edge(3)) this.cycleCam();
     if (edge(2)) { this.ctl.assist = !this.ctl.assist; Store.set('aeroforge.assist', this.ctl.assist); toast(this.ctl.assist ? 'Flight assist on' : 'Flight assist off: full manual', 1300); }
-    if (edge(8)) this.respawn();
+    if (edge(8)) { if (this.voy) this.toggleWarp(); else this.respawn(); }
     if (edge(12)) this.gp.thrStep = 1;
     if (edge(13)) this.gp.thrStep = -1;
     if (edge(14)) { this.extinguish(); this.updateHudStatic(); }
-    if (edge(15)) this.restartEngines();
+    if (edge(15) && !this.voy) this.restartEngines();
     if (edge(10)) { this.ctl.throttle = 0; this._hudT = 0; }
   },
   start() { this.active = true; this.paused = false; this.keys.clear(); },
-  stop() { this.active = false; this.paused = false; this.keys.clear(); Sound.silence(); this.drag = null; this.look.held = false; },
+  stop() { this.active = false; this.paused = false; this.keys.clear(); Sound.silence(); Weather.audible(false); this.warp = 1; this.drag = null; this.look.held = false; },
 };
 function fmtT(s) { const m = Math.floor(s / 60), r = s - m * 60; return `${m}:${r < 10 ? '0' : ''}${r.toFixed(1)}`; }
+
+/* ===================== survival: the 100-mile ocean crossing ===================== */
+const MI = 1609.34;
+const FAULTS = ['fuel pump failure', 'compressor stall', 'igniter fault', 'oil pressure loss', 'fuel filter clog', 'generator trip', 'bleed valve stuck'];
+const WAYPTS = ['GANNET', 'PETREL', 'KESTREL', 'OSPREY'];
+const REPAIR_T = { easy: 6, normal: 11, hard: 16 };
+const EVT_GAP = { easy: [110, 190], normal: [70, 140], hard: [45, 95] };
+const STAGES = ['Isolating the fault', 'Resetting the igniters', 'Priming fuel', 'Spinning up'];
+Object.assign(Flight, {
+  isVoy() { return !!this.voy; },
+  // true (map) position of the craft: local position + the floating origin offset
+  truePos() { const c = this.craft, o = this.voy ? this.voy.off : { x: 0, z: 0 }; return { x: c.pos.x + o.x, z: c.pos.z + o.z }; },
+  voyThreshold() { const r = this.world.def.runways[0]; return { x: r.x - r.dx * r.len / 2, z: r.z - r.dz * r.len / 2 }; },
+  // far out at sea the island and its scenery are hidden and the sea is flat everywhere
+  setFar(f) {
+    this.world.far = f;
+    const S = this.scenery, wm = S.userData.water;
+    for (const ch of S.children) ch.visible = !f || ch === wm;
+    if (S.userData.lights) S.userData.lights.visible = !f && this.lightsOn;
+    if (this.voy) this.voy.far = f;
+  },
+  // move everything in the local frame by (-sx, -sz) and remember it in the offset
+  shiftLocal(sx, sz) {
+    const c = this.craft, V = this.voy;
+    c.pos.x -= sx; c.pos.z -= sz; this.prevPos.x -= sx; this.prevPos.z -= sz;
+    for (const d of this.debris) { d.pos.x -= sx; d.pos.z -= sz; d.group.position.copy(d.pos); }
+    for (const P of [this.smoke, this.glow]) { const a = P.pos; for (let i = 0; i < P.n; i++) { a[i * 3] -= sx; a[i * 3 + 2] -= sz; } }
+    this.cam.position.x -= sx; this.cam.position.z -= sz;
+    V.off.x += sx; V.off.z += sz;
+  },
+  voyageSpawn(st) {
+    const D = this.opts.difficulty || 'normal', T = this.voyThreshold(), r = this.world.def.runways[0];
+    const a = Math.atan2(-r.dx, r.dz) + rr(-.5, .5), dist = 100 * MI;
+    const sx = T.x + Math.sin(a) * dist, sz = T.z - Math.cos(a) * dist;
+    const off = { x: Math.round(sx / 1000) * 1000, z: Math.round(sz / 1000) * 1000 };
+    const pax = this.opts.pax || 0;
+    this.voy = {
+      off, far: true, D0: dist, pax, disc: 0, hurt: 0, repairs: 0, strikes: 0, flown: 0, start: { x: sx, z: sz },
+      repT: REPAIR_T[D] || 11, nextEvt: 0, pend: [], turbT: 0, calls: {}, boltT: rr(25, 50), cruise: 2800,
+      wps: WAYPTS.map((name, i) => { const f = (i + 1) / 5; return { name, x: lerp(sx, T.x, f), z: lerp(sz, T.z, f), d: dist * (1 - f), done: false }; }),
+    };
+    this.target = r; this.warp = 1;
+    this.setFar(true);
+    const hdg = Math.atan2(T.x - sx, -(T.z - sz)) + rr(-.3, .3);
+    return { x: sx - off.x, z: sz - off.z, y: rr(2700, 3200), hdg, air: true };
+  },
+  voyageFaults() {
+    const c = this.craft, D = this.opts.difficulty || 'normal';
+    const engs = c.engines.filter(p => !p.d.burnTime);
+    engs.forEach(p => { Object.assign(p.eng, { state: 'dead', spool: 0, rep: 0, fault: FAULTS[Math.random() * FAULTS.length | 0] }); });
+    if (D === 'hard' && engs.length) { const p = engs[Math.random() * engs.length | 0]; p.eng.fire = true; p.eng.fault = 'turbine fire'; }
+    this.extinguisher = D === 'easy' ? 3 : 2;
+    this.buildRepairs();
+  },
+  buildRepairs() {
+    const c = this.craft, box = $('rpList');
+    this._rp = c.engines.filter(p => !p.d.burnTime).map(p => {
+      const d = document.createElement('div'); d.className = 'rpE';
+      d.innerHTML = `<span class="nm"></span><em></em><div class="bar"><i></i></div>`; return { p, d };
+    });
+    box.innerHTML = ''; for (const r of this._rp) box.appendChild(r.d);
+    $('repairs').classList.toggle('hidden', !this.voy);
+  },
+  engIdle(p) { return p.alive && !p.d.burnTime && p.eng.state === 'dead'; },
+  pilotInput() {
+    const K = this.keys, G = this.gp, T = this.touch;
+    if (['KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyQ', 'KeyE', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].some(k => K.has(k))) return true;
+    if (T.active) return true;
+    return !!(G && (Math.abs(G.p) > .35 || Math.abs(G.r) > .35 || G.y));
+  },
+  warpBlock() {
+    const c = this.craft, V = this.voy; if (!V) return 'Time warp is for the ocean crossing';
+    if (c.crashed || this.done) return 'Not now';
+    const tp = this.truePos(), T = this.voyThreshold();
+    if (Math.hypot(T.x - tp.x, T.z - tp.z) < 15000) return 'Too close to the airport for time warp';
+    if (this.agl < 400) return 'Climb above 400 m for time warp';
+    if (c.engines.some(p => p.alive && !p.d.burnTime && (p.eng.state !== 'ok' || p.eng.fire))) return 'Fix the engines before using time warp';
+    if (this.t < V.turbT) return 'Not in turbulence';
+    return '';
+  },
+  toggleWarp() {
+    if (!this.voy) return;
+    const nx = { 1: 2, 2: 4, 4: 8, 8: 1 }[this.warp] || 1;
+    if (nx > 1) { const why = this.warpBlock(); if (why) { this.warp = 1; return toast(why, 1600); } }
+    if (this.warp === 1 && nx > 1) this.voy.cruise = clamp(this.craft.pos.y, 700, 4200);
+    this.warp = nx; Sound.click(); this._hudT = 0;
+    toast(nx > 1 ? `Time warp ${nx}×: autopilot holds altitude and steers for Port Haven` : 'Time warp off: you have control', 1600);
+  },
+  dropWarp(why) { if (this.warp > 1) { this.warp = 1; if (why) this.msg(why, '#cfe2ff', 3); this._hudT = 0; } },
+  // holds wings level-ish, turns toward the airport and holds the cruise altitude
+  autopilot() {
+    const c = this.craft, V = this.voy, ctl = this.ctl, q = c.q;
+    const ry = this._v.set(1, 0, 0).applyQuaternion(q).y, f = this._v2.set(0, 0, -1).applyQuaternion(q);
+    const bank = -Math.asin(clamp(ry, -1, 1)), hdg = Math.atan2(f.x, -f.z);
+    const T = this.voyThreshold(), tx = T.x - V.off.x, tz = T.z - V.off.z;
+    const brg = Math.atan2(tx - c.pos.x, -(tz - c.pos.z));
+    const bt = clamp(angDiff(hdg, brg) * 1.1, -.3, .3);
+    ctl.roll = clamp((bt - bank) * 2.2, -.45, .45);
+    const vsT = clamp((V.cruise - c.pos.y) * .02, -4, 4);
+    ctl.pitch = clamp((vsT - c.vel.y) * .07 + Math.max(0, -f.y - .12) * 2, -.3, .35);
+    ctl.yaw = 0;
+  },
+  // per-frame voyage logic (dt already includes time warp)
+  voyUpdate(dt, rdt) {
+    const c = this.craft, V = this.voy;
+    // floating origin: keep the plane near 0,0 so the physics stays precise 160 km out
+    if (V.far) {
+      if (Math.abs(c.pos.x) > 2500 || Math.abs(c.pos.z) > 2500) this.shiftLocal(Math.round(c.pos.x / 1000) * 1000, Math.round(c.pos.z / 1000) * 1000);
+      const tp = this.truePos();
+      if (Math.hypot(tp.x, tp.z) < 6500) { this.shiftLocal(-V.off.x, -V.off.z); V.off.x = V.off.z = 0; this.setFar(false); }
+    } else if (Math.hypot(c.pos.x, c.pos.z) > 7600 && !c.onGround) this.setFar(true);
+    const T = this.voyThreshold(), tp = this.truePos(), dist = Math.hypot(T.x - tp.x, T.z - tp.z);
+    this.beacon.position.set(T.x - V.off.x, this.target.elev, T.z - V.off.z);
+    if (!c.onGround && !c.crashed) V.flown += Math.hypot(c.vel.x, c.vel.z) * dt;
+    // passengers feel every hard manoeuvre
+    if (!c.crashed && !c.onGround) {
+      const g = c.gForce, rough = Math.max(0, g - 2.2) + Math.max(0, -.1 - g);
+      if (rough > 0) { V.disc += rough * dt; if (!V._warnT || this.t > V._warnT) { V._warnT = this.t + 8; this.msg('The passengers are being thrown around. Smooth it out!', '#ffb23f', 3); } }
+      V.hurt = Math.min(V.pax, Math.floor(V.disc * V.pax * .12));
+    }
+    // waypoints and radio calls
+    for (const w of V.wps) if (!w.done && dist < w.d + 400) { w.done = true; this.msg(`Passed waypoint ${w.name}. ${Math.round(dist / MI)} miles to Port Haven.`, '#9fd8ff', 4); Sound.ding(); }
+    const call = (k, d, text) => { if (!V.calls[k] && dist < d) { V.calls[k] = true; this.msg(text, '#bfe6ff', 6); Sound.tone(660, .12, .08); setTimeout(() => Sound.tone(880, .12, .08), 140); } };
+    call('a', 30 * MI, 'Port Haven Approach: radar contact, 30 miles. Descend when ready.');
+    call('b', 10 * MI, `Port Haven Tower: runway 04 is yours, ${this.windCall()}. Cleared to land.`);
+    call('c', 3 * MI, 'Tower: emergency crews standing by. Gear down, flaps out.');
+    // engines that are only sputtering die after a while
+    for (let i = V.pend.length - 1; i >= 0; i--) {
+      const e = V.pend[i];
+      if (this.t > e.die) {
+        V.pend.splice(i, 1); const p = e.p; if (!p.alive) continue;
+        Object.assign(p.eng, { state: 'dead', rep: 0, fault: FAULTS[Math.random() * FAULTS.length | 0] });
+        this.msg(`${this.engName(p)} has failed: ${p.eng.fault}. ${this.fixKey()} to fix it.`, '#ff6a5a', 5); Sound.burst(300, .6, .5); Pad.rumble(.8, .4, 400);
+      }
+    }
+    this.repairTick(dt);
+    // random trouble on the way, once the engines first run
+    const allOk = c.engines.every(p => !p.alive || p.d.burnTime || (p.eng.state === 'ok' && !p.eng.fire));
+    // trouble comes on a clock that runs at most 2.5x under time warp, so warping skips most of it
+    const edt = rdt * Math.min(this.warp, 2.5);
+    if (!V.nextEvt && allOk) V.nextEvt = rr(...EVT_GAP[this.opts.difficulty || 'normal']);
+    if (V.nextEvt) V.nextEvt -= c.onGround ? 0 : edt;
+    if (V.nextEvt && V.nextEvt <= 0) {
+      V.nextEvt = rr(...EVT_GAP[this.opts.difficulty || 'normal']);
+      if (dist > 12000) this.voyEvent();
+    }
+    // the plane itself gets hit in a lightning storm
+    if (Weather.W.bolts && !c.onGround && !c.crashed && this.agl > 150) {
+      V.boltT -= edt;
+      if (V.boltT <= 0) { V.boltT = rr(80, 170); this.lightningHit(); }
+    }
+    if (this.warp > 1) { const why = this.warpBlock(); if (why) this.dropWarp('Autopilot off: ' + why.toLowerCase()); else if (this.pilotInput()) this.dropWarp('Autopilot off: you have control'); }
+  },
+  windCall() { const w = this.env.wind, sp = Math.hypot(w.x, w.z), from = ((Math.atan2(-w.x, w.z) * 180 / Math.PI) + 360) % 360; return sp < 2 ? 'wind calm' : `wind ${String(Math.round(from / 10) * 10).padStart(3, '0')} at ${Math.round(sp * 1.94)} knots`; },
+  fixKey() { return Pad.using ? 'Hold ▶ on the D-pad' : App.touch ? 'Hold the wrench button' : 'Hold I'; },
+  repairTick(dt) {
+    const c = this.craft, V = this.voy, G = Pad.st;
+    const held = this.keys.has('KeyI') || this.touch.fix || !!(G && !UI.isOpen() && G.b(15));
+    const p = c.engines.find(q => this.engIdle(q) && !q.eng.fire);
+    this.repairing = null;
+    if (!held) { V._rs = 0; return; }
+    if (!p) {
+      if (c.engines.some(q => this.engIdle(q) && q.eng.fire) && (!V._fireT || this.t > V._fireT)) { V._fireT = this.t + 3; this.msg('Put the fire out first (G)', '#ff7a1a', 2.5); }
+      return;
+    }
+    if (this.craft.fuel <= 0) { if (!V._fuelT || this.t > V._fuelT) { V._fuelT = this.t + 3; this.msg('Out of fuel: nothing to restart', '#ff6a5a', 3); } return; }
+    this.repairing = p; this.dropWarp();
+    const e = p.eng; e.rep = Math.min(1, (e.rep || 0) + dt / V.repT);
+    V._rs = (V._rs || 0) - dt; if (V._rs <= 0) { V._rs = .32; Sound.burst(2600 + Math.random() * 1500, .06, .12, 'highpass'); Pad.rumble(.05, .15, 60); }
+    if (e.rep >= 1) {
+      e.state = 'ok'; e.rep = 1; e.fault = ''; V.repairs++;
+      this.msg(`${this.engName(p)} is running again!`, '#6be675', 4); Sound.ding(); Pad.rumble(.3, .6, 260);
+      if (c.engines.every(q => !this.engIdle(q))) this.msg('All engines running. Head for Port Haven.', '#9ff0bd', 4);
+    }
+  },
+  voyEvent() {
+    const c = this.craft, D = this.opts.difficulty || 'normal', V = this.voy;
+    const ok = c.engines.filter(p => p.alive && !p.d.burnTime && p.eng.state === 'ok' && !p.eng.fire);
+    const roll = Math.random();
+    this.dropWarp();
+    if (ok.length && roll < .45) {
+      const p = ok[Math.random() * ok.length | 0]; p.eng.state = 'sputter';
+      V.pend.push({ p, die: this.t + rr(6, 11) });
+      this.msg(`${this.engName(p)} is sputtering!`, '#ffb23f', 4); Sound.beep(); Pad.rumble(.4, .3, 200);
+    } else if (ok.length && roll < .62 && D !== 'easy') {
+      const p = ok[Math.random() * ok.length | 0];
+      Object.assign(p.eng, { state: 'dead', fire: true, rep: 0, fault: 'turbine fire' });
+      this.msg(`ENGINE FIRE in the ${this.engName(p).toLowerCase()}! Press G, then fix it.`, '#ff7a1a', 6); Sound.burst(300, .8, .6); Pad.rumble(.9, .5, 500);
+    } else {
+      V.turbT = this.t + 25;
+      this.msg('Severe turbulence! Keep it steady for the passengers.', '#ffd166', 5); Sound.beep();
+    }
+  },
+  lightningHit() {
+    const c = this.craft, V = this.voy;
+    Weather.strike(this, c.pos); this.shake = 1.6; Pad.rumble(1, 1, 500);
+    Sound.burst(4000, .4, .7, 'highpass');
+    if (V) V.strikes++;
+    this.dropWarp();
+    const ok = c.engines.filter(p => p.alive && !p.d.burnTime && p.eng.state === 'ok' && !p.eng.fire);
+    if (this.mode !== 'survival' || !ok.length || Math.random() < .25) return this.msg('LIGHTNING STRIKE! Everything checks out.', '#e6ecff', 3);
+    const p = ok[Math.random() * ok.length | 0];
+    if (V) { Object.assign(p.eng, { state: 'dead', rep: .55, fault: 'lightning trip' }); this.msg(`LIGHTNING STRIKE! ${this.engName(p)} tripped offline. ${this.fixKey()} to reset it.`, '#e6ecff', 5); }
+    else { p.eng.state = 'dead'; const f = this.fails.find(f => f.p === p); if (f) f.die = Infinity; this.msg(`LIGHTNING STRIKE! ${this.engName(p)} flamed out. Press I to restart it.`, '#e6ecff', 5); }
+  },
+  voyHud() {
+    const c = this.craft, V = this.voy, T = this.voyThreshold(), tp = this.truePos();
+    const d = Math.hypot(T.x - tp.x, T.z - tp.z);
+    const br = angDiff(this.heading(), Math.atan2(T.x - tp.x, -(T.z - tp.z))) * 180 / Math.PI;
+    const gs = Math.hypot(c.vel.x, c.vel.z), eta = gs > 5 ? d / gs : 0;
+    const dist = d > 20000 ? `${(d / MI).toFixed(1)} mi` : `${(d / MI).toFixed(1)} mi (${(d / 1000).toFixed(1)} km)`;
+    const ob = $('objective'); ob.classList.remove('hidden');
+    ob.innerHTML = this.land.touched ? 'Bring it to a stop' : `<b>${esc(this.target.name)}</b> · ${dist} · ${Math.abs(br) < 6 ? 'straight ahead' : (br > 0 ? 'turn right ' : 'turn left ') + Math.abs(Math.round(br)) + '°'}${eta ? ` · ETA ${fmtClock(eta)}` : ''}${this.warp > 1 ? ` · <b style="color:#7fd4ff">${this.warp}× warp</b>` : ''}`;
+    // engine panel
+    for (const r of this._rp) {
+      const p = r.p, e = p.eng, nm = r.d.children[0], st = r.d.children[1], bar = r.d.children[2].firstElementChild;
+      nm.textContent = this.engName(p);
+      let s, col, w = 100;
+      if (!p.alive) { s = 'destroyed'; col = '#ff6a5a'; w = 0; }
+      else if (e.fire) { s = 'ON FIRE · press G'; col = '#ff7a1a'; w = (e.rep || 0) * 100; }
+      else if (e.state === 'dead') { s = this.repairing === p ? STAGES[Math.min(3, e.rep * 4 | 0)] + '…' : e.fault || 'failed'; col = this.repairing === p ? '#7fd4ff' : '#ff8a7a'; w = (e.rep || 0) * 100; }
+      else if (e.state === 'sputter') { s = 'sputtering'; col = '#ffb23f'; }
+      else { s = 'running'; col = '#6be675'; }
+      st.textContent = s; st.style.color = col; bar.style.width = w + '%'; bar.style.background = col;
+    }
+    const need = c.engines.some(q => this.engIdle(q));
+    $('rpPax').textContent = V.pax ? `${V.pax - V.hurt} of ${V.pax} passengers OK` : '';
+    $('rbFix').classList.toggle('on', !!this.repairing); $('rbFix').classList.toggle('dim', !need);
+    $('rbExt').querySelector('b').textContent = this.extinguisher; $('rbExt').classList.toggle('dim', !this.extinguisher);
+    $('rbWarp').querySelector('b').textContent = this.warp + '×'; $('rbWarp').classList.toggle('on', this.warp > 1);
+  },
+  drawFarMap() {
+    const cv = $('minimap').firstElementChild, g = cv.getContext('2d'), S = cv.width, V = this.voy, tp = this.truePos(), T = this.voyThreshold();
+    const R = 70000, k = S / 2 / R, cx = S / 2, cy = S / 2;
+    const gr = g.createRadialGradient(cx, cy, 0, cx, cy, S * .7); gr.addColorStop(0, '#1d5f86'); gr.addColorStop(1, '#0d3550');
+    g.fillStyle = gr; g.fillRect(0, 0, S, S);
+    g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 1.5;
+    for (const rad of [20000, 40000, 60000]) { g.beginPath(); g.arc(cx, cy, rad * k, 0, TAU); g.stroke(); }
+    g.fillStyle = 'rgba(255,255,255,.45)'; g.font = '600 15px sans-serif'; g.textAlign = 'left';
+    g.fillText('20 km', cx + 20000 * k * .71 + 4, cy - 20000 * k * .71);
+    const P = (x, z) => { let dx = (x - tp.x) * k, dz = (z - tp.z) * k; const l = Math.hypot(dx, dz), m = S / 2 - 16; if (l > m) { dx *= m / l; dz *= m / l; } return [cx + dx, cy + dz, l > m]; };
+    // route
+    const a = P(V.start.x, V.start.z), b = P(T.x, T.z);
+    g.setLineDash([8, 8]); g.strokeStyle = 'rgba(255,210,120,.55)'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.setLineDash([]);
+    for (const w of V.wps) { const [x, y, e] = P(w.x, w.z); if (e) continue; g.fillStyle = w.done ? '#6be675' : '#ffffff'; g.beginPath(); g.moveTo(x, y - 7); g.lineTo(x + 6, y); g.lineTo(x, y + 7); g.lineTo(x - 6, y); g.fill(); g.fillStyle = 'rgba(255,255,255,.8)'; g.font = '600 13px sans-serif'; g.fillText(w.name, x + 9, y + 4); }
+    const [ax, ay, edge] = P(T.x, T.z);
+    g.fillStyle = '#ff8a2a'; g.beginPath(); g.arc(ax, ay, edge ? 9 : 11, 0, TAU); g.fill();
+    g.fillStyle = '#fff'; g.font = 'bold 15px sans-serif'; g.textAlign = ax > S * .6 ? 'right' : 'left';
+    g.fillText(`Port Haven ${(Math.hypot(T.x - tp.x, T.z - tp.z) / MI).toFixed(0)} mi`, ax + (g.textAlign === 'right' ? -14 : 14), ay + 5);
+    g.save(); g.translate(cx, cy); g.rotate(this.heading());
+    g.fillStyle = '#ffd23f'; g.strokeStyle = '#000'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -12); g.lineTo(8, 9); g.lineTo(0, 5); g.lineTo(-8, 9); g.closePath(); g.stroke(); g.fill();
+    g.restore();
+  },
+  voyRows(rows, ok, water, vn) {
+    const V = this.voy, pax = V.pax;
+    let safe = 0;
+    if (ok) safe = water ? Math.round(pax * clamp(1.05 - vn / 10, .3, 1)) : pax - V.hurt;
+    rows.unshift(['Passengers safe', `${Math.max(0, safe)} of ${pax}`]);
+    rows.push(['Distance flown', `${(V.flown / MI).toFixed(1)} mi`], ['Engine repairs', String(V.repairs)]);
+    if (V.strikes) rows.push(['Lightning strikes', String(V.strikes)]);
+    return safe;
+  },
+});
+function fmtClock(s) { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, r = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(r).padStart(2, '0'); }
 
 /* ===================== dialogs ===================== */
 const SHARE_TYPES = PART_ORDER;
@@ -3696,7 +4256,7 @@ const UI = {
   /* --- flight setup --- */
   flyDialog(mode, design, name) {
     const st = designStats(design);
-    const S = Object.assign({ map: 'meadow', spawn: 'runway', time: 'day', wind: 'calm', god: '0', rings: '1' }, Store.get('aeroforge.fly.' + mode, {}));
+    const S = Object.assign({ map: 'meadow', spawn: 'runway', time: 'day', weather: 'clear', god: '0', rings: '1' }, Store.get('aeroforge.fly.' + mode, {}));
     const bad = st.issues.filter(i => i[0] === 'bad').map(i => i[1]);
     const render = () => {
       const isl = S.map === 'islands';
@@ -3707,7 +4267,7 @@ const UI = {
         <div class="row2" style="gap:22px;align-items:flex-start;margin-top:4px">
         <div><h3 class="lbl">Start</h3>${this.seg('spawn', [['runway', ic('runway') + 'Runway'], ['air', ic('cloud') + 'In the air'], ...(isl ? [['carrier', ic('anchor') + 'Carrier deck']] : [])], S.spawn)}</div>
         <div><h3 class="lbl">Time of day</h3>${this.seg('time', [['day', ic('sun') + 'Day'], ['sunset', ic('sunset') + 'Sunset'], ['night', ic('moon') + 'Night']], S.time)}</div>
-        ${mode === 'sandbox' ? `<div><h3 class="lbl">Wind</h3>${this.seg('wind', [['calm', 'Calm'], ['breeze', ic('wind') + 'Breeze'], ['strong', 'Strong'], ['storm', 'Storm']], S.wind)}</div>` : ''}
+        <div><h3 class="lbl">Weather</h3>${this.weatherSeg(S.weather)}</div>
         ${mode === 'creative' ? `<div><h3 class="lbl">Rings</h3>${this.seg('rings', [['1', ic('ring') + 'Ring course'], ['0', 'Off']], S.rings)}</div>` : ''}
         <div><h3 class="lbl">Damage</h3>${this.seg('god', [['0', ic('zap') + 'Parts break'], ['1', ic('shield') + 'Unbreakable']], S.god)}</div>
         </div>
@@ -3718,48 +4278,60 @@ const UI = {
       this.bindSegs(b, S); this.bindMaps(b, S);
       b.querySelector('#fGo').onclick = () => {
         if (!st.cockpits) return toast('Add a cockpit first');
-        const o = { map: S.map, spawn: S.spawn, time: S.time, wind: S.wind, god: S.god, rings: S.rings };
+        const o = { map: S.map, spawn: S.spawn, time: S.time, weather: S.weather, god: S.god, rings: S.rings };
         Store.set('aeroforge.fly.' + mode, o);
-        this.close(); App.fly(design, { mode, map: S.map, spawn: S.spawn, time: S.time, wind: mode === 'sandbox' ? S.wind : 'calm', god: S.god === '1', rings: S.rings === '1', name });
+        this.close(); App.fly(design, { mode, map: S.map, spawn: S.spawn, time: S.time, weather: S.weather || 'clear', god: S.god === '1', rings: S.rings === '1', name });
       };
       b.querySelector('#dClose').onclick = () => this.close();
     };
     render();
   },
+  weatherSeg(cur) { return this.seg('weather', [['clear', ic('sun') + 'Clear'], ['windy', ic('wind') + 'Windy'], ['rain', ic('cloud') + 'Rain'], ['fog', ic('cloud') + 'Fog'], ['storm', ic('zap') + 'Lightning storm']], cur); },
+  paxOf(p) { return p.pax != null ? p.pax : Math.max(0, Math.round((p.parts.filter(r => r.t === 'fuselage').length - 1) * .5)); },
   survivalDialog() {
     const saves = Store.get('aeroforge.saves', []).sort((a, b) => b.t - a.t);
-    const planes = [...PRESETS.map(p => ({ name: p.name, desc: p.desc, parts: p.build(), pre: true })), ...saves.map(s => ({ name: s.name, desc: 'Your plane', parts: s.parts }))];
+    const pre = PRESETS.slice().sort((a, b) => (b.liner ? 1 : 0) - (a.liner ? 1 : 0));
+    const planes = [...pre.map(p => ({ name: p.name, desc: p.desc, parts: p.build(), pre: true, pax: p.pax || 0, liner: !!p.liner })), ...saves.map(s => ({ name: s.name, desc: 'Your plane', parts: s.parts }))];
     const cur = Store.get('aeroforge.current', null);
     if (cur && cur.parts && cur.parts.length && !planes.some(p => p.name === cur.name)) planes.splice(PRESETS.length, 0, { name: cur.name || 'Hangar plane', desc: 'The plane in your hangar', parts: cur.parts });
-    const S = Object.assign({ plane: 'Sky Pup', map: 'meadow', difficulty: 'normal', time: 'day' }, Store.get('aeroforge.surv', {}));
+    planes.forEach(p => { p.pax = this.paxOf(p); });
+    const S = Object.assign({ mission: 'ocean', plane: 'Skyliner 50', map: 'meadow', difficulty: 'normal', time: 'day', weather: 'clear' }, Store.get('aeroforge.surv2', {}));
     if (!planes.some(p => p.name === S.plane)) S.plane = planes[0].name;
-    const b = this.open(`${this.head('flame', 'Survival: emergency landing')}
-      <p class="note" style="margin:0 0 4px;color:#c4d3ea;font-size:13.5px">You start in the air, kilometres from the runway. Your engines will start failing and you're stuck in the cockpit. Get it down in one piece.</p>
-      <h3 class="lbl">Plane</h3><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(190px,1fr))">${planes.map((p, i) => { const st = designStats(p.parts); return `<div class="card${p.name === S.plane ? ' on' : ''}" data-pl="${i}">${this.planeImg(p.name, p.parts)}<b>${esc(p.name)}</b><small>${esc(p.desc)}</small><div class="meta"><span>${st.engines} engine${st.engines === 1 ? '' : 's'}</span><span>${Math.round(st.mass)} kg</span></div></div>`; }).join('')}</div>
-      <h3 class="lbl">Map</h3>${this.mapCards(S.map)}
-      <h3 class="lbl">Difficulty</h3>${this.seg('difficulty', [['easy', 'Easy: one engine keeps coughing'], ['normal', 'Normal: everything fails'], ['hard', 'Hard: fast failures, fires, gusts']], S.difficulty)}
+    const render = () => {
+      const oc = S.mission === 'ocean';
+      const b = this.open(`${this.head('flame', oc ? 'Survival: ocean crossing' : 'Survival: emergency landing')}
+      <h3 class="lbl">Mission</h3>${this.seg('mission', [['ocean', ic('globe') + 'Ocean crossing · 100 miles'], ['classic', ic('runway') + 'Emergency landing']], S.mission)}
+      <p class="note" style="margin:6px 0 4px;color:#c4d3ea;font-size:13.5px">${oc ? 'Every engine has quit 100 miles out over the open ocean, with passengers in the back. Fix the engines in flight, fly to Port Haven and land. Expect more trouble on the way.' : 'You start in the air, kilometres from the runway. Your engines will start failing and you\'re stuck in the cockpit. Get it down in one piece.'}</p>
+      <h3 class="lbl">Plane</h3><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(190px,1fr))">${planes.map((p, i) => { const st = designStats(p.parts); return `<div class="card${p.name === S.plane ? ' on' : ''}" data-pl="${i}">${this.planeImg(p.name, p.parts)}<b>${esc(p.name)}</b><small>${esc(p.desc)}</small><div class="meta">${p.pax ? `<span>${p.pax} passengers</span>` : ''}<span>${st.engines} engine${st.engines === 1 ? '' : 's'}</span><span>${(st.mass / 1000).toFixed(1)} t</span></div></div>`; }).join('')}</div>
+      ${oc ? '' : `<h3 class="lbl">Map</h3>${this.mapCards(S.map)}`}
+      <h3 class="lbl">Weather</h3>${this.weatherSeg(S.weather)}
+      <h3 class="lbl">Difficulty</h3>${this.seg('difficulty', oc ? [['easy', 'Easy: quick repairs, calm trip'], ['normal', 'Normal: failures and fires on the way'], ['hard', 'Hard: slow repairs, a fire to start, frequent failures']] : [['easy', 'Easy: one engine keeps coughing'], ['normal', 'Normal: everything fails'], ['hard', 'Hard: fast failures, fires, gusts']], S.difficulty)}
       <h3 class="lbl">Time of day</h3>${this.seg('time', [['day', ic('sun') + 'Day'], ['sunset', ic('sunset') + 'Sunset'], ['night', ic('moon') + 'Night']], S.time)}
-      <p class="note">Drag the throttle lever in the cockpit, or use Shift and Z (RT and LT on a controller). <kbd>G</kbd> uses the fire extinguisher, <kbd>I</kbd> tries to restart a dead engine.</p>
-      <div class="actions"><button class="btn go big" id="sGo">${ic('play')}Start emergency<span class="gponly gpw">START</span></button><button class="btn big" id="dClose">Main menu</button></div>`, () => { if (App.state === 'survivalSetup') App.toMenu(); });
-    this.bindSegs(b, S); this.bindMaps(b, S);
-    b.querySelectorAll('[data-pl]').forEach(c => c.onclick = () => { S.plane = planes[+c.dataset.pl].name; b.querySelectorAll('[data-pl]').forEach(x => x.classList.toggle('on', x === c)); Sound.click(); });
-    b.querySelector('#sGo').onclick = () => {
-      const p = planes.find(p => p.name === S.plane) || planes[0];
-      if (!designStats(p.parts).cockpits) return toast('That plane has no cockpit');
-      Store.set('aeroforge.surv', { plane: S.plane, map: S.map, difficulty: S.difficulty, time: S.time });
-      App.state = 'loading'; this.close();
-      App.fly(p.parts, { mode: 'survival', map: S.map, difficulty: S.difficulty, time: S.time, name: p.name });
+      <p class="note">${oc ? 'Hold <kbd>I</kbd> to repair an engine (hold ▶ on a controller, or the wrench button), <kbd>G</kbd> puts out a fire, <kbd>T</kbd> cycles time warp once the engines run (View on a controller). The minimap shows the route and waypoints.' : 'Drag the throttle lever in the cockpit, or use Shift and Z (RT and LT on a controller). <kbd>G</kbd> uses the fire extinguisher, <kbd>I</kbd> tries to restart a dead engine.'}</p>
+      <div class="actions"><button class="btn go big" id="sGo">${ic('play')}${oc ? 'Start the crossing' : 'Start emergency'}<span class="gponly gpw">START</span></button><button class="btn big" id="dClose">Main menu</button></div>`, () => { if (App.state === 'survivalSetup') App.toMenu(); });
+      S._change = () => { if (S.mission !== this._lastMis) { this._lastMis = S.mission; render(); } };
+      this._lastMis = S.mission;
+      this.bindSegs(b, S); this.bindMaps(b, S);
+      b.querySelectorAll('[data-pl]').forEach(c => c.onclick = () => { S.plane = planes[+c.dataset.pl].name; b.querySelectorAll('[data-pl]').forEach(x => x.classList.toggle('on', x === c)); Sound.click(); });
+      b.querySelector('#sGo').onclick = () => {
+        const p = planes.find(p => p.name === S.plane) || planes[0];
+        if (!designStats(p.parts).cockpits) return toast('That plane has no cockpit');
+        Store.set('aeroforge.surv2', { mission: S.mission, plane: S.plane, map: S.map, difficulty: S.difficulty, time: S.time, weather: S.weather });
+        App.state = 'loading'; this.close();
+        App.fly(p.parts, { mode: 'survival', mission: S.mission, map: oc ? 'ocean' : S.map, difficulty: S.difficulty, time: S.time, weather: S.weather, name: p.name, pax: p.pax });
+      };
+      b.querySelector('#dClose').onclick = () => this.close();
+      App.state = 'survivalSetup';
     };
-    b.querySelector('#dClose').onclick = () => this.close();
-    App.state = 'survivalSetup';
+    render();
   },
   controlsHTML(tab, surv) {
     const row = (what, keys) => `<div><span>${what}</span><span>${keys}</span></div>`;
     const K = k => k.split(' ').map(x => `<kbd>${x}</kbd>`).join('');
     const G = (k, c) => `<span class="${c ? 'gpb ' + c : 'gpw'}">${k}</span>`;
-    if (tab === 'pad') return `<div class="ctlGrid">${row('Pitch and roll', G('Left stick'))}${row('Throttle up / down', G('RT') + G('LT'))}${row('Throttle steps', G('D-pad ▲') + G('▼'))}${row('Rudder', G('LB') + G('RB'))}${row('Flaps', G('A', 'a'))}${row('Brakes (hold)', G('B', 'b'))}${row('Flight assist', G('X', 'x'))}${row('Camera view', G('Y', 'y'))}${row('Look around', G('Right stick'))}${row('Centre camera', G('R3'))}${row('Cut throttle', G('L3'))}${row('Respawn', G('Back'))}${row('Pause', G('Start'))}${surv ? row('Extinguisher / restart', G('D-pad ◀') + G('▶')) : ''}${row('Menus', G('D-pad') + G('A', 'a') + G('B', 'b'))}${row('Hangar', G('LB') + G('RB') + ' part · ' + G('Y', 'y') + ' turn')}</div><p class="note">Rumble kicks in on hard landings, impacts, stalls and when parts break off.</p>`;
+    if (tab === 'pad') return `<div class="ctlGrid">${row('Pitch and roll', G('Left stick'))}${row('Throttle up / down', G('RT') + G('LT'))}${row('Throttle steps', G('D-pad ▲') + G('▼'))}${row('Rudder', G('LB') + G('RB'))}${row('Flaps', G('A', 'a'))}${row('Brakes (hold)', G('B', 'b'))}${row('Flight assist', G('X', 'x'))}${row('Camera view', G('Y', 'y'))}${row('Look around', G('Right stick'))}${row('Centre camera', G('R3'))}${row('Cut throttle', G('L3'))}${row('Respawn', G('Back'))}${row('Pause', G('Start'))}${surv ? row('Extinguisher / repair or restart', G('D-pad ◀') + G('▶')) : ''}${surv ? row('Time warp (ocean)', G('View')) : ''}${row('Menus', G('D-pad') + G('A', 'a') + G('B', 'b'))}${row('Hangar', G('LB') + G('RB') + ' part · ' + G('Y', 'y') + ' turn')}</div><p class="note">Rumble kicks in on hard landings, impacts, stalls and when parts break off.</p>`;
     if (tab === 'touch') return `<div class="ctlGrid">${row('Pitch and roll', 'Drag the round stick (bottom right)')}${row('Rudder', 'Slide the bar under the stick')}${row('Throttle', 'Drag the lever (bottom left)')}${row('Look around', 'Drag anywhere else')}${row('Flaps, brakes, camera', 'Buttons under the map')}${row('Pause', 'Top button under the map')}</div><p class="note">Pull the stick down to climb, push it up to dive. It works with a mouse too.</p>`;
-    return `<div class="ctlGrid">${row('Pitch', K('W S'))}${row('Roll', K('A D'))}${row('Rudder and nose wheel', K('Q E'))}${row('Throttle', K('Shift Z'))}${row('Cut throttle', K('X'))}${row('Brakes', K('B') + K('Space'))}${row('Flaps', K('F'))}${row('Camera view', K('C'))}${row('Flight assist', K('H'))}${row('Respawn', K('R'))}${row('Pause', K('Esc'))}${surv ? row('Extinguisher / restart', K('G I')) : ''}${row('Look around', 'Drag the view')}${row('Zoom / throttle in cockpit', 'Mouse wheel')}</div>`;
+    return `<div class="ctlGrid">${row('Pitch', K('W S'))}${row('Roll', K('A D'))}${row('Rudder and nose wheel', K('Q E'))}${row('Throttle', K('Shift Z'))}${row('Cut throttle', K('X'))}${row('Brakes', K('B') + K('Space'))}${row('Flaps', K('F'))}${row('Camera view', K('C'))}${row('Flight assist', K('H'))}${row('Respawn', K('R'))}${row('Pause', K('Esc'))}${surv ? row('Extinguisher / repair or restart', K('G I')) : ''}${surv ? row('Time warp (ocean)', K('T')) : ''}${row('Look around', 'Drag the view')}${row('Zoom / throttle in cockpit', 'Mouse wheel')}</div>`;
   },
   settingsHTML() {
     return `<div class="check" style="cursor:default"><span style="display:flex;align-items:center;gap:8px">${ic('volume')}Volume</span><input type="range" class="sVol" min="0" max="1" step=".05" value="${Sound.vol}" style="flex:1;max-width:220px;width:auto;height:22px"></div>
