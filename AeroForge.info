@@ -1,0 +1,5 @@
+{
+  "name": "AeroForge",
+  "description": "3D plane builder with real flight physics. Snap together 20 parts (cockpits, wings, fins, prop, radial, jet and rocket engines, gear, floats, tanks, armor) and every part has its own lift, drag, mass and strength, so hard landings, overspeed and crashes tear planes apart and losing a wing makes the plane roll and fight you. Creative mode with infinite fuel and a ring course, Survival mode where your engines fail and you must land in first person from a 3D cockpit with a draggable throttle lever, and Sandbox mode with the full editor, part tuning, wind, storms and day, sunset or night. 5 maps including an aircraft carrier, 6 ready-made planes, and save, name, load and share your own designs.",
+  "image": "AeroForge.png"
+}
