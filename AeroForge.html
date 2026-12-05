@@ -264,6 +264,18 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 .wxRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .wxL{width:86px;flex:none;font-size:12px;color:#8fa3c0;text-transform:uppercase;letter-spacing:.06em}
 .wxSeg .btn{padding:6px 10px;font-size:13px}
+.gen{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;padding:12px;border-radius:14px;background:rgba(0,0,0,.2);border:1px solid var(--line)}
+.genL{flex:1 1 300px;display:flex;flex-direction:column;gap:7px;min-width:0}
+.genR{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:6px;margin:0 auto}
+.genR canvas{width:208px;height:208px;border-radius:12px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),0 6px 18px rgba(0,0,0,.35);image-rendering:auto}
+.genR small{color:var(--tx2);font-size:11.5px;text-align:center;max-width:208px}
+.genPre{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:2px}
+.gs{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.gs>span{width:142px;flex:none;font-size:12.5px;color:#b9c8dc}
+.gs input[type=range]{flex:1 1 140px;min-width:120px}
+.gs>b{min-width:150px;font-size:12.5px;color:#ffd2a6;font-weight:700}
+#gSeed{width:120px;padding:6px 9px;border-radius:9px;border:1px solid var(--line);background:rgba(0,0,0,.3);color:#fff;font:inherit;font-size:13px}
+@media (max-width:640px){.gs>span{width:100%}.gs>b{min-width:0}}
 @media (max-width:640px){.wxL{width:100%}}
 .row2{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px}
 .check{display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:13.5px;cursor:pointer;padding:9px 12px;border-radius:11px;background:rgba(255,255,255,.04);border:1px solid var(--line);margin-top:6px}
@@ -2213,6 +2225,524 @@ function drawMinimap(world, cv) {
   return bg;
 }
 
+/* ===================== endless islands: a world that never ends ===================== */
+// The sea and its islands are made from noise as you fly. The world is cut into 1.6 km chunks that are
+// built around the plane and thrown away behind it, so it never runs out. Near chunks are detailed
+// (trees, villages, boats, lighthouses), far ones are coarse, and everything sits in a group that is
+// moved with a floating origin so the physics always runs close to 0,0.
+const ECH = 1600, ESC = 5000;
+const EGEN_DEF = { seed: 20261205, land: .35, size: .45, mount: .4, trees: .6, towns: .5, beach: .6, view: 'med' };
+const EGEN_PRESETS = [
+  { name: 'Archipelago', icon: 'globe', v: { land: .3, size: .38, mount: .35, trees: .6, towns: .5, beach: .65 } },
+  { name: 'Big islands', icon: 'flaps', v: { land: .52, size: .85, mount: .55, trees: .65, towns: .6, beach: .5 } },
+  { name: 'Tiny atolls', icon: 'ring', v: { land: .1, size: .04, mount: 0, trees: .5, towns: .3, beach: 1 } },
+  { name: 'Mountain isles', icon: 'zigzag', v: { land: .36, size: .62, mount: 1, trees: .7, towns: .35, beach: .3 } },
+  { name: 'Mostly land', icon: 'runway', v: { land: .82, size: .8, mount: .45, trees: .7, towns: .7, beach: .4 } },
+];
+const EVIEW = { low: { R: 3, L0: 1, budget: 2.5 }, med: { R: 4, L0: 1, budget: 3.5 }, high: { R: 6, L0: 2, budget: 5 } };
+const EC = { sand: C(0xe9d9a4), wet: C(0xcdbb86), shal: C(0x9fd6c4), deep: C(0x1d4a68), grass: C(0x4f9a3e), grass2: C(0x7cb84b), forest: C(0x356f31), rock: C(0x7a6e5c), alp: C(0x8a8d90), snow: C(0xf3f6f9) };
+const ESTRIP_A = ['Palm', 'Coral', 'Gull', 'Reef', 'Mango', 'Shell', 'Lagoon', 'Driftwood', 'Pelican', 'Cove', 'Sandy', 'Breaker', 'Kelp', 'Tern', 'Banyan', 'Hibiscus', 'Turtle', 'Conch', 'Frigate', 'Cedar', 'Osprey', 'Saltpan', 'Orchid', 'Marlin'];
+const ESTRIP_B = ['Strip', 'Field', 'Airstrip', 'Point', 'Cay', 'Key', 'Landing', 'Bay Field', 'Harbour Strip', 'Head'];
+const WIN = [1.35, .95, .45];
+const ekey = (i, j) => (i + 32768) * 65536 + (j + 32768);
+
+function egenNorm(o) {
+  const g = Object.assign({}, EGEN_DEF, o || {});
+  for (const k of ['size', 'mount', 'trees', 'towns', 'beach']) g[k] = clamp(+g[k] || 0, 0, 1);
+  g.land = clamp(+g.land || 0, .04, .92);
+  g.seed = Math.abs(Math.floor(+g.seed || 0)) % 1000000000;
+  if (!EVIEW[g.view]) g.view = 'med';
+  return g;
+}
+
+/* ---------- the generator: pure functions of global x,z and the settings ---------- */
+class EGen {
+  constructor(o) {
+    const g = this.g = egenNorm(o), s = this.s = g.seed % 99991 + 7;
+    this.S = 650 * Math.pow(2, g.size * 3.2);                     // island feature size, ~650 m to ~6 km
+    this.L = g.land;
+    this.eb = (.008 + .03 * g.beach) * clamp(1500 / this.S, .3, 1.6); // beach width in noise units
+    this.mh = (90 + 1500 * g.mount) * clamp(this.S / 2600, .3, 1);
+    // choose the sea level so the chosen share of the world is land
+    const r = mulberry32(s * 7 + 1), v = [];
+    for (let i = 0; i < 1600; i++) v.push(this.n0((r() - .5) * this.S * 90, (r() - .5) * this.S * 90));
+    v.sort((a, b) => a - b);
+    this.t = v[Math.min(v.length - 1, Math.floor((1 - this.L) * v.length))];
+    // a home island is always under the first airstrip
+    this.homeR = Math.max(1500, this.S * .7);
+    this.hb = Math.max(0, this.t + .14 + this.eb - this.n0(0, 0));
+    this.cells = new Map(); this.le = 0;
+  }
+  n0(X, Z) {
+    const S = this.S, s = this.s, k = 1 / (S * 1.9);
+    const wx = vnoise(X * k, Z * k, s + 3) * .45, wz = vnoise(X * k + 5.2, Z * k - 1.3, s + 4) * .45;
+    return fbm(X / S + wx, Z / S + wz, 4, s) * .8 + fbm(X / (S * 4.3), Z / (S * 4.3), 2, s + 1) * .45;
+  }
+  e(X, Z) {
+    let n = this.n0(X, Z);
+    if (this.hb) n += this.hb * Math.exp(-(X * X + Z * Z) / (this.homeR * this.homeR));
+    return n - this.t;
+  }
+  hOf(e, X, Z) {
+    const eb = this.eb, s = this.s;
+    if (e < 0) {
+      const d = -e;
+      let h = -2.2 * sstep(0, eb * .9, d) - 42 * sstep(eb * .5, .16, d) - 160 * sstep(.12, .45, d);
+      if (d < eb * 2.2 && this.g.beach > .05) {        // sandbars and little sand cays in the shallows
+        const b = vnoise(X / 170, Z / 170, s + 9);
+        if (b > .35) h += (b - .35) * 7 * this.g.beach * sstep(eb * 2.2, eb * .6, d);
+      }
+      return h;
+    }
+    const inl = sstep(eb, eb * 2.6 + .03, e);
+    let h = 2.4 * sstep(0, eb, e) + inl * (4 + 55 * (fbm(X / 900, Z / 900, 3, s + 5) * .5 + .5) * sstep(0, .25, e));
+    if (this.mh > 0) {
+      const rg = ridged(X / (this.S * .8), Z / (this.S * .8), 4, s + 6);
+      h += this.mh * rg * rg * sstep(.06, .4, e) * sstep(900, 2600, Math.hypot(X, Z));
+    }
+    return h;
+  }
+  base(X, Z) { const e = this.e(X, Z); this.le = e; return this.hOf(e, X, Z); }
+  // final ground height with airstrips flattened in; leaves the coast value in this.le
+  sample(X, Z) {
+    let h = this.base(X, Z);
+    const ci = Math.round(X / ESC), cj = Math.round(Z / ESC);
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+      const r = this.cell(ci + a, cj + b); if (!r) continue;
+      const rx = X - r.x, rz = Z - r.z, lim = r.len / 2 + 1300;
+      if (rx > lim || rx < -lim || rz > lim || rz < -lim) continue;
+      const along = rx * r.dx + rz * r.dz, across = rx * -r.dz + rz * r.dx;
+      const dx = Math.max(0, Math.abs(across) - r.w / 2), dz = Math.max(0, Math.abs(along) - r.len / 2);
+      h = lerp(r.elev, h, sstep(35, 70 + Math.min(520, 4.5 * Math.abs(h - r.elev)), Math.hypot(dx, dz)));
+    }
+    return h;
+  }
+  // the airstrip (or none) for one 5 km cell; always the same for the same seed
+  cell(i, j) {
+    const key = ekey(i, j);
+    let st = this.cells.get(key);
+    if (st !== undefined) return st;
+    st = null;
+    if (i === 0 && j === 0) st = this.tryStrip(0, 0, 0, 1300, 40, null, true);
+    else {
+      const r = mulberry32((hash2(i, j, this.s + 21) * 4294967296) | 0);
+      if (r() < .1 + .72 * this.g.towns) for (let k = 0; k < 10 && !st; k++) st = this.tryStrip((i + (r() - .5) * .7) * ESC, (j + (r() - .5) * .7) * ESC, r() * Math.PI, 560 + r() * 760, 26 + r() * 12, r);
+    }
+    if (st) { st.id = key; st.gx = st.x; st.gz = st.z; }
+    this.cells.set(key, st);
+    return st;
+  }
+  tryStrip(x, z, hdg, len, w, r, home) {
+    const dx = Math.sin(hdg), dz = -Math.cos(hdg);
+    let sum = 0, lo = 1e9, hi = -1e9;
+    for (let k = -5; k <= 5; k++) for (let s = -1; s <= 1; s++) {
+      const a = k * len / 10, ac = s * (w / 2 + 25), X = x + dx * a - dz * ac, Z = z + dz * a + dx * ac;
+      const e = this.e(X, Z);
+      if (!home && e < this.eb * 1.3) return null;
+      const h = Math.max(0, this.hOf(e, X, Z)); sum += h; lo = Math.min(lo, h); hi = Math.max(hi, h);
+    }
+    if (!home && (hi - lo > 30 + len * .02 || hi > 700)) return null;
+    const name = home ? 'Home Field' : ESTRIP_A[r() * ESTRIP_A.length | 0] + ' ' + ESTRIP_B[r() * ESTRIP_B.length | 0];
+    return { x, z, hdg, dx, dz, len: Math.round(len / 10) * 10, w: Math.round(w), elev: Math.max(3, Math.round(sum / 33)), name, home: !!home };
+  }
+  color(h, sl, e, X, Z) {
+    if (h < -.25) {                                   // seabed: bright sand in the shallows, deep blue further out
+      const d = -h;
+      return mix3(mix3(EC.sand, EC.shal, sstep(.2, 3.5, d)), EC.deep, sstep(3, 40, d));
+    }
+    const s = this.s, n = vnoise(X / 80, Z / 80, s + 13) * .5 + .5;
+    let c = mix3(EC.grass, EC.grass2, n);
+    c = mix3(c, EC.forest, sstep(-.1, .4, vnoise(X / 520, Z / 520, s + 11)) * .75 * this.g.trees);
+    c = mix3(c, EC.rock, sstep(.42, .85, sl));
+    c = mix3(c, EC.alp, sstep(450, 750, h) * .85);
+    c = mix3(c, EC.snow, sstep(950, 1150, h) * (1 - sstep(.7, 1.1, sl) * .7));
+    const sand = mix3(EC.wet, EC.sand, sstep(.2, 1.2, h));
+    return mix3(sand, c, sstep(this.eb * .8, this.eb * 1.5, e));
+  }
+  // map colour for the minimap and the settings preview (no airstrips, cheap)
+  mapRGB(X, Z, out) {
+    const e = this.e(X, Z), h = this.hOf(e, X, Z);
+    let c;
+    if (h < 0) { const d = -h; c = mix3(mix3([.62, .86, .82], [.16, .55, .7], sstep(.5, 6, d)), [.06, .22, .38], sstep(8, 120, d)); }
+    else c = this.color(h, 0, e, X, Z);
+    out[0] = c[0]; out[1] = c[1]; out[2] = c[2]; return h;
+  }
+}
+
+// paint a top-down picture of the generator into a canvas (settings preview)
+function egenPreview(cv, gen) {
+  const G = gen instanceof EGen ? gen : new EGen(gen), g = cv.getContext('2d'), W = cv.width, H = cv.height;
+  const span = clamp(G.S * 14, 12000, 42000), img = g.createImageData(W, H), c = [0, 0, 0], hs = new Float32Array(W * H);
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const X = (i / W - .5) * span, Z = (j / H - .5) * span, k = j * W + i;
+    const h = hs[k] = G.mapRGB(X, Z, c);
+    const sh = h > 0 && i && j ? clamp(1 + (hs[k - W - 1] - h) / (span / W * .9), .62, 1.3) : 1;
+    img.data[k * 4] = c[0] * sh * 255; img.data[k * 4 + 1] = c[1] * sh * 255; img.data[k * 4 + 2] = c[2] * sh * 255; img.data[k * 4 + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  const n = Math.ceil(span / 2 / ESC) + 1, px = W / span;
+  g.lineCap = 'round';
+  for (let a = -n; a <= n; a++) for (let b = -n; b <= n; b++) {
+    const r = G.cell(a, b); if (!r) continue;
+    g.strokeStyle = r.home ? '#ff8a2a' : '#22262c'; g.lineWidth = r.home ? 3.5 : 2.5;
+    const x = W / 2 + r.x * px, y = H / 2 + r.z * px;
+    g.beginPath(); g.moveTo(x - r.dx * r.len / 2 * px - 1.5 * r.dx, y - r.dz * r.len / 2 * px - 1.5 * r.dz); g.lineTo(x + r.dx * r.len / 2 * px + 1.5 * r.dx, y + r.dz * r.len / 2 * px + 1.5 * r.dz); g.stroke();
+  }
+  return { span, G };
+}
+
+/* ---------- shared meshes for the chunk details ---------- */
+function egeo(parts) {   // [[geometry, hex], ...] -> one geometry with vertex colours
+  let n = 0;
+  const gs = parts.map(([g, c]) => { const ng = g.index ? g.toNonIndexed() : g; n += ng.attributes.position.count; return [ng, C(c)]; });
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3);
+  let o = 0;
+  for (const [g, c] of gs) {
+    const m = g.attributes.position.count;
+    pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3);
+    for (let i = 0; i < m; i++) { col[(o + i) * 3] = c[0]; col[(o + i) * 3 + 1] = c[1]; col[(o + i) * 3 + 2] = c[2]; }
+    o += m;
+  }
+  const G = new THREE.BufferGeometry();
+  G.setAttribute('position', new THREE.BufferAttribute(pos, 3)); G.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); G.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  G.computeBoundingSphere(); return G;
+}
+let EKIT = null;
+function eKit() {
+  if (EKIT) return EKIT;
+  const T = THREE;
+  const palm = egeo([
+    [new T.CylinderGeometry(.32, .5, 11, 5).translate(.5, 5.5, 0).rotateZ(-.08), 0x8a6a45],
+    [new T.ConeGeometry(5.2, 2.2, 7).rotateX(Math.PI).translate(0, 11.2, 0), 0x3f8f35],
+    [new T.ConeGeometry(3.2, 2.4, 5).translate(0, 12.2, 0), 0x4a9a3a],
+  ]);
+  const round = egeo([[new T.CylinderGeometry(.6, .75, 4, 5).translate(0, 2, 0), 0x5a3d25], [new T.IcosahedronGeometry(4.6, 0).translate(0, 7.5, 0), 0x4c8a38]]);
+  const pine = egeo([[new T.CylinderGeometry(.5, .6, 3, 5).translate(0, 1.5, 0), 0x5a3d25], [new T.ConeGeometry(3.6, 13, 7).translate(0, 9, 0), 0x2f5a35]]);
+  const rock = egeo([[new T.DodecahedronGeometry(2.6, 0).translate(0, .8, 0), 0x8b8478]]);
+  const roof = new T.ConeGeometry(6.2, 3.2, 4).rotateY(Math.PI / 4).scale(1, 1, .85).translate(0, 6.6, 0);
+  const house = egeo([[new T.BoxGeometry(8, 5, 7).translate(0, 2.5, 0), 0xf1ebe0], [roof, 0xc0583a], [new T.BoxGeometry(1.4, 2.4, .2).translate(1.5, 1.2, 3.55), 0x5b4636]]);
+  const boat = egeo([[new T.BoxGeometry(3.2, 1.6, 10).translate(0, .3, 0), 0xf4f4f2], [new T.ConeGeometry(1.6, 3.2, 4).rotateX(-Math.PI / 2).rotateZ(Math.PI / 4).scale(1, .5, 1).translate(0, .3, -6.6), 0xf4f4f2], [new T.BoxGeometry(2.4, 1.6, 3.2).translate(0, 1.9, 1.2), 0x3a6fa8]]);
+  const lighthouse = egeo([
+    [new T.CylinderGeometry(2.4, 3.4, 9, 10).translate(0, 4.5, 0), 0xf5f2ea], [new T.CylinderGeometry(2.1, 2.4, 7, 10).translate(0, 12.5, 0), 0xd23b30],
+    [new T.CylinderGeometry(1.9, 2.1, 5, 10).translate(0, 18.5, 0), 0xf5f2ea], [new T.CylinderGeometry(2.6, 2.6, .7, 10).translate(0, 21.3, 0), 0x2f3338],
+    [new T.CylinderGeometry(1.4, 1.4, 2.2, 8).translate(0, 22.8, 0), 0xfff0b0], [new T.ConeGeometry(2, 1.8, 10).translate(0, 24.8, 0), 0xd23b30]]);
+  const tower = egeo([[new T.BoxGeometry(6, 22, 6).translate(0, 11, 0), 0xd9d4c8], [new T.BoxGeometry(9, 4, 9).translate(0, 24, 0), 0x6fa8c8], [new T.BoxGeometry(10, .6, 10).translate(0, 26.3, 0), 0x40454c]]);
+  const hroof = new T.CylinderGeometry(13, 13, 30, 12, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).scale(1, .35, 1).translate(0, 12, 0);
+  const hangar = egeo([[new T.BoxGeometry(30, 12, 26).translate(0, 6, 0), 0x9aa59b], [hroof, 0x7a838d]]);
+  const im = () => new T.MeshStandardMaterial({ vertexColors: true, roughness: .9, metalness: 0, flatShading: true });
+  EKIT = {
+    palm, round, pine, rock, house, boat, lighthouse, tower, hangar,
+    mTree: im(), mObj: im(),
+    terr: new T.MeshStandardMaterial({ vertexColors: true, roughness: .95, metalness: 0, side: T.DoubleSide }),
+    rwy: new T.MeshStandardMaterial({ map: runwayTexture({}), roughness: .9 }),
+    rwyG: new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
+  };
+  return EKIT;
+}
+
+/* ---------- the world itself: same interface as World, plus streaming ---------- */
+class EndlessWorld {
+  constructor(gen, key) {
+    this.key = key; this.endless = true; this.far = false; this.cr = null; this.water = 0;
+    const G = this.G = new EGen(gen); this.gv = EVIEW[G.g.view];
+    this.ox = 0; this.oz = 0;
+    this.def = { id: 'endless', name: 'Endless Islands', water: 0, haze: 0xc6e2f4, runways: [], endless: true };
+    this.grp = new THREE.Group(); this.land = new THREE.Group(); this.grp.add(this.land);
+    const wm = new THREE.Mesh(new THREE.PlaneGeometry(80000, 80000).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x1d6f9e, roughness: .3, metalness: .22, transparent: true, opacity: .74 }));
+    wm.receiveShadow = true; this.grp.add(wm); this.sea = wm; this.grp.userData.water = wm;
+    this.chunks = new Map(); this.rl = new Map(); this.fi = this.fj = 1e9;
+    this.home = this.local(G.cell(0, 0));
+    this.def.runways = [this.home];
+    this.frus = new THREE.Frustum(); this._pm = new THREE.Matrix4(); this._sp = new THREE.Sphere();
+    eKit();
+  }
+  fogFar(night) { return this.gv.R * ECH * (night ? .8 : .95); }
+  // a strip as the physics and HUD see it: local coordinates around the floating origin
+  local(st) {
+    let r = this.rl.get(st.id);
+    if (!r) { r = Object.assign({}, st); this.rl.set(st.id, r); }
+    r.x = st.gx - this.ox; r.z = st.gz - this.oz; return r;
+  }
+  shift(sx, sz) {
+    this.ox += sx; this.oz += sz;
+    this.land.position.set(-this.ox, 0, -this.oz);
+    for (const r of this.rl.values()) { r.x = r.gx - this.ox; r.z = r.gz - this.oz; }
+  }
+  recenterTo(ax, az) { this.shift(ax - this.ox, az - this.oz); }
+  // keep the strips within ~10 km in the runway list (home always first)
+  refreshStrips(X, Z) {
+    const ci = Math.round(X / ESC), cj = Math.round(Z / ESC), list = [this.home];
+    for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { const st = this.G.cell(ci + a, cj + b); if (st && !st.home) list.push(this.local(st)); }
+    this.def.runways.length = 0; this.def.runways.push(...list);
+  }
+  /* --- physics interface (local coordinates) --- */
+  heightAt(x, z) {
+    const X = x + this.ox, Z = z + this.oz, ci = Math.floor(X / ECH), cj = Math.floor(Z / ECH);
+    let ch = this._ch;
+    if (!ch || ch.ci !== ci || ch.cj !== cj) { ch = this.chunks.get(ekey(ci, cj)); if (ch && ch.h) this._ch = ch; else ch = null; }
+    if (ch && ch.h) {
+      const res = ch.res, cs = ECH / res, V = res + 1;
+      const fx = clamp((X - ci * ECH) / cs, 0, res - 1e-4), fz = clamp((Z - cj * ECH) / cs, 0, res - 1e-4);
+      const i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, H = ch.h;
+      const a = H[j * V + i], b = H[j * V + i + 1], c = H[(j + 1) * V + i], d = H[(j + 1) * V + i + 1];
+      return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+    }
+    return this.G.sample(X, Z);
+  }
+  runwayAt(x, z, pad) {
+    for (const r of this.def.runways) {
+      const rx = x - r.x, rz = z - r.z;
+      const along = rx * r.dx + rz * r.dz, across = rx * -r.dz + rz * r.dx;
+      if (Math.abs(along) < r.len / 2 + (pad || 0) && Math.abs(across) < r.w / 2 + (pad || 0)) return r;
+    }
+    return null;
+  }
+  carrierAt() { return false; }
+  groundAt(x, z, y, out) {
+    const h = this.heightAt(x, z);
+    if (h < 0) { out.h = 0; out.type = GT.WATER; out.fric = .1; out.nx = 0; out.ny = 1; out.nz = 0; return out; }
+    out.h = h;
+    const e = 1.5, hx = this.heightAt(x + e, z) - this.heightAt(x - e, z), hz = this.heightAt(x, z + e) - this.heightAt(x, z - e);
+    const il = 1 / Math.hypot(hx, 2 * e, hz); out.nx = -hx * il; out.ny = 2 * e * il; out.nz = -hz * il;
+    if (this.runwayAt(x, z)) { out.type = GT.RUNWAY; out.fric = .8; } else { out.type = GT.GROUND; out.fric = .6; }
+    return out;
+  }
+  spawnPoint(kind, r) {
+    r = r || this.home;
+    if (kind === 'air') return { x: r.x - r.dx * 2600, z: r.z - r.dz * 2600, y: r.elev + 420, hdg: r.hdg, air: true };
+    return { x: r.x - r.dx * (r.len / 2 - 70), z: r.z - r.dz * (r.len / 2 - 70), y: r.elev, hdg: r.hdg, air: false };
+  }
+  // nearest airstrip end to a local point
+  nearest(x, z) {
+    let best = null, bd = 1e18;
+    for (const r of this.def.runways) for (const s of [-1, 1]) {
+      const tx = r.x + s * r.dx * r.len / 2, tz = r.z + s * r.dz * r.len / 2, d = (tx - x) ** 2 + (tz - z) ** 2;
+      if (d < bd) { bd = d; best = { r, x: tx, z: tz, d: Math.sqrt(d) }; }
+    }
+    return best;
+  }
+  /* --- chunk streaming --- */
+  stream(x, z, budget, all) {
+    const X = x + this.ox, Z = z + this.oz, fi = Math.floor(X / ECH), fj = Math.floor(Z / ECH), R = this.gv.R, L0 = this.gv.L0;
+    if (fi !== this.fi || fj !== this.fj) {
+      this.fi = fi; this.fj = fj; this.done = false;
+      for (const [k, ch] of this.chunks) if (Math.max(Math.abs(ch.ci - fi), Math.abs(ch.cj - fj)) > R + 1) { this.drop(ch); this.chunks.delete(k); }
+      this.refreshStrips(X, Z);
+      this.shadows();
+    }
+    if (this.done) return 0;
+    const t0 = performance.now(); let built = 0;
+    for (let d = 0; d <= R; d++) {
+      for (let a = -d; a <= d; a++) for (let b = -d; b <= d; b++) {
+        if (Math.max(Math.abs(a), Math.abs(b)) !== d) continue;
+        const ci = fi + a, cj = fj + b, k = ekey(ci, cj), ch = this.chunks.get(k), want = d <= L0 ? 0 : 1;
+        if (ch && (ch.lod === want || (want === 1 && d <= L0 + 1))) continue;
+        if (!all && built && performance.now() - t0 > budget) return built;
+        if (ch) this.drop(ch);
+        this.chunks.set(k, this.build(ci, cj, want)); built++;
+        if (d <= 1) this.shadows();
+      }
+    }
+    this.done = true;
+    return built;
+  }
+  prime(x, z) { this.fi = this.fj = 1e9; this.stream(x, z, 0, true); }
+  drop(ch) {
+    if (this._ch === ch) this._ch = null;
+    ch.g.removeFromParent(); ch.terr.geometry.dispose();
+    for (const o of ch.inst) o.dispose();
+    if (ch.glow) { ch.glow.points.geometry.dispose(); ch.glow.points.material.dispose(); }
+  }
+  shadows() { for (const ch of this.chunks.values()) { const on = ch.ci === this.fi && ch.cj === this.fj; for (const o of ch.inst) o.castShadow = on; } }
+  build(ci, cj, lod) {
+    const G = this.G, K = eKit(), res = lod ? 16 : 48, cs = ECH / res, X0 = ci * ECH, Z0 = cj * ECH, R = res + 3, V = res + 1;
+    const hh = new Float32Array(R * R), ee = new Float32Array(R * R);
+    for (let j = 0; j < R; j++) for (let i = 0; i < R; i++) { const k = j * R + i; hh[k] = G.sample(X0 + (i - 1) * cs, Z0 + (j - 1) * cs); ee[k] = G.le; }
+    // terrain grid plus a skirt round the edge that hides cracks between detail levels
+    const per = [];
+    for (let i = 0; i < res; i++) per.push(i); for (let j = 0; j < res; j++) per.push(j * V + res);
+    for (let i = res; i > 0; i--) per.push(res * V + i); for (let j = res; j > 0; j--) per.push(j * V);
+    const nv = V * V + per.length, pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), col = new Float32Array(nv * 3);
+    const H = lod ? null : new Float32Array(V * V), E = lod ? null : new Float32Array(V * V);
+    let lo = 1e9, hi = -1e9;
+    for (let j = 0; j < V; j++) for (let i = 0; i < V; i++) {
+      const k = (j + 1) * R + i + 1, v = j * V + i, h = hh[k];
+      if (H) { H[v] = h; E[v] = ee[k]; }
+      lo = Math.min(lo, h); hi = Math.max(hi, h);
+      pos[v * 3] = i * cs; pos[v * 3 + 1] = h; pos[v * 3 + 2] = j * cs;
+      const hl = hh[k - 1], hr = hh[k + 1], hu = hh[k - R], hd = hh[k + R];
+      const nx = hl - hr, ny = 2 * cs, nz = hu - hd, il = 1 / Math.hypot(nx, ny, nz);
+      nor[v * 3] = nx * il; nor[v * 3 + 1] = ny * il; nor[v * 3 + 2] = nz * il;
+      const c = G.color(h, Math.hypot(hr - hl, hd - hu) / (2 * cs), ee[k], X0 + i * cs, Z0 + j * cs);
+      const lum = c[0] * .3 + c[1] * .59 + c[2] * .11;
+      for (let q = 0; q < 3; q++) col[v * 3 + q] = Math.pow(lerp(c[q], lum, .12), 1.2) * .97;
+    }
+    const drop = 8 + cs * .45;
+    per.forEach((v, n) => { const s = V * V + n; for (let q = 0; q < 3; q++) { pos[s * 3 + q] = pos[v * 3 + q]; nor[s * 3 + q] = nor[v * 3 + q]; col[s * 3 + q] = col[v * 3 + q]; } pos[s * 3 + 1] -= drop; });
+    const idx = new Uint16Array(res * res * 6 + per.length * 6); let q = 0;
+    for (let j = 0; j < res; j++) for (let i = 0; i < res; i++) {
+      const a = j * V + i, b = a + 1, c = a + V, d = c + 1;
+      idx[q++] = a; idx[q++] = c; idx[q++] = b; idx[q++] = b; idx[q++] = c; idx[q++] = d;
+    }
+    for (let n = 0; n < per.length; n++) {
+      const a = per[n], b = per[(n + 1) % per.length], sa = V * V + n, sb = V * V + (n + 1) % per.length;
+      idx[q++] = a; idx[q++] = b; idx[q++] = sa; idx[q++] = b; idx[q++] = sb; idx[q++] = sa;
+    }
+    const tg = new THREE.BufferGeometry();
+    tg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); tg.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); tg.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    tg.setIndex(new THREE.BufferAttribute(idx, 1)); tg.computeBoundingSphere();
+    const g = new THREE.Group(); g.position.set(X0, 0, Z0);
+    const terr = new THREE.Mesh(tg, K.terr); terr.receiveShadow = !lod; g.add(terr);
+    const ch = { ci, cj, lod, res, h: H, e: E, g, terr, inst: [], glow: null, lo, hi, lights: [] };
+    // airstrips whose middle is in this chunk
+    const glows = [];
+    const cells = new Set();
+    for (const X of [X0, X0 + ECH]) for (const Z of [Z0, Z0 + ECH]) cells.add(ekey(Math.round(X / ESC), Math.round(Z / ESC)));
+    const strips = [];
+    for (const k of cells) { const st = G.cells.get(k); if (st && st.x >= X0 && st.x < X0 + ECH && st.z >= Z0 && st.z < Z0 + ECH) strips.push(st); }
+    for (const st of strips) {
+      const m = new THREE.Mesh(K.rwyG, K.rwy); m.position.set(st.x - X0, st.elev + (lod ? 1.2 : .12), st.z - Z0); m.rotation.y = -st.hdg; m.scale.set(st.w, 1, st.len); m.receiveShadow = !lod; g.add(m);
+      const P = (a, ac) => [st.x - X0 + st.dx * a - st.dz * ac, st.z - Z0 + st.dz * a + st.dx * ac];
+      for (let a = -st.len / 2; a <= st.len / 2 + .1; a += lod ? 120 : 60) for (const s of [-1, 1]) {
+        const [x, z] = P(a, s * (st.w / 2 + 2)), end = Math.abs(a) > st.len / 2 - 61;
+        glows.push([x, st.elev + .7, z, end ? (a < 0 ? LC.green : LC.red) : LC.white, lod ? 2.6 : 1.7]);
+      }
+    }
+    if (!lod) this.detail(ch, strips, glows);
+    if (glows.length) {
+      const GS = new GlowSet(glows.length, this._lt || (this._lt = softTex()));
+      glows.forEach((p, i) => GS.set(i, p[0], p[1], p[2], p[3], p[4])); GS.dirty(true);
+      GS.points.visible = !!this.lightsOn; g.add(GS.points); ch.glow = GS;
+    }
+    this.land.add(g);
+    return ch;
+  }
+  // trees, rocks, villages, boats and lighthouses for a near chunk
+  detail(ch, strips, glows) {
+    const G = this.G, K = eKit(), g = ch.g, X0 = ch.ci * ECH, Z0 = ch.cj * ECH, s = G.s, eb = G.eb, gs = G.g;
+    const r = mulberry32((hash2(ch.ci, ch.cj, s + 31) * 4294967296) | 0);
+    const res = ch.res, cs = ECH / res, V = res + 1, H = ch.h, E = ch.e;
+    const at = (A, x, z) => { const fx = clamp(x / cs, 0, res - 1e-4), fz = clamp(z / cs, 0, res - 1e-4), i = fx | 0, j = fz | 0, u = fx - i, v = fz - j; const a = A[j * V + i], b = A[j * V + i + 1], c = A[(j + 1) * V + i], d = A[(j + 1) * V + i + 1]; return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
+    const slope = (x, z) => Math.abs(at(H, x + 6, z) - at(H, x - 6, z)) + Math.abs(at(H, x, z + 6) - at(H, x, z - 6));
+    const near = [];
+    for (const st of this.stripsNear(X0 + ECH / 2, Z0 + ECH / 2)) near.push(st);
+    const onStrip = (X, Z, pad) => near.some(st => { const rx = X - st.x, rz = Z - st.z; return Math.abs(rx * st.dx + rz * st.dz) < st.len / 2 + pad && Math.abs(rx * -st.dz + rz * st.dx) < st.w / 2 + pad; });
+    const houses = [], spots = [];
+    const addHouse = (x, z, rot) => {
+      const h = at(H, x, z); if (h < 1.8 || slope(x, z) > 5) return false;
+      if (onStrip(X0 + x, Z0 + z, 45)) return false;
+      for (const p of spots) if ((p[0] - x) ** 2 + (p[1] - z) ** 2 < 150) return false;
+      const sc = .85 + r() * .4, o = 3.5 * sc + .7;
+      spots.push([x, z]); houses.push([x, h - .3, z, rot, sc]);
+      if (r() < .85) glows.push([x + Math.sin(rot) * o, h + 2 * sc, z + Math.cos(rot) * o, WIN, 2.4]);
+      return true;
+    };
+    // villages
+    if (r() < .12 + .55 * gs.towns) {
+      for (let t = 0; t < 14; t++) {
+        const x = 220 + r() * (ECH - 440), z = 220 + r() * (ECH - 440), h = at(H, x, z), e = at(E, x, z);
+        if (h < 2.2 || h > 110 || e < eb * 1.2 || slope(x, z) > 4) continue;
+        const n = 6 + Math.round(gs.towns * 22), road = r() * TAU;
+        for (let k = 0; k < n * 2 && houses.length < n; k++) {
+          const a = road + (r() < .6 ? 0 : Math.PI / 2) + (r() < .5 ? Math.PI : 0), d = 14 + r() * 170 * Math.sqrt(r()), side = (r() - .5) * 46;
+          addHouse(x + Math.sin(a) * d + Math.cos(a) * side, z - Math.cos(a) * d + Math.sin(a) * side, -a + (r() < .5 ? 0 : Math.PI));
+        }
+        break;
+      }
+    }
+    // airstrip buildings: tower, hangars and a few houses
+    const blds = { tower: [], hangar: [] };
+    for (const st of strips) {
+      const off = st.w / 2 + 110, tx = st.x - X0 - st.dz * off, tz = st.z - Z0 + st.dx * off;
+      const th = at(H, tx, tz); if (th < 1) continue;
+      blds.tower.push([tx, th, tz, -st.hdg, 1]);
+      for (let k = 0; k < 2; k++) { const a = 70 + k * 40; blds.hangar.push([tx - st.dx * a, at(H, tx - st.dx * a, tz - st.dz * a), tz - st.dz * a, -st.hdg + Math.PI / 2, 1]); }
+      for (let k = 0; k < 5; k++) addHouse(tx + st.dx * (60 + k * 22) - st.dz * (r() * 40), tz + st.dz * (60 + k * 22) + st.dx * (r() * 40), -st.hdg);
+    }
+    // trees: palms on the coast, broadleaf inland, pines up high
+    const tr = { palm: [], round: [], pine: [] }, nT = Math.round(gs.trees * 1200);
+    for (let k = 0; k < nT; k++) {
+      const x = r() * ECH, z = r() * ECH, h = at(H, x, z);
+      if (h < 1.3 || h > 1000) continue;
+      const e = at(E, x, z), X = X0 + x, Z = Z0 + z;
+      const f = vnoise(X / 520, Z / 520, s + 11);
+      if (r() > .2 + .8 * sstep(-.25, .35, f)) continue;
+      if (slope(x, z) > 9 || onStrip(X, Z, 70)) continue;
+      let close = false; for (const p of spots) if ((p[0] - x) ** 2 + (p[1] - z) ** 2 < 90) { close = true; break; }
+      if (close) continue;
+      const kind = e < eb * 2.8 && h < 16 ? 'palm' : (h > 300 || (h > 140 && vnoise(X / 300, Z / 300, s + 12) > .15)) ? 'pine' : 'round';
+      if (tr[kind].length < 900) tr[kind].push([x, h - .4, z, r() * TAU, .7 + r() * .7]);
+    }
+    // rocks on slopes, beaches and poking out of the shallows
+    const rocks = [], nR = Math.round(12 + 60 * gs.mount + 25 * gs.beach);
+    for (let k = 0; k < nR * 3 && rocks.length < nR; k++) {
+      const x = r() * ECH, z = r() * ECH, h = at(H, x, z);
+      if (h < -2.2 || h > 1100) continue;
+      const coast = h < 3, sl = slope(x, z);
+      if (!coast && sl < 6 && r() < .8) continue;
+      if (onStrip(X0 + x, Z0 + z, 60)) continue;
+      rocks.push([x, h - .6, z, r() * TAU, .5 + r() * (coast ? 1.1 : 2)]);
+    }
+    // boats in the shallows and harbours
+    const boats = [];
+    for (let k = 0; k < 30 && boats.length < Math.round(1 + gs.towns * 5); k++) {
+      const x = r() * ECH, z = r() * ECH, h = at(H, x, z);
+      if (h > -3 || h < -45) continue;
+      boats.push([x, 0, z, r() * TAU, .9 + r() * .5]);
+    }
+    // a lighthouse on a headland now and then
+    const lhs = [];
+    if (r() < .18 + .25 * gs.towns) for (let k = 0; k < 24; k++) {
+      const x = 40 + r() * (ECH - 80), z = 40 + r() * (ECH - 80), h = at(H, x, z), e = at(E, x, z);
+      if (h < 1.6 || h > 14 || e > eb * 1.7 || slope(x, z) > 6 || onStrip(X0 + x, Z0 + z, 80)) continue;
+      lhs.push([x, h - .3, z, 0, 1]);
+      ch.lights.push(glows.length); glows.push([x, h + 23, z, LC.white, 4.5]);
+      break;
+    }
+    const add = (geo, mat, list, colorFn) => {
+      if (!list.length) return;
+      const im = new THREE.InstancedMesh(geo, mat, list.length), mm = new THREE.Matrix4(), qq = new THREE.Quaternion(), ss = new THREE.Vector3(), pp = new THREE.Vector3(), cc = new THREE.Color(), up = new THREE.Vector3(0, 1, 0);
+      list.forEach((p, i) => {
+        qq.setFromAxisAngle(up, p[3]); ss.setScalar(p[4]); pp.set(p[0], p[1], p[2]); mm.compose(pp, qq, ss); im.setMatrixAt(i, mm);
+        if (colorFn) colorFn(cc, i); else cc.setRGB(1, 1, 1);
+        im.setColorAt(i, cc);
+      });
+      im.frustumCulled = false; im.receiveShadow = true; g.add(im); ch.inst.push(im);
+    };
+    const tint = d => (c, i) => c.setRGB(1, 1, 1).offsetHSL((r() - .5) * d, 0, (r() - .5) * .12);
+    add(K.palm, K.mTree, tr.palm, tint(.04)); add(K.round, K.mTree, tr.round, tint(.05)); add(K.pine, K.mTree, tr.pine, tint(.03));
+    const pastel = [[1, 1, 1], [1, .93, .85], [.88, .95, 1], [1, 1, .86], [.96, .88, .9]];
+    add(K.house, K.mObj, houses, c => c.setRGB(...pastel[r() * pastel.length | 0]));
+    add(K.rock, K.mObj, rocks, tint(.02)); add(K.boat, K.mObj, boats); add(K.lighthouse, K.mObj, lhs);
+    add(K.tower, K.mObj, blds.tower); add(K.hangar, K.mObj, blds.hangar);
+  }
+  stripsNear(X, Z) { const ci = Math.round(X / ESC), cj = Math.round(Z / ESC), out = []; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const st = this.G.cell(ci + a, cj + b); if (st) out.push(st); } return out; }
+  /* --- per frame: sea follows the camera, detail culled to the view, night lights --- */
+  frame(cam, ps, lightsOn, gain, t) {
+    this.sea.position.set(Math.round(cam.position.x / 100) * 100, 0, Math.round(cam.position.z / 100) * 100);
+    this._pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); this.frus.setFromProjectionMatrix(this._pm);
+    this.lightsOn = lightsOn;
+    const blink = (t % 4) < .35;
+    for (const ch of this.chunks.values()) {
+      const sp = this._sp; sp.center.set(ch.ci * ECH + ECH / 2 - this.ox, (ch.lo + ch.hi) / 2 + 8, ch.cj * ECH + ECH / 2 - this.oz); sp.radius = Math.hypot(ECH * .71, (ch.hi - ch.lo) / 2 + 30);
+      const vis = this.frus.intersectsSphere(sp);
+      for (const o of ch.inst) o.visible = vis;
+      if (ch.glow) {
+        const P = ch.glow.points; P.visible = lightsOn && vis;
+        if (P.visible) {
+          P.material.uniforms.scale.value = ps; P.material.uniforms.gain.value = gain;
+          if (ch.lights.length) { for (const i of ch.lights) ch.glow.rgb(i, blink ? LC.strobe : LC.off); ch.glow.dirty(false); }
+        }
+      }
+    }
+  }
+  dispose() {
+    for (const ch of this.chunks.values()) this.drop(ch);
+    this.chunks.clear(); this.grp.removeFromParent();
+    this.sea.geometry.dispose(); this.sea.material.dispose();
+  }
+}
+
 /* ===================== flight physics ===================== */
 const GRAV = 9.81;
 const airDensity = h => 1.225 * Math.exp(-Math.max(0, h) / 8500);
@@ -3746,15 +4276,23 @@ const Flight = {
     if (opts.mode === 'mission') opts.map = MISSION_BY_ID[opts.mission].map;
     this.voy = null; this.warp = 1;
     if (this.world) this.world.far = false;
-    const def = MAPS.find(m => m.id === opts.map) || MAPS[0];
-    const world = this.worlds[def.id] || (this.worlds[def.id] = new World(def));
-    if (this.scenery && this.world !== world) this.scene.remove(this.scenery);
-    if (!this.sceneries[def.id]) this.sceneries[def.id] = buildScenery(world, this.scene);
-    else if (this.world !== world) this.scene.add(this.sceneries[def.id]);
-    this.world = world; this.scenery = this.sceneries[def.id];
-    world.far = false; for (const ch of this.scenery.children) ch.visible = true;
-    if (!this.mapBgs[def.id]) { const cv = $('minimap').querySelector('canvas'); this.mapBgs[def.id] = drawMinimap(world, cv); }
-    this.mapBg = this.mapBgs[def.id];
+    let def, world;
+    if (opts.map === 'endless' && opts.mode !== 'survival' && opts.mode !== 'mission') {
+      world = this.endlessWorld(opts); def = world.def;
+      if (this.scenery && this.scenery !== world.grp) this.scene.remove(this.scenery);
+      if (world.grp.parent !== this.scene) this.scene.add(world.grp);
+      this.world = world; this.scenery = world.grp; this.mapBg = null; this._endLast = null; this.end = null;
+    } else {
+      def = MAPS.find(m => m.id === opts.map) || MAPS[0];
+      world = this.worlds[def.id] || (this.worlds[def.id] = new World(def));
+      if (this.scenery && this.scenery !== this.sceneries[def.id]) this.scene.remove(this.scenery);
+      if (!this.sceneries[def.id]) this.sceneries[def.id] = buildScenery(world, this.scene);
+      else if (this.sceneries[def.id].parent !== this.scene) this.scene.add(this.sceneries[def.id]);
+      this.world = world; this.scenery = this.sceneries[def.id];
+      world.far = false; for (const ch of this.scenery.children) ch.visible = true;
+      if (!this.mapBgs[def.id]) { const cv = $('minimap').querySelector('canvas'); this.mapBgs[def.id] = drawMinimap(world, cv); }
+      this.mapBg = this.mapBgs[def.id];
+    }
     // time of day
     const T = TIMES[opts.time] || TIMES.day;
     const hor = new THREE.Color(T.hor != null ? T.hor : def.haze);
@@ -3762,7 +4300,7 @@ const Flight = {
     this.sunDir = V3(...T.sun).normalize(); this.skyU.sunDir.value.copy(this.sunDir);
     this.sun.color.setHex(T.sunC); this.sun.intensity = T.sunI; this.hemi.color.setHex(T.hemiS); this.hemi.groundColor.setHex(T.hemiG); this.hemi.intensity = T.hemiI;
     this.craftEnv = makeEnv(T.top, hor.getHex(), T.hemiG, this.sunDir, opts.time === 'night' ? .2 : opts.time === 'day' ? .55 : .42);
-    this.scene.fog = new THREE.Fog(hor, 900, opts.time === 'night' ? 6000 : 9500);
+    this.scene.fog = world.endless ? new THREE.Fog(hor, 700, world.fogFar(opts.time === 'night')) : new THREE.Fog(hor, 900, opts.time === 'night' ? 6000 : 9500);
     this.night = opts.time === 'night';
     const WX = this.WX = weatherMix(opts.weather || (opts.wind === 'storm' ? 'storm' : opts.wind === 'strong' ? 'windy' : 'clear'));
     this.lightsOn = opts.time !== 'day' || WX.dark >= .3;
@@ -3800,6 +4338,7 @@ const Flight = {
     return { x, z, y, hdg, air: true };
   },
   spawn() {
+    if (this.world.endless && this.craft && this.end) this._endLast = { x: this.craft.pos.x + this.world.ox, z: this.craft.pos.z + this.world.oz };
     if (this.craft) this.scene.remove(this.craft.group);
     if (this.ms) this.misClear();
     this.wire = null;
@@ -3822,6 +4361,7 @@ const Flight = {
     this.voy = null; this.warp = 1;
     if (ocean) { sp = this.voyageSpawn(st); as = clamp(st.stall * 1.6, 50, 130); }
     else if (this.mode === 'survival') { sp = this.survivalSpawn(); as = clamp(st.stall * 1.35, 42, 105); }
+    else if (this.world.endless) { sp = this.endSpawn(); as = clamp(st.stall * 1.45, 45, 130); }
     else if (this.mode === 'mission') { sp = MISSION_BY_ID[this.opts.mission].spawn(this.world); as = clamp(st.stall * 1.45, 45, 130); this.target = this.world.def.runways[0]; }
     else {
       sp = this.world.spawnPoint(this.opts.spawn === 'carrier' && !this.world.cr ? 'runway' : this.opts.spawn);
@@ -3848,7 +4388,7 @@ const Flight = {
     }
     // ring course
     this.ringGroup.clear(); this.rings = []; this.ringIdx = 0; this.ringT0 = 0;
-    if (this.mode === 'creative' && this.opts.rings !== false) this.makeRings();
+    if (this.mode === 'creative' && this.opts.rings !== false && !this.world.endless) this.makeRings();
     this.beacon.visible = this.mode === 'survival';
     if (this.mode === 'survival') { const r = this.target; this.beacon.position.set(r.x - r.dx * r.len / 2, r.elev, r.z - r.dz * r.len / 2); }
     if (this.mode === 'mission') this.misSetup();
@@ -3922,6 +4462,7 @@ const Flight = {
       d.group.position.copy(d.pos); d.group.quaternion.copy(d.q);
       if (d.life > 120 || (this.debris.length > 70 && i === 0)) { this.scene.remove(d.group); this.debris.splice(i, 1); }
     }
+    if (this.world.endless) this.endTick(dt);
     if (this.scenery.userData.tick) this.scenery.userData.tick(this.t);
     this.world.groundAt(c.pos.x, c.pos.z, c.pos.y, this._g);
     this.agl = c.pos.y - this._g.h - 1;
@@ -3937,7 +4478,7 @@ const Flight = {
     this.updateVisuals(dt);
     this.updateCamera(rdt);
     this.lightsUpdate(rdt);
-    Weather.update(this, rdt, this.voy ? this.voy.off.x : 0, this.voy ? this.voy.off.z : 0);
+    Weather.update(this, rdt, this.voy ? this.voy.off.x : this.world.endless ? this.world.ox : 0, this.voy ? this.voy.off.z : this.world.endless ? this.world.oz : 0);
     this.updateHud(rdt);
     this.drawAtt(); this.syncStick(rdt);
     let prop = 0, np = 0, jet = 0;
@@ -4298,6 +4839,7 @@ const Flight = {
       ob.classList.remove('hidden');
       ob.innerHTML = this.land.touched ? 'Bring it to a stop' : `Land on <b>${esc(r.name)}</b> · ${(d / 1000).toFixed(1)} km · ${Math.abs(br) < 6 ? 'straight ahead' : (br > 0 ? 'turn right ' : 'turn left ') + Math.abs(Math.round(br)) + '°'}`;
     } else if (this.mode === 'mission' && !this.done) this.misHud(ob);
+    else if (this.world.endless) this.endHud(ob);
     else if (this.rings.length) {
       ob.classList.remove('hidden');
       if (this.ringIdx < this.rings.length) {
@@ -4313,6 +4855,7 @@ const Flight = {
     if (this.mode === 'survival') { const r = this.target; return { x: r.x - r.dx * r.len / 2, z: r.z - r.dz * r.len / 2 }; }
     if (this.rings.length && this.ringIdx < this.rings.length) return this.rings[this.ringIdx].pos;
     if (this.mode === 'mission' && this.mis) return this.misAim();
+    if (this.world.endless) { const n = this.world.nearest(this.craft.pos.x, this.craft.pos.z); return n && n.d > 400 ? n : null; }
     return null;
   },
   drawCompass() {
@@ -4336,6 +4879,7 @@ const Flight = {
   },
   drawMap() {
     if (this.voy && this.voy.far) return this.drawFarMap();
+    if (this.world.endless) return this.drawEndMap();
     const cv = $('minimap').firstElementChild, g = cv.getContext('2d'), S = cv.width, w = this.world, c = this.craft;
     const k = S / (2 * WORLD_HALF), X = x => (x + WORLD_HALF) * k;
     g.drawImage(this.mapBg, 0, 0);
@@ -5413,6 +5957,8 @@ Object.assign(Flight, {
       N.points.material.uniforms.scale.value = ps; N.points.material.uniforms.gain.value = dayGain;
       N.dirty(false);
     }
+    // endless islands: strip, window and lighthouse lights live in the chunks
+    if (this.world.endless) { this.world.frame(cam, ps, this.lightsOn, this.night ? 1.1 : .9, t); this.callouts(); return; }
     // airport lights
     if (!S.userData.ap) this.buildApLights();
     const A = S.userData.ap, far = this.world.far;
@@ -5577,6 +6123,112 @@ Object.assign(Flight, {
   }
 });
 
+/* ===================== endless islands: flight side ===================== */
+Object.assign(Flight, {
+  endlessWorld(opts) {
+    const g = egenNorm(opts.gen), key = JSON.stringify(g);
+    if (!this.endW || this.endW.key !== key) {
+      if (this.endW) this.endW.dispose();
+      this.endW = new EndlessWorld(g, key);
+    }
+    return this.endW;
+  },
+  // where to start: home field from the menu, the nearest strip after a respawn
+  endSpawn() {
+    const W = this.world, last = this._endLast;
+    let st = W.G.cell(0, 0);
+    if (last) {
+      let bd = 1e18;
+      const ci = Math.round(last.x / ESC), cj = Math.round(last.z / ESC);
+      for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { const s = W.G.cell(ci + a, cj + b); if (!s) continue; const d = (s.x - last.x) ** 2 + (s.z - last.z) ** 2; if (d < bd) { bd = d; st = s; } }
+    }
+    W.recenterTo(Math.round(st.x / 1000) * 1000, Math.round(st.z / 1000) * 1000);
+    W.refreshStrips(st.x, st.z);
+    const r = W.local(st);
+    const sp = W.spawnPoint(this.opts.spawn === 'air' ? 'air' : 'runway', r);
+    W.prime(sp.x, sp.z);
+    this.target = r;
+    this.end = { flown: 0, seen: new Set([st.id]), landed: new Set(), msgT: 1, start: st.name };
+    return sp;
+  },
+  // move everything back toward 0,0 so numbers stay small however far you fly
+  originShift(sx, sz) {
+    const c = this.craft;
+    c.pos.x -= sx; c.pos.z -= sz; this.prevPos.x -= sx; this.prevPos.z -= sz;
+    c.group.position.x -= sx; c.group.position.z -= sz;
+    for (const d of this.debris) { d.pos.x -= sx; d.pos.z -= sz; d.group.position.copy(d.pos); }
+    for (const o of this.drops || []) { o.g.position.x -= sx; o.g.position.z -= sz; }
+    for (const P of [this.smoke, this.glow, this.trail]) { const a = P.pos; for (let i = 0; i < P.n; i++) { a[i * 3] -= sx; a[i * 3 + 2] -= sz; } }
+    this.cam.position.x -= sx; this.cam.position.z -= sz;
+    this.world.shift(sx, sz);
+  },
+  endTick(dt) {
+    const c = this.craft, W = this.world, E = this.end;
+    if (Math.abs(c.pos.x) > 2000 || Math.abs(c.pos.z) > 2000) this.originShift(Math.round(c.pos.x / 1000) * 1000, Math.round(c.pos.z / 1000) * 1000);
+    W.stream(c.pos.x, c.pos.z, W.gv.budget);
+    if (!E) return;
+    if (!c.onGround && !c.crashed) E.flown += Math.hypot(c.vel.x, c.vel.z) * dt;
+    if ((E.msgT -= dt) > 0) return;
+    E.msgT = .5;
+    const n = W.nearest(c.pos.x, c.pos.z);
+    if (!n) return;
+    const r = n.r;
+    if (!E.seen.has(r.id) && n.d < 3000 && !c.onGround && this.agl > 40) {
+      E.seen.add(r.id);
+      this.msg(`${r.name} ahead · ${(n.d / 1000).toFixed(1)} km · ${r.len} m strip`, '#9fd8ff', 4); Sound.ding();
+    }
+    if (c.onGround && !c.crashed && c.vel.length() < 2 && W.runwayAt(c.pos.x, c.pos.z) === r && !E.landed.has(r.id) && E.flown > 300) {
+      E.landed.add(r.id);
+      this.msg(`Landed at ${r.name}. ${E.landed.size} ${E.landed.size === 1 ? 'strip' : 'strips'} visited, ${(E.flown / 1000).toFixed(1)} km flown.`, '#6be675', 6);
+    }
+  },
+  endHud(ob) {
+    const c = this.craft, n = this.world.nearest(c.pos.x, c.pos.z), E = this.end || { flown: 0 };
+    ob.classList.remove('hidden');
+    if (!n) { ob.innerHTML = `${(E.flown / 1000).toFixed(1)} km flown`; return; }
+    const on = this.world.runwayAt(c.pos.x, c.pos.z, 30);
+    if (on) { ob.innerHTML = `At <b>${esc(on.name)}</b> · ${on.len} m strip · ${(E.flown / 1000).toFixed(1)} km flown`; return; }
+    const br = angDiff(this.heading(), Math.atan2(n.x - c.pos.x, -(n.z - c.pos.z))) * 180 / Math.PI;
+    ob.innerHTML = `Nearest strip <b>${esc(n.r.name)}</b> · ${(n.d / 1000).toFixed(1)} km${n.d > 400 ? ' · ' + (Math.abs(br) < 6 ? 'ahead' : (br > 0 ? 'right ' : 'left ') + Math.abs(Math.round(br)) + '°') : ''} · ${(E.flown / 1000).toFixed(1)} km flown`;
+  },
+  // minimap: north up, 12 km across, painted a few rows at a time
+  drawEndMap() {
+    const cv = $('minimap').firstElementChild, g = cv.getContext('2d'), S = cv.width, W = this.world, c = this.craft;
+    const N = 100, span = 12000, k = S / span, px = c.pos.x + W.ox, pz = c.pos.z + W.oz;
+    let M = this._em;
+    if (!M || M.key !== W.key) M = this._em = { key: W.key, cv: document.createElement('canvas'), bk: null, cx: 1e12, cz: 1e12 };
+    if (!M.bk && (Math.abs(px - M.cx) > 1500 || Math.abs(pz - M.cz) > 1500 || !M.ready)) {
+      const cnv = document.createElement('canvas'); cnv.width = cnv.height = N;
+      M.bk = { cv: cnv, g: cnv.getContext('2d'), img: cnv.getContext('2d').createImageData(N, N), hs: new Float32Array(N * N), row: 0, cx: Math.round(px / 500) * 500, cz: Math.round(pz / 500) * 500 };
+    }
+    if (M.bk) {
+      const B = M.bk, col = [0, 0, 0], rows = M.ready ? 20 : N;
+      for (let n = 0; n < rows && B.row < N; n++, B.row++) {
+        const j = B.row;
+        for (let i = 0; i < N; i++) {
+          const X = B.cx + ((i + .5) / N - .5) * span, Z = B.cz + ((j + .5) / N - .5) * span, q = j * N + i;
+          const h = B.hs[q] = W.G.mapRGB(X, Z, col);
+          const sh = h > 0 && i && j ? clamp(1 + (B.hs[q - N - 1] - h) / 110, .62, 1.3) : 1;
+          B.img.data[q * 4] = col[0] * sh * 255; B.img.data[q * 4 + 1] = col[1] * sh * 255; B.img.data[q * 4 + 2] = col[2] * sh * 255; B.img.data[q * 4 + 3] = 255;
+        }
+      }
+      if (B.row >= N) { B.g.putImageData(B.img, 0, 0); M.cv = B.cv; M.cx = B.cx; M.cz = B.cz; M.bk = null; M.ready = true; }
+    }
+    g.fillStyle = '#123a5a'; g.fillRect(0, 0, S, S);
+    if (M.ready) { g.imageSmoothingEnabled = true; g.drawImage(M.cv, S / 2 + (M.cx - span / 2 - px) * k, S / 2 + (M.cz - span / 2 - pz) * k, S, S); }
+    const X = x => S / 2 + (x - c.pos.x) * k, Y = z => S / 2 + (z - c.pos.z) * k, nr = W.nearest(c.pos.x, c.pos.z);
+    g.lineCap = 'round';
+    for (const r of W.def.runways) {
+      g.strokeStyle = nr && r === nr.r ? '#ff8a2a' : r.home ? '#ffd166' : '#22262c'; g.lineWidth = 5;
+      g.beginPath(); g.moveTo(X(r.x - r.dx * r.len / 2), Y(r.z - r.dz * r.len / 2)); g.lineTo(X(r.x + r.dx * r.len / 2), Y(r.z + r.dz * r.len / 2)); g.stroke();
+    }
+    g.save(); g.translate(S / 2, S / 2); g.rotate(this.heading());
+    g.fillStyle = '#ffd23f'; g.strokeStyle = '#000'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -12); g.lineTo(8, 9); g.lineTo(0, 5); g.lineTo(-8, 9); g.closePath(); g.stroke(); g.fill();
+    g.restore();
+    g.fillStyle = 'rgba(255,255,255,.75)'; g.font = 'bold 20px sans-serif'; g.textAlign = 'left'; g.fillText('N', 10, 26);
+  },
+});
+
 /* ===================== dialogs ===================== */
 const SHARE_TYPES = SHARE_ORDER;
 const UI = {
@@ -5603,7 +6255,7 @@ const UI = {
       state[s.dataset.seg] = b.dataset.v; s.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); Sound.click(); if (state._change) state._change();
     }));
   },
-  mapCards(cur) { return `<div class="grid">${MAPS.map(m => `<div class="card${m.id === cur ? ' on' : ''}" data-map="${m.id}"><div class="sw" style="background:${m.sw}"></div><b>${esc(m.name)}</b><small>${esc(m.desc)}</small>${Store.get('aeroforge.best.' + m.id, 0) ? `<div class="meta"><span>Rings best ${fmtT(Store.get('aeroforge.best.' + m.id, 0))}</span></div>` : ''}</div>`).join('')}</div>`; },
+  mapCards(cur, endless) { return `<div class="grid">${endless ? `<div class="card${cur === 'endless' ? ' on' : ''}" data-map="endless"><div class="sw" style="background:linear-gradient(180deg,#7cc0f2,#cfe8f8 42%,#2a9ac6 43%,#7fd3c6 58%,#e9d9a4 60%,#4f9a3e 64%,#1d5f88 66%)"></div><b>Endless Islands</b><small>A world that never ends. Islands, beaches, villages and airstrips made as you fly. You pick the settings.</small><div class="meta"><span>New</span></div></div>` : ''}${MAPS.map(m => `<div class="card${m.id === cur ? ' on' : ''}" data-map="${m.id}"><div class="sw" style="background:${m.sw}"></div><b>${esc(m.name)}</b><small>${esc(m.desc)}</small>${Store.get('aeroforge.best.' + m.id, 0) ? `<div class="meta"><span>Rings best ${fmtT(Store.get('aeroforge.best.' + m.id, 0))}</span></div>` : ''}</div>`).join('')}</div>`; },
   planeImg(name, recs) { try { return `<div class="pv"><img alt="" src="${Thumbs.plane(name + ':' + recs.length, recs)}"></div>`; } catch (e) { return ''; } },
   bindMaps(box, state) { box.querySelectorAll('[data-map]').forEach(c => c.onclick = () => { state.map = c.dataset.map; box.querySelectorAll('[data-map]').forEach(x => x.classList.toggle('on', x === c)); Sound.click(); if (state._change) state._change(); }); },
   /* --- saves --- */
@@ -5655,16 +6307,18 @@ const UI = {
     const st = designStats(design);
     const S = Object.assign({ map: 'meadow', spawn: 'runway', time: 'day', weather: 'clear', god: '0', rings: '1' }, Store.get('aeroforge.fly.' + mode, {}));
     const bad = st.issues.filter(i => i[0] === 'bad').map(i => i[1]);
+    const G = egenNorm(Store.get('aeroforge.gen', null));
     const render = () => {
-      const isl = S.map === 'islands';
+      const isl = S.map === 'islands', endl = S.map === 'endless';
       if (S.spawn === 'carrier' && !isl) S.spawn = 'runway';
       const b = this.open(`${this.head(mode === 'creative' ? 'wrench' : 'globe', `${mode === 'creative' ? 'Test flight' : 'Free flight'}: ${esc(name)}`)}
         ${bad.length ? `<div class="w-bad" style="padding:9px 12px;border-radius:10px;margin-bottom:10px;font-size:13px">${bad.map(esc).join('<br>')}</div>` : ''}
-        <h3 class="lbl">Map</h3>${this.mapCards(S.map)}
+        <h3 class="lbl">Map</h3>${this.mapCards(S.map, true)}
+        ${S.map === 'endless' ? `<h3 class="lbl">World generator</h3>${this.genPanel(G)}` : ''}
         <div class="row2" style="gap:22px;align-items:flex-start;margin-top:4px">
         <div><h3 class="lbl">Start</h3>${this.seg('spawn', [['runway', ic('runway') + 'Runway'], ['air', ic('cloud') + 'In the air'], ...(isl ? [['carrier', ic('anchor') + 'Carrier deck']] : [])], S.spawn)}</div>
         <div><h3 class="lbl">Time of day</h3>${this.seg('time', [['day', ic('sun') + 'Day'], ['sunset', ic('sunset') + 'Sunset'], ['night', ic('moon') + 'Night']], S.time)}</div>
-        ${mode === 'creative' ? `<div><h3 class="lbl">Rings</h3>${this.seg('rings', [['1', ic('ring') + 'Ring course'], ['0', 'Off']], S.rings)}</div>` : ''}
+        ${mode === 'creative' && !endl ? `<div><h3 class="lbl">Rings</h3>${this.seg('rings', [['1', ic('ring') + 'Ring course'], ['0', 'Off']], S.rings)}</div>` : ''}
         <div><h3 class="lbl">Damage</h3>${this.seg('god', [['0', ic('zap') + 'Parts break'], ['1', ic('shield') + 'Unbreakable']], S.god)}</div>
         </div>
         <h3 class="lbl">Weather</h3>${this.weatherSeg(S.weather)}
@@ -5673,15 +6327,48 @@ const UI = {
       S._change = () => { if (S.map !== this._lastMap) { this._lastMap = S.map; render(); } };
       this._lastMap = S.map;
       this.bindSegs(b, S); this.bindMaps(b, S); this.bindWeather(b, S);
+      if (endl) this.bindGen(b, G);
       b.querySelector('#fGo').onclick = () => {
         if (!st.cockpits) return toast('Add a cockpit first');
         const o = { map: S.map, spawn: S.spawn, time: S.time, weather: S.weather, god: S.god, rings: S.rings };
         Store.set('aeroforge.fly.' + mode, o);
-        this.close(); App.fly(design, { mode, map: S.map, spawn: S.spawn, time: S.time, weather: S.weather || 'clear', god: S.god === '1', rings: S.rings === '1', name });
+        if (endl) Store.set('aeroforge.gen', egenNorm(G));
+        this.close(); App.fly(design, { mode, map: S.map, spawn: S.spawn, time: S.time, weather: S.weather || 'clear', god: S.god === '1', rings: S.rings === '1' && !endl, name, gen: endl ? egenNorm(G) : undefined });
       };
       b.querySelector('#dClose').onclick = () => this.close();
     };
     render();
+  },
+  // endless islands: sliders, seed, presets and a live top-down preview
+  genSliders: [
+    ['land', 'Land vs water', v => `${Math.round(v * 100)}% land · ${100 - Math.round(v * 100)}% water`, .04, .92],
+    ['size', 'Island size', v => ['Tiny', 'Small', 'Medium', 'Large', 'Huge'][Math.min(4, v * 5 | 0)], 0, 1],
+    ['mount', 'Mountains', v => v < .02 ? 'None' : Math.round(v * 100) + '%', 0, 1],
+    ['trees', 'Trees', v => v < .02 ? 'None' : Math.round(v * 100) + '%', 0, 1],
+    ['towns', 'Towns & airstrips', v => v < .02 ? 'Few' : Math.round(v * 100) + '%', 0, 1],
+    ['beach', 'Beaches & sandbars', v => v < .02 ? 'None' : Math.round(v * 100) + '%', 0, 1],
+  ],
+  genPanel(G) {
+    return `<div class="gen"><div class="genL">
+      <div class="genPre">${EGEN_PRESETS.map((p, i) => `<button class="btn sm" data-gp="${i}">${ic(p.icon)}${esc(p.name)}</button>`).join('')}</div>
+      ${this.genSliders.map(([k, l, f, a, b]) => `<label class="gs"><span>${l}</span><input type="range" data-g="${k}" min="${a}" max="${b}" step=".01" value="${G[k]}"><b data-gv="${k}">${f(G[k])}</b></label>`).join('')}
+      <div class="gs"><span>Seed</span><input id="gSeed" type="text" inputmode="numeric" maxlength="9" value="${G.seed}"><button class="btn sm" id="gDice">${ic('dice')}New world</button></div>
+      <div class="gs"><span>Draw distance</span>${this.seg('gview', [['low', 'Low'], ['med', 'Medium'], ['high', 'High']], G.view)}</div>
+      <p class="note" style="margin:0">Low draw distance keeps your PC coolest. The same seed and settings always make the same islands.</p>
+    </div><div class="genR"><canvas id="gPrev" width="208" height="208"></canvas><small id="gPrevL">Your start island is in the middle</small></div></div>`;
+  },
+  bindGen(box, G) {
+    const cv = box.querySelector('#gPrev'), lab = box.querySelector('#gPrevL');
+    let tm = 0;
+    const draw = () => { clearTimeout(tm); tm = setTimeout(() => { try { const r = egenPreview(cv, G); lab.textContent = `${Math.round(r.span / 1000)} km across · orange is your home strip`; } catch (e) { console.error(e); } }, 50); };
+    const sync = () => { box.querySelectorAll('[data-g]').forEach(i => { i.value = G[i.dataset.g]; rangeFill(i); }); this.genSliders.forEach(([k, , f]) => { const e = box.querySelector(`[data-gv="${k}"]`); if (e) e.textContent = f(G[k]); }); box.querySelector('#gSeed').value = G.seed; };
+    box.querySelectorAll('[data-g]').forEach(i => i.addEventListener('input', () => { G[i.dataset.g] = +i.value; const sl = this.genSliders.find(x => x[0] === i.dataset.g); box.querySelector(`[data-gv="${i.dataset.g}"]`).textContent = sl[2](G[i.dataset.g]); draw(); }));
+    box.querySelectorAll('[data-gp]').forEach(b => b.onclick = () => { Object.assign(G, EGEN_PRESETS[+b.dataset.gp].v); Sound.click(); sync(); draw(); });
+    const seed = box.querySelector('#gSeed');
+    seed.addEventListener('input', () => { const v = parseInt(seed.value.replace(/\D/g, ''), 10); if (!isNaN(v)) { G.seed = v; draw(); } });
+    box.querySelector('#gDice').onclick = () => { G.seed = Math.floor(Math.random() * 999999999); Sound.click(); sync(); draw(); };
+    box.querySelectorAll('[data-seg="gview"] button').forEach(b => b.onclick = () => { G.view = b.dataset.v; box.querySelectorAll('[data-seg="gview"] button').forEach(x => x.classList.toggle('on', x === b)); Sound.click(); });
+    draw();
   },
   // weather chips: tick as many as you like and they all stack
   weatherSeg(cur) {
@@ -6007,7 +6694,7 @@ const App = {
     UI.flyDialog(this.mode, recs.map(r => Object.assign({}, r)), ($('planeName').value || '').trim() || 'My Plane');
   },
   fly(design, opts) {
-    const fresh = !Flight.worlds[opts.map];
+    const fresh = opts.map === 'endless' ? !Flight.endW || Flight.endW.key !== JSON.stringify(egenNorm(opts.gen)) : !Flight.worlds[opts.map];
     const go = () => {
       Flight.setup(design, opts);
       this.state = 'flight';
@@ -6016,7 +6703,7 @@ const App = {
       $('loading').classList.add('hidden');
       Flight.start(); this.last = performance.now();
     };
-    if (fresh) { const L = $('loading'); L.textContent = 'BUILDING ' + (MAPS.find(m => m.id === opts.map) || MAPS[0]).name.toUpperCase() + '…'; L.classList.remove('hidden'); setTimeout(go, 40); }
+    if (fresh) { const L = $('loading'); L.textContent = opts.map === 'endless' ? 'GROWING ISLANDS…' : 'BUILDING ' + (MAPS.find(m => m.id === opts.map) || MAPS[0]).name.toUpperCase() + '…'; L.classList.remove('hidden'); setTimeout(go, 40); }
     else go();
   },
   loop(t) {
