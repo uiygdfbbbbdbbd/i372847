@@ -205,7 +205,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 <div id="settings" class="screen dim hidden">
   <div class="panel" style="min-width:300px">
     <h2>Settings</h2>
-    <div class="opt"><span>Graphics</span><select id="sQuality"><option value="high">High (bloom)</option><option value="med">Medium</option><option value="low">Low (fast)</option></select></div>
+    <div class="opt"><span>Graphics</span><select id="sQuality"><option value="high">High (sharp + glow)</option><option value="med">Medium (glow)</option><option value="low">Low (coolest)</option></select></div>
+    <div class="opt"><span>Frame limit</span><select id="sCap"><option value="30">30 fps (coolest)</option><option value="60">60 fps</option><option value="0">Unlimited (hottest)</option></select></div>
     <div class="opt"><span>Rain</span><input type="checkbox" id="sRain"></div>
     <div class="opt"><span>Music</span><input type="range" id="sMusic" min="0" max="1" step="0.05"></div>
     <div class="opt"><span>Sound FX</span><input type="range" id="sSfx" min="0" max="1" step="0.05"></div>
@@ -1183,7 +1184,7 @@ const SAVE_KEY = 'neonGetaway3d.v1';
 const DEFAULT_SAVE = {
   bank: 0, up: { engine: 0, tires: 0, nitro: 0, armor: 0, jammer: 0, scanner: 0 },
   cars: ['volt'], car: 'volt', paint: 0, best: 0, deliveries: 0, runs: 0, escapes: 0, downed: 0, bestDrift: 0, maxHeat: 0,
-  settings: { quality: isTouch ? 'med' : 'high', rain: true, music: 0.55, sfx: 0.8, autoGas: true, fps: false }
+  settings: { quality: 'med', cap: 60, rain: true, music: 0.55, sfx: 0.8, autoGas: true, fps: false }
 };
 function clone(o) { return JSON.parse(JSON.stringify(o)); }
 function mergeInto(base, src) {
@@ -1198,6 +1199,8 @@ function loadSave() {
   return clone(DEFAULT_SAVE);
 }
 let save = loadSave();
+// one-time switch to the lighter defaults (v2 runs much cooler)
+if (save.settings.perfV !== 2) { save.settings.perfV = 2; save.settings.quality = 'med'; if (!save.settings.cap) save.settings.cap = 60; try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { } }
 function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { } }
 
 // ---------------- Definitions ----------------
@@ -1234,7 +1237,7 @@ function makeRenderer() {
     return { domElement: canvas, setSize() { }, setPixelRatio() { }, render() { }, getPixelRatio() { return 1; }, capabilities: {}, info: { render: {} }, shadowMap: {} };
   }
   try {
-    return new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    return new THREE.WebGLRenderer({ canvas, antialias: save.settings.quality === 'high', powerPreference: 'default' });
   } catch (e) {
     const m = document.createElement('div');
     m.style.cssText = 'position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;background:#0b0618;color:#fff;font:600 18px system-ui,sans-serif;text-align:center;padding:24px';
@@ -1254,13 +1257,13 @@ function setupPost() {
   composer = null; bloomPass = null;
   if (TEST) return;
   const q = save.settings.quality;
-  const pr = Math.min(window.devicePixelRatio || 1, q === 'high' ? 2 : q === 'med' ? 1.25 : 1);
+  const pr = q === 'high' ? Math.min(window.devicePixelRatio || 1, 1.5) : q === 'med' ? 1 : 0.8;
   renderer.setPixelRatio(pr);
   if (q !== 'low' && THREE.EffectComposer && THREE.UnrealBloomPass) {
     composer = new THREE.EffectComposer(renderer);
     composer.addPass(new THREE.RenderPass(scene, camera));
     const w = window.innerWidth, h = window.innerHeight;
-    const div = q === 'high' ? 1 : 2;
+    const div = q === 'high' ? 2 : 3;
     bloomPass = new THREE.UnrealBloomPass(new THREE.Vector2(w / div, h / div), 0.95, 0.55, 0.62);
     composer.addPass(bloomPass);
   }
@@ -1399,7 +1402,7 @@ class GeoBuilder {
   box(x, y, z, w, h, d, col, mode, uo, vo) {
     const x0 = x - w / 2, x1 = x + w / 2, z0 = z - d / 2, z1 = z + d / 2, y0 = y, y1 = y + h;
     col = col || [1, 1, 1]; uo = uo || 0; vo = vo || 0;
-    const fac = (len) => mode === 'facade' ? [[uo, vo], [uo + len / 64, vo], [uo + len / 64, vo + h / 64], [uo, vo + h / 64]] : [[0, 0], [1, 0], [1, 1], [0, 1]];
+    const fac = (len) => mode === 'facade' ? [[uo, vo], [uo + len / 36, vo], [uo + len / 36, vo + h / 36], [uo, vo + h / 36]] : [[0, 0], [1, 0], [1, 1], [0, 1]];
     const dark = [[0.004, 0.004], [0.006, 0.004], [0.006, 0.006], [0.004, 0.006]];
     this.quad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1], fac(w), col);
     this.quad([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [0, 0, -1], fac(w), col);
@@ -1603,7 +1606,7 @@ function buildCity() {
   const bmat = new THREE.MeshLambertMaterial({ map: TEX.windows, emissive: 0xffffff, emissiveMap: TEX.windows, emissiveIntensity: 0.95, color: 0x555566 });
   cityGroup.add(new THREE.Mesh(bld.build(), bmat));
   cityGroup.add(new THREE.Mesh(neon.build(), new THREE.MeshBasicMaterial({ vertexColors: true })));
-  const sm = new THREE.Mesh(signs.build(), new THREE.MeshBasicMaterial({ map: TEX.signs, side: THREE.DoubleSide }));
+  const sm = new THREE.Mesh(signs.build(), new THREE.MeshBasicMaterial({ map: TEX.signs }));
   cityGroup.add(sm);
   cityGroup.add(new THREE.Mesh(pools.build(), new THREE.MeshBasicMaterial({ map: TEX.glow, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })));
   // lamp heads as glowing points
@@ -2544,8 +2547,16 @@ function updateJobs(dt) {
     }
   }
 }
+function fadeBeam(m, base) {
+  if (!m || !m.group.visible) return;
+  const gp = m.group.position, d = Math.hypot(camera.position.x - gp.x, camera.position.z - gp.z);
+  const f = clamp((d - 3) / 30, 0.08, 1);
+  m.beam.material.opacity = (base * 0.82 + Math.sin(G.time * 4) * 0.12) * f;
+  if (m.sprite) m.sprite.material.opacity = clamp((d - 6) / 18, 0, 1);
+}
 function updatePickups(dt) {
   const r = G.run;
+  fadeBeam(Markers.pick, 0.55); fadeBeam(Markers.drop, 0.55); fadeBeam(Markers.safe[0], 0.55); fadeBeam(Markers.safe[1], 0.55);
   for (let i = 0; i < r.pickups.length; i++) {
     const p = r.pickups[i];
     p.box.rotation.y += dt * 2; p.box.rotation.x += dt * 0.7; p.box.position.y = 1.6 + Math.sin(G.time * 2.5 + i) * 0.3;
@@ -3011,11 +3022,12 @@ function bindUI() {
   $('sSfx').addEventListener('input', e => { S.sfx = +e.target.value; persist(); Audio.applyVolumes(); });
   $('sAuto').addEventListener('change', e => { S.autoGas = e.target.checked; persist(); });
   $('sFps').addEventListener('change', e => { S.fps = e.target.checked; persist(); });
+  $('sCap').addEventListener('change', e => { S.cap = +e.target.value; persist(); });
   $('sReset').addEventListener('click', () => { if (confirm('Erase your bank, cars and upgrades?')) { save = clone(DEFAULT_SAVE); persist(); UI.title(); } });
 }
 UI.openSettings = function (back) {
   this.settingsBack = back; const S = save.settings;
-  $('sQuality').value = S.quality; $('sRain').checked = S.rain; $('sMusic').value = S.music; $('sSfx').value = S.sfx; $('sAuto').checked = S.autoGas; $('sFps').checked = S.fps;
+  $('sQuality').value = S.quality; $('sRain').checked = S.rain; $('sMusic').value = S.music; $('sSfx').value = S.sfx; $('sAuto').checked = S.autoGas; $('sFps').checked = S.fps; $('sCap').value = String(S.cap || 0);
   this.show('settings');
 };
 
@@ -3037,7 +3049,7 @@ function updateCamera(dt) {
     return;
   }
   if (!car) return;
-  const modes = [[10.5, 4.3, 0.12], [16, 7.5, 0.12], [26, 24, 0.0]];
+  const modes = [[8.6, 3.6, 0.12], [13, 6, 0.12], [26, 24, 0.0]];
   const [dist, hgt] = modes[G.camMode];
   const sp = Math.hypot(car.vx, car.vz);
   // look in movement direction blended with heading
@@ -3054,11 +3066,18 @@ function updateCamera(dt) {
   const k = 1 - Math.exp(-6 * dt);
   camPos.x = lerp(camPos.x, tx, k); camPos.z = lerp(camPos.z, tz, k); camPos.y = lerp(camPos.y, ty, k);
   if (!isFinite(camPos.x) || dist2(camPos.x, camPos.z, car.x, car.z) > 80) camPos.set(tx, ty, tz);
-  camLook.set(car.x + fx * 6, 1.4, car.z + fz * 6);
+  // after smoothing: never let the lens sit inside or against a building
+  for (let s = 0; s < 10; s++) {
+    let inside = false;
+    for (const [ox, oz] of [[0, 0], [1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]]) if (heightAt(camPos.x + ox, camPos.z + oz) > camPos.y - 0.6) { inside = true; break; }
+    if (!inside) break;
+    camPos.x = lerp(camPos.x, car.x, 0.25); camPos.z = lerp(camPos.z, car.z, 0.25); camPos.y = Math.max(camPos.y, 2.6);
+  }
+  camLook.set(car.x + fx * 7, 1.6, car.z + fz * 7);
   const sh = G.shake; G.shake = Math.max(0, G.shake - dt * 2.5);
   camera.position.set(camPos.x + rand(-1, 1) * sh * 0.5, camPos.y + rand(-1, 1) * sh * 0.4, camPos.z + rand(-1, 1) * sh * 0.5);
   camera.lookAt(camLook);
-  const fov = 68 + (car.boosting ? 12 : 0) + sp * 0.12;
+  const fov = 64 + (car.boosting ? 13 : 0) + sp * 0.14;
   camera.fov = lerp(camera.fov, fov, 1 - Math.exp(-4 * dt)); camera.updateProjectionMatrix();
 }
 
@@ -3079,13 +3098,31 @@ function updateDemo(dt) {
 }
 
 // ---------------- Main loop ----------------
-let last = 0, fpsAcc = 0, fpsN = 0;
+let last = 0, capT = 0, fpsAcc = 0, fpsN = 0;
 function frame(now) {
   requestAnimationFrame(frame);
+  // frame cap keeps the GPU (and your PC) cool; menus run at 30
+  const capS = +save.settings.cap || 0, menu = G.state !== 'run';
+  const cap = menu ? Math.min(capS || 30, 30) : capS;
+  if (cap) { const iv = 1000 / cap, el = now - capT; if (el < iv - 1) return; capT = now - (el % iv > iv - 1 ? 0 : el % iv); }
   const rawDt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now;
   step(rawDt);
   if (composer) composer.render(); else renderer.render(scene, camera);
+  autoQuality(rawDt);
   if (save.settings.fps) { fpsAcc += rawDt; fpsN++; if (fpsAcc > 0.5) { $('fps').textContent = Math.round(fpsN / fpsAcc) + ' fps'; fpsAcc = 0; fpsN = 0; } } else $('fps').textContent = '';
+}
+// drops graphics a notch if the game is struggling, so it never cooks a weak machine
+let aqT = 0, aqN = 0, aqSum = 0;
+function autoQuality(dt) {
+  if (G.state !== 'run' || save.settings.quality === 'low') { aqT = aqN = aqSum = 0; return; }
+  aqT += dt; aqN++; aqSum += dt;
+  if (aqT < 4) return;
+  const avg = aqSum / aqN; aqT = aqN = aqSum = 0;
+  const cap = +save.settings.cap || 60;
+  if (avg > 1.6 / Math.min(cap, 60)) {
+    save.settings.quality = save.settings.quality === 'high' ? 'med' : 'low'; persist(); setupPost();
+    feed('GRAPHICS LOWERED FOR SMOOTHNESS', '#9fb6ff', true);
+  }
 }
 function step(rawDt) {
   const dt = rawDt * G.slowmo;
@@ -3096,7 +3133,7 @@ function step(rawDt) {
   updateDemo(rawDt);
   if (WORLD.holos) for (const h of WORLD.holos) { h.rotation.y += rawDt * 0.5; h.rotation.x = Math.sin(G.time * 0.3) * 0.3; }
   if (WORLD.blink) WORLD.blink.material.opacity = Math.sin(G.time * 3) > 0.6 ? 1 : 0.1;
-  for (const mk of [Markers.pick, Markers.drop, Markers.safe[0], Markers.safe[1]]) if (mk && mk.group.visible) { mk.ring.rotation.y += rawDt; mk.beam.material.opacity = 0.45 + Math.sin(G.time * 4) * 0.12; }
+  for (const mk of [Markers.pick, Markers.drop, Markers.safe[0], Markers.safe[1]]) if (mk && mk.group.visible) { mk.ring.rotation.y += rawDt; }
   Particles.update(dt); Trails.update(dt);
   const cx = car ? car.x : SIZE / 2, cz = car ? car.z : SIZE / 2;
   Rain.update(dt, G.state === 'title' ? camera.position.x : cx, G.state === 'title' ? camera.position.z : cz);
