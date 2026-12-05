@@ -302,7 +302,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     <p>Drive to the <b style="color:var(--gold)">yellow beam</b> to grab cargo, then rush it to the <b style="color:var(--cyan)">cyan drop zone</b> before the timer runs out. Every job raises your <b style="color:var(--red)">heat</b>. More heat means more police drones and bigger payouts.</p>
     <p>When drones get close and you slow down, the busted meter fills. Break line of sight to lose them, and heat cools off. Reach a <b style="color:var(--lime)">green safehouse</b> with zero heat to bank everything. Get busted or wrecked and you pay a 40% fine.</p>
     <table id="howKeys"></table>
-    <p>Pick a <b style="color:var(--cyan)">map</b> and a <b style="color:var(--pink)">car</b> on the title screen. Every car has its own perk (shown in the garage), and some maps change the grip: Glacier Grid is icy.</p>
+    <p>Pick a <b style="color:var(--cyan)">map</b> and a <b style="color:var(--pink)">car</b> on the title screen. Every car has its own perk (shown in the garage), and some maps change the grip: Glacier Grid is icy. Plazas have <b style="color:var(--cyan)">stunt ramps</b> (cyan on the minimap): hit one fast for BIG AIR cash.</p>
     <p>Pick up crates on the road: <b style="color:#4aa8ff">N</b> nitro, <b style="color:var(--lime)">+</b> repair, <b style="color:var(--gold)">E</b> EMP, <b style="color:var(--violet)">G</b> ghost, <b style="color:var(--pink)">D</b> decoy. EMP'd drones fall out of the sky; ram them for a bounty.</p>
     <div class="row"><button class="btn" data-close="how">Got it</button></div>
   </div>
@@ -1626,6 +1626,31 @@ function heightAt(x, z) { // tallest building covering point
   for (const b of L.boxes) if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1) return b.h;
   return 0;
 }
+// stunt ramps: a hump that rises to h at its middle and falls back to 0 at both ends
+function rampLocal(rp, x, z) { const dx = x - rp.cx, dz = z - rp.cz; return rp.ax === 'x' ? [dx, dz] : [dz, dx]; }
+function rampH(rp, u) { const a = Math.abs(u); return a >= rp.hl ? 0 : rp.h * (1 - a / rp.hl); }
+function groundAt(x, z) {
+  const L = lotAt(Math.floor(x / C), Math.floor(z / C)); if (!L || !L.ramp) return 0;
+  const rp = L.ramp, [u, v] = rampLocal(rp, x, z);
+  return Math.abs(v) <= rp.hw ? rampH(rp, u) : 0;
+}
+function rampAdd(rp, g, neon, col) {
+  const W = (u, v, y) => rp.ax === 'x' ? [rp.cx + u, y, rp.cz + v] : [rp.cx + v, y, rp.cz + u];
+  const { hl, hw, h } = rp, uv = [[0, 0], [1, 0], [1, 1], [0, 1]], body = [0.2, 0.2, 0.26], side = [0.12, 0.11, 0.16];
+  const n1 = Math.hypot(h, hl), nu = h / n1, ny = hl / n1;
+  const N = (a, b) => rp.ax === 'x' ? [a, ny, 0] : [0, ny, a];
+  g.quad(W(-hl, -hw, 0), W(-hl, hw, 0), W(0, hw, h), W(0, -hw, h), N(-nu), uv, body);
+  g.quad(W(0, -hw, h), W(0, hw, h), W(hl, hw, 0), W(hl, -hw, 0), N(nu), uv, body);
+  const sn = rp.ax === 'x' ? [0, 0, 1] : [1, 0, 0];
+  for (const v of [-hw, hw]) g.quad(W(-hl, v, 0), W(0, v, h), W(hl, v, 0), W(hl, v, 0), sn, uv, side);
+  // glowing edge stripes and a crest line
+  const y = 0.04, st = (v0, v1) => {
+    neon.quad(W(-hl, v0, y), W(-hl, v1, y), W(0, v1, h + y), W(0, v0, h + y), [0, 1, 0], uv, col);
+    neon.quad(W(0, v0, h + y), W(0, v1, h + y), W(hl, v1, y), W(hl, v0, y), [0, 1, 0], uv, col);
+  };
+  st(-hw, -hw + 0.35); st(hw - 0.35, hw);
+  neon.quad(W(-0.2, -hw, h + y), W(-0.2, hw, h + y), W(0.2, hw, h + y), W(0.2, -hw, h + y), [0, 1, 0], uv, [col[0] * 0.8, col[1] * 0.8, col[2] * 0.8]);
+}
 function losBlocked(ax, az, ay, bx, bz, by) {
   const d = Math.hypot(bx - ax, bz - az), steps = Math.max(2, Math.ceil(d / 4));
   for (let s = 1; s < steps; s++) {
@@ -1655,7 +1680,8 @@ function buildCity() {
   const rng = mulberry32(MAP.seed);
   const r = (a, b) => a + rng() * (b - a);
   const bld = new GeoBuilder(), neon = new GeoBuilder(), props = new GeoBuilder(), signs = new GeoBuilder(), marks = new GeoBuilder(), pools = new GeoBuilder();
-  const lampPos = [], lampCol = [];
+  const lampPos = [], lampCol = [], ramps = new GeoBuilder();
+  WORLD.ramps = [];
   const cx = SIZE / 2;
   // lots
   for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
@@ -1677,8 +1703,11 @@ function buildCity() {
     neon.box(x0 + 0.15, 0.28, mz, 0.3, 0.12, S, cc); neon.box(x1 - 0.15, 0.28, mz, 0.3, 0.12, S, cc);
     const cen = 1 - clamp(dist2(mx, mz, cx, cx) / (SIZE * 0.62), 0, 1);
     if (type === 'park') {
+      const prp = ((i * 7 + j * 13) % 3 === 0) ? { cx: mx, cz: mz, ax: (i + j) % 2 ? 'x' : 'z', hl: 9, hw: 3.6, h: 2.1 } : null;
+      if (prp) { L.ramp = prp; WORLD.ramps.push(prp); rampAdd(prp, ramps, neon, hexRGB(dcol, 1.6)); }
       for (let t = 0; t < 14; t++) {
         const tx = r(x0 + 5, x1 - 5), tz = r(z0 + 5, z1 - 5);
+        if (prp && (Math.abs(prp.ax === 'x' ? tz - mz : tx - mx) < 9 || (Math.abs(tx - mx) < 13 && Math.abs(tz - mz) < 13))) continue;
         props.box(tx, 0.3, tz, 0.5, 2.2, 0.5, [0.12, 0.08, 0.1]);
         const tc = MAP.trees[rng() < 0.5 ? 0 : 1];
         neon.box(tx, 2.4, tz, 2.6, 1.6, 2.6, [tc[0] * 0.45, tc[1] * 0.45, tc[2] * 0.45]);
@@ -1694,6 +1723,9 @@ function buildCity() {
       bldAdd(L, bld, neon, mx - 14, mz - 14, 12, 12, kh, rng, signs, false);
       bldAdd(L, bld, neon, mx + 14, mz + 14, 12, 12, kh + 2, rng, signs, false);
       neon.box(mx, 0.32, mz, 26, 0.06, 26, [0.15, 0.05, 0.25]);
+      // stunt ramp through the clear middle of the plaza
+      const rp = { cx: mx, cz: mz, ax: rng() < 0.5 ? 'x' : 'z', hl: 9, hw: 3.6, h: 2.1 };
+      L.ramp = rp; WORLD.ramps.push(rp); rampAdd(rp, ramps, neon, hexRGB(dcol, 1.6));
       continue;
     }
     if (type === 'spire') {
@@ -1782,6 +1814,7 @@ function buildCity() {
   cityGroup.add(new THREE.Mesh(road.build(), new THREE.MeshLambertMaterial({ map: TEX.asphalt, color: MAP.road })));
   cityGroup.add(new THREE.Mesh(marks.build(), new THREE.MeshBasicMaterial({ vertexColors: true })));
   cityGroup.add(new THREE.Mesh(props.build(), new THREE.MeshLambertMaterial({ vertexColors: true })));
+  if (WORLD.ramps.length) cityGroup.add(new THREE.Mesh(ramps.build(), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })));
   const bmat = new THREE.MeshLambertMaterial({ map: TEX.windows, emissive: 0xffffff, emissiveMap: TEX.windows, emissiveIntensity: 0.95, color: MAP.win });
   cityGroup.add(new THREE.Mesh(bld.build(), bmat));
   cityGroup.add(new THREE.Mesh(neon.build(), new THREE.MeshBasicMaterial({ vertexColors: true })));
@@ -1868,7 +1901,7 @@ function setMap(id) {
     if (o.material) { if (o.material.map && !shared.has(o.material.map)) o.material.map.dispose(); o.material.dispose(); }
     cityGroup.remove(o);
   }
-  lots.length = 0; WORLD.holos = []; WORLD.sky = null; WORLD.blink = null;
+  lots.length = 0; WORLD.ramps = []; WORLD.holos = []; WORLD.sky = null; WORLD.blink = null;
   buildCity();
   if (typeof Rain !== 'undefined' && Rain.mesh) Rain.setStyle(MAP.weather);
   return true;
@@ -2206,7 +2239,7 @@ function buildPlayerCar() {
   const head = new THREE.SpotLight(0xdde6ff, 2.4, 70, 0.55, 0.6, 1.2);
   head.position.set(0, 1.2, 1.5); mesh.group.add(head); mesh.group.add(head.target); head.target.position.set(0, 0, 20);
   const st = carStats();
-  car = { def, mesh, st, x: 0, z: 0, a: 0, vx: 0, vz: 0, steer: 0, hp: st.hp, nitro: st.nitro, boosting: false, drifting: false, wheelSpin: 0, rearPrev: null, bounce: 0, tilt: 0, roll: 0, flash: 0 };
+  car = { def, mesh, st, x: 0, z: 0, a: 0, vx: 0, vz: 0, steer: 0, hp: st.hp, nitro: st.nitro, boosting: false, drifting: false, wheelSpin: 0, rearPrev: null, bounce: 0, tilt: 0, roll: 0, flash: 0, y: 0, vy: 0, air: false, airT: 0, pitch: 0 };
   return car;
 }
 function placeCar(x, z, a) { car.x = x; car.z = z; car.a = a; car.vx = car.vz = 0; car.rearPrev = null; }
@@ -2363,7 +2396,7 @@ const Traffic = {
   touchPlayer(c, r) {
     const dx = car.x - c.x, dz = car.z - c.z, d = Math.hypot(dx, dz), rad = car.def.W / 2 + 1.15;
     const sp = Math.hypot(car.vx, car.vz);
-    if (d < rad + 0.6 && d > 1e-4) {
+    if (d < rad + 0.6 && d > 1e-4 && car.y < 1.4) {
       // shove the civilian car and bounce the player off it
       const nx = dx / d, nz = dz / d, pvx = car.vx, pvz = car.vz;
       const imp = hitCar(nx, nz, rad + 0.6 - d, 'traffic');
@@ -2472,17 +2505,18 @@ function updateCar(dt) {
   const r = G.run, st = car.st;
   const fx = Math.sin(car.a), fz = Math.cos(car.a), rx = -fz, rz = fx;
   let vf = car.vx * fx + car.vz * fz, vr = car.vx * rx + car.vz * rz;
-  const spiked = r.spikeT > 0, emped = r.empT > 0;
+  const spiked = r.spikeT > 0, emped = r.empT > 0, air = car.air;
   car.boosting = IN.nitro && car.nitro > 0 && !emped && IN.throttle > 0;
   let maxS = st.max * (car.boosting ? 1.42 : 1) * (spiked ? 0.72 : 1) * (emped ? 0.62 : 1);
   if (car.boosting) car.nitro = Math.max(0, car.nitro - 34 * dt);
   else if (hasPerk('stealth')) car.nitro = Math.min(st.nitro, car.nitro + 3 * dt);
-  if (IN.throttle > 0) {
+  if (IN.throttle > 0 && !air) {
     if (vf < -0.5) vf += 40 * IN.throttle * dt;
     else if (vf < maxS) vf += st.accel * (car.boosting ? (hasPerk('torque') ? 2.2 : 1.7) : 1) * IN.throttle * dt * (1 - clamp(vf / maxS, 0, 1) * 0.6);
   }
-  if (IN.brake > 0) { if (vf > 0.8) vf -= 46 * IN.brake * dt; else vf = Math.max(vf - 18 * IN.brake * dt, -15); }
-  if (!IN.throttle && !IN.brake) vf *= Math.exp(-0.45 * dt);
+  if (IN.brake > 0 && !air) { if (vf > 0.8) vf -= 46 * IN.brake * dt; else vf = Math.max(vf - 18 * IN.brake * dt, -15); }
+  if (air) vf *= Math.exp(-0.05 * dt);
+  else if (!IN.throttle && !IN.brake) vf *= Math.exp(-0.45 * dt);
   if (vf > maxS) vf = lerp(vf, maxS, 1 - Math.exp(-1.5 * dt));
   const sp = Math.abs(vf);
   const hb = IN.drift && sp > 7;
@@ -2494,19 +2528,19 @@ function updateCar(dt) {
   // counter-steering catches a slide faster
   const counter = Math.sign(vr) !== 0 && Math.sign(car.steer) === Math.sign(vr) * (vf >= 0 ? 1 : -1) && Math.abs(car.steer) > 0.3;
   const grip = st.grip * MAP.grip * car.gk * (counter && car.gk < 0.9 ? 1.8 : 1) * (spiked ? 0.5 : 1);
-  vr *= Math.exp(-grip * dt);
+  if (!air) vr *= Math.exp(-grip * dt);
   // grip scrubs a bit of sideways energy into forward speed (keeps drifts fast)
-  if (car.gk < 0.8 && vf > 0) vf += Math.abs(vr) * (1 - Math.exp(-grip * dt)) * 0.35;
+  if (!air && car.gk < 0.8 && vf > 0) vf += Math.abs(vr) * (1 - Math.exp(-grip * dt)) * 0.35;
   if (hb) vf *= Math.exp(-0.3 * dt);
   car.vx = fx * vf + rx * vr; car.vz = fz * vf + rz * vr;
   // steering
   car.steer = lerp(car.steer, IN.steer, 1 - Math.exp(-10 * dt));
-  const rate = (save.settings.sens || 1) * (hasPerk('nimble') ? 1.25 : 1) * (2.0 + (1 - car.gk) * 1.6) * clamp(sp / 5, 0, 1) * (1 - clamp(sp / (st.max * 1.5), 0, 0.42));
+  const rate = (save.settings.sens || 1) * (hasPerk('nimble') ? 1.25 : 1) * (2.0 + (1 - car.gk) * 1.6) * clamp(sp / 5, 0, 1) * (1 - clamp(sp / (st.max * 1.5), 0, 0.42)) * (air ? 0.3 : 1);
   car.a -= car.steer * rate * dt * (vf < -0.5 ? -1 : 1);
   car.x += car.vx * dt; car.z += car.vz * dt;
   // drifting
   const speed = Math.hypot(car.vx, car.vz);
-  car.drifting = speed > 12 && Math.abs(vr) > 4.2;
+  car.drifting = !air && speed > 12 && Math.abs(vr) > 4.2;
   if (car.drifting) {
     r.drift.score += Math.abs(vr) * speed * dt * (hasPerk('drift') ? 0.075 : 0.05); r.drift.idle = 0;
     car.nitro = Math.min(st.nitro, car.nitro + dt * 9 * st.drift * (hasPerk('drift') ? 2 : 1));
@@ -2521,7 +2555,7 @@ function updateCar(dt) {
   // rear wheel trails + smoke + boost flames
   const L = car.def.L, W = car.def.W;
   const rear = [[car.x - fx * L * 0.32 - rx * W * 0.45, car.z - fz * L * 0.32 - rz * W * 0.45], [car.x - fx * L * 0.32 + rx * W * 0.45, car.z - fz * L * 0.32 + rz * W * 0.45]];
-  if (car.rearPrev && (car.drifting || (hb && speed > 6))) {
+  if (car.rearPrev && !air && (car.drifting || (hb && speed > 6))) {
     for (let k = 0; k < 2; k++) Trails.add(car.rearPrev[k][0], car.rearPrev[k][1], rear[k][0], rear[k][1], 0.42, PAINTS[save.paint].c, 0.9);
     if (Math.random() < 0.6) { const w = rear[randi(0, 1)]; Particles.emit(w[0], 0.4, w[1], rand(-1, 1), rand(0.5, 1.5), rand(-1, 1), 1.1, 1.2, 3.5, 0.32, 0.26, 0.45, 1.2, -0.6); }
   }
@@ -2535,13 +2569,15 @@ function updateCar(dt) {
   if (spiked && Math.random() < 0.3) Particles.emit(rear[0][0], 0.3, rear[0][1], rand(-2, 2), rand(1, 3), rand(-2, 2), 0.4, 0.5, 0.1, 1, 0.6, 0.2, 1, 8);
   // collisions
   collideCar(fx, fz);
+  updateVertical(dt, speed);
   // visuals
   const m = car.mesh;
-  m.group.position.set(car.x, car.bounce + (car.def.kind === 'hover' ? 0.08 + Math.sin(G.time * 3) * 0.07 : 0), car.z);
+  m.group.position.set(car.x, car.y + car.bounce + (car.def.kind === 'hover' ? 0.08 + Math.sin(G.time * 3) * 0.07 : 0), car.z);
   car.bounce = Math.max(0, car.bounce - dt * 3);
   car.tilt = lerp(car.tilt, clamp(-(IN.throttle - IN.brake) * 0.03 + (car.boosting ? -0.04 : 0), -0.06, 0.06), 1 - Math.exp(-5 * dt));
   car.roll = lerp(car.roll, clamp(car.steer * speed * 0.004 + vr * 0.01, -0.12, 0.12), 1 - Math.exp(-6 * dt));
-  m.group.rotation.set(car.tilt, car.a, 0, 'YXZ'); m.group.rotation.z = car.roll;
+  car.pitch = lerp(car.pitch, clamp(-Math.atan2(car.vy, Math.max(6, speed)), -0.45, 0.45), 1 - Math.exp(-(car.air ? 4 : 14) * dt));
+  m.group.rotation.set(car.tilt + car.pitch, car.a, 0, 'YXZ'); m.group.rotation.z = car.roll;
   car.wheelSpin += vf * dt / 0.46;
   for (const w of m.wheels) w.rotation.x = car.wheelSpin;
   for (const f of m.fronts) f.rotation.y = -car.steer * 0.45;
@@ -2581,6 +2617,32 @@ function hitCar(nx, nz, pen, kind, obj) {
   }
   return impact;
 }
+// ramps: follow the ground going up, fly when it falls away faster than gravity
+const GRAV = 26;
+function updateVertical(dt, speed) {
+  const r = G.run, g = groundAt(car.x, car.z);
+  if (!car.air) {
+    const vyG = (g - car.y) / Math.max(dt, 1e-3);
+    if (vyG < car.vy - GRAV * dt * 1.5 && car.vy > 2) { car.air = true; car.airT = 0; }
+    else { car.y = g; car.vy = g > 0.01 ? vyG : 0; return; }
+  }
+  car.airT += dt; car.vy -= GRAV * dt; car.y += car.vy * dt;
+  if (car.y <= g) {
+    const hit = -car.vy;
+    car.y = g; car.vy = 0; car.air = false;
+    if (car.airT > 0.35 && r && !r.over) {
+      const v = Math.round(car.airT * 150 + speed * car.airT * 2);
+      earn(v, car.airT > 1 ? 'HUGE AIR' : 'BIG AIR', '#2ff3ff');
+      r.jumps = (r.jumps || 0) + 1; r.bestAir = Math.max(r.bestAir || 0, car.airT);
+    }
+    if (hit > 6) {
+      car.bounce = Math.min(0.4, hit * 0.025); G.shake = Math.min(1.2, G.shake + hit * 0.025);
+      Particles.burst(car.x, 0.4, car.z, 10 + hit, 6, 0.4, 0.6, 0.1, 0x9fb6ff, 1, 6);
+      if (typeof Audio !== 'undefined' && Audio.crash) Audio.crash(Math.min(0.5, hit / 40));
+    }
+    car.airT = 0;
+  }
+}
 function damageCar(d) {
   const r = G.run; if (!r || r.over) return;
   car.hp -= d; car.flash = 0.3;
@@ -2602,6 +2664,13 @@ function collideCar(fx, fz) {
       }
     });
     const L0 = lotAt(Math.floor(cx / C), Math.floor(cz / C));
+    if (L0 && L0.ramp && !car.air) {
+      const rp = L0.ramp, [u, v] = rampLocal(rp, cx, cz), av = Math.abs(v);
+      if (Math.abs(u) < rp.hl && av < rp.hw + rad && av > rp.hw - 0.8 && rampH(rp, u) > car.y + 0.9) {
+        const sg = v >= 0 ? 1 : -1, pen = rp.hw + rad - av;
+        if (rp.ax === 'x') hitCar(0, sg, pen, 'wall'); else hitCar(sg, 0, pen, 'wall');
+      }
+    }
     if (L0) for (const t of L0.trees) { const dx = cx - t.x, dz = cz - t.z, d = Math.hypot(dx, dz); if (d < rad + t.r && d > 1e-4) hitCar(dx / d, dz / d, rad + t.r - d, 'tree'); }
   }
   // world bounds
@@ -2611,7 +2680,7 @@ function collideCar(fx, fz) {
   // roadblocks
   for (const b of r.blocks) {
     for (const p of b.pieces) {
-      if (p.flying) continue;
+      if (p.flying || car.y > 1.6) continue;
       const px = clamp(car.x, p.x - p.w / 2, p.x + p.w / 2), pz = clamp(car.z, p.z - p.d / 2, p.z + p.d / 2);
       const dx = car.x - px, dz = car.z - pz, d = Math.hypot(dx, dz);
       if (d < rad + 0.2 && d > 1e-4) {
@@ -2624,7 +2693,7 @@ function collideCar(fx, fz) {
         } else hitCar(dx / d, dz / d, rad + 0.2 - d, 'barrier');
       }
     }
-    if (b.spikeOn && Math.abs(car.x - b.sx) < b.sw / 2 + 1 && Math.abs(car.z - b.sz) < b.sd / 2 + 1) {
+    if (b.spikeOn && car.y < 0.8 && Math.abs(car.x - b.sx) < b.sw / 2 + 1 && Math.abs(car.z - b.sz) < b.sd / 2 + 1) {
       b.spikeOn = false; b.spike.visible = false;
       if (hasPerk('hover')) feed('HOVERED OVER THE SPIKES', '#2ff3ff', true);
       else if (car.st.runflat) feed('RUN-FLAT TIRES!', '#2ff3ff', true);
@@ -3376,7 +3445,7 @@ function resetCar() {
   let a;
   if (dV < dH) { car.x = kx * C + clamp(car.x - kx * C, -4, 4); car.z = clamp(car.z, 0, SIZE); a = Math.cos(car.a) >= 0 ? 0 : Math.PI; }
   else { car.z = kz * C + clamp(car.z - kz * C, -4, 4); car.x = clamp(car.x, 0, SIZE); a = Math.sin(car.a) >= 0 ? Math.PI / 2 : -Math.PI / 2; }
-  car.a = a; car.vx = car.vz = 0; car.rearPrev = null; car.gk = 1;
+  car.a = a; car.vx = car.vz = 0; car.rearPrev = null; car.gk = 1; car.y = car.vy = 0; car.air = false;
   Particles.burst(car.x, 1, car.z, 24, 6, 0.4, 0.5, 0.05, PAINTS[save.paint].c, 1, 0);
   feed('CAR RESET', '#9fb6ff', true);
 }
@@ -3432,6 +3501,7 @@ function drawMinimap() {
     g.fillStyle = L.type === 'park' ? '#0c2a1e' : '#1d1638'; g.fillRect(L.x0, L.z0, L.x1 - L.x0, L.z1 - L.z0);
     g.fillStyle = '#2b2152'; for (const b of L.boxes) g.fillRect(b.x0, b.z0, b.x1 - b.x0, b.z1 - b.z0);
   }
+  if (WORLD.ramps) { g.fillStyle = 'rgba(47,243,255,.8)'; for (const rp of WORLD.ramps) { if (rp.ax === 'x') g.fillRect(rp.cx - rp.hl, rp.cz - 2.5, rp.hl * 2, 5); else g.fillRect(rp.cx - 2.5, rp.cz - rp.hl, 5, rp.hl * 2); } }
   if (Traffic.on()) { g.fillStyle = 'rgba(200,200,220,.55)'; for (const c of Traffic.list) if (c.state === 'drive') g.fillRect(c.x - 1.6, c.z - 1.6, 3.2, 3.2); }
   g.strokeStyle = 'rgba(255,80,120,.6)'; g.lineWidth = 3 / scale; g.strokeRect(-HALF, -HALF, SIZE + R, SIZE + R);
   const dot = (x, z, col, rad, ring) => {
@@ -3557,7 +3627,7 @@ const UI = {
     const rows = [['Deliveries', r.deliveries], ['Run cash', fmt(r.cash)]];
     if (r.fine) rows.push(['Fine (40%)', '-' + fmt(r.fine)]);
     if (r.bonus) rows.push(['Escape bonus', '+' + fmt(r.bonus)]);
-    rows.push(['Banked', '<b>' + fmt(r.banked) + '</b>'], ['Max heat', '★'.repeat(r.maxHeat) || '–'], ['Drones downed', r.downed], ['Near misses', r.nearMiss || 0], ['Best drift', fmt(r.bestDrift)], ['Time', Math.floor(r.time / 60) + ':' + String(Math.floor(r.time % 60)).padStart(2, '0')], ['Bank total', fmt(save.bank)]);
+    rows.push(['Banked', '<b>' + fmt(r.banked) + '</b>'], ['Max heat', '★'.repeat(r.maxHeat) || '–'], ['Drones downed', r.downed], ['Near misses', r.nearMiss || 0], ['Jumps', (r.jumps || 0) + (r.bestAir ? ' · best ' + r.bestAir.toFixed(1) + 's' : '')], ['Best drift', fmt(r.bestDrift)], ['Time', Math.floor(r.time / 60) + ':' + String(Math.floor(r.time % 60)).padStart(2, '0')], ['Bank total', fmt(save.bank)]);
     $('sumGrid').innerHTML = rows.map((x, i) => '<span style="animation-delay:' + (i * 0.07).toFixed(2) + 's">' + x[0] + '</span><span style="animation-delay:' + (i * 0.07 + 0.03).toFixed(2) + 's">' + x[1] + '</span>').join('');
     $('sumInfo').textContent = MAP.name.toUpperCase() + ' · ' + CARS[save.car].name.toUpperCase();
     $('sumBadges').innerHTML = [r.newBest && 'NEW BEST RUN', r.newMapBest && 'BEST ON THIS MAP', r.newDrift && 'NEW DRIFT RECORD'].filter(Boolean).map(b => '<span>' + b + '</span>').join('');
@@ -3681,8 +3751,8 @@ function updateCamera(dt) {
   const modes = [[8.6, 3.6, 0.12], [13, 6, 0.12], [26, 24, 0.0], [0, 0, 0]];
   if (G.camMode === 3 && !G.lookBack) { // hood cam
     const hx = Math.sin(car.a), hz = Math.cos(car.a), sp0 = Math.hypot(car.vx, car.vz);
-    camPos.set(car.x + hx * 0.4, 1.55 + car.bounce, car.z + hz * 0.4);
-    camera.position.copy(camPos); camLook.set(car.x + hx * 30, 1.2, car.z + hz * 30); camera.lookAt(camLook);
+    camPos.set(car.x + hx * 0.4, 1.55 + car.bounce + car.y, car.z + hz * 0.4);
+    camera.position.copy(camPos); camLook.set(car.x + hx * 30, 1.2 + car.y - car.pitch * 12, car.z + hz * 30); camera.lookAt(camLook);
     camera.rotation.z += car.roll * 0.6;
     const sh = G.shake; G.shake = Math.max(0, G.shake - dt * 2.5); camera.position.x += rand(-1, 1) * sh * 0.2; camera.position.y += rand(-1, 1) * sh * 0.15;
     camera.fov = lerp(camera.fov, 72 + (car.boosting ? 14 : 0) + sp0 * 0.15, 1 - Math.exp(-4 * dt)); camera.updateProjectionMatrix();
@@ -3698,7 +3768,7 @@ function updateCamera(dt) {
   else if (sp > 4) { const va = Math.atan2(car.vx, car.vz); const vf = car.vx * Math.sin(car.a) + car.vz * Math.cos(car.a); if (vf > 0) ha = car.a + angDiff(car.a, va) * 0.5; }
   const fx = Math.sin(ha), fz = Math.cos(ha);
   const d = dist + sp * 0.06;
-  let tx = car.x - fx * d, tz = car.z - fz * d, ty = hgt + sp * 0.02;
+  let tx = car.x - fx * d, tz = car.z - fz * d, ty = hgt + sp * 0.02 + car.y * 0.8;
   // keep the camera out of buildings
   for (let s = 1; s <= 8; s++) {
     const t = s / 8, px = lerp(car.x, tx, t), pz = lerp(car.z, tz, t);
@@ -3715,7 +3785,7 @@ function updateCamera(dt) {
     if (!inside) break;
     camPos.x = lerp(camPos.x, car.x, 0.25); camPos.z = lerp(camPos.z, car.z, 0.25); camPos.y = Math.max(camPos.y, 2.6);
   }
-  camLook.set(car.x + fx * 7, 1.6, car.z + fz * 7);
+  camLook.set(car.x + fx * 7, 1.6 + car.y * 0.9, car.z + fz * 7);
   const sh = G.shake; G.shake = Math.max(0, G.shake - dt * 2.5);
   camera.position.set(camPos.x + rand(-1, 1) * sh * 0.5, camPos.y + rand(-1, 1) * sh * 0.4, camPos.z + rand(-1, 1) * sh * 0.5);
   camera.lookAt(camLook);
@@ -3797,7 +3867,7 @@ function boot() {
   requestAnimationFrame(frame);
 }
 boot();
-if (TEST) window.__NG = { G, IN, get car() { return car; }, startRun, step, endRun, addHeat, useItem, tryRoadblock, spawnDrone, UI, save: () => save, Traffic, Particles, lots, setMap, MAP_ORDER, get mapId() { return mapId; }, heightAt, randomRoadPoint, updateHUD };
+if (TEST) window.__NG = { G, IN, get car() { return car; }, startRun, step, endRun, addHeat, useItem, tryRoadblock, spawnDrone, UI, save: () => save, Traffic, Particles, lots, setMap, MAP_ORDER, get mapId() { return mapId; }, heightAt, randomRoadPoint, updateHUD, WORLD, groundAt };
 
 })();
 </script>
