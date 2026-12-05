@@ -369,7 +369,7 @@ textarea:focus{border-color:var(--acc)}
 .dPage.on.fromL{animation-name:pageInL}
 @keyframes pageIn{from{opacity:0;transform:translateX(46px)}to{opacity:1;transform:none}}
 @keyframes pageInL{from{opacity:0;transform:translateX(-46px)}to{opacity:1;transform:none}}
-.tiles{display:grid;grid-template-columns:2.15fr 1fr 1fr;grid-template-rows:minmax(250px,1fr) auto;gap:16px;height:100%;min-height:400px;max-width:1280px}
+.tiles{display:grid;grid-template-columns:1.9fr 1fr 1fr 1fr;grid-template-rows:minmax(250px,1fr) auto;gap:16px;height:100%;min-height:400px;max-width:1280px}
 .tile{--mc:var(--cy);--mg:rgba(98,203,255,.16);position:relative;border-radius:22px;overflow:hidden;cursor:pointer;background:linear-gradient(160deg,rgba(32,42,62,.92),rgba(13,18,29,.94));border:1px solid rgba(255,255,255,.09);box-shadow:0 14px 40px rgba(0,0,0,.4);transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s,border-color .2s;animation:tileIn .45s cubic-bezier(.2,.8,.2,1) backwards}
 .dPage.on .tile:nth-child(2),.dPage.on .ltile:nth-child(2){animation-delay:.04s}.dPage.on .tile:nth-child(3),.dPage.on .ltile:nth-child(3){animation-delay:.08s}.dPage.on .tile:nth-child(4),.dPage.on .ltile:nth-child(4){animation-delay:.12s}.dPage.on .tile:nth-child(5),.dPage.on .ltile:nth-child(5){animation-delay:.16s}.dPage.on .tile:nth-child(6),.dPage.on .ltile:nth-child(6){animation-delay:.2s}.dPage.on .ltile:nth-child(n+7){animation-delay:.24s}
 @keyframes tileIn{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}
@@ -377,7 +377,7 @@ textarea:focus{border-color:var(--acc)}
 .tile:hover,.tile.gpfocus,.ltile:hover,.ltile.gpfocus{transform:scale(1.035);border-color:transparent;z-index:2;box-shadow:0 22px 60px rgba(0,0,0,.55),0 0 0 3px var(--mc),0 0 36px var(--mg)!important;outline:none!important}
 .tile.gpfocus,.ltile.gpfocus{animation:glow 1.8s ease-in-out infinite}
 @keyframes glow{0%,100%{box-shadow:0 22px 60px rgba(0,0,0,.55),0 0 0 3px var(--mc),0 0 30px var(--mg)}50%{box-shadow:0 22px 60px rgba(0,0,0,.55),0 0 0 3px var(--mc),0 0 54px var(--mc)}}
-.tile.m-creative{--mc:#ff8a2a;--mg:rgba(255,138,42,.28)}.tile.m-survival{--mc:#ff5a4a;--mg:rgba(255,90,74,.26)}.tile.m-sandbox{--mc:#62cbff;--mg:rgba(98,203,255,.24)}
+.tile.m-creative{--mc:#ff8a2a;--mg:rgba(255,138,42,.28)}.tile.m-mission{--mc:#ffd23f;--mg:rgba(255,210,63,.24)}.tile.m-daily{--mc:#ffd23f}.tile.m-survival{--mc:#ff5a4a;--mg:rgba(255,90,74,.26)}.tile.m-sandbox{--mc:#62cbff;--mg:rgba(98,203,255,.24)}
 .tile.hero{grid-row:1;grid-column:1;display:flex;flex-direction:column;justify-content:flex-end}
 .tile.hero .art{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,rgba(255,170,90,.18),transparent 65%)}
 .tile.hero .art img{width:78%;max-height:78%;object-fit:contain;filter:drop-shadow(0 20px 30px rgba(0,0,0,.5));transition:transform .5s cubic-bezier(.2,.8,.2,1)}
@@ -407,6 +407,8 @@ textarea:focus{border-color:var(--acc)}
 .ltile .li2{padding:11px 14px 13px}
 .ltile b{display:block;font-size:15.5px}.ltile small{font-size:12px;color:var(--tx2)}
 .ltile .badge{position:absolute;left:10px;top:10px;font-size:10.5px;font-weight:800;letter-spacing:.1em;padding:3px 8px;border-radius:99px;background:rgba(0,0,0,.45);color:var(--mc);border:1px solid var(--mc)}
+.misSw{display:grid;place-items:center;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.6)}.misSw svg{width:34px;height:34px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.6))}.misStars{font-size:15px;letter-spacing:1px;margin-top:4px}
+.misInfo{display:flex;gap:8px 16px;flex-wrap:wrap;font-size:13.5px;color:#9fb0c8;margin:2px 0 6px}.misInfo span{display:inline-flex;align-items:center;gap:6px}.misInfo svg{width:16px;height:16px}
 .setWrap{max-width:820px;background:rgba(12,16,24,.78);border:1px solid rgba(255,255,255,.08);border-radius:20px;padding:18px 20px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 .setWrap .lbl{margin-top:8px}
 .dHints{display:flex;align-items:center;gap:22px;justify-content:flex-end;padding-top:12px;font-size:13px;color:var(--tx2);font-weight:600}
@@ -459,10 +461,12 @@ body.pad #hint{display:none}
           <div class="go"><i class="ic" data-i="play"></i></div>
         </div>
         <div class="tile tall m-survival" data-mode="survival"><div class="big"><i class="ic" data-i="flame"></i></div><div class="tInfo"><div class="kicker">Mode</div><h3>Survival</h3><p>Dead engines 100 miles out at sea, 50 passengers aboard. Fix them and make the airport.</p></div></div>
+        <div class="tile tall m-mission" data-mode="mission"><div class="big"><i class="ic" data-i="target"></i></div><div class="tInfo"><div class="kicker">Mode</div><h3>Missions</h3><p>Carrier traps, supply drops, canyon gates and a volcano to escape.</p></div></div>
         <div class="tile tall m-sandbox" data-mode="sandbox"><div class="big"><i class="ic" data-i="globe"></i></div><div class="tInfo"><div class="kicker">Mode</div><h3>Sandbox</h3><p>Full editor, real fuel and damage, any weather and time.</p></div></div>
         <div class="tile sm" data-act="quick"><div class="si"><i class="ic" data-i="runway"></i></div><div><h4>Quick flight</h4><small>Fly your hangar plane now</small></div></div>
-        <div class="tile sm" data-act="presets"><div class="si"><i class="ic" data-i="plane"></i></div><div><h4>Ready-made planes</h4><small>Six planes to start from</small></div></div>
+        <div class="tile sm" data-act="presets"><div class="si"><i class="ic" data-i="plane"></i></div><div><h4>Ready-made planes</h4><small>Thirteen planes to start from</small></div></div>
         <div class="tile sm" data-act="library"><div class="si"><i class="ic" data-i="folder"></i></div><div><h4>Your planes</h4><small id="dSaveCount">Saved designs</small></div></div>
+        <div class="tile sm m-daily" data-act="daily"><div class="si"><i class="ic" data-i="star"></i></div><div><h4>Daily challenge</h4><small id="dDaily">A new mission every day</small></div></div>
       </div>
     </section>
     <section class="dPage" data-page="hangar"><div class="lib" id="dLib"></div></section>
@@ -1842,6 +1846,60 @@ const MAPS = [
       return c;
     }
   },
+  {
+    id: 'volcano', name: 'Volcano Isle', desc: 'A smoking volcano with a lava crater, a coastal airport and a strip cut into its slope.', sw: 'linear-gradient(180deg,#8fa6bd,#c9c2b8 45%,#2c2a2a 46%,#5a3a2a 62%,#ff6a1f 64%,#1d6f9e 66%)',
+    water: 0, trees: { kind: 'round', n: 2400, min: 6, max: 380 }, haze: 0xc3c6c8,
+    vc: { x: 1600, z: -1600 }, lava: { x: 1600, z: -1600, r: 175 }, plume: { x: 1600, z: -1600 },
+    runways: [{ x: -1500, z: 1400, hdg: .9, len: 1500, w: 45, elev: 9, name: 'Ember Bay' }, { x: 900, z: -1100, hdg: 2.52, len: 520, w: 26, name: 'Ashfall Ridge' }],
+    base(x, z) {
+      const e = Math.hypot((x - 300) / 4300, (z + 300) / 3700);
+      let h = -85 + 100 * Math.exp(-Math.pow(e, 4)) + fbm(x / 650, z / 650, 4, 41) * 24 * Math.exp(-e * e);
+      const d = Math.hypot(x - this.vc.x, z - this.vc.z);
+      h += 1250 * Math.exp(-Math.pow(d / 1500, 1.5)) - 330 * Math.exp(-((d / 265) ** 2));
+      h += ridged(x / 420, z / 420, 3, 17) * 70 * sstep(2600, 600, d) * sstep(250, 500, d);
+      const d2 = Math.hypot(x + 3900, z + 3400) / 600; h += 90 * Math.exp(-d2 * d2);
+      const d3 = Math.hypot(x - 4300, z - 3900) / 420; h += 70 * Math.exp(-d3 * d3);
+      return h;
+    },
+    color(h, sl, x, z) {
+      const d = Math.hypot(x - this.vc.x, z - this.vc.z);
+      if (d < 200 && h < 975) return mix3(C(0xff7a1a), C(0xffc13a), vnoise(x / 30, z / 30, 6) * .5 + .5);
+      if (h < 4) return mix3(C(0x3a3634), C(0x6a625a), sstep(4, -25, h));
+      const n = vnoise(x / 70, z / 70, 13) * .5 + .5;
+      let c = mix3(C(0x4a8a3a), C(0x6aa046), n);
+      c = mix3(C(0x3c3936), c, sstep(4, 12, h));
+      c = mix3(c, C(0x3a3632), sstep(260, 480, h));
+      c = mix3(c, C(0x55413a), sstep(650, 900, h) * .7);
+      c = mix3(c, C(0x6e3a24), sstep(380, 240, d) * .8);
+      c = mix3(c, C(0x5b5652), sstep(.5, .95, sl) * .5);
+      return c;
+    }
+  },
+  {
+    id: 'fjord', name: 'Fjordland', desc: 'Deep fjords between sheer cliffs, a strip at the fjord head and a cliff-top airfield.', sw: 'linear-gradient(180deg,#89a9c8,#d6e2ec 40%,#f4f7fa 45%,#5f6b70 55%,#2f6a4a 62%,#163f5c 63%)',
+    water: 0, trees: { kind: 'pine', n: 4200, min: 8, max: 520 }, haze: 0xcad8e4,
+    cx(z) { return Math.sin(z / 1900) * 900 + Math.sin(z / 730 + 1) * 140; },
+    airSpawn: { x: 700, z: 2700, y: 330, hdg: -.12 },
+    runways: [{ x: -772, z: -3500, hdg: 3.399, len: 1000, w: 34, elev: 8, name: 'Fjordhavn' }, { x: 2350, z: 1500, hdg: Math.PI / 2, len: 640, w: 28, name: 'Nordvik Cliffs' }],
+    base(x, z) {
+      const plat = 520 + ridged(x / 2100, z / 2100, 5, 61) * 760 + fbm(x / 500, z / 500, 3, 62) * 60;
+      const d1 = Math.abs(x - this.cx(z)) / (430 + 140 * Math.sin(z / 2500));
+      let ch = (1 - sstep(.55, 1.55, d1)) * sstep(-4900, -4300, z);
+      const bz = 2000 + Math.sin(x / 1300) * 260, d2 = Math.abs(z - bz) / 320;
+      ch = Math.max(ch, (1 - sstep(.55, 1.5, d2)) * sstep(this.cx(bz) + 100, this.cx(bz) + 700, x) * sstep(6400, 5200, x));
+      const floor = lerp(8, -70, sstep(-3300, -2000, z));
+      return lerp(plat, floor, ch);
+    },
+    color(h, sl, x, z) {
+      if (h < 3) return mix3(C(0x7d7a6c), C(0x4f5a52), sstep(3, -30, h));
+      const n = vnoise(x / 60, z / 60, 21) * .5 + .5;
+      let c = mix3(C(0x3d6b3f), C(0x5a8a47), n);
+      c = mix3(c, C(0x6f7a68), sstep(450, 700, h));
+      c = mix3(c, C(0x60656a), sstep(.45, .9, sl));
+      c = mix3(c, C(0xf3f6f9), sstep(950, 1150, h) * (1 - sstep(.7, 1.1, sl) * .7));
+      return c;
+    }
+  },
 ];
 
 class World {
@@ -1921,6 +1979,7 @@ class World {
       return { x: r.x - r.dx * (r.len / 2 - 40), z: r.z - r.dz * (r.len / 2 - 40), y: r.top, hdg: r.hdg, air: false };
     }
     const r = this.def.runways[0];
+    if (kind === 'air' && this.def.airSpawn) return Object.assign({ air: true }, this.def.airSpawn);
     if (kind === 'air') return { x: r.x - r.dx * 2600, z: r.z - r.dz * 2600, y: r.elev + 420, hdg: r.hdg, air: true };
     return { x: r.x - r.dx * (r.len / 2 - 70), z: r.z - r.dz * (r.len / 2 - 70), y: r.elev, hdg: r.hdg, air: false };
   }
@@ -2026,7 +2085,32 @@ function buildScenery(world, scene) {
     const deck = M(new THREE.BoxGeometry(r.w, 1.2, r.len), new THREE.MeshStandardMaterial({ map: dt, roughness: .85 }), 0, r.top - .6, 0); cg.add(deck);
     const isl = M(new THREE.BoxGeometry(8, 18, 34), mat(0x6c757e), r.w / 2 - 3, r.top + 9, 20); cg.add(isl);
     cg.add(M(new THREE.BoxGeometry(3, 10, 3), mat(0x40454c), r.w / 2 - 3, r.top + 23, 26));
+    for (const al of [40, 70, 100]) cg.add(M(new THREE.CylinderGeometry(.18, .18, r.w * .7, 6).rotateZ(Math.PI / 2), mat(0x1d1f22), 0, r.top + .2, r.len / 2 - al));
     grp.add(cg);
+  }
+  // volcano: glowing lava lake and a drifting smoke plume
+  if (def.lava) {
+    const L = def.lava, ly = world.heightAt(L.x, L.z) + 3;
+    const lm = new THREE.Mesh(new THREE.CircleGeometry(L.r, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff6a1a, fog: false }));
+    lm.position.set(L.x, ly, L.z); grp.add(lm);
+    const glow = new THREE.PointLight(0xff6a2a, 3, 1400, 1.3); glow.position.set(L.x, ly + 80, L.z); grp.add(glow);
+    const pg = new THREE.Group(), puffs = [], geo = new THREE.IcosahedronGeometry(1, 1), prnd = mulberry32(77);
+    for (let i = 0; i < 22; i++) {
+      const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: i % 3 ? 0x5d5853 : 0x77716a, transparent: true, opacity: .5, depthWrite: false }));
+      pg.add(m); puffs.push({ m, ph: i / 22, s: .8 + prnd() * .5, ox: (prnd() - .5) * 60, oz: (prnd() - .5) * 60 });
+    }
+    pg.position.set(def.plume.x, ly, def.plume.z); grp.add(pg);
+    grp.userData.tick = t => {
+      for (const p of puffs) {
+        const a = (t * .022 + p.ph) % 1, y = a * 1500;
+        p.m.position.set(p.ox + a * a * 900, y + 20, p.oz + a * 260);
+        p.m.scale.setScalar((40 + a * 330) * p.s);
+        p.m.material.opacity = .55 * sstep(0, .06, a) * (1 - sstep(.6, 1, a));
+      }
+      lm.material.color.setRGB(1, .38 + Math.sin(t * 1.7) * .06 + vnoise(t * .5, 3, 5) * .05, .08);
+      glow.intensity = 2.6 + Math.sin(t * 2.3) * .5;
+    };
+    grp.userData.tick(0);
   }
   // trees
   const tr = def.trees, rnd = mulberry32(1234);
@@ -3556,6 +3640,7 @@ const Flight = {
   setup(design, opts) {
     this.design = design; this.opts = opts; this.mode = opts.mode;
     if (opts.mode === 'survival' && opts.mission === 'ocean') opts.map = 'ocean';
+    if (opts.mode === 'mission') opts.map = MISSION_BY_ID[opts.mission].map;
     this.voy = null; this.warp = 1;
     if (this.world) this.world.far = false;
     const def = MAPS.find(m => m.id === opts.map) || MAPS[0];
@@ -3613,6 +3698,8 @@ const Flight = {
   },
   spawn() {
     if (this.craft) this.scene.remove(this.craft.group);
+    if (this.ms) this.misClear();
+    this.wire = null;
     for (const d of this.debris) this.scene.remove(d.group);
     this.debris = []; this.smoke.clear(); this.glow.clear(); this.trail.clear();
     const ocean = this.mode === 'survival' && this.opts.mission === 'ocean';
@@ -3631,6 +3718,7 @@ const Flight = {
     this.voy = null; this.warp = 1;
     if (ocean) { sp = this.voyageSpawn(st); as = clamp(st.stall * 1.6, 50, 130); }
     else if (this.mode === 'survival') { sp = this.survivalSpawn(); as = clamp(st.stall * 1.35, 42, 105); }
+    else if (this.mode === 'mission') { sp = MISSION_BY_ID[this.opts.mission].spawn(this.world); as = clamp(st.stall * 1.45, 45, 130); this.target = this.world.def.runways[0]; }
     else {
       sp = this.world.spawnPoint(this.opts.spawn === 'carrier' && !this.world.cr ? 'runway' : this.opts.spawn);
       as = clamp(st.stall * 1.45, 45, 130);
@@ -3659,6 +3747,7 @@ const Flight = {
     if (this.mode === 'creative' && this.opts.rings !== false) this.makeRings();
     this.beacon.visible = this.mode === 'survival';
     if (this.mode === 'survival') { const r = this.target; this.beacon.position.set(r.x - r.dx * r.len / 2, r.elev, r.z - r.dz * r.len / 2); }
+    if (this.mode === 'mission') this.misSetup();
     if (!ocean) { $('repairs').classList.add('hidden'); this.pax = this.opts.pax || 0; this.disc = 0; }
     this.setCam(this.camMode, true);
     this.msgs = []; $('msgs').innerHTML = '';
@@ -3728,6 +3817,7 @@ const Flight = {
       d.group.position.copy(d.pos); d.group.quaternion.copy(d.q);
       if (d.life > 120 || (this.debris.length > 70 && i === 0)) { this.scene.remove(d.group); this.debris.splice(i, 1); }
     }
+    if (this.scenery.userData.tick) this.scenery.userData.tick(this.t);
     this.world.groundAt(c.pos.x, c.pos.z, c.pos.y, this._g);
     this.agl = c.pos.y - this._g.h - 1;
     this.airspeed = this._v.copy(c.vel).sub(this.env.wind).length();
@@ -3736,6 +3826,7 @@ const Flight = {
     if (this.pax && !this.voy && !c.onGround && !c.crashed) this.disc += Math.max(0, c.gForce - 2.2, -.1 - c.gForce) * dt;
     this.processEvents();
     this.extras(dt);
+    this.wires(dt);
     this.fx(dt);
     this.logic(dt);
     this.updateVisuals(dt);
@@ -3907,6 +3998,8 @@ const Flight = {
       if (this.mode !== 'survival') this.msg('CRASHED. Press R to respawn or Esc for the hangar.', '#ff6a5a', 8);
     }
     if (this.done) return;
+    if (this.mode === 'mission') this.misLogic(dt);
+    if (this.done) return;
     if (this.mode === 'survival') {
       const L = this.land;
       if (c.crashed) { if (this.t - this.crashT > 2.5) this.finish(false); return; }
@@ -3920,14 +4013,15 @@ const Flight = {
       const R = this.rings[this.ringIdx], a = this._v.copy(this.prevPos).sub(R.pos).dot(R.n), b = this._v2.copy(c.pos).sub(R.pos).dot(R.n);
       if (a < 0 && b >= 0) {
         const t = a / (a - b), hit = this._v.copy(this.prevPos).lerp(c.pos, t);
-        if (hit.distanceTo(R.pos) < 25) {
+        if (hit.distanceTo(R.pos) < (R.r || 25)) {
           if (this.ringIdx === 0) this.ringT0 = this.t;
           this.ringIdx++; this.colorRings(); Sound.ding(); Pad.rumble(0, .35, 90);
-          if (this.ringIdx === this.rings.length) {
+          if (this.ringIdx === this.rings.length && this.mode === 'mission') this.misGatesDone(this.t - this.ringT0);
+          else if (this.ringIdx === this.rings.length) {
             const time = this.t - this.ringT0, key = 'aeroforge.best.' + this.world.def.id, best = Store.get(key, 0);
             const rec = !best || time < best; if (rec) Store.set(key, time);
             this.msg(`Course complete in ${fmtT(time)}${rec ? '. New best!' : `. Best ${fmtT(best)}`}`, '#6be675', 8);
-          } else this.msg(`Ring ${this.ringIdx}/${this.rings.length}`, '#ffd166', 1.5);
+          } else this.msg(`${this.mode === 'mission' ? 'Gate' : 'Ring'} ${this.ringIdx}/${this.rings.length}`, '#ffd166', 1.5);
         }
       }
     }
@@ -4090,7 +4184,8 @@ const Flight = {
       const br = angDiff(this.heading(), Math.atan2(tx - c.pos.x, -(tz - c.pos.z))) * 180 / Math.PI;
       ob.classList.remove('hidden');
       ob.innerHTML = this.land.touched ? 'Bring it to a stop' : `Land on <b>${esc(r.name)}</b> · ${(d / 1000).toFixed(1)} km · ${Math.abs(br) < 6 ? 'straight ahead' : (br > 0 ? 'turn right ' : 'turn left ') + Math.abs(Math.round(br)) + '°'}`;
-    } else if (this.rings.length) {
+    } else if (this.mode === 'mission' && !this.done) this.misHud(ob);
+    else if (this.rings.length) {
       ob.classList.remove('hidden');
       if (this.ringIdx < this.rings.length) {
         const R = this.rings[this.ringIdx], d = c.pos.distanceTo(R.pos);
@@ -4104,6 +4199,7 @@ const Flight = {
     if (this.voy) { const T = this.voyThreshold(); return { x: T.x - this.voy.off.x, z: T.z - this.voy.off.z }; }
     if (this.mode === 'survival') { const r = this.target; return { x: r.x - r.dx * r.len / 2, z: r.z - r.dz * r.len / 2 }; }
     if (this.rings.length && this.ringIdx < this.rings.length) return this.rings[this.ringIdx].pos;
+    if (this.mode === 'mission' && this.mis) return this.misAim();
     return null;
   },
   drawCompass() {
@@ -4133,6 +4229,7 @@ const Flight = {
     g.lineCap = 'round';
     for (const r of w.def.runways) { g.strokeStyle = r === this.target && this.mode === 'survival' ? '#ff8a2a' : '#2b2f36'; g.lineWidth = 5; g.beginPath(); g.moveTo(X(r.x - r.dx * r.len / 2), X(r.z - r.dz * r.len / 2)); g.lineTo(X(r.x + r.dx * r.len / 2), X(r.z + r.dz * r.len / 2)); g.stroke(); }
     if (w.cr) { const r = w.cr; g.strokeStyle = '#d8dde3'; g.lineWidth = 4; g.beginPath(); g.moveTo(X(r.x - r.dx * r.len / 2), X(r.z - r.dz * r.len / 2)); g.lineTo(X(r.x + r.dx * r.len / 2), X(r.z + r.dz * r.len / 2)); g.stroke(); }
+    if (this.mode === 'mission' && this.mis && this.mis.goal !== 'gates') { const a = this.misAim(); g.strokeStyle = '#ff8a2a'; g.lineWidth = 3; g.beginPath(); g.arc(X(a.x), X(a.z), 7, 0, TAU); g.stroke(); g.fillStyle = '#ff8a2a'; g.beginPath(); g.arc(X(a.x), X(a.z), 2.5, 0, TAU); g.fill(); }
     this.rings.forEach((r, i) => { g.fillStyle = i < this.ringIdx ? '#6be675' : i === this.ringIdx ? '#ff8a2a' : '#ffffff'; g.beginPath(); g.arc(X(r.pos.x), X(r.pos.z), i === this.ringIdx ? 5 : 3, 0, TAU); g.fill(); });
     const h = this.heading();
     g.save(); g.translate(X(c.pos.x), X(c.pos.z)); g.rotate(h);
@@ -4757,6 +4854,254 @@ Object.assign(Flight, {
   },
 });
 
+/* ===================== missions: set challenges on every map ===================== */
+const MIS_RW = (w, name) => w.def.runways.find(r => r.name === name) || w.def.runways[0];
+const MIS = {
+  // air spawn lined up with a runway, `dist` metres before the threshold, high enough to clear the terrain on the way in
+  approach(w, r, dist, agl) {
+    const tx = r.x - r.dx * r.len / 2, tz = r.z - r.dz * r.len / 2, x = tx - r.dx * dist, z = tz - r.dz * dist;
+    let maxH = Math.max(w.water, r.elev);
+    for (let i = 0; i <= 40; i++) { const t = i / 40; maxH = Math.max(maxH, w.heightAt(lerp(x, tx, t), lerp(z, tz, t))); }
+    return { x, z, y: Math.max(r.elev + agl, maxH + 160), hdg: r.hdg, air: true };
+  },
+  ground(r) { return { x: r.x - r.dx * (r.len / 2 - 40), z: r.z - r.dz * (r.len / 2 - 40), y: r.elev, hdg: r.hdg, air: false }; },
+  thr(r) { return { x: r.x - r.dx * r.len / 2, z: r.z - r.dz * r.len / 2, y: r.elev }; },
+};
+const MISSIONS = [
+  { id: 'carrier', name: 'Carrier Trap', icon: 'anchor', map: 'islands', plane: 'Viper Fighter', weather: 'windy', goal: 'land', at: 'carrier',
+    brief: 'Land on the carrier and stop. Touch down early and the arresting wire catches you. Come in slow with flaps and airbrakes.',
+    spawn: w => { const r = w.cr; return { x: r.x - r.dx * (r.len / 2 + 3600), z: r.z - r.dz * (r.len / 2 + 3600), y: r.top + 210, hdg: r.hdg, air: true }; },
+    aim: w => { const r = w.cr; return { x: r.x - r.dx * r.len / 2, z: r.z - r.dz * r.len / 2, y: r.top }; } },
+  { id: 'altiport', name: 'Peak Altiport', icon: 'runway', map: 'alps', plane: 'Bush Hawk', weather: 'clear', goal: 'land', at: 'Peak Altiport',
+    brief: 'A 520 metre strip high in the peaks. The thin air makes you fast over the ground, so slow down early.',
+    spawn: w => MIS.approach(w, MIS_RW(w, 'Peak Altiport'), 3400, 230) },
+  { id: 'drop', name: 'Supply Drop', icon: 'drop', map: 'tundra', plane: 'Pelican Cargo', weather: 'clear', goal: 'drop', need: 'cargo', target: { x: 2100, z: -500 },
+    brief: 'Drop your cargo on the red target out on the frozen lake. The chutes stop the crates fast, so let go just before you pass over it. J or the crate button drops.',
+    spawn: w => ({ x: -2300, z: -500, y: 12 + 240, hdg: Math.PI / 2, air: true }) },
+  { id: 'canyon', name: 'Canyon Run', icon: 'ring', map: 'canyon', plane: 'Falcon Jet', weather: 'clear', goal: 'gates', n: 10, step: 600, agl: [28, 50], turn: .55, par: [130, 95],
+    brief: 'Ten gates follow the canyon floor. Stay low and fast. Your best time is saved.',
+    spawn: w => { const r = w.def.runways[0]; return { x: r.x + r.dx * (r.len / 2 - 100), z: r.z + r.dz * (r.len / 2 - 100), y: r.elev + 110, hdg: r.hdg, air: true }; } },
+  { id: 'volcano', name: 'Volcano Escape', icon: 'flame', map: 'volcano', plane: 'Bush Hawk', weather: 'ash', goal: 'land', at: 'Ember Bay', lava: true,
+    brief: 'The volcano is erupting. Take off from the ridge strip, dodge the lava bombs and land at Ember Bay. Ash saps engine power.',
+    spawn: w => MIS.ground(MIS_RW(w, 'Ashfall Ridge')) },
+  { id: 'fjord', name: 'Fjord Mail Run', icon: 'plane', map: 'fjord', plane: 'Sky Pup', weather: 'crosswind+overcast', goal: 'land', at: 'Nordvik Cliffs',
+    brief: 'Fly the mail from Fjordhavn to the cliff-top strip at Nordvik. The fjord walls are taller than you can climb in a hurry.',
+    spawn: w => MIS.ground(MIS_RW(w, 'Fjordhavn')) },
+  { id: 'icenight', name: 'Night on the Ice', icon: 'snow', map: 'tundra', plane: 'Skyliner 50', time: 'night', weather: 'snow', goal: 'land', at: 'Lake Runway',
+    brief: 'Bring the airliner down on the frozen lake at night, in snow. The ice is slippery, so get on the brakes early.',
+    spawn: w => MIS.approach(w, MIS_RW(w, 'Lake Runway'), 4200, 260) },
+  { id: 'speed', name: 'Speed Trial', icon: 'zap', map: 'ocean', plane: 'Viper Fighter', weather: 'clear', goal: 'gates', n: 8, step: 750, agl: [22, 40], turn: .16, par: [220, 160],
+    brief: 'Eight gates skimming the sea off Port Haven. Light the afterburner and chase the record.',
+    spawn: w => ({ x: 5300, z: 1500, y: 120, hdg: -Math.PI / 2, air: true }) },
+];
+const MISSION_BY_ID = Object.fromEntries(MISSIONS.map(m => [m.id, m]));
+CAUSE.lava = 'smashed by a lava bomb';
+// today's challenge: one mission with a twist of weather and time, the same for everyone on the same day
+function dailyChallenge(d = new Date()) {
+  const day = Math.floor((d.getTime() - d.getTimezoneOffset() * 6e4) / 864e5), rnd = mulberry32(day * 7919 + 11);
+  const m = MISSIONS[Math.floor(rnd() * MISSIONS.length)];
+  const extra = ['windy', 'gale', 'rain', 'fog', 'turbulence', 'crosswind', 'snow', 'lightning', 'thermals', 'downdrafts'][Math.floor(rnd() * 10)];
+  const time = ['day', 'day', 'sunset', 'night'][Math.floor(rnd() * 4)];
+  return { day, mission: m, weather: weatherKeys(m.weather + '+' + extra).join('+'), time: m.time || time };
+}
+
+Object.assign(Flight, {
+  misSetup() {
+    const M = this.mis = MISSION_BY_ID[this.opts.mission], w = this.world;
+    this.ms = { airT: 0, touched: false, vn: 0, still: 0, crates: [], dropped: 0, landedN: 0, endT: 0, bombs: [], bombT: 3, wireT: 0 };
+    if (this.misTarget) { this.scene.remove(this.misTarget); this.misTarget = null; }
+    if (M.goal === 'gates') this.makeGates(M);
+    if (M.goal === 'drop') {
+      const T = M.target, y = w.heightAt(T.x, T.z), g = new THREE.Group();
+      [[38, 0xffffff], [30, 0xe0352b], [20, 0xffffff], [11, 0xe0352b], [4, 0xffffff]].forEach(([r, c], i) => {
+        const m = new THREE.Mesh(new THREE.CircleGeometry(r, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: c, polygonOffset: true, polygonOffsetFactor: -2 - i }));
+        m.position.y = .3 + i * .04; g.add(m);
+      });
+      g.position.set(T.x, y, T.z); this.scene.add(g); this.misTarget = g;
+    }
+    const a = this.misAim();
+    this.beacon.visible = !!a && M.goal !== 'gates';
+    if (a) this.beacon.position.set(a.x, a.y, a.z);
+    if (M.lava) this.ms.bombs = [];
+    const say = { land: `Land on ${M.at === 'carrier' ? 'the carrier' : M.at} and bring it to a stop.`, drop: 'Fly to the red target and drop your cargo on it.', gates: `Fly through all ${M.n} gates as fast as you can.` }[M.goal];
+    setTimeout(() => { if (this.active && this.mis === M) this.msg(say, '#ffd166', 6); }, 300);
+    if (M.lava) setTimeout(() => { if (this.active && this.mis === M) this.msg('The volcano is throwing lava bombs. Keep moving!', '#ff8a5a', 5); }, 2600);
+  },
+  misAim() {
+    const M = this.mis, w = this.world;
+    if (M.aim) return M.aim(w);
+    if (M.goal === 'land') return MIS.thr(MIS_RW(w, M.at));
+    if (M.goal === 'drop') return { x: M.target.x, z: M.target.z, y: w.heightAt(M.target.x, M.target.z) };
+    return null;
+  },
+  // gates that hunt for the low ground: each step picks the heading with the lowest terrain ahead
+  makeGates(M) {
+    const w = this.world, sp = M.spawn(w), geo = new THREE.TorusGeometry(24, 1.6, 8, 48), rnd = mulberry32(M.id.length * 131 + 7);
+    let x = sp.x + Math.sin(sp.hdg) * 500, z = sp.z - Math.cos(sp.hdg) * 500, hdg = sp.hdg;
+    const lim = WORLD_HALF - 700;
+    for (let i = 0; i < M.n; i++) {
+      let best = null;
+      for (let wide = 1; wide <= 3 && !best; wide++) for (let k = -4; k <= 4; k++) {
+        const a = hdg + k / 4 * M.turn * wide, nx = x + Math.sin(a) * M.step, nz = z - Math.cos(a) * M.step;
+        if (Math.abs(nx) > lim || Math.abs(nz) > lim) continue;
+        let top = -1e9; for (let s = 1; s <= 8; s++) top = Math.max(top, w.heightAt(lerp(x, nx, s / 8), lerp(z, nz, s / 8)), w.water);
+        const cost = top + Math.abs(k) * 6 + Math.max(0, Math.max(Math.abs(nx), Math.abs(nz)) - lim + 1800) * .3;
+        if (!best || cost < best.cost) best = { cost, a, nx, nz, top };
+      }
+      if (!best) { const a = Math.atan2(-x, z); best = { a, nx: x + Math.sin(a) * M.step, nz: z - Math.cos(a) * M.step, top: w.heightAt(x, z) }; }
+      const gy = Math.max(Math.max(w.heightAt(best.nx, best.nz), w.water) + M.agl[0] + rnd() * (M.agl[1] - M.agl[0]), best.top + 14);
+      const n = V3(Math.sin(best.a), 0, -Math.cos(best.a));
+      const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .55, depthWrite: false }));
+      m.position.set(best.nx, gy, best.nz); m.lookAt(best.nx + n.x, gy, best.nz + n.z); m.scale.setScalar(1.25); this.ringGroup.add(m);
+      this.rings.push({ pos: V3(best.nx, gy, best.nz), n, mesh: m, r: 31 });
+      x = best.nx; z = best.nz; hdg = best.a;
+    }
+    // no straight line from one gate to the next may pass through the ground
+    for (let pass = 0; pass < 3; pass++) for (let i = 1; i < this.rings.length; i++) {
+      const A = this.rings[i - 1].pos, B = this.rings[i].pos; let mn = 1e9;
+      for (let k = 0; k <= 30; k++) { const t = k / 30; mn = Math.min(mn, lerp(A.y, B.y, t) - Math.max(w.heightAt(lerp(A.x, B.x, t), lerp(A.z, B.z, t)), w.water)); }
+      if (mn < 12) { A.y += 12 - mn; B.y += 12 - mn; }
+    }
+    for (const R of this.rings) R.mesh.position.copy(R.pos);
+    this.gateLen = this.rings.reduce((s, r, i) => s + (i ? r.pos.distanceTo(this.rings[i - 1].pos) : 0), 0);
+    this.colorRings();
+  },
+  misLogic(dt) {
+    const c = this.craft, M = this.mis, S = this.ms, w = this.world;
+    if (c.crashed) { if (this.t - this.crashT > 2.5) this.misFinish(false, M.lava && this._lavaHit ? 'Hit by the volcano' : 'Wreckage'); return; }
+    if (M.lava) this.lavaBombs(dt);
+    if (M.goal === 'land') {
+      if (!c.onGround) { S.airT += dt; S.vy = c.vel.y; if (S.touched && S.airT > 2) S.touched = false; }
+      if (c.onGround && !S.touched && S.airT > 3) { S.touched = true; S.vn = Math.min(-.01, S.vy || 0); }
+      if (c.onGround) S.airT = 0;
+      if (S.touched) {
+        if (c.vel.length() < 1.3) S.still += dt; else S.still = 0;
+        if (S.still > 1.5) this.misLanded();
+      }
+    } else if (M.goal === 'drop') {
+      if (S.dropped && S.landedN >= S.dropped && !S.endT) S.endT = this.t + 2;
+      if (S.endT && this.t > S.endT) this.misDropDone();
+    }
+  },
+  misLanded() {
+    const c = this.craft, M = this.mis, w = this.world, up = this._v.set(0, 1, 0).applyQuaternion(c.q).y;
+    let here = false, where;
+    if (M.at === 'carrier') { here = w.carrierAt(c.pos.x, c.pos.z) && c.pos.y > w.cr.top - 3; where = here ? 'Carrier deck' : 'Not on the carrier'; }
+    else { const r = w.runwayAt(c.pos.x, c.pos.z, 4); here = r && r.name === M.at; where = r ? r.name : 'Off the runway'; }
+    const vn = Math.abs(this.ms.vn);
+    let stars = 0;
+    if (here) { stars = 1; if (vn < 2.6 && up > .5) stars++; if (c.lost === 0 && up > .5) stars++; }
+    const title = !here ? 'WRONG PLACE' : up < .2 ? 'FLIPPED, BUT DOWN' : stars === 3 ? (vn < 1.2 ? 'BUTTER. MISSION COMPLETE' : 'MISSION COMPLETE') : 'MISSION COMPLETE';
+    const rows = [['Where', where], ['Touchdown', vn.toFixed(1) + ' m/s down'], ['Parts lost', `${c.lost} of ${c.startCount}`], ['Time', fmtT(this.t)]];
+    if (this.ms.wire) rows.splice(1, 0, ['Arresting wire', 'Caught wire ' + this.ms.wire]);
+    this.misResult({ title, stars, ok: here, rows, score: this.t, lower: true, fmt: fmtT,
+      note: here ? (stars < 3 ? 'Three stars: touch down gently (under 2.6 m/s) and lose no parts.' : 'Textbook. Try a different plane or the daily challenge.') : `The goal is ${M.at === 'carrier' ? 'the carrier deck' : M.at}. Follow the orange beacon.` });
+  },
+  misGatesDone(time) {
+    const M = this.mis, v = this.gateLen / Math.max(1, time);
+    const stars = v >= M.par[0] ? 3 : v >= M.par[1] ? 2 : 1;
+    this.misResult({ title: 'COURSE COMPLETE', stars, ok: true, rows: [['Time', fmtT(time)], ['Average speed', Math.round(v * 3.6) + ' km/h'], ['Parts lost', `${this.craft.lost} of ${this.craft.startCount}`]], score: time, lower: true, fmt: fmtT,
+      note: stars < 3 ? `Three stars: average ${Math.round(M.par[0] * 3.6)} km/h or more.` : 'Blistering. Now try it in the daily challenge weather.' });
+  },
+  misDropDone() {
+    const S = this.ms;
+    const ds = S.crates.slice().sort((a, b) => a - b), avg = ds.reduce((s, d) => s + d, 0) / Math.max(1, ds.length);
+    const stars = avg < 35 ? 3 : avg < 90 ? 2 : avg < 250 ? 1 : 0;
+    this.misResult({ title: stars ? (stars === 3 ? 'BULLSEYE' : 'SUPPLIES DELIVERED') : 'MISSED THE TARGET', stars, ok: stars > 0,
+      rows: [['Crates', `${ds.length}`], ['Closest', Math.round(ds[0] || 0) + ' m'], ['Average', Math.round(avg) + ' m'], ['Time', fmtT(this.t)]], score: avg, lower: true, fmt: v => Math.round(v) + ' m',
+      note: stars < 3 ? 'Three stars: average under 35 m from the centre. Let go earlier than feels right.' : 'Right on the X.' });
+  },
+  misFinish(ok, where) {
+    const c = this.craft;
+    this.misResult({ title: 'MISSION FAILED', stars: 0, ok: false, rows: [['What happened', where], ['Parts lost', `${c.lost} of ${c.startCount}`], ['Flight time', fmtT(this.t)]], note: 'Press Try again, or pick a sturdier plane.' });
+  },
+  misResult(r) {
+    if (this.done) return;
+    this.done = true;
+    const M = this.mis, daily = this.opts.daily, key = daily ? 'aeroforge.daily' : 'aeroforge.mis', all = Store.get(key, {}), id = daily ? String(daily) : M.id;
+    const old = all[id] || { stars: 0, best: null };
+    let rec = false;
+    if (r.ok && r.score != null) { rec = old.best == null || (r.lower ? r.score < old.best : r.score > old.best); if (rec) old.best = r.score; }
+    if (old.best != null && r.fmt) r.rows.push(['Best', r.fmt(old.best) + (rec && r.ok ? ' (new!)' : '')]);
+    old.stars = Math.max(old.stars || 0, r.stars); all[id] = old; Store.set(key, all);
+    if (r.stars === 3) Sound.ding();
+    setTimeout(() => UI.result(r), r.ok ? 300 : 0);
+  },
+  misHud(ob) {
+    const c = this.craft, M = this.mis, S = this.ms;
+    ob.classList.remove('hidden');
+    if (M.goal === 'gates') {
+      if (this.ringIdx < this.rings.length) { const R = this.rings[this.ringIdx]; ob.innerHTML = `Gate ${this.ringIdx + 1}/${this.rings.length} · ${Math.round(c.pos.distanceTo(R.pos))} m${this.ringIdx ? ` · ${fmtT(this.t - this.ringT0)}` : ''}`; }
+      return;
+    }
+    const a = this.misAim(), d = Math.hypot(a.x - c.pos.x, a.z - c.pos.z), br = angDiff(this.heading(), Math.atan2(a.x - c.pos.x, -(a.z - c.pos.z))) * 180 / Math.PI;
+    const dir = `${(d / 1000).toFixed(1)} km · ${Math.abs(br) < 6 ? 'straight ahead' : (br > 0 ? 'turn right ' : 'turn left ') + Math.abs(Math.round(br)) + '°'}`;
+    if (M.goal === 'drop' && !S.dropped) {
+      const gs = Math.hypot(c.vel.x, c.vel.z), lead = gs * 1.35, ahead = Math.abs(br) < 25;
+      if (ahead && d < 900) { const off = d - lead; ob.innerHTML = Math.abs(off) < 30 ? '<b style="color:#6be675">DROP NOW</b> (J)' : off > 0 ? `Drop in <b>${Math.round(off)} m</b> · ${Math.abs(br) < 4 ? 'on line' : (br > 0 ? 'right ' : 'left ') + Math.abs(Math.round(br)) + '°'}` : 'Too late, go around'; return; }
+    }
+    if (M.goal === 'drop') ob.innerHTML = S.dropped ? `Crates down ${S.landedN}/${S.dropped}${S.crates.length ? ` · closest ${Math.round(Math.min(...S.crates))} m` : ''}` : `Drop on the <b>red target</b> · ${dir}`;
+    else ob.innerHTML = S.touched ? 'Bring it to a stop' : `Land on <b>${M.at === 'carrier' ? 'the carrier' : esc(M.at)}</b> · ${dir}`;
+  },
+  onCargoDrop(debris) { if (this.mode === 'mission' && this.mis.goal === 'drop') this.ms.dropped += debris.length; },
+  onCargoLand(d) {
+    if (this.mode !== 'mission' || this.mis.goal !== 'drop' || this.done) return;
+    const T = this.mis.target, dist = Math.hypot(d.pos.x - T.x, d.pos.z - T.z);
+    this.ms.crates.push(dist); this.ms.landedN++;
+    this.msg(`Crate down ${Math.round(dist)} m from the target`, dist < 35 ? '#6be675' : dist < 90 ? '#ffd166' : '#ffb23f', 3);
+  },
+  /* ---------- volcano: lava bombs ---------- */
+  lavaBombs(dt) {
+    const S = this.ms, w = this.world, c = this.craft, V = w.def.vc;
+    if (!V) return;
+    if (!this.bombGeo) { this.bombGeo = new THREE.IcosahedronGeometry(3.2, 0); this.bombMat = new THREE.MeshBasicMaterial({ color: 0xff7a22 }); }
+    S.bombT -= dt;
+    if (S.bombT <= 0 && S.bombs.length < 14) {
+      S.bombT = rr(.5, 1.4);
+      const top = w.heightAt(V.x, V.z) + 10, toP = Math.atan2(c.pos.x - V.x, -(c.pos.z - V.z)), a = Math.random() < .45 ? toP + rr(-.35, .35) : rr(0, TAU), hs = rr(35, 120);
+      const m = new THREE.Mesh(this.bombGeo, this.bombMat); m.position.set(V.x, top, V.z); this.scene.add(m);
+      S.bombs.push({ m, p: V3(V.x, top, V.z), v: V3(Math.sin(a) * hs, rr(80, 150), -Math.cos(a) * hs) });
+      if (Math.random() < .3) Sound.burst(120, .8, .25);
+    }
+    for (let i = S.bombs.length - 1; i >= 0; i--) {
+      const b = S.bombs[i];
+      b.v.y -= 9.8 * dt; b.p.addScaledVector(b.v, dt); b.m.position.copy(b.p); b.m.rotation.x += dt * 3; b.m.rotation.z += dt * 2;
+      this.glow.emit(b.p.x, b.p.y, b.p.z, rr(-2, 2), rr(-2, 2), rr(-2, 2), rr(1.5, 3), .5, .4, [1, .7, .3], [1, .25, .05], 1, 0, .4);
+      if (Math.random() < .5) this.smoke.emit(b.p.x, b.p.y, b.p.z, rr(-1, 1), rr(0, 2), rr(-1, 1), rr(3, 6), 2.5, rr(8, 14), [.25, .22, .2], [.4, .38, .36], .5, -1, .6);
+      if (!c.crashed && b.p.distanceTo(c.pos) < c.boundR + 5) {
+        let best = null, bd = 1e9;
+        for (const p of c.parts) { if (!p.alive) continue; const d = this._v.copy(p.rel).applyQuaternion(c.q).add(c.pos).distanceTo(b.p); if (d < bd) { bd = d; best = p; } }
+        if (best && bd < 6) { c.damage(best, 1e6, 'lava', this.env); this._lavaHit = true; this.shake = 1.2; this.burst(b.p, c.vel, 1); this.scene.remove(b.m); S.bombs.splice(i, 1); continue; }
+      }
+      if (b.p.y < w.heightAt(b.p.x, b.p.z) || b.p.y < w.water) { this.burst(b.p, V3(), 1); this.scene.remove(b.m); S.bombs.splice(i, 1); }
+    }
+  },
+  misClear() {
+    if (this.ms && this.ms.bombs) for (const b of this.ms.bombs) this.scene.remove(b.m);
+    if (this.misTarget) { this.scene.remove(this.misTarget); this.misTarget = null; }
+    this.mis = null; this.ms = null; this._lavaHit = false;
+  },
+  /* ---------- carrier arresting wires (every mode) ---------- */
+  wires(dt) {
+    const c = this.craft, w = this.world, r = w.cr;
+    if (!r || c.crashed) return;
+    const S = this.wire || (this.wire = { on: false, n: 0 });
+    const onDeck = c.onGround && w.carrierAt(c.pos.x, c.pos.z) && c.pos.y > r.top - 3;
+    if (!onDeck) { if (!c.onGround) S.on = false; return; }
+    const along = (c.pos.x - r.x) * r.dx + (c.pos.z - r.z) * r.dz + r.len / 2, sp = Math.hypot(c.vel.x, c.vel.z);
+    if (!S.on && along > 25 && along < 115 && sp > 14) {
+      S.on = true; S.n = along < 55 ? 1 : along < 85 ? 2 : 3;
+      this.msg(`Caught the ${['', 'first', 'second', 'third'][S.n]} wire!`, '#6be675', 3); Sound.crunch(12); Pad.rumble(.8, .8, 400); this.shake = Math.max(this.shake, .7);
+      if (this.ms) this.ms.wire = S.n;
+    }
+    if (S.on) {
+      if (this.ctl.throttle > .95 && sp < 6) { S.on = false; return; }
+      const dv = Math.min(sp, 27 * dt), k = 1 - dv / Math.max(sp, 1e-3);
+      c.vel.x *= k; c.vel.z *= k;
+    }
+  },
+});
+
 /* ===================== dialogs ===================== */
 const SHARE_TYPES = SHARE_ORDER;
 const UI = {
@@ -4916,6 +5261,50 @@ const UI = {
     };
     render();
   },
+  planeList() {
+    const saves = Store.get('aeroforge.saves', []).sort((a, b) => b.t - a.t);
+    const planes = [...PRESETS.map(p => ({ name: p.name, desc: p.desc, parts: p.build(), pre: true, pax: p.pax || 0 })), ...saves.map(s => ({ name: s.name, desc: 'Your plane', parts: s.parts }))];
+    const cur = Store.get('aeroforge.current', null);
+    if (cur && cur.parts && cur.parts.length && !planes.some(p => p.name === cur.name)) planes.splice(PRESETS.length, 0, { name: cur.name || 'Hangar plane', desc: 'The plane in your hangar', parts: cur.parts });
+    planes.forEach(p => { p.pax = this.paxOf(p); });
+    return planes;
+  },
+  missionDialog(daily) {
+    const planes = this.planeList(), done = Store.get('aeroforge.mis', {}), D = dailyChallenge();
+    const S = Object.assign({ mission: 'carrier', planes: {} }, Store.get('aeroforge.misSel', {}));
+    if (daily) S.mission = D.mission.id;
+    if (!MISSION_BY_ID[S.mission]) S.mission = MISSIONS[0].id;
+    const starsOf = n => `<span style="color:#ffd23f">${'★'.repeat(n)}</span><span style="color:rgba(255,255,255,.18)">${'★'.repeat(3 - n)}</span>`;
+    const total = MISSIONS.reduce((t, m) => t + ((done[m.id] || {}).stars || 0), 0);
+    const render = () => {
+      const M = MISSION_BY_ID[S.mission], isDaily = daily && M === D.mission, mp = MAPS.find(m => m.id === M.map);
+      planes.sort((a, b) => (b.name === M.plane) - (a.name === M.plane));
+      let pl = S.planes[M.id] || M.plane; if (!planes.some(p => p.name === pl)) pl = planes[0].name;
+      const rec = isDaily ? (Store.get('aeroforge.daily', {})[D.day] || {}) : (done[M.id] || {});
+      const fmt = M.goal === 'drop' ? v => Math.round(v) + ' m' : fmtT;
+      const wx = isDaily ? D.weather : M.weather, time = isDaily ? D.time : (M.time || 'day');
+      const b = this.open(`${this.head(daily ? 'star' : 'target', daily ? 'Daily challenge' : `Missions · ${total}/${MISSIONS.length * 3} stars`)}
+      ${daily ? '' : `<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${MISSIONS.map(m => `<div class="card${m === M ? ' on' : ''}" data-mi="${m.id}"><div class="sw misSw" style="background:${MAPS.find(x => x.id === m.map).sw}">${ic(m.icon)}</div><b>${esc(m.name)}</b><small>${esc(MAPS.find(x => x.id === m.map).name)}</small><div class="misStars">${starsOf((done[m.id] || {}).stars || 0)}</div></div>`).join('')}</div>`}
+      <h3 class="lbl">${esc(M.name)}${isDaily ? ' · today only' : ''}</h3>
+      <p class="note" style="margin:2px 0 6px;color:#c4d3ea;font-size:14px">${esc(M.brief)}</p>
+      <div class="misInfo"><span>${ic('globe')}${esc(mp.name)}</span><span>${ic('cloud')}${esc(weatherName(weatherKeys(wx)))}</span><span>${ic(time === 'night' ? 'moon' : time === 'sunset' ? 'sunset' : 'sun')}${time[0].toUpperCase() + time.slice(1)}</span><span>${starsOf(rec.stars || 0)}${rec.best != null ? ` · best ${fmt(rec.best)}` : ''}</span></div>
+      <h3 class="lbl">Plane</h3><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(170px,1fr))">${planes.map((p, i) => `<div class="card${p.name === pl ? ' on' : ''}" data-pl="${i}">${this.planeImg(p.name, p.parts)}<b>${esc(p.name)}</b><small>${p.name === M.plane ? 'Recommended' : esc(p.desc)}</small></div>`).join('')}</div>
+      <div class="actions"><button class="btn go big" id="mGo">${ic('play')}Start mission<span class="gponly gpw">START</span></button><button class="btn big" id="dClose">Main menu</button></div>`, () => { if (App.state === 'missionSetup') App.toMenu(); });
+      b.querySelectorAll('[data-mi]').forEach(c => c.onclick = () => { S.mission = c.dataset.mi; Sound.click(); render(); });
+      b.querySelectorAll('[data-pl]').forEach(c => c.onclick = () => { S.planes[M.id] = planes[+c.dataset.pl].name; b.querySelectorAll('[data-pl]').forEach(x => x.classList.toggle('on', x === c)); Sound.click(); });
+      b.querySelector('#mGo').onclick = () => {
+        const p = planes.find(p => p.name === (S.planes[M.id] || pl)) || planes[0];
+        if (!designStats(p.parts).cockpits) return toast('That plane has no cockpit');
+        if (M.need === 'cargo' && !p.parts.some(r => r.t === 'cargo')) return toast('This mission needs a plane with cargo pods');
+        Store.set('aeroforge.misSel', { mission: daily ? Store.get('aeroforge.misSel', {}).mission || S.mission : S.mission, planes: S.planes });
+        App.state = 'loading'; App.mode = 'mission'; App.misDaily = !!daily; this.close();
+        App.fly(p.parts, { mode: 'mission', mission: M.id, time, weather: wx, name: p.name, pax: p.pax, daily: isDaily ? D.day : 0 });
+      };
+      b.querySelector('#dClose').onclick = () => this.close();
+      App.state = 'missionSetup';
+    };
+    render();
+  },
   controlsHTML(tab, surv) {
     const row = (what, keys) => `<div><span>${what}</span><span>${keys}</span></div>`;
     const K = k => k.split(' ').map(x => `<kbd>${x}</kbd>`).join('');
@@ -4950,7 +5339,7 @@ const UI = {
         <div class="list">
           <button class="btn go big" id="pRes">${ic('play')}Resume</button>
           <button class="btn big" id="pRe">${ic('reset')}${surv ? 'Restart emergency' : 'Respawn'}</button>
-          <button class="btn big" id="pHan">${ic(surv ? 'plane' : 'hangar')}${surv ? 'Choose another plane' : 'Back to hangar'}</button>
+          <button class="btn big" id="pHan">${ic(surv ? 'plane' : F.mode === 'mission' ? 'target' : 'hangar')}${surv ? 'Choose another plane' : F.mode === 'mission' ? 'Missions' : 'Back to hangar'}</button>
           <button class="btn big" id="pMenu">${ic('home')}Main menu</button>
         </div>
         <div>
@@ -4974,8 +5363,8 @@ const UI = {
     const stars = '★'.repeat(r.stars) + `<span class="off">${'★'.repeat(3 - r.stars)}</span>`;
     const b = this.open(`<div id="result"><h2 style="color:${r.ok ? '#6be675' : '#ff6a5a'}">${esc(r.title)}</h2><div class="stars" style="color:#ffd23f">${stars}</div>
       <table>${r.rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table>
-      <p class="note" style="margin:8px auto 4px;max-width:520px">${r.ok ? (r.stars < 3 ? 'Three stars: stop on the runway with a gentle touchdown (under 2.6 m/s) and lose at most one part.' : 'Textbook. Try Hard mode or a heavier plane.') : 'Keep your speed up, glide toward the orange beacon and flare just before touchdown.'}</p>
-      <div class="actions" style="justify-content:center"><button class="btn go big" id="rAgain">${ic('reset')}Try again</button><button class="btn big" id="rPlane">${ic('plane')}Choose plane</button><button class="btn big" id="rMenu">${ic('home')}Main menu</button></div></div>`, null, true);
+      <p class="note" style="margin:8px auto 4px;max-width:520px">${r.note ? esc(r.note) : r.ok ? (r.stars < 3 ? 'Three stars: stop on the runway with a gentle touchdown (under 2.6 m/s) and lose at most one part.' : 'Textbook. Try Hard mode or a heavier plane.') : 'Keep your speed up, glide toward the orange beacon and flare just before touchdown.'}</p>
+      <div class="actions" style="justify-content:center"><button class="btn go big" id="rAgain">${ic('reset')}Try again</button><button class="btn big" id="rPlane">${ic(Flight.mode === 'mission' ? 'target' : 'plane')}${Flight.mode === 'mission' ? 'Missions' : 'Choose plane'}</button><button class="btn big" id="rMenu">${ic('home')}Main menu</button></div></div>`, null, true);
     b.querySelector('#rAgain').onclick = () => { this.close(); Flight.spawn(); };
     b.querySelector('#rPlane').onclick = () => { this.close(); App.toHangar(); };
     b.querySelector('#rMenu').onclick = () => { this.close(); App.toMenu(); };
@@ -5040,6 +5429,8 @@ const App = {
     M.querySelector('[data-act=quick]').onclick = () => { Sound.init(); this.startMode('sandbox'); this.flySetup(); };
     M.querySelector('[data-act=presets]').onclick = () => { Sound.init(); this.startMode('creative'); UI.presetDialog(); };
     M.querySelector('[data-act=library]').onclick = () => { Sound.init(); this.menuTab('hangar'); };
+    M.querySelector('[data-act=daily]').onclick = () => { Sound.init(); this.mode = 'mission'; this.show('menu', false); UI.missionDialog(true); };
+    const dc = dailyChallenge(); $('dDaily').textContent = `${dc.mission.name} · ${weatherName(weatherKeys(dc.weather))}`;
     M.addEventListener('pointerover', e => { const t = e.target.closest('.tile,.ltile'); if (t && t !== Pad.cur) Pad.focus(t); });
     const clock = () => { const d = new Date(); $('dClock').textContent = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); };
     clock(); setInterval(clock, 15000);
@@ -5109,6 +5500,7 @@ const App = {
   startMode(mode) {
     this.mode = mode;
     if (mode === 'survival') { this.show('menu', false); UI.survivalDialog(); return; }
+    if (mode === 'mission') { this.show('menu', false); UI.missionDialog(); return; }
     Editor.advanced = mode === 'sandbox';
     if (!Editor.advanced && Editor.tool === 'tune') Editor.setTool('place');
     $('modeTag').textContent = mode.toUpperCase();
@@ -5121,7 +5513,7 @@ const App = {
     Editor.refreshStats(); Editor.hint(); Editor.cur.init = false; Editor.setPadMode('build');
   },
   toHangar() {
-    if (this.mode === 'survival') { if (Flight.active) Flight.stop(); this.show('hud', false); this.show('ctlUI', false); this.show('menu', false); UI.survivalDialog(); }
+    if (this.mode === 'survival' || this.mode === 'mission') { if (Flight.active) Flight.stop(); this.show('hud', false); this.show('ctlUI', false); this.show('menu', false); if (this.mode === 'mission') UI.missionDialog(this.misDaily); else UI.survivalDialog(); }
     else this.toEditor();
   },
   flySetup() {
