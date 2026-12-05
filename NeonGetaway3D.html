@@ -21,16 +21,44 @@ button{font:inherit;color:inherit;cursor:pointer}
 /* screens */
 .screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:20;pointer-events:auto}
 .screen.dim{background:radial-gradient(ellipse at center,rgba(10,4,28,.55),rgba(4,2,12,.88))}
-.title-wrap{text-align:center;padding:20px}
 .logo{font-size:clamp(2.6rem,8vw,6.2rem);font-weight:900;letter-spacing:.06em;line-height:.95;font-style:italic}
 .logo .a{color:var(--pink)}.logo .b{color:var(--cyan)}
 .logo small{display:block;font-size:.32em;letter-spacing:.6em;color:var(--gold);margin-top:6px;font-style:normal}
-.tag{opacity:.85;margin:16px auto 26px;max-width:560px;line-height:1.45}
+.tag{opacity:.85;margin:14px auto 18px;max-width:520px;line-height:1.45;font-size:.95rem}
 .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
-.bankline{margin-top:20px;color:var(--lime);font-weight:700;letter-spacing:.1em}
+.bankline{margin-top:16px;color:var(--lime);font-weight:700;letter-spacing:.1em}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 20px;box-shadow:0 0 40px rgba(138,92,255,.18);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .panel h2{margin:0 0 10px;letter-spacing:.14em;text-transform:uppercase;font-size:1.05rem;color:var(--cyan)}
 .panel h3{margin:14px 0 8px;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;color:var(--pink)}
+/* menus */
+#title{background:radial-gradient(ellipse at 50% 40%,rgba(4,2,12,0) 30%,rgba(4,2,12,.7));overflow-y:auto;align-items:flex-start}
+.title-wrap{text-align:center;padding:20px;margin:auto;width:min(600px,100%)}
+.pick{display:flex;flex-direction:column;gap:8px;margin:0 auto 16px}
+.mapsel{display:flex;align-items:center;gap:10px;max-width:520px;width:100%;margin:0 auto}
+.mapsel .arrow{font-size:1.6rem;line-height:1;padding:8px 14px;min-width:48px}
+.mapinfo{flex:1;text-align:center;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);min-width:0}
+.mtag{font-size:.62rem;letter-spacing:.3em;opacity:.55;font-weight:700}
+.mname{font-size:1.3rem;font-weight:900;letter-spacing:.06em;margin:2px 0}
+.mdesc{font-size:.78rem;opacity:.78}
+.mbest{font-size:.72rem;color:var(--lime);margin-top:3px}
+.mbest:empty{display:none}
+.carsel .mname{font-size:1.05rem}
+.carsel .mdesc{color:var(--lime);opacity:.9}
+.row.main{margin-bottom:12px}
+.row.main .btn.big{min-width:240px;font-size:1.4rem}
+.hint{margin-top:10px;font-size:.72rem;opacity:.5;letter-spacing:.08em}
+.btn.danger{border-color:rgba(255,59,92,.6)}
+.btn:focus{outline:none}
+.btn:focus-visible,.btn.kfocus,.tabs button:focus-visible,.tabs button.kfocus{border-color:var(--cyan)!important;box-shadow:0 0 0 2px var(--cyan),0 0 20px rgba(47,243,255,.6)!important}
+.opt select:focus-visible,.opt input:focus-visible,.opt .kfocus{outline:2px solid var(--cyan)}
+.menu h2{font-size:1.2rem}
+.pinfo{font-size:.78rem;opacity:.7;letter-spacing:.1em;margin:-2px 0 10px}
+.sumgrid.small{font-size:.9rem;margin:6px 0 12px}
+.sumgrid span{text-align:left}.sumgrid span:nth-child(2n){text-align:right}
+#summary .sumgrid span{opacity:0;animation:rin .35s forwards}
+@keyframes rin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.badges{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:4px 0 2px}
+.badges span{font-size:.7rem;font-weight:900;letter-spacing:.18em;padding:4px 10px;border-radius:20px;border:1px solid var(--gold);color:var(--gold);box-shadow:0 0 12px rgba(255,216,74,.4);animation:fl2 .6s infinite alternate}
 /* garage */
 #garage{justify-content:flex-end;align-items:stretch}
 #garage .side{width:min(460px,100%);height:100%;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
@@ -43,13 +71,6 @@ button{font:inherit;color:inherit;cursor:pointer}
 .card.sel{border-color:var(--lime);box-shadow:0 0 10px rgba(125,255,106,.3)}
 .card .nm{font-weight:800;letter-spacing:.06em}
 .card .ds{font-size:.78rem;opacity:.75;margin-top:2px}
-.mapsel{display:flex;align-items:center;gap:10px;margin:14px auto 4px;max-width:520px;width:100%}
-.mapsel .btn{font-size:1.6rem;line-height:1;padding:8px 14px}
-.mapinfo{flex:1;text-align:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
-.mlabel{font-size:.68rem;letter-spacing:.25em;opacity:.6}
-.mname{font-size:1.35rem;font-weight:900;letter-spacing:.06em;margin:2px 0}
-.mdesc{font-size:.8rem;opacity:.78}
-.mbest{font-size:.72rem;color:var(--lime);margin-top:4px;min-height:1em}
 .card .perk{font-size:.74rem;color:var(--lime);margin-top:3px;font-weight:700}
 .stats{display:grid;grid-template-columns:70px 1fr;gap:3px 8px;font-size:.72rem;margin-top:6px;align-items:center;opacity:.9}
 .bar{height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}
@@ -62,43 +83,71 @@ button{font:inherit;color:inherit;cursor:pointer}
 .sw.on{border-color:#fff}
 .statlist div{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:.9rem}
 /* HUD */
-#hud{position:fixed;inset:0;pointer-events:none;z-index:10}
-.hud-tl{position:absolute;left:14px;top:12px}
-.hud-tl .c1{font-size:1.5rem;font-weight:900;color:var(--lime)}
-.hud-tl .c2{font-size:.85rem;opacity:.85;margin-top:2px}
-.hud-tl .c3{font-size:.85rem;color:var(--gold);margin-top:2px;font-weight:700}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:10;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.glass{background:linear-gradient(180deg,rgba(18,10,40,.72),rgba(8,5,20,.6));border:1px solid rgba(140,110,255,.3);border-radius:14px;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);box-shadow:0 4px 24px rgba(0,0,0,.35)}
+.hud-tl{position:absolute;left:14px;top:12px;padding:8px 14px 9px;min-width:170px}
+.hl{font-size:.58rem;letter-spacing:.3em;opacity:.55;font-weight:700}
+.hud-tl .c1{font-size:1.65rem;font-weight:900;color:var(--lime);text-shadow:0 0 12px rgba(125,255,106,.45);line-height:1.1}
+.hud-tl .c2{font-size:.78rem;opacity:.8;margin-top:2px}
+.hud-tl .c3{font-size:.8rem;color:var(--gold);margin-top:3px;font-weight:800;letter-spacing:.06em}
+.hud-tl .c3:empty{display:none}
 .hud-tc{position:absolute;left:50%;top:10px;transform:translateX(-50%);text-align:center}
-.stars{font-size:1.7rem;letter-spacing:4px;color:rgba(255,255,255,.18)}
+.heat{padding:4px 16px 6px}
+.stars{font-size:1.6rem;letter-spacing:4px;color:rgba(255,255,255,.16);line-height:1.15}
 .stars b{color:var(--red);text-shadow:0 0 8px var(--red),0 0 18px var(--red)}
 .stars.flash b{animation:fl .5s infinite alternate}
 @keyframes fl{to{color:#3b7bff;text-shadow:0 0 8px #3b7bff,0 0 18px #3b7bff}}
-.hstatus{font-size:.78rem;font-weight:800;letter-spacing:.25em;margin-top:2px}
-.district{font-size:.72rem;letter-spacing:.3em;opacity:.65;margin-top:4px;text-transform:uppercase}
-#mini{position:absolute;right:12px;top:12px;width:180px;height:180px;border-radius:50%;border:2px solid rgba(47,243,255,.55);box-shadow:0 0 18px rgba(47,243,255,.3);background:rgba(5,3,15,.65)}
-.hud-bl{position:absolute;left:14px;bottom:14px;width:240px}
-.speed{font-size:2.6rem;font-weight:900;font-style:italic;line-height:1}
-.speed small{font-size:.8rem;font-weight:700;margin-left:4px;opacity:.7;font-style:normal}
-.meter{height:10px;border-radius:5px;background:rgba(255,255,255,.1);margin-top:7px;overflow:hidden;border:1px solid rgba(255,255,255,.12)}
-.meter i{display:block;height:100%;width:50%}
-#hpbar i{background:linear-gradient(90deg,#ff3b5c,#ffd84a,#7dff6a)}
-#nitrobar i{background:linear-gradient(90deg,#2b6bff,#2ff3ff)}
-.mlabel{font-size:.62rem;letter-spacing:.2em;opacity:.7;margin-top:6px}
-.hud-bc{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);text-align:center;width:min(520px,70vw)}
-.obj{font-weight:800;letter-spacing:.06em;font-size:1rem}
-.obj .t{color:var(--gold);margin-left:8px}
+.hstatus{font-size:.7rem;font-weight:800;letter-spacing:.28em}
+.district{font-size:.66rem;letter-spacing:.32em;opacity:.6;margin-top:6px;text-transform:uppercase;text-shadow:0 1px 4px #000}
+.minimap{position:absolute;right:12px;top:12px;width:180px;height:180px}
+#mini{width:100%;height:100%;border-radius:50%;display:block;background:rgba(5,3,15,.65)}
+.mring{position:absolute;inset:-3px;border-radius:50%;border:2px solid rgba(47,243,255,.55);box-shadow:0 0 18px rgba(47,243,255,.3),inset 0 0 18px rgba(47,243,255,.15)}
+.hud-bl{position:absolute;left:12px;bottom:12px;width:200px;height:200px}
+#gauge{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.gbg{fill:rgba(8,5,20,.55);stroke:rgba(140,110,255,.25);stroke-width:1}
+.gtick{stroke:rgba(255,255,255,.4);stroke-width:2;fill:none}
+.gtrack{fill:none;stroke:rgba(255,255,255,.08);stroke-width:10;stroke-linecap:round}
+.gtrack.thin{stroke-width:6}
+.gspd{fill:none;stroke:url(#gGrad);stroke-width:10;stroke-linecap:round;stroke-dasharray:0 100;filter:drop-shadow(0 0 4px rgba(47,243,255,.7))}
+.ghull{fill:none;stroke:#7dff6a;stroke-width:6;stroke-linecap:round;stroke-dasharray:100 100}
+.gnit{fill:none;stroke:#2ff3ff;stroke-width:6;stroke-linecap:round;stroke-dasharray:100 100}
+.gnum{position:absolute;left:0;right:0;top:66px;text-align:center;line-height:1}
+.gnum b{display:block;font-size:3rem;font-weight:900;font-style:italic;color:#fff;text-shadow:0 0 10px rgba(47,243,255,.8)}
+.gnum small{font-size:.65rem;letter-spacing:.3em;opacity:.65;font-weight:700}
+.glab{position:absolute;top:150px;font-size:.55rem;letter-spacing:.2em;opacity:.6;font-weight:700}
+.glab.l{left:46px}.glab.r{right:40px}
+.gboost{position:absolute;left:0;right:0;top:168px;text-align:center;font-size:.72rem;font-weight:900;letter-spacing:.3em;color:var(--pink);text-shadow:0 0 10px var(--pink);opacity:0;transition:opacity .15s}
+.gboost.on{opacity:1}
+.hud-bc{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);text-align:center;width:min(460px,54vw)}
+.mission{padding:8px 14px}
+.mission:empty{display:none}
+.obj{font-weight:800;letter-spacing:.05em;font-size:.98rem}
+.obj .tag2{display:inline-block;padding:1px 7px;border-radius:6px;font-size:.72rem;letter-spacing:.12em;margin-right:6px;border:1px solid currentColor;vertical-align:1px}
+.obj .t{color:var(--gold);margin-left:8px;font-variant-numeric:tabular-nums}
+.obj .t.low{color:var(--red);animation:fl2 .4s infinite alternate}
+@keyframes fl2{to{opacity:.45}}
+.tbar{height:5px;border-radius:3px;background:rgba(255,255,255,.1);margin-top:6px;overflow:hidden}
+.tbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--red),var(--gold),var(--lime));transition:width .1s linear}
+.sub{font-size:.74rem;margin-top:4px}
+.sub:empty{display:none}
+.sub div{margin-top:2px}
 #bust{margin:8px auto 0;width:260px}
+.blabel{font-size:.66rem;letter-spacing:.3em;color:#ff6b86;font-weight:900;animation:fl2 .35s infinite alternate}
+.meter{height:10px;border-radius:5px;background:rgba(255,255,255,.1);margin-top:5px;overflow:hidden;border:1px solid rgba(255,255,255,.12)}
+.meter i{display:block;height:100%;width:50%}
 #bust .meter i{background:linear-gradient(90deg,#3b7bff,#ff3b5c)}
-#bust .mlabel{color:#ff6b86;font-weight:800}
 .hud-br{position:absolute;right:16px;bottom:16px;text-align:center}
-.item{width:70px;height:70px;border-radius:14px;border:2px solid var(--line);background:rgba(10,6,25,.7);display:flex;align-items:center;justify-content:center;font-size:1.9rem;font-weight:900}
-.item.has{border-color:var(--gold);box-shadow:0 0 14px rgba(255,216,74,.5)}
-.item-l{font-size:.62rem;letter-spacing:.15em;margin-top:4px;opacity:.75}
-#feed{position:absolute;left:50%;top:28%;transform:translateX(-50%);text-align:center;width:90%}
-.msg{font-weight:900;font-size:1.5rem;letter-spacing:.08em;animation:pop 2.2s forwards;margin:4px 0}
-.msg.s{font-size:1rem}
+.item{width:74px;height:74px;border-radius:18px;border:2px solid var(--line);background:rgba(10,6,25,.7);display:flex;align-items:center;justify-content:center;font-size:2rem;font-weight:900;transition:transform .15s}
+.item.has{border-color:var(--gold);box-shadow:0 0 16px rgba(255,216,74,.5),inset 0 0 14px rgba(255,216,74,.15);animation:bob 1.2s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(-3px)}}
+.item-l{font-size:.6rem;letter-spacing:.15em;margin-top:5px;opacity:.8;font-weight:700}
+.item-l kbd{font:inherit;padding:0 4px;border:1px solid rgba(255,255,255,.35);border-radius:4px;margin-left:4px}
+#feed{position:absolute;left:50%;top:26%;transform:translateX(-50%);text-align:center;width:90%}
+.msg{font-weight:900;font-size:1.45rem;letter-spacing:.08em;animation:pop 2.2s forwards;margin:4px 0;text-shadow:0 2px 8px rgba(0,0,0,.6),0 0 14px currentColor}
+.msg.s{font-size:.95rem}
 @keyframes pop{0%{opacity:0;transform:scale(.6)}10%{opacity:1;transform:scale(1.08)}18%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-30px)}}
 #banner{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);font-size:clamp(2.5rem,9vw,6rem);font-weight:900;font-style:italic;letter-spacing:.08em;text-align:center}
-#fps{position:absolute;left:50%;bottom:2px;transform:translateX(-50%);font-size:.6rem;opacity:.4}
+#fps{position:absolute;left:50%;top:2px;transform:translateX(-50%);font-size:.6rem;opacity:.4}
 #speedfx{position:fixed;inset:-10%;pointer-events:none;z-index:8;opacity:0;background:repeating-conic-gradient(from 0deg at 50% 52%,rgba(160,240,255,.0) 0deg 3deg,rgba(160,240,255,.22) 3.4deg 3.8deg,rgba(160,240,255,0) 4.2deg 7deg);-webkit-mask:radial-gradient(ellipse at 50% 52%,transparent 38%,#000 75%);mask:radial-gradient(ellipse at 50% 52%,transparent 38%,#000 75%)}
 #vign{position:fixed;inset:0;pointer-events:none;z-index:9;box-shadow:inset 0 0 160px rgba(255,0,60,0);transition:box-shadow .2s}
 /* touch */
@@ -133,15 +182,24 @@ button{font:inherit;color:inherit;cursor:pointer}
 #err{position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#300;color:#fbb;font:12px monospace;padding:8px;border:1px solid #f55;white-space:pre-wrap;display:none}
 .opt{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:10px 0}
 .opt select,.opt input{background:#140c2c;color:#eef;border:1px solid var(--line);border-radius:6px;padding:4px 6px}
-@media (max-width:700px){
-  #mini{width:120px;height:120px}
-  .hud-bl{width:170px;bottom:auto;top:62px;left:10px}
-  .speed{font-size:1.6rem}
-  .hud-br{bottom:auto;top:140px;right:14px}
-  .item{width:52px;height:52px;font-size:1.4rem}
-  .hud-bc{bottom:auto;top:84px}
-  .hud-tl .c1{font-size:1.1rem}
-  .hud-tc{top:6px}.stars{font-size:1.2rem}
+@media (max-height:560px){
+  .logo{font-size:2.4rem}.tag,.hint{display:none}.title-wrap{padding:10px}
+  .mapinfo{padding:5px 10px}.mdesc{font-size:.7rem}.mname{font-size:1.05rem}
+  .row.main{margin-bottom:8px}.row.main .btn.big{font-size:1.1rem;padding:10px 26px}
+  .panel{padding:12px 14px}.sumgrid{margin:6px 0 10px;font-size:.88rem}
+}
+@media (max-width:700px),(max-height:520px){
+  .minimap{width:112px;height:112px;right:8px;top:8px}
+  .hud-tl{left:8px;top:8px;padding:5px 10px 6px;min-width:0}
+  .hud-tl .c1{font-size:1.15rem}.hud-tl .c2,.hud-tl .c3{font-size:.68rem}.hl{display:none}
+  .hud-tc{top:6px}.heat{padding:2px 10px 3px}.stars{font-size:1.1rem;letter-spacing:2px}.hstatus{font-size:.56rem}.district{display:none}
+  .hud-bl{transform:scale(.5);transform-origin:top left;left:8px;top:74px;bottom:auto}
+  .hud-bc{bottom:auto;top:58px;width:min(360px,52vw)}
+  .mission{padding:5px 10px}.obj{font-size:.8rem}.sub{font-size:.66rem}
+  #bust{width:180px}
+  .hud-br{bottom:auto;top:128px;right:12px}
+  .item{width:50px;height:50px;font-size:1.3rem;border-radius:12px}
+  #feed{top:34%}.msg{font-size:1.05rem}.msg.s{font-size:.78rem}
 }
 </style>
 </head>
@@ -150,15 +208,37 @@ button{font:inherit;color:inherit;cursor:pointer}
 <div id="vign"></div><div id="speedfx"></div>
 
 <div id="hud" class="hidden">
-  <div class="hud-tl"><div class="c1" id="hCash">$0</div><div class="c2" id="hRun">Run 0 deliveries</div><div class="c3" id="hCombo"></div></div>
-  <div class="hud-tc"><div class="stars" id="hStars">★★★★★</div><div class="hstatus" id="hStatus"></div><div class="district" id="hDistrict"></div></div>
-  <canvas id="mini" width="360" height="360"></canvas>
-  <div class="hud-bl">
-    <div class="speed glow" id="hSpeed" style="color:var(--cyan)">0<small>MPH</small></div>
-    <div class="mlabel">HULL</div><div class="meter" id="hpbar"><i></i></div>
-    <div class="mlabel">NITRO</div><div class="meter" id="nitrobar"><i></i></div>
+  <div class="hud-tl glass">
+    <div class="hl">RUN CASH</div>
+    <div class="c1" id="hCash">$0</div>
+    <div class="c2" id="hRun"></div>
+    <div class="c3" id="hCombo"></div>
   </div>
-  <div class="hud-bc"><div class="obj" id="hObj"></div><div id="bust" class="hidden"><div class="mlabel">BUSTED</div><div class="meter"><i></i></div></div></div>
+  <div class="hud-tc">
+    <div class="heat glass"><div class="stars" id="hStars">★★★★★</div><div class="hstatus" id="hStatus"></div></div>
+    <div class="district" id="hDistrict"></div>
+  </div>
+  <div class="minimap"><canvas id="mini" width="360" height="360"></canvas><div class="mring"></div></div>
+  <div class="hud-bl">
+    <svg id="gauge" viewBox="0 0 200 200" aria-hidden="true">
+      <defs><linearGradient id="gGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2ff3ff"/><stop offset="0.7" stop-color="#8a5cff"/><stop offset="1" stop-color="#ff2bd6"/></linearGradient></defs>
+      <circle cx="100" cy="100" r="98" class="gbg"/>
+      <path class="gtick" d="M19.5 146.5 L14.3 149.5 M8.4 116.1 L4.5 116.8 M8.4 83.9 L4.5 83.2 M19.5 53.5 L14.3 50.5 M40.2 28.8 L37.6 25.7 M68.2 12.6 L66.8 8.8 M100.0 7.0 L100.0 1.0 M131.8 12.6 L133.2 8.8 M159.8 28.8 L162.4 25.7 M180.5 53.5 L185.7 50.5 M191.6 83.9 L195.5 83.2 M191.6 116.1 L195.5 116.8 M180.5 146.5 L185.7 149.5"/>
+      <path class="gtrack" d="M27.3 142.0 A84 84 0 1 1 172.7 142.0" pathLength="100"/>
+      <path id="gSpd" class="gspd" d="M27.3 142.0 A84 84 0 1 1 172.7 142.0" pathLength="100"/>
+      <path class="gtrack thin" d="M41.1 134.0 A68 68 0 0 1 85.9 33.5" pathLength="100"/>
+      <path id="gHull" class="ghull" d="M41.1 134.0 A68 68 0 0 1 85.9 33.5" pathLength="100"/>
+      <path class="gtrack thin" d="M158.9 134.0 A68 68 0 0 0 114.1 33.5" pathLength="100"/>
+      <path id="gNit" class="gnit" d="M158.9 134.0 A68 68 0 0 0 114.1 33.5" pathLength="100"/>
+    </svg>
+    <div class="gnum"><b id="hSpeed">0</b><small>MPH</small></div>
+    <div class="glab l">HULL</div><div class="glab r" id="gNitL">NITRO</div>
+    <div class="gboost" id="gBoost">BOOST</div>
+  </div>
+  <div class="hud-bc">
+    <div class="mission glass" id="hMission"><div class="obj" id="hObj"></div><div class="tbar hidden" id="hTimer"><i></i></div><div class="sub" id="hSub"></div></div>
+    <div id="bust" class="hidden"><div class="blabel">BUSTED</div><div class="meter"><i></i></div></div>
+  </div>
   <div class="hud-br"><div class="item" id="hItem">–</div><div class="item-l" id="hItemL">NO ITEM</div></div>
   <div id="feed"></div>
   <div id="banner"></div>
@@ -179,19 +259,29 @@ button{font:inherit;color:inherit;cursor:pointer}
 <div id="title" class="screen">
   <div class="title-wrap">
     <div class="logo"><span class="a glow">NEON</span> <span class="b glow">GETAWAY</span><small>3D</small></div>
-    <div class="tag">Grab hot cargo across a neon megacity, drift through traffic-free streets at midnight and shake the police drone swarm. The hotter the heat, the bigger the payout.</div>
-    <div class="mapsel">
-      <button class="btn small" id="mPrev" aria-label="Previous map">&#8249;</button>
-      <div class="mapinfo"><div class="mlabel">MAP <span id="mNum"></span></div><div class="mname" id="mName"></div><div class="mdesc" id="mDesc"></div><div class="mbest" id="mBest"></div></div>
-      <button class="btn small" id="mNext" aria-label="Next map">&#8250;</button>
+    <div class="tag">Grab hot cargo, drift the empty midnight streets and shake the police drone swarm. The hotter the heat, the bigger the payout.</div>
+    <div class="pick">
+      <div class="mapsel">
+        <button class="btn small arrow" id="mPrev" aria-label="Previous map">&#8249;</button>
+        <div class="mapinfo"><div class="mtag">MAP <span id="mNum"></span></div><div class="mname" id="mName"></div><div class="mdesc" id="mDesc"></div><div class="mbest" id="mBest"></div></div>
+        <button class="btn small arrow" id="mNext" aria-label="Next map">&#8250;</button>
+      </div>
+      <div class="mapsel carsel">
+        <button class="btn small arrow" id="cPrev" aria-label="Previous car">&#8249;</button>
+        <div class="mapinfo"><div class="mtag">CAR <span id="cNum"></span></div><div class="mname" id="cName"></div><div class="mdesc" id="cPerk"></div></div>
+        <button class="btn small arrow" id="cNext" aria-label="Next car">&#8250;</button>
+      </div>
+    </div>
+    <div class="row main">
+      <button class="btn big" id="bPlay">Drive</button>
     </div>
     <div class="row">
-      <button class="btn big" id="bPlay">Drive</button>
       <button class="btn" id="bGarage">Garage</button>
       <button class="btn" id="bHow">How to play</button>
       <button class="btn" id="bSet">Settings</button>
     </div>
     <div class="bankline" id="tBank"></div>
+    <div class="hint" id="tHint"></div>
   </div>
 </div>
 
@@ -212,6 +302,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     <p>Drive to the <b style="color:var(--gold)">yellow beam</b> to grab cargo, then rush it to the <b style="color:var(--cyan)">cyan drop zone</b> before the timer runs out. Every job raises your <b style="color:var(--red)">heat</b>. More heat means more police drones and bigger payouts.</p>
     <p>When drones get close and you slow down, the busted meter fills. Break line of sight to lose them, and heat cools off. Reach a <b style="color:var(--lime)">green safehouse</b> with zero heat to bank everything. Get busted or wrecked and you pay a 40% fine.</p>
     <table id="howKeys"></table>
+    <p>Pick a <b style="color:var(--cyan)">map</b> and a <b style="color:var(--pink)">car</b> on the title screen. Every car has its own perk (shown in the garage), and some maps change the grip: Glacier Grid is icy.</p>
     <p>Pick up crates on the road: <b style="color:#4aa8ff">N</b> nitro, <b style="color:var(--lime)">+</b> repair, <b style="color:var(--gold)">E</b> EMP, <b style="color:var(--violet)">G</b> ghost, <b style="color:var(--pink)">D</b> decoy. EMP'd drones fall out of the sky; ram them for a bounty.</p>
     <div class="row"><button class="btn" data-close="how">Got it</button></div>
   </div>
@@ -245,21 +336,25 @@ button{font:inherit;color:inherit;cursor:pointer}
 </div>
 
 <div id="pause" class="screen dim hidden">
-  <div class="panel" style="text-align:center;min-width:280px">
+  <div class="panel menu" style="text-align:center;min-width:300px">
     <h2>Paused</h2>
-    <div class="row" style="flex-direction:column;align-items:stretch;gap:10px;margin-top:10px">
+    <div class="pinfo" id="pInfo"></div>
+    <div class="sumgrid small" id="pStats"></div>
+    <div class="row" style="flex-direction:column;align-items:stretch;gap:10px;margin-top:6px">
       <button class="btn big" id="pResume">Resume</button>
       <button class="btn" id="pSet">Settings</button>
-      <button class="btn" id="pQuit">Abandon run (pay fine)</button>
+      <button class="btn danger" id="pQuit">Abandon run (pay fine)</button>
     </div>
   </div>
 </div>
 
 <div id="summary" class="screen dim hidden">
-  <div class="panel" style="text-align:center;min-width:300px">
+  <div class="panel menu" style="text-align:center;min-width:320px">
     <div class="logo" id="sumTitle" style="font-size:3rem">BUSTED</div>
+    <div class="pinfo" id="sumInfo"></div>
+    <div class="badges" id="sumBadges"></div>
     <div class="sumgrid" id="sumGrid"></div>
-    <div class="row"><button class="btn" id="sumGarage">Garage</button><button class="btn big" id="sumAgain">Drive again</button></div>
+    <div class="row"><button class="btn" id="sumGarage">Garage</button><button class="btn" id="sumMenu">Menu</button><button class="btn big" id="sumAgain">Drive again</button></div>
   </div>
 </div>
 <div id="err"></div>
@@ -2706,7 +2801,7 @@ function updateJobs(dt) {
       const drop = randomRoadPoint(j.px, j.pz, 260, 640);
       j.dx = drop.x; j.dz = drop.z; j.phase = 'drop';
       const d = dist2(j.px, j.pz, j.dx, j.dz);
-      j.timer = d / (j.type === 'rush' ? 25 : 18.5) + 14;
+      j.timer = d / (j.type === 'rush' ? 25 : 18.5) + 14; j.timerMax = j.timer;
       j.base = 160 + d * 1.0;
       Markers.pick.group.visible = false; Markers.drop.group.visible = true; Markers.drop.group.position.set(j.dx, 0, j.dz);
       Markers.roof.position.set(0, car.def.roof || 1.75, -0.3); car.mesh.group.add(Markers.roof);
@@ -2862,6 +2957,7 @@ function endRun(result) {
   const bonus = result === 'escaped' ? Math.round(r.cash * 0.1 + r.deliveries * 50) : 0;
   r.fine = fine; r.bonus = bonus; r.banked = r.cash - fine + bonus;
   save.bank += r.banked; save.runs++; save.deliveries += r.deliveries; save.downed += r.downed;
+  r.newBest = r.banked > 0 && r.banked > save.best; r.newMapBest = r.banked > 0 && r.banked > (save.mapBest[mapId] || 0) && !r.newBest; r.newDrift = r.bestDrift > save.bestDrift && r.bestDrift > 0;
   save.best = Math.max(save.best, r.banked); save.mapBest[mapId] = Math.max(save.mapBest[mapId] || 0, r.banked); save.bestDrift = Math.max(save.bestDrift, r.bestDrift); save.maxHeat = Math.max(save.maxHeat, r.maxHeat);
   if (result === 'escaped') save.escapes++;
   persist();
@@ -3019,16 +3115,21 @@ window.addEventListener('keydown', e => {
     if (bound('reset', e.code)) resetCar();
     if (bound('pause', e.code)) UI.pause(true);
   } else if (G.state === 'paused' && bound('pause', e.code)) UI.pause(false);
-  else if (G.state === 'title' && !$('title').classList.contains('hidden')) {
-    if (e.code === 'ArrowLeft' || e.code === 'KeyA') UI.cycleMap(-1);
-    else if (e.code === 'ArrowRight' || e.code === 'KeyD') UI.cycleMap(1);
-    else if (e.code === 'Enter') startRun();
+  else if (G.state !== 'run' && topScreen()) {
+    const tag = document.activeElement && document.activeElement.tagName;
+    if (e.code === 'ArrowUp' || (e.code === 'KeyW' && tag !== 'INPUT')) { e.preventDefault(); menuMove(-1); }
+    else if (e.code === 'ArrowDown' || (e.code === 'KeyS' && tag !== 'INPUT')) { e.preventDefault(); menuMove(1); }
+    else if (e.code === 'ArrowLeft' || e.code === 'KeyA') { e.preventDefault(); navMode = true; menuSide(-1); }
+    else if (e.code === 'ArrowRight' || e.code === 'KeyD') { e.preventDefault(); navMode = true; menuSide(1); }
+    else if (e.code === 'Enter' && topScreen() === 'title' && menuItems('title').indexOf(document.activeElement) < 0) startRun();
+    else if (e.code === 'Escape' && G.state !== 'paused') menuBack();
   }
   if (bound('mute', e.code)) { const m = Audio.toggleMute(); if (G.state === 'run') feed(m ? 'MUTED' : 'SOUND ON', '#fff', true); }
 });
 window.addEventListener('keyup', e => { KEYS[e.code] = false; });
 window.addEventListener('blur', () => { for (const k in KEYS) KEYS[k] = false; if (G.state === 'run') UI.pause(true); });
 let padItemPrev = false, padPausePrev = false, padCamPrev = false, padResetPrev = false;
+const padNav = { v: 0, h: 0, t: 0, a: true, b: true };
 let kbSteer = 0, inT = 0;
 function readInput() {
   const now = performance.now(), dt = clamp((now - (inT || now)) / 1000, 0, 0.1); inT = now;
@@ -3064,10 +3165,69 @@ function readInput() {
     const ps = b(9); if (ps && !padPausePrev) { if (G.state === 'run') UI.pause(true); else if (G.state === 'paused') UI.pause(false); } padPausePrev = ps;
     const cm = b(3); if (cm && !padCamPrev && G.state === 'run') G.camMode = (G.camMode + 1) % 4; padCamPrev = cm;
     const rs = b(10) || b(11); if (rs && !padResetPrev && G.state === 'run') resetCar(); padResetPrev = rs;
+    if (G.state !== 'run') {
+      const ay = p.axes[1] || 0, axm = p.axes[0] || 0;
+      const nv = b(12) || ay < -0.6 ? -1 : b(13) || ay > 0.6 ? 1 : 0, nh = b(14) || axm < -0.6 ? -1 : b(15) || axm > 0.6 ? 1 : 0;
+      const now = performance.now();
+      if (nv && (nv !== padNav.v || now > padNav.t)) { menuMove(nv); padNav.t = now + (nv === padNav.v ? 140 : 380); }
+      if (nh && (nh !== padNav.h || now > padNav.t)) { navMode = true; menuSide(nh); padNav.t = now + (nh === padNav.h ? 180 : 380); }
+      padNav.v = nv; padNav.h = nh;
+      if (b(0) && !padNav.a) { navMode = true; menuPress(); } if (b(1) && !padNav.b) menuBack();
+    }
+    padNav.a = b(0); padNav.b = b(1);
     break;
   }
   IN.throttle = thr; IN.brake = brk; IN.steer = clamp(steer, -1, 1); IN.drift = drift; IN.nitro = nitro;
 }
+// ---------------- Menu navigation (keyboard and gamepad) ----------------
+const MENU_ORDER = ['controls', 'settings', 'how', 'pause', 'summary', 'garage', 'title'];
+let navMode = false;
+function topScreen() { for (const id of MENU_ORDER) if (!$(id).classList.contains('hidden')) return id; return null; }
+function menuItems(id) {
+  const el = $(id); if (!el || !el.querySelectorAll) return [];
+  return Array.from(el.querySelectorAll('button,select,input')).filter(b => !b.disabled && b.offsetParent !== null);
+}
+function setFocus(b) {
+  document.querySelectorAll('.kfocus').forEach(x => x.classList.remove('kfocus'));
+  if (!b) return; b.focus && b.focus(); b.classList.add('kfocus');
+  if (b.scrollIntoView) b.scrollIntoView({ block: 'nearest' });
+}
+function focusFirst(id, prefer) {
+  if (!navMode) return;
+  const items = menuItems(id); if (!items.length) return;
+  setFocus((prefer && $(prefer) && items.indexOf($(prefer)) >= 0) ? $(prefer) : items[0]);
+}
+function menuMove(d) {
+  navMode = true;
+  const id = topScreen(); if (!id) return;
+  const items = menuItems(id); if (!items.length) return;
+  let i = items.indexOf(document.activeElement);
+  i = i < 0 ? (d > 0 ? 0 : items.length - 1) : (i + d + items.length) % items.length;
+  setFocus(items[i]);
+}
+function menuSide(d) {
+  const id = topScreen(), a = document.activeElement;
+  if (a && a.tagName === 'INPUT' && a.type === 'range') { a.value = +a.value + d * (+a.step || 0.05); a.dispatchEvent(new Event('input')); a.dispatchEvent(new Event('change')); return; }
+  if (a && a.tagName === 'SELECT') { a.selectedIndex = clamp(a.selectedIndex + d, 0, a.options.length - 1); a.dispatchEvent(new Event('change')); return; }
+  if (id === 'title') { if (a && (a.id === 'cPrev' || a.id === 'cNext')) UI.cycleCar(d); else UI.cycleMap(d); }
+  else if (id === 'garage') { const tabs = Array.from($('gTabs').children), i = tabs.findIndex(t => t.classList.contains('on')); gTab = tabs[(i + d + tabs.length) % tabs.length].dataset.t; UI.renderGarage(); }
+  else menuMove(d);
+}
+function menuBack() {
+  const id = topScreen();
+  if (id === 'pause') UI.pause(false);
+  else if (id === 'garage') UI.title();
+  else if (id === 'summary') UI.title();
+  else if (id && id !== 'title') { const c = $(id).querySelector('[data-close]'); if (c) c.click(); }
+}
+function menuPress() {
+  const a = document.activeElement;
+  if (a && a.tagName === 'INPUT' && a.type === 'checkbox') { a.checked = !a.checked; a.dispatchEvent(new Event('change')); }
+  else if (a && a.click && a !== document.body && menuItems(topScreen()).indexOf(a) >= 0) a.click();
+  else if (topScreen() === 'title') startRun();
+  else menuMove(1);
+}
+window.addEventListener('pointerdown', () => { navMode = false; document.querySelectorAll('.kfocus').forEach(x => x.classList.remove('kfocus')); });
 // put the car back on the nearest road, facing along it
 function resetCar() {
   const r = G.run; if (!r || r.over) return;
@@ -3172,23 +3332,31 @@ function updateHUD(dt) {
   else if (lv > 0) { stEl.textContent = 'EVADING ' + Math.max(0, 4.5 - r.evade).toFixed(1); stEl.style.color = '#2ff3ff'; if (r.evade > 4.5) stEl.textContent = 'COOLING DOWN'; }
   else { stEl.textContent = r.heat > 0.01 ? 'LOW PROFILE' : 'CLEAN'; stEl.style.color = '#7dff6a'; }
   $('hDistrict').textContent = r.district;
-  const mph = Math.round(Math.hypot(car.vx, car.vz) * 2.237);
-  $('hSpeed').innerHTML = mph + '<small>MPH</small>';
-  $('hSpeed').style.color = car.boosting ? '#ff2bd6' : '#2ff3ff';
-  $('hpbar').firstElementChild.style.width = (car.hp / car.st.hp * 100) + '%';
-  $('nitrobar').firstElementChild.style.width = (car.nitro / car.st.nitro * 100) + '%';
-  $('nitrobar').style.opacity = r.empT > 0 ? 0.3 : 1;
-  const j = r.job, obj = $('hObj');
-  if (r.jobDelay > 0) obj.innerHTML = 'Finding next job…';
-  else if (j && j.phase === 'pickup') obj.innerHTML = '<span style="color:' + JOB_TYPES[j.type].col + '">' + JOB_TYPES[j.type].name + '</span> pickup · ' + Math.round(dist2(car.x, car.z, j.px, j.pz)) + 'm';
-  else if (j) obj.innerHTML = 'Deliver <span style="color:' + JOB_TYPES[j.type].col + '">' + JOB_TYPES[j.type].name + '</span> · ' + Math.round(dist2(car.x, car.z, j.dx, j.dz)) + 'm<span class="t">' + Math.max(0, j.timer).toFixed(1) + 's</span>';
-  if (r.level === 0 && r.deliveries > 0) obj.innerHTML += '<div style="font-size:.75rem;color:#7dff6a;margin-top:3px">Clean! Bank it at a green safehouse, or keep going</div>';
-  if (r.spikeT > 0) obj.innerHTML += '<div style="font-size:.75rem;color:#ff8a1f">Tires shredded ' + r.spikeT.toFixed(1) + 's</div>';
-  if (r.empT > 0) obj.innerHTML += '<div style="font-size:.75rem;color:#ffd84a">EMP: nitro offline</div>';
+  const mph = Math.round(Math.hypot(car.vx, car.vz) * 2.237), topMph = car.st.max * 1.42 * 2.237;
+  $('hSpeed').textContent = mph;
+  const dash = (id, f) => { $(id).style.strokeDasharray = (clamp(f, 0, 1) * 100).toFixed(1) + ' 100'; };
+  dash('gSpd', mph / topMph); dash('gHull', car.hp / car.st.hp); dash('gNit', car.nitro / car.st.nitro);
+  const hf = car.hp / car.st.hp; $('gHull').style.stroke = hf > 0.6 ? '#7dff6a' : hf > 0.3 ? '#ffd84a' : '#ff3b5c';
+  $('gNit').style.opacity = r.empT > 0 ? 0.25 : 1; $('gNitL').textContent = r.empT > 0 ? 'EMP' : 'NITRO';
+  $('gBoost').classList.toggle('on', car.boosting);
+  const j = r.job, obj = $('hObj'), tb = $('hTimer'), sub = [];
+  const tag = t => '<span class="tag2" style="color:' + JOB_TYPES[t].col + '">' + JOB_TYPES[t].name + '</span>';
+  if (r.jobDelay > 0) { obj.innerHTML = 'Finding next job…'; tb.classList.add('hidden'); }
+  else if (j && j.phase === 'pickup') { obj.innerHTML = tag(j.type) + 'Pick up · ' + Math.round(dist2(car.x, car.z, j.px, j.pz)) + 'm'; tb.classList.add('hidden'); }
+  else if (j) {
+    const tl = Math.max(0, j.timer);
+    obj.innerHTML = tag(j.type) + 'Deliver · ' + Math.round(dist2(car.x, car.z, j.dx, j.dz)) + 'm<span class="t' + (tl < 6 ? ' low' : '') + '">' + tl.toFixed(1) + 's</span>';
+    tb.classList.remove('hidden'); tb.firstElementChild.style.width = (clamp(tl / (j.timerMax || 30), 0, 1) * 100).toFixed(1) + '%';
+    if (j.type === 'fragile') sub.push('<div style="color:#7dff6a">Cargo condition ' + Math.round(j.frag * 100) + '%</div>');
+  } else { obj.innerHTML = ''; tb.classList.add('hidden'); }
+  if (r.level === 0 && r.deliveries > 0) sub.push('<div style="color:#7dff6a">Clean! Bank it at a green safehouse, or keep going</div>');
+  if (r.spikeT > 0) sub.push('<div style="color:#ff8a1f">Tires shredded ' + r.spikeT.toFixed(1) + 's</div>');
+  if (r.empT > 0) sub.push('<div style="color:#ffd84a">EMP: nitro offline</div>');
+  $('hSub').innerHTML = sub.join('');
   $('bust').classList.toggle('hidden', r.bust <= 0.01);
   $('bust').querySelector('.meter i').style.width = (r.bust * 100) + '%';
   const it = $('hItem');
-  if (r.item) { const T = ITEM_TYPES[r.item]; it.textContent = T.ch; it.style.color = T.col; it.classList.add('has'); $('hItemL').textContent = T.label + (isTouch ? '' : ' [E]'); }
+  if (r.item) { const T = ITEM_TYPES[r.item]; it.textContent = T.ch; it.style.color = T.col; it.classList.add('has'); $('hItemL').innerHTML = T.label + (isTouch ? '' : '<kbd>' + keyName(save.settings.keys.item[0] || save.settings.keys.item[1]) + '</kbd>'); }
   else { it.textContent = '–'; it.style.color = ''; it.classList.remove('has'); $('hItemL').textContent = 'NO ITEM'; }
   const hurt = car.flash > 0 ? 0.5 : (car.hp / car.st.hp < 0.3 ? 0.25 + Math.sin(G.time * 6) * 0.1 : 0);
   { const sp = Math.hypot(car.vx, car.vz), k = clamp((sp - car.st.max * 0.7) / (car.st.max * 0.5), 0, 1) * 0.7 + (car.boosting ? 0.45 : 0);
@@ -3205,7 +3373,8 @@ const UI = {
     G.state = 'title'; clearRunObjects(); if (!car) buildPlayerCar();
     placeCar(3 * C, 3 * C + 40, 0.6);
     this.show('title'); $('hud').classList.add('hidden'); $('touch').classList.add('hidden');
-    this.renderMap();
+    this.renderMap(); this.renderCarPick();
+    $('tHint').textContent = isTouch ? '' : '← → change map · ↑ ↓ move · Enter drive';
     $('tBank').textContent = save.bank > 0 ? 'BANK ' + fmt(save.bank) + (save.best ? ' · BEST RUN ' + fmt(save.best) : '') : '';
   },
   renderMap() {
@@ -3214,13 +3383,31 @@ const UI = {
     $('mName').style.color = '#' + new THREE.Color(m.districts[0].col).getHexString();
     const b = save.mapBest[mapId]; $('mBest').textContent = b ? 'BEST HERE ' + fmt(b) : '';
   },
+  renderCarPick() {
+    const own = CAR_ORDER.filter(id => save.cars.indexOf(id) >= 0), c = CARS[save.car];
+    $('cNum').textContent = (own.indexOf(save.car) + 1) + ' / ' + own.length + ' OWNED'; $('cName').textContent = c.name.toUpperCase();
+    $('cName').style.color = '#' + new THREE.Color(PAINTS[save.paint].c).getHexString();
+    $('cPerk').textContent = c.perkTxt || c.desc;
+    $('cPrev').disabled = $('cNext').disabled = own.length < 2;
+  },
+  cycleCar(d) {
+    const own = CAR_ORDER.filter(id => save.cars.indexOf(id) >= 0); if (own.length < 2) return;
+    save.car = own[(own.indexOf(save.car) + d + own.length) % own.length]; persist();
+    buildPlayerCar(); placeCar(3 * C, 3 * C + 40, 0.6); this.renderCarPick();
+  },
   cycleMap(d) {
     const i = (MAP_ORDER.indexOf(mapId) + d + MAP_ORDER.length) % MAP_ORDER.length;
     save.map = MAP_ORDER[i]; persist(); setMap(save.map); this.renderMap();
   },
   showRun() { this.show(null); $('hud').classList.remove('hidden'); $('touch').classList.toggle('hidden', !isTouch); $('banner').textContent = ''; $('feed').innerHTML = ''; },
   pause(on) {
-    if (on && G.state === 'run') { G.state = 'paused'; this.show('pause'); if (Audio.ctx) Audio.ctx.suspend(); }
+    if (on && G.state === 'run') {
+      G.state = 'paused'; this.show('pause'); if (Audio.ctx) Audio.ctx.suspend();
+      const r = G.run;
+      $('pInfo').textContent = MAP.name.toUpperCase() + ' · ' + CARS[save.car].name.toUpperCase();
+      $('pStats').innerHTML = [['Run cash', fmt(r.cash)], ['Deliveries', r.deliveries], ['Heat', '★'.repeat(r.level) || 'none'], ['Time', Math.floor(r.time / 60) + ':' + String(Math.floor(r.time % 60)).padStart(2, '0')], ['Fine if you quit', fmt(Math.round(r.cash * 0.4))]].map(x => '<span>' + x[0] + '</span><span>' + x[1] + '</span>').join('');
+      focusFirst('pause');
+    }
     else if (!on && G.state === 'paused') { G.state = 'run'; this.show(null); Audio.resume(); }
   },
   banner(text, col) { const b = $('banner'); b.textContent = text; b.style.color = col; b.className = 'glow'; $('touch').classList.add('hidden'); },
@@ -3232,7 +3419,10 @@ const UI = {
     if (r.fine) rows.push(['Fine (40%)', '-' + fmt(r.fine)]);
     if (r.bonus) rows.push(['Escape bonus', '+' + fmt(r.bonus)]);
     rows.push(['Banked', '<b>' + fmt(r.banked) + '</b>'], ['Max heat', '★'.repeat(r.maxHeat) || '–'], ['Drones downed', r.downed], ['Best drift', fmt(r.bestDrift)], ['Time', Math.floor(r.time / 60) + ':' + String(Math.floor(r.time % 60)).padStart(2, '0')], ['Bank total', fmt(save.bank)]);
-    $('sumGrid').innerHTML = rows.map(x => '<span>' + x[0] + '</span><span>' + x[1] + '</span>').join('');
+    $('sumGrid').innerHTML = rows.map((x, i) => '<span style="animation-delay:' + (i * 0.07).toFixed(2) + 's">' + x[0] + '</span><span style="animation-delay:' + (i * 0.07 + 0.03).toFixed(2) + 's">' + x[1] + '</span>').join('');
+    $('sumInfo').textContent = MAP.name.toUpperCase() + ' · ' + CARS[save.car].name.toUpperCase();
+    $('sumBadges').innerHTML = [r.newBest && 'NEW BEST RUN', r.newMapBest && 'BEST ON THIS MAP', r.newDrift && 'NEW DRIFT RECORD'].filter(Boolean).map(b => '<span>' + b + '</span>').join('');
+    focusFirst('summary', 'sumAgain');
   },
   garage() {
     G.state = 'garage'; clearRunObjects(); buildPlayerCar(); placeCar(3 * C, 3 * C + 40, 0.6);
@@ -3244,7 +3434,7 @@ const UI = {
     for (const b of $('gTabs').children) b.classList.toggle('on', b.dataset.t === gTab);
     const body = $('gBody'); let h = '';
     if (gTab === 'cars') {
-      h += '<h2>Cars</h2>';
+      h += '<h2>Cars <span style="opacity:.55;font-size:.75rem;letter-spacing:.1em">' + save.cars.length + ' / ' + CAR_ORDER.length + ' owned</span></h2>';
       const mx = { accel: 36, max: 56, grip: 11.5, hp: 200, nitro: 145 };
       for (const id of CAR_ORDER) {
         const c = CARS[id], own = save.cars.indexOf(id) >= 0, sel = save.car === id;
@@ -3276,6 +3466,7 @@ function bindUI() {
   on('pResume', () => UI.pause(false)); on('pSet', () => UI.openSettings('pause'));
   on('pQuit', () => { G.state = 'run'; UI.show(null); Audio.resume(); endRun('busted'); });
   on('sumGarage', () => UI.garage()); on('sumAgain', startRun);
+  on('sumMenu', () => UI.title()); on('cPrev', () => UI.cycleCar(-1)); on('cNext', () => UI.cycleCar(1));
   document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => { Audio.click(); if (b.dataset.close === 'controls') { rebind = null; UI.show('settings'); return; } if (b.dataset.close === 'settings') UI.show(UI.settingsBack === 'pause' ? 'pause' : G.state === 'garage' ? 'garage' : 'title'); else UI.show(G.state === 'garage' ? 'garage' : 'title'); }));
   $('gTabs').addEventListener('click', e => { const t = e.target.dataset && e.target.dataset.t; if (t) { gTab = t; Audio.click(); UI.renderGarage(); } });
   $('gBody').addEventListener('click', e => {
