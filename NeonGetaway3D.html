@@ -101,6 +101,16 @@ button{font:inherit;color:inherit;cursor:pointer}
 #stick i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(47,243,255,.35);box-shadow:0 0 14px var(--cyan)}
 .tb{position:absolute;pointer-events:auto;border-radius:50%;border:2px solid rgba(255,255,255,.3);background:rgba(20,10,40,.55);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:.72rem;letter-spacing:.08em}
 .tb.on{background:rgba(255,43,214,.45);border-color:var(--pink)}
+#tLeft,#tRight{bottom:26px;width:92px;height:92px;font-size:1.6rem;display:none}
+#tLeft{left:18px}#tRight{left:124px}
+#touch.btnsteer #tLeft,#touch.btnsteer #tRight{display:flex}
+#touch.btnsteer #steer,#touch.tiltsteer #steer{display:none}
+.ctl{display:grid;grid-template-columns:1fr auto auto;gap:6px 8px;align-items:center}
+.ctl span{font-size:.9rem}
+.ctl button{min-width:78px;background:#140c2c;color:#eef;border:1px solid var(--line);border-radius:7px;padding:5px 8px;font-weight:700;cursor:pointer}
+.ctl button.wait{border-color:var(--pink);color:var(--pink);animation:pulse .6s infinite alternate}
+@keyframes pulse{to{box-shadow:0 0 12px var(--pink)}}
+.muted{color:#a9a3c9}
 #tGas{right:18px;bottom:24px;width:96px;height:96px;border-color:rgba(125,255,106,.6)}
 #tBrake{right:126px;bottom:18px;width:70px;height:70px;border-color:rgba(255,59,92,.6)}
 #tDrift{right:118px;bottom:100px;width:66px;height:66px}
@@ -149,6 +159,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 <div id="touch" class="hidden">
   <div class="tz" id="steer"><div id="stick"><i></i></div></div>
+  <div class="tb" id="tLeft">◀</div><div class="tb" id="tRight">▶</div>
   <div class="tb" id="tGas">GAS</div>
   <div class="tb" id="tBrake">BRAKE</div>
   <div class="tb" id="tDrift">DRIFT</div>
@@ -187,17 +198,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     <h2>How to play</h2>
     <p>Drive to the <b style="color:var(--gold)">yellow beam</b> to grab cargo, then rush it to the <b style="color:var(--cyan)">cyan drop zone</b> before the timer runs out. Every job raises your <b style="color:var(--red)">heat</b>. More heat means more police drones and bigger payouts.</p>
     <p>When drones get close and you slow down, the busted meter fills. Break line of sight to lose them, and heat cools off. Reach a <b style="color:var(--lime)">green safehouse</b> with zero heat to bank everything. Get busted or wrecked and you pay a 40% fine.</p>
-    <table>
-      <tr><td>W / ↑</td><td>Accelerate</td></tr>
-      <tr><td>S / ↓</td><td>Brake / reverse</td></tr>
-      <tr><td>A D / ← →</td><td>Steer</td></tr>
-      <tr><td>Space</td><td>Handbrake drift (drifting fills nitro and pays cash)</td></tr>
-      <tr><td>Shift</td><td>Nitro boost</td></tr>
-      <tr><td>E / Q</td><td>Use item: EMP blast, Ghost cloak or Decoy</td></tr>
-      <tr><td>C</td><td>Change camera</td></tr>
-      <tr><td>M / P</td><td>Mute / pause</td></tr>
-      <tr><td>Gamepad</td><td>RT gas, LT brake, A drift, B nitro, X item</td></tr>
-    </table>
+    <table id="howKeys"></table>
     <p>Pick up crates on the road: <b style="color:#4aa8ff">N</b> nitro, <b style="color:var(--lime)">+</b> repair, <b style="color:var(--gold)">E</b> EMP, <b style="color:var(--violet)">G</b> ghost, <b style="color:var(--pink)">D</b> decoy. EMP'd drones fall out of the sky; ram them for a bounty.</p>
     <div class="row"><button class="btn" data-close="how">Got it</button></div>
   </div>
@@ -211,9 +212,22 @@ button{font:inherit;color:inherit;cursor:pointer}
     <div class="opt"><span>Rain</span><input type="checkbox" id="sRain"></div>
     <div class="opt"><span>Music</span><input type="range" id="sMusic" min="0" max="1" step="0.05"></div>
     <div class="opt"><span>Sound FX</span><input type="range" id="sSfx" min="0" max="1" step="0.05"></div>
+    <div class="opt"><span>Steering sensitivity</span><input type="range" id="sSens" min="0.6" max="1.5" step="0.05"></div>
+    <div class="opt"><span>Touch steering</span><select id="sSteer"><option value="stick">Thumb stick</option><option value="buttons">Left / right buttons</option><option value="tilt">Tilt phone</option></select></div>
     <div class="opt"><span>Auto-gas (touch)</span><input type="checkbox" id="sAuto"></div>
+    <div class="opt"><span>Keyboard</span><button class="btn small" id="sKeys">Change keys</button></div>
     <div class="opt"><span>Show FPS</span><input type="checkbox" id="sFps"></div>
     <div class="row" style="margin-top:12px"><button class="btn small" id="sReset" style="border-color:var(--red)">Reset save</button><button class="btn" data-close="settings">Done</button></div>
+  </div>
+</div>
+
+<div id="controls" class="screen dim hidden">
+  <div class="panel" style="min-width:320px;max-height:92vh;overflow:auto">
+    <h2>Keyboard</h2>
+    <div class="muted" style="font-size:.8rem;margin-bottom:8px">Click a key, then press the new one. Esc cancels.</div>
+    <div id="ctlList" class="ctl"></div>
+    <div class="muted" style="font-size:.78rem;margin-top:10px">Gamepad: RT gas · LT brake · stick or d-pad steer · A drift · B / RB nitro · X / LB item · Y camera · Back look back · stick click reset · Start pause</div>
+    <div class="row" style="margin-top:12px"><button class="btn small" id="cDefault">Defaults</button><button class="btn" data-close="controls">Done</button></div>
   </div>
 </div>
 
@@ -1182,10 +1196,11 @@ window.addEventListener('error', e => {
 
 // ---------------- Save data ----------------
 const SAVE_KEY = 'neonGetaway3d.v1';
+const DEFAULT_KEYS = () => ({ gas: ['KeyW', 'ArrowUp'], brake: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], drift: ['Space', ''], nitro: ['ShiftLeft', 'ShiftRight'], item: ['KeyE', 'KeyQ'], cam: ['KeyC', ''], back: ['KeyB', ''], reset: ['KeyR', ''], pause: ['Escape', 'KeyP'], mute: ['KeyM', ''] });
 const DEFAULT_SAVE = {
   bank: 0, up: { engine: 0, tires: 0, nitro: 0, armor: 0, jammer: 0, scanner: 0 },
   cars: ['volt'], car: 'volt', paint: 0, best: 0, deliveries: 0, runs: 0, escapes: 0, downed: 0, bestDrift: 0, maxHeat: 0,
-  settings: { quality: 'med', cap: 60, rain: true, music: 0.55, sfx: 0.8, autoGas: true, fps: false }
+  settings: { keys: DEFAULT_KEYS(), sens: 1, steerMode: 'stick', quality: 'med', cap: 60, rain: true, music: 0.55, sfx: 0.8, autoGas: true, fps: false }
 };
 function clone(o) { return JSON.parse(JSON.stringify(o)); }
 function mergeInto(base, src) {
@@ -2085,7 +2100,7 @@ function updateCar(dt) {
   car.vx = fx * vf + rx * vr; car.vz = fz * vf + rz * vr;
   // steering
   car.steer = lerp(car.steer, IN.steer, 1 - Math.exp(-10 * dt));
-  const rate = (2.0 + (1 - car.gk) * 1.6) * clamp(sp / 5, 0, 1) * (1 - clamp(sp / (st.max * 1.5), 0, 0.42));
+  const rate = (save.settings.sens || 1) * (2.0 + (1 - car.gk) * 1.6) * clamp(sp / 5, 0, 1) * (1 - clamp(sp / (st.max * 1.5), 0, 0.42));
   car.a -= car.steer * rate * dt * (vf < -0.5 ? -1 : 1);
   car.x += car.vx * dt; car.z += car.vz * dt;
   // drifting
@@ -2610,6 +2625,9 @@ function updateRun(dt) {
     return;
   }
   r.time += dt;
+  if (r.resetCD > 0) r.resetCD -= dt;
+  // stuck against something? suggest the reset key
+  if (IN.throttle > 0 && Math.hypot(car.vx, car.vz) < 1.5) { r.stuckT = (r.stuckT || 0) + dt; if (r.stuckT > 2.5) { r.stuckT = -6; feed('STUCK? PRESS ' + keyName(save.settings.keys.reset[0] || save.settings.keys.reset[1]) + ' TO RESET', '#9fb6ff', true); } } else if ((r.stuckT || 0) > 0) r.stuckT = 0; else if (r.stuckT < 0) r.stuckT += dt;
   if (IN.item) { IN.item = false; useItem(); }
   updateCar(dt);
   if (r.over) return;
@@ -2805,46 +2823,90 @@ const Audio = {
 
 // ---------------- Input ----------------
 const KEYS = {};
-const TOUCH = { steer: 0, gas: false, brake: false, drift: false, nitro: false };
+const TOUCH = { steer: 0, gas: false, brake: false, drift: false, nitro: false, left: false, right: false, tilt: 0 };
+const ACTIONS = [['gas', 'Accelerate'], ['brake', 'Brake / reverse'], ['left', 'Steer left'], ['right', 'Steer right'], ['drift', 'Handbrake drift'], ['nitro', 'Nitro boost'], ['item', 'Use item'], ['cam', 'Change camera'], ['back', 'Look back (hold)'], ['reset', 'Reset car'], ['pause', 'Pause'], ['mute', 'Mute']];
+const keyName = c => !c ? '—' : c.startsWith('Key') ? c.slice(3) : c.startsWith('Digit') ? c.slice(5) : ({ ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', ShiftLeft: 'L-Shift', ShiftRight: 'R-Shift', ControlLeft: 'L-Ctrl', ControlRight: 'R-Ctrl', AltLeft: 'L-Alt', AltRight: 'R-Alt', Escape: 'Esc', Space: 'Space', Enter: 'Enter', Tab: 'Tab', Backspace: 'Bksp' })[c] || c.replace('Numpad', 'Num ');
+const bound = (act, code) => { const k = save.settings.keys[act]; return !!k && k.indexOf(code) >= 0; };
+const held = act => { const k = save.settings.keys[act]; return !!k && (KEYS[k[0]] || KEYS[k[1]]); };
+let rebind = null; // { act, slot }
+const GAME_KEYS = () => { const out = []; for (const a in save.settings.keys) for (const c of save.settings.keys[a]) if (c) out.push(c); return out; };
 window.addEventListener('keydown', e => {
-  if (e.repeat && (e.code === 'KeyE' || e.code === 'KeyQ')) return;
+  if (rebind) {
+    e.preventDefault();
+    if (e.code !== 'Escape') {
+      const K = save.settings.keys;
+      for (const a in K) for (let i = 0; i < 2; i++) if (K[a][i] === e.code) K[a][i] = ''; // a key does one thing
+      K[rebind.act][rebind.slot] = e.code; persist();
+    }
+    rebind = null; UI.renderControls(); return;
+  }
+  const first = !e.repeat;
   KEYS[e.code] = true; Audio.init(); Audio.resume();
-  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].indexOf(e.code) >= 0 && G.state === 'run') e.preventDefault();
+  if (G.state === 'run' && GAME_KEYS().indexOf(e.code) >= 0) e.preventDefault();
+  if (!first) return;
   if (G.state === 'run') {
-    if (e.code === 'KeyE' || e.code === 'KeyQ') IN.item = true;
-    if (e.code === 'KeyC') G.camMode = (G.camMode + 1) % 3;
-    if (e.code === 'Escape' || e.code === 'KeyP') UI.pause(true);
-  } else if (G.state === 'paused' && (e.code === 'Escape' || e.code === 'KeyP')) UI.pause(false);
-  if (e.code === 'KeyM') { const m = Audio.toggleMute(); if (G.state === 'run') feed(m ? 'MUTED' : 'SOUND ON', '#fff', true); }
+    if (bound('item', e.code)) IN.item = true;
+    if (bound('cam', e.code)) { G.camMode = (G.camMode + 1) % 4; feed(['CHASE CAM', 'FAR CAM', 'TOP-DOWN CAM', 'HOOD CAM'][G.camMode], '#9fb6ff', true); }
+    if (bound('reset', e.code)) resetCar();
+    if (bound('pause', e.code)) UI.pause(true);
+  } else if (G.state === 'paused' && bound('pause', e.code)) UI.pause(false);
+  if (bound('mute', e.code)) { const m = Audio.toggleMute(); if (G.state === 'run') feed(m ? 'MUTED' : 'SOUND ON', '#fff', true); }
 });
 window.addEventListener('keyup', e => { KEYS[e.code] = false; });
 window.addEventListener('blur', () => { for (const k in KEYS) KEYS[k] = false; if (G.state === 'run') UI.pause(true); });
-let padItemPrev = false, padPausePrev = false, padCamPrev = false;
+let padItemPrev = false, padPausePrev = false, padCamPrev = false, padResetPrev = false;
+let kbSteer = 0, inT = 0;
 function readInput() {
-  const k = KEYS;
-  let thr = (k.KeyW || k.ArrowUp) ? 1 : 0, brk = (k.KeyS || k.ArrowDown) ? 1 : 0;
-  let steer = ((k.KeyD || k.ArrowRight) ? 1 : 0) - ((k.KeyA || k.ArrowLeft) ? 1 : 0);
-  let drift = !!k.Space, nitro = !!(k.ShiftLeft || k.ShiftRight);
+  const now = performance.now(), dt = clamp((now - (inT || now)) / 1000, 0, 0.1); inT = now;
+  let thr = held('gas') ? 1 : 0, brk = held('brake') ? 1 : 0;
+  // keyboard steering ramps in (taps make small corrections) and snaps back fast
+  const target = (held('right') ? 1 : 0) - (held('left') ? 1 : 0);
+  if (target === 0) kbSteer = Math.abs(kbSteer) < dt * 9 ? 0 : kbSteer - Math.sign(kbSteer) * dt * 9;
+  else { if (Math.sign(kbSteer) === -target) kbSteer = 0; kbSteer = clamp(kbSteer + target * dt * 6.5, -1, 1); }
+  let steer = kbSteer;
+  let drift = held('drift'), nitro = held('nitro');
+  G.lookBack = held('back');
   if (isTouch && G.state === 'run') {
     if (TOUCH.gas || (save.settings.autoGas && !TOUCH.brake)) thr = Math.max(thr, 1);
     if (TOUCH.brake) brk = 1;
-    if (Math.abs(TOUCH.steer) > 0.05) steer = TOUCH.steer;
+    const mode = save.settings.steerMode;
+    if (mode === 'buttons') { const t = (TOUCH.right ? 1 : 0) - (TOUCH.left ? 1 : 0); if (t) steer = t; }
+    else if (mode === 'tilt') { if (Math.abs(TOUCH.tilt) > 0.04) steer = TOUCH.tilt; }
+    else if (Math.abs(TOUCH.steer) > 0.05) steer = TOUCH.steer;
     drift = drift || TOUCH.drift; nitro = nitro || TOUCH.nitro;
   }
   const pads = navigator.getGamepads ? navigator.getGamepads() : [];
   for (const p of pads) {
     if (!p) continue;
-    const ax = p.axes[0] || 0; if (Math.abs(ax) > 0.15) steer = ax;
     const b = i => p.buttons[i] && (p.buttons[i].pressed || p.buttons[i].value > 0.2);
+    let ax = p.axes[0] || 0;
+    if (Math.abs(ax) > 0.12) { const s = Math.sign(ax), m = (Math.abs(ax) - 0.12) / 0.88; steer = s * Math.pow(m, 1.5); }
+    if (b(14)) steer = -1; if (b(15)) steer = 1;
     if (b(7)) thr = Math.max(thr, p.buttons[7].value || 1);
     if (b(6)) brk = Math.max(brk, p.buttons[6].value || 1);
     if (b(0)) drift = true; if (b(1) || b(5)) nitro = true;
+    if (b(8)) G.lookBack = true;
     const it = b(2) || b(4); if (it && !padItemPrev && G.state === 'run') IN.item = true; padItemPrev = it;
     const ps = b(9); if (ps && !padPausePrev) { if (G.state === 'run') UI.pause(true); else if (G.state === 'paused') UI.pause(false); } padPausePrev = ps;
-    const cm = b(3); if (cm && !padCamPrev && G.state === 'run') G.camMode = (G.camMode + 1) % 3; padCamPrev = cm;
+    const cm = b(3); if (cm && !padCamPrev && G.state === 'run') G.camMode = (G.camMode + 1) % 4; padCamPrev = cm;
+    const rs = b(10) || b(11); if (rs && !padResetPrev && G.state === 'run') resetCar(); padResetPrev = rs;
     break;
   }
   IN.throttle = thr; IN.brake = brk; IN.steer = clamp(steer, -1, 1); IN.drift = drift; IN.nitro = nitro;
+}
+// put the car back on the nearest road, facing along it
+function resetCar() {
+  const r = G.run; if (!r || r.over) return;
+  if ((r.resetCD || 0) > 0) { feed('RESET READY IN ' + Math.ceil(r.resetCD) + 's', '#9fb6ff', true); return; }
+  r.resetCD = 4;
+  const kx = clamp(Math.round(car.x / C), 0, N), kz = clamp(Math.round(car.z / C), 0, N);
+  const dV = Math.abs(car.x - kx * C), dH = Math.abs(car.z - kz * C);
+  let a;
+  if (dV < dH) { car.x = kx * C + clamp(car.x - kx * C, -4, 4); car.z = clamp(car.z, 0, SIZE); a = Math.cos(car.a) >= 0 ? 0 : Math.PI; }
+  else { car.z = kz * C + clamp(car.z - kz * C, -4, 4); car.x = clamp(car.x, 0, SIZE); a = Math.sin(car.a) >= 0 ? Math.PI / 2 : -Math.PI / 2; }
+  car.a = a; car.vx = car.vz = 0; car.rearPrev = null; car.gk = 1;
+  Particles.burst(car.x, 1, car.z, 24, 6, 0.4, 0.5, 0.05, PAINTS[save.paint].c, 1, 0);
+  feed('CAR RESET', '#9fb6ff', true);
 }
 function setupTouch() {
   if (!isTouch) return;
@@ -2860,6 +2922,14 @@ function setupTouch() {
     const off = () => { TOUCH[key] = false; el.classList.remove('on'); };
     el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off); el.addEventListener('pointerleave', off);
   };
+  hold('tLeft', 'left'); hold('tRight', 'right');
+  window.addEventListener('deviceorientation', e => {
+    if (save.settings.steerMode !== 'tilt') return;
+    const ang = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+    const v = ang === 90 ? e.beta : (ang === -90 || ang === 270) ? -e.beta : e.gamma;
+    TOUCH.tilt = clamp((v || 0) / 28, -1, 1);
+  });
+  applyTouchMode();
   hold('tGas', 'gas'); hold('tBrake', 'brake'); hold('tDrift', 'drift'); hold('tNitro', 'nitro');
   $('tItem').addEventListener('pointerdown', e => { IN.item = true; e.preventDefault(); });
   $('tPause').addEventListener('pointerdown', e => { UI.pause(true); e.preventDefault(); });
@@ -2956,7 +3026,7 @@ function updateHUD(dt) {
 // ---------------- Screens ----------------
 let gTab = 'cars';
 const UI = {
-  show(id) { for (const s of ['title', 'garage', 'how', 'settings', 'pause', 'summary']) $(s).classList.add('hidden'); if (id) $(id).classList.remove('hidden'); $('speedfx').style.opacity = 0; },
+  show(id) { for (const s of ['title', 'garage', 'how', 'settings', 'controls', 'pause', 'summary']) $(s).classList.add('hidden'); if (id) $(id).classList.remove('hidden'); $('speedfx').style.opacity = 0; },
   title() {
     G.state = 'title'; clearRunObjects(); if (!car) buildPlayerCar();
     placeCar(3 * C, 3 * C + 40, 0.6);
@@ -3014,13 +3084,13 @@ const UI = {
 };
 function bindUI() {
   const on = (id, fn) => $(id).addEventListener('click', () => { Audio.init(); Audio.resume(); Audio.click(); fn(); });
-  on('bPlay', startRun); on('bGarage', () => UI.garage()); on('bHow', () => UI.show('how'));
+  on('bPlay', startRun); on('bGarage', () => UI.garage()); on('bHow', () => { UI.renderHowKeys(); UI.show('how'); });
   on('bSet', () => { UI.openSettings('title'); });
   on('gBack', () => UI.title()); on('gDrive', startRun);
   on('pResume', () => UI.pause(false)); on('pSet', () => UI.openSettings('pause'));
   on('pQuit', () => { G.state = 'run'; UI.show(null); Audio.resume(); endRun('busted'); });
   on('sumGarage', () => UI.garage()); on('sumAgain', startRun);
-  document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => { Audio.click(); if (b.dataset.close === 'settings') UI.show(UI.settingsBack === 'pause' ? 'pause' : G.state === 'garage' ? 'garage' : 'title'); else UI.show(G.state === 'garage' ? 'garage' : 'title'); }));
+  document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => { Audio.click(); if (b.dataset.close === 'controls') { rebind = null; UI.show('settings'); return; } if (b.dataset.close === 'settings') UI.show(UI.settingsBack === 'pause' ? 'pause' : G.state === 'garage' ? 'garage' : 'title'); else UI.show(G.state === 'garage' ? 'garage' : 'title'); }));
   $('gTabs').addEventListener('click', e => { const t = e.target.dataset && e.target.dataset.t; if (t) { gTab = t; Audio.click(); UI.renderGarage(); } });
   $('gBody').addEventListener('click', e => {
     const d = e.target.dataset || {}; let changed = false;
@@ -3031,7 +3101,15 @@ function bindUI() {
     if (changed) { persist(); buildPlayerCar(); placeCar(3 * C, 3 * C + 40, car ? car.a : 0.6); UI.renderGarage(); }
   });
   // settings
-  const S = save.settings;
+  const S = new Proxy({}, { get: (t, k) => save.settings[k], set: (t, k, v) => { save.settings[k] = v; return true; } });
+  $('sSens').addEventListener('input', e => { S.sens = +e.target.value; persist(); });
+  $('sSteer').addEventListener('change', async e => {
+    S.steerMode = e.target.value; persist(); applyTouchMode();
+    if (S.steerMode === 'tilt' && window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) { try { await DeviceOrientationEvent.requestPermission(); } catch (er) { } }
+  });
+  $('sKeys').addEventListener('click', () => { Audio.click(); UI.renderControls(); UI.show('controls'); });
+  $('cDefault').addEventListener('click', () => { Audio.click(); save.settings.keys = DEFAULT_KEYS(); persist(); rebind = null; UI.renderControls(); });
+  $('ctlList').addEventListener('click', e => { const d = e.target.dataset; if (!d || !d.act) return; Audio.click(); rebind = { act: d.act, slot: +d.slot }; UI.renderControls(); });
   $('sQuality').addEventListener('change', e => { S.quality = e.target.value; persist(); setupPost(); });
   $('sRain').addEventListener('change', e => { S.rain = e.target.checked; persist(); });
   $('sMusic').addEventListener('input', e => { S.music = +e.target.value; persist(); Audio.applyVolumes(); });
@@ -3041,16 +3119,34 @@ function bindUI() {
   $('sCap').addEventListener('change', e => { S.cap = +e.target.value; persist(); });
   $('sReset').addEventListener('click', () => { if (confirm('Erase your bank, cars and upgrades?')) { save = clone(DEFAULT_SAVE); persist(); UI.title(); } });
 }
+UI.renderControls = function () {
+  const K = save.settings.keys;
+  $('ctlList').innerHTML = ACTIONS.map(([a, label]) => '<span>' + label + '</span>' + [0, 1].map(i => '<button data-act="' + a + '" data-slot="' + i + '"' + (rebind && rebind.act === a && rebind.slot === i ? ' class="wait">press…' : '>' + keyName(K[a] && K[a][i])) + '</button>').join('')).join('');
+};
+UI.renderHowKeys = function () {
+  const K = save.settings.keys, n = a => [K[a][0], K[a][1]].filter(Boolean).map(keyName).join(' / ') || '—';
+  const rows = [[n('gas'), 'Accelerate'], [n('brake'), 'Brake / reverse'], [n('left') + ' · ' + n('right'), 'Steer'], [n('drift'), 'Handbrake drift (drifting fills nitro and pays cash)'], [n('nitro'), 'Nitro boost'], [n('item'), 'Use item: EMP blast, Ghost cloak or Decoy'], [n('cam'), 'Change camera (chase, far, top-down, hood)'], [n('back'), 'Hold to look back'], [n('reset'), 'Reset car onto the road'], [n('mute') + ' · ' + n('pause'), 'Mute · pause'], ['Gamepad', 'RT gas, LT brake, A drift, B nitro, X item, Y camera']];
+  $('howKeys').innerHTML = rows.map(r => '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td></tr>').join('') + '<tr><td colspan="2" style="color:#a9a3c9">Change any key in Settings → Change keys.</td></tr>';
+};
+function applyTouchMode() {
+  const t = $('touch'), m = save.settings.steerMode;
+  t.classList.toggle('btnsteer', m === 'buttons'); t.classList.toggle('tiltsteer', m === 'tilt');
+}
 UI.openSettings = function (back) {
   this.settingsBack = back; const S = save.settings;
-  $('sQuality').value = S.quality; $('sRain').checked = S.rain; $('sMusic').value = S.music; $('sSfx').value = S.sfx; $('sAuto').checked = S.autoGas; $('sFps').checked = S.fps; $('sCap').value = String(S.cap || 0);
+  $('sQuality').value = S.quality; $('sRain').checked = S.rain; $('sMusic').value = S.music; $('sSfx').value = S.sfx; $('sAuto').checked = S.autoGas; $('sFps').checked = S.fps; $('sCap').value = String(S.cap || 0); $('sSens').value = S.sens || 1; $('sSteer').value = S.steerMode || 'stick';
   this.show('settings');
 };
 
 // ---------------- Camera ----------------
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
 let orbit = 0;
+function carBodyVisible(v) {
+  if (!car || !car.mesh || car.mesh.bodyVis === v) return; car.mesh.bodyVis = v;
+  car.mesh.group.traverse(o => { if (o.isMesh || o.isSprite || o.isPoints) o.visible = v; });
+}
 function updateCamera(dt) {
+  if (car && car.mesh && G.state !== 'run' && G.state !== 'paused') carBodyVisible(true);
   if (G.state === 'title') {
     orbit += dt * 0.05;
     const cx = SIZE / 2, cz = SIZE / 2, rad = 330;
@@ -3065,12 +3161,24 @@ function updateCamera(dt) {
     return;
   }
   if (!car) return;
-  const modes = [[8.6, 3.6, 0.12], [13, 6, 0.12], [26, 24, 0.0]];
-  const [dist, hgt] = modes[G.camMode];
+  const modes = [[8.6, 3.6, 0.12], [13, 6, 0.12], [26, 24, 0.0], [0, 0, 0]];
+  if (G.camMode === 3 && !G.lookBack) { // hood cam
+    const hx = Math.sin(car.a), hz = Math.cos(car.a), sp0 = Math.hypot(car.vx, car.vz);
+    camPos.set(car.x + hx * 0.4, 1.55 + car.bounce, car.z + hz * 0.4);
+    camera.position.copy(camPos); camLook.set(car.x + hx * 30, 1.2, car.z + hz * 30); camera.lookAt(camLook);
+    camera.rotation.z += car.roll * 0.6;
+    const sh = G.shake; G.shake = Math.max(0, G.shake - dt * 2.5); camera.position.x += rand(-1, 1) * sh * 0.2; camera.position.y += rand(-1, 1) * sh * 0.15;
+    camera.fov = lerp(camera.fov, 72 + (car.boosting ? 14 : 0) + sp0 * 0.15, 1 - Math.exp(-4 * dt)); camera.updateProjectionMatrix();
+    carBodyVisible(false);
+    return;
+  }
+  carBodyVisible(true);
+  const [dist, hgt] = modes[G.camMode === 3 ? 0 : G.camMode];
   const sp = Math.hypot(car.vx, car.vz);
   // look in movement direction blended with heading
   let ha = car.a;
-  if (sp > 4) { const va = Math.atan2(car.vx, car.vz); const vf = car.vx * Math.sin(car.a) + car.vz * Math.cos(car.a); if (vf > 0) ha = car.a + angDiff(car.a, va) * 0.5; }
+  if (G.lookBack) ha = car.a + Math.PI;
+  else if (sp > 4) { const va = Math.atan2(car.vx, car.vz); const vf = car.vx * Math.sin(car.a) + car.vz * Math.cos(car.a); if (vf > 0) ha = car.a + angDiff(car.a, va) * 0.5; }
   const fx = Math.sin(ha), fz = Math.cos(ha);
   const d = dist + sp * 0.06;
   let tx = car.x - fx * d, tz = car.z - fz * d, ty = hgt + sp * 0.02;
@@ -3079,7 +3187,8 @@ function updateCamera(dt) {
     const t = s / 8, px = lerp(car.x, tx, t), pz = lerp(car.z, tz, t);
     if (heightAt(px, pz) > lerp(1.5, ty, t)) { const tt = Math.max(0.15, (s - 1) / 8); tx = lerp(car.x, tx, tt); tz = lerp(car.z, tz, tt); break; }
   }
-  const k = 1 - Math.exp(-6 * dt);
+  const k = 1 - Math.exp(-6 * dt), snap = !!G.lookBack !== !!G._lb; G._lb = !!G.lookBack;
+  if (snap) camPos.set(tx, ty, tz);
   camPos.x = lerp(camPos.x, tx, k); camPos.z = lerp(camPos.z, tz, k); camPos.y = lerp(camPos.y, ty, k);
   if (!isFinite(camPos.x) || dist2(camPos.x, camPos.z, car.x, car.z) > 80) camPos.set(tx, ty, tz);
   // after smoothing: never let the lens sit inside or against a building
