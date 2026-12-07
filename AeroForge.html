@@ -740,6 +740,7 @@ const ICONS = {
   smoke: '<path d="M3 16c3 0 3-3 6-3s3 3 6 3 3-3 6-3"/><path d="M3 10c3 0 3-3 6-3s3 3 6 3 3-3 6-3"/>',
   drop: '<rect x="8" y="3" width="8" height="7" rx="1"/><path d="M12 10v8M8 15l4 4 4-4"/>',
   dice: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1"/><circle cx="16" cy="16" r="1"/><circle cx="12" cy="12" r="1"/>',
+  wave: '<path d="M2 10c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/><path d="M2 16c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/>',
   anchor: '<circle cx="12" cy="5" r="3"/><path d="M12 22V8M5 12H2a10 10 0 0 0 20 0h-3"/>',
   ring: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>',
   star: '<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/>',
@@ -956,11 +957,20 @@ const PART_DEFS = {
   smoke: { name: 'Smoke Pod', cat: 'Utility', ico: '≋', mass: 14, hp: 260, cd: 0.03, smoke: true, box: [.16, .16, .45], color: 0xd63b3b, desc: 'Trails smoke in its paint colour. Toggle it with K or the smoke button.' },
   light: { name: 'Landing Light', cat: 'Utility', ico: '✦', mass: 4, hp: 150, cd: 0.01, lamp: true, box: [.14, .14, .14], color: 0xf4f4f4, desc: 'Bright lamp pointing forward. Lights the runway at night.' },
   cargo: { name: 'Cargo Pod', cat: 'Utility', ico: '▣', mass: 260, hp: 600, cd: 0.07, cargo: true, box: [.4, .38, .5], color: 0x7a5230, desc: '250 kg of cargo. Drop it with J and it floats down on a parachute.' },
+  hull: { name: 'Boat Hull', cat: 'Boat', ico: '⛴', mass: 55, hp: 900, cd: 0.06, box: [.47, .3, .5], boxY: -.1, float: true, hull: true, color: 0xf4f4f4, desc: 'Watertight V-hull. Floats, skims when fast and grips the water like a keel. Line them up front to back.' },
+  bow: { name: 'Hull Bow', cat: 'Boat', ico: '◭', mass: 35, hp: 700, cd: 0.03, box: [.42, .3, .5], boxY: -.05, float: true, hull: true, bow: true, color: 0xf4f4f4, desc: 'Pointed front of a hull. Cuts through waves and throws spray.' },
+  outboard: { name: 'Outboard Motor', cat: 'Boat', ico: '⚙', mass: 75, hp: 500, cd: 0.05, box: [.2, .45, .25], thrust: 7000, vmax: 24, spool: 2.2, burn: 0.02, marine: true, wet: true, color: 0x2b2f36, desc: '7 kN boat motor. Pushes only in water. Swings to steer (A/D) and backs up with S.' },
+  waterjet: { name: 'Water Jet', cat: 'Boat', ico: '⇶', mass: 160, hp: 800, cd: 0.05, box: [.3, .3, .5], thrust: 15000, vmax: 33, spool: 1.4, burn: 0.045, marine: true, wet: true, color: 0x9aa3ad, desc: '15 kN jet drive for fast boats. The nozzle swings to steer. Put it low at the back.' },
+  rudder: { name: 'Rudder', cat: 'Boat', ico: '⌐', mass: 12, hp: 400, cd: 0.01, box: [.04, .35, .3], rudder: .4, wet: true, color: 0x2b2f36, desc: 'Underwater fin. Steers a boat (A/D) and stops it sliding sideways. Put it under the back.' },
+  seat: { name: 'Driver Seat', cat: 'Vehicle', ico: '💺', mass: 110, hp: 800, cd: 0.1, box: [.4, .35, .45], color: 0x3a3f47, fuel: 40, core: true, desc: 'Driver and 40 kg of fuel. Use it instead of a cockpit for boats and cars.' },
+  motor: { name: 'Car Engine', cat: 'Vehicle', ico: '⛭', mass: 140, hp: 800, cd: 0.08, box: [.42, .35, .45], motor: 110000, vmax: 60, spool: 3, burn: 0.025, color: 0xd63b3b, desc: '110 kW engine that turns the drive wheels (or every car wheel if there are none). W drives, S reverses.' },
+  wheel: { name: 'Car Wheel', cat: 'Vehicle', ico: '◉', mass: 22, hp: 500, cd: 0.04, box: [.16, .2, .2], wheel: { r: .42, cy: -.2, n: 1, tol: 9, car: true }, color: 0x2b2f36, desc: 'Road tyre on a spring. Steers when it is in the front half.' },
+  wheelD: { name: 'Drive Wheel', cat: 'Vehicle', ico: '◎', mass: 30, hp: 600, cd: 0.04, box: [.2, .2, .2], wheel: { r: .46, cy: -.16, n: 1, tol: 10, car: true, drive: true }, color: 0x2b2f36, desc: 'Chunky powered tyre. A car engine turns it.' },
   tank: { name: 'Fuel Tank', cat: 'Utility', ico: '⛽', mass: 25, hp: 280, cd: 0.06, box: [.4, .4, .5], fuel: 160, color: 0xe08a2a, desc: '+160 kg fuel. Heavier when full.' },
 };
-const PART_ORDER = ['cockpit', 'fuselage', 'nose', 'tail', 'strut', 'frame', 'armor', 'wing', 'wingR', 'wingL', 'wingS', 'wingTip', 'fin', 'prop', 'turboprop', 'radial', 'jet', 'jetAB', 'rocket', 'gear', 'gearBig', 'float', 'tank', 'cargo', 'airbrake', 'chute', 'smoke', 'light'];
+const PART_ORDER = ['cockpit', 'fuselage', 'nose', 'tail', 'strut', 'frame', 'armor', 'wing', 'wingR', 'wingL', 'wingS', 'wingTip', 'fin', 'prop', 'turboprop', 'radial', 'jet', 'jetAB', 'rocket', 'gear', 'gearBig', 'float', 'tank', 'cargo', 'airbrake', 'chute', 'smoke', 'light', 'hull', 'bow', 'outboard', 'waterjet', 'rudder', 'seat', 'motor', 'wheel', 'wheelD'];
 // share codes store a part's index in this list, so new parts only ever go on the end
-const SHARE_ORDER = ['cockpit', 'fuselage', 'nose', 'tail', 'strut', 'frame', 'armor', 'wing', 'wingR', 'wingL', 'wingTip', 'fin', 'prop', 'radial', 'jet', 'rocket', 'gear', 'gearBig', 'float', 'tank', 'wingS', 'turboprop', 'jetAB', 'airbrake', 'chute', 'smoke', 'light', 'cargo'];
+const SHARE_ORDER = ['cockpit', 'fuselage', 'nose', 'tail', 'strut', 'frame', 'armor', 'wing', 'wingR', 'wingL', 'wingTip', 'fin', 'prop', 'radial', 'jet', 'rocket', 'gear', 'gearBig', 'float', 'tank', 'wingS', 'turboprop', 'jetAB', 'airbrake', 'chute', 'smoke', 'light', 'cargo', 'hull', 'bow', 'outboard', 'waterjet', 'rudder', 'seat', 'motor', 'wheel', 'wheelD'];
 const PAINT = [0xf4f4f4, 0xdedede, 0x9aa3ad, 0x4a5058, 0x1f2329, 0xd63b3b, 0xff8a2a, 0xffd23f, 0x5bc85b, 0x2f8f5b, 0x3a7bd5, 0x1e3f8a, 0x8a4fd5, 0xff6fb5, 0x7a5230, 0x22c3c9];
 
 function partQuat(ry, rz) {
@@ -977,7 +987,7 @@ const cellKey = (x, y, z) => x + ',' + y + ',' + z;
 
 /* ---------- design analysis ---------- */
 function designStats(parts) {
-  let mass = 0, mz = 0, mx = 0, my = 0, area = 0, lz = 0, lx = 0, ly = 0, thrust = 0, fuel = 0, wheels = 0, floats = 0, cockpits = 0, vArea = 0, engines = 0, rocketT = 0;
+  let mass = 0, mz = 0, mx = 0, my = 0, area = 0, lz = 0, lx = 0, ly = 0, thrust = 0, fuel = 0, wheels = 0, floats = 0, cockpits = 0, vArea = 0, engines = 0, rocketT = 0, hulls = 0, marine = 0, motor = 0, carWheels = 0, rudders = 0;
   const up = V3(), fw = V3();
   for (const p of parts) {
     const d = PART_DEFS[p.t]; const s = p.s || 1;
@@ -987,6 +997,11 @@ function designStats(parts) {
     if (d.core) cockpits++;
     if (d.wheel) wheels++;
     if (d.float) floats++;
+    if (d.hull) hulls++;
+    if (d.marine) marine++;
+    if (d.motor) motor += d.motor * (p.p || 1);
+    if (d.rudder) rudders++;
+    if (d.wheel && d.wheel.car) carWheels++;
     if (d.thrust) { if (d.burnTime) rocketT += d.thrust * (p.p || 1); else thrust += (d.thrust + (d.ab || 0) * .5) * (p.p || 1); engines++; }
     if (d.lift) {
       const q = partQuat(p.ry, p.rz);
@@ -1000,13 +1015,23 @@ function designStats(parts) {
   const W = mass * 9.81;
   const stall = area ? Math.sqrt(2 * W / (1.225 * area * 1.35)) : Infinity;
   const issues = [];
-  if (!cockpits) issues.push(['bad', 'Needs a cockpit.']);
-  if (cockpits > 1) issues.push(['bad', 'Only one cockpit allowed.']);
+  const vehicle = area < 2 && (hulls || motor || carWheels || marine);
+  if (!cockpits) issues.push(['bad', 'Needs a cockpit or a driver seat.']);
+  if (cockpits > 1) issues.push(['bad', 'Only one cockpit or driver seat allowed.']);
   if (cockpits === 1) { const loose = parts.length - connectedSet(parts).size; if (loose > 0) issues.push(['bad', `${loose} part${loose > 1 ? 's are' : ' is'} not touching the plane (shown red) and will be left behind.`]); }
-  if (!area) issues.push(['bad', 'No wings: it will not fly.']);
-  if (!thrust && !rocketT) issues.push(['meh', 'No engines: glider only.']);
-  if (!wheels && !floats) issues.push(['meh', 'No landing gear: belly landings only.']);
-  if (col && area) {
+  if (vehicle) {
+    issues.push(['ok', hulls && !carWheels ? 'A boat: it floats and drives on the water.' : carWheels && !hulls ? 'A car: it drives on the ground.' : 'A vehicle for land and water.']);
+    if (!thrust && !rocketT && !motor) issues.push(['meh', 'Nothing to push it: add a motor.']);
+    if (carWheels && !motor && !thrust) issues.push(['meh', 'Car wheels need a car engine to drive.']);
+    if (marine && !hulls && !floats) issues.push(['meh', 'Boat motors only push in water: add a hull.']);
+    if (motor && !carWheels) issues.push(['meh', 'A car engine only turns car wheels.']);
+    if (hulls && !marine && !thrust && !rocketT) issues.push(['meh', 'No boat motor: it will just drift.']);
+  } else {
+    if (!area) issues.push(['bad', 'No wings: it will not fly. (Hulls or car wheels make it a boat or car.)']);
+    if (!thrust && !rocketT) issues.push(['meh', 'No engines: glider only.']);
+    if (!wheels && !floats) issues.push(['meh', 'No landing gear: belly landings only.']);
+  }
+  if (col && area && !vehicle) {
     const margin = col.z - com.z;
     if (margin < -0.05) issues.push(['bad', 'Lift is ahead of the center of mass: it will flip. Move wings back or add a tail.']);
     else if (margin < 0.15) issues.push(['meh', 'Barely stable in pitch. A bigger tail helps.']);
@@ -1014,10 +1039,10 @@ function designStats(parts) {
     else issues.push(['ok', 'Stable in pitch.']);
     if (Math.abs(col.x - com.x) > .35) issues.push(['meh', 'Lopsided: it will roll to one side.']);
   }
-  if (area && !vArea) issues.push(['meh', 'No tail fin: it may spin.']);
-  if (thrust && mass && thrust / W < .18) issues.push(['meh', 'Underpowered for its weight.']);
-  if (area && stall > 70) issues.push(['meh', 'Very high stall speed. Add wings.']);
-  return { mass, com, col, area, vArea, thrust, rocketT, fuel, wheels, floats, cockpits, engines, stall, tw: (thrust + rocketT) / (W || 1), issues, count: parts.length };
+  if (area >= 2 && !vArea) issues.push(['meh', 'No tail fin: it may spin.']);
+  if (thrust && mass && thrust / W < .18 && !vehicle) issues.push(['meh', 'Underpowered for its weight.']);
+  if (area >= 2 && stall > 70) issues.push(['meh', 'Very high stall speed. Add wings.']);
+  return { mass, com, col, area, vArea, thrust, rocketT, fuel, wheels, floats, cockpits, engines, hulls, marine, motor, carWheels, rudders, vehicle: !!vehicle, stall, tw: (thrust + rocketT) / (W || 1), issues, count: parts.length };
 }
 
 /* ---------- presets ---------- */
@@ -1204,6 +1229,57 @@ const PRESETS = [
       return withMirror(a);
     }
   },
+  {
+    name: 'Wave Runner', veh: 'boat', desc: 'Fast speedboat with an outboard motor. Start on the water, W to go, A/D to steer.', build() {
+      const R = 0xd63b3b, a = [P('seat', 0, 1, -1, 0, 0, 0x2b2f36), P('outboard', 0, 0, 2, 0, 0, 0x1f2329)];
+      for (const x of [0, 1]) { a.push(P('bow', x, 0, -4, 0, 0, R), P('bow', x, 0, -3, 0, 0, R)); for (let z = -2; z <= 1; z++) a.push(P('hull', x, 0, z, 0, 0, R)); }
+      return withMirror(a);
+    }
+  },
+  {
+    name: 'Harbor Tug', veh: 'boat', desc: 'Wide, heavy and steady. Twin water jets push hard and steer it on the spot.', build() {
+      const Y = 0xffd23f, K = 0x1f2329, a = [P('seat', 0, 1, -1, 0, 0, K), P('fuselage', 0, 2, 0, 0, 0, 0xf4f4f4), P('fuselage', 0, 1, 0, 0, 0, 0xf4f4f4), P('fuselage', 0, 1, 1, 0, 0, 0xf4f4f4), P('light', 0, 3, 0, 0, 0, Y), P('tank', 0, 1, 2, 0, 0, Y)];
+      for (const x of [0, 1]) { a.push(P('bow', x, 0, -4, 0, 0, K), P('bow', x, 0, -3, 0, 0, K)); for (let z = -2; z <= 3; z++) a.push(P('hull', x, 0, z, 0, 0, Y)); }
+      a.push(Object.assign(P('waterjet', 1, 0, 4, 0, 0, 0x9aa3ad), { p: .5 }), P('fuselage', 1, 1, 0, 0, 0, 0xf4f4f4), P('fuselage', 1, 1, 1, 0, 0, 0xf4f4f4));
+      return withMirror(a);
+    }
+  },
+  {
+    name: 'Swamp Airboat', veh: 'boat', desc: 'Flat boat pushed by a big air propeller. Tail fins and a water rudder steer it.', build() {
+      const G = 0x2f8f5b, a = [P('seat', 0, 1, -1, 0, 0, 0x3a3f47), Object.assign(P('prop', 0, 1, 1, 0, 0, 0x2a2e35), { p: 1.2 }), P('fin', 0, 1, 2, 0, 0, G), P('fin', 0, 2, 2, 0, 0, G), P('rudder', 0, 0, 3, 0, 0, 0x2b2f36), P('frame', 0, 1, 0, 0, 0, 0x9aa3ad)];
+      for (const x of [0, 1]) { a.push(P('bow', x, 0, -4, 0, 0, G), P('bow', x, 0, -3, 0, 0, G)); for (let z = -2; z <= 2; z++) a.push(P('hull', x, 0, z, 0, 0, G)); }
+      return withMirror(a);
+    }
+  },
+  {
+    name: 'Sea Duck', desc: 'Amphibian flying boat: a real hull to sit on the water, wheels for runways.', build() {
+      const B = 0x3a7bd5, W = 0xf4f4f4, a = [P('cockpit', 0, 1, -2), P('nose', 0, 1, -3, 0, 0, W), P('bow', 0, 0, -3, 0, 0, B), P('tail', 0, 1, 4, 0, 0, W), P('fin', 0, 2, 4, 0, 0, B), P('fin', 0, 2, 3, 0, 0, B), P('fin', 0, 3, 4, 0, 0, B)];
+      for (let z = -1; z <= 3; z++) a.push(P('fuselage', 0, 1, z, 0, 0, W));
+      for (let z = -2; z <= 2; z++) a.push(P('hull', 0, 0, z, 0, 0, B));
+      for (let x = 0; x <= 6; x++) for (const z of [-1, 0]) a.push(P('wing', x, 2, z, 0, 0, x === 6 ? B : null));
+      for (const z of [-1, 0]) a.push(P('wingTip', 7, 2, z, 0, 0, B));
+      a.push(P('prop', 2, 2, -2, 0, 0, B), P('wing', 1, 2, 4), P('wing', 2, 2, 4), P('wingTip', 3, 2, 4, 0, 0, B));
+      a.push(P('float', 5, 1, -1, 0, 0, W), P('float', 5, 1, 0, 0, 0, W), P('gear', 1, 0, 0), P('gear', 1, 0, -2));
+      return withMirror(a);
+    }
+  },
+  {
+    name: 'Beach Buggy', veh: 'car', desc: 'Light car with a big engine and chunky drive wheels. W to drive, A/D to steer, B to brake.', build() {
+      const O = 0xff8a2a, a = [P('seat', 0, 1, 0, 0, 0, 0x2b2f36), P('motor', 0, 1, 1, 0, 0, O), P('light', 0, 1, -1, 0, 0, 0xf4f4f4)];
+      for (let z = -1; z <= 1; z++) a.push(P('fuselage', 0, 0, z, 0, 0, O));
+      a.push(P('frame', 1, 0, 0, 0, 0, 0x4a5058), P('wheel', 1, 0, -1, 0, 0, 0x2b2f36), P('wheelD', 1, 0, 1, 0, 0, 0x2b2f36));
+      return withMirror(a);
+    }
+  },
+  {
+    name: 'Island Truck', veh: 'car', desc: 'Long-wheelbase truck with three cargo pods. Drop cargo with J.', build() {
+      const T = 0x2f8f5b, a = [P('seat', 0, 1, -2, 0, 0, 0x3a3f47), Object.assign(P('motor', 0, 1, -1, 0, 0, T), { p: 1.6 }), P('light', 0, 1, -3, 0, 0, 0xf4f4f4)];
+      for (let z = -3; z <= 2; z++) a.push(P('fuselage', 0, 0, z, 0, 0, 0x4a5058));
+      for (let z = 0; z <= 2; z++) a.push(P('cargo', 0, 1, z, 0, 0, 0x7a5230));
+      a.push(P('frame', 1, 0, -2, 0, 0, 0x4a5058), P('frame', 1, 0, 1, 0, 0, 0x4a5058), P('wheel', 1, 0, -3, 0, 0, 0x2b2f36), P('wheelD', 1, 0, 0, 0, 0, 0x2b2f36), P('wheelD', 1, 0, 2, 0, 0, 0x2b2f36));
+      return withMirror(a);
+    }
+  },
 ];
 
 /* ===================== part meshes ===================== */
@@ -1382,6 +1458,48 @@ function liftSurface(t, ctx, body) {
 }
 
 /* ---- the part builder ---- */
+
+/* ---- boat hulls: a V-bottom swept along z. sec: {z, w (half width), top, chine, keel} ---- */
+function hullGeos(secs, capF, capB, cx) {
+  // secs hold the whole boat's section (half width G); this cell keeps the slice from cx-.5 to cx+.5
+  cx = cx || 0;
+  const P = s => {
+    const G = s.G, V = x => s.keel + (s.chine - s.keel) * Math.min(1, Math.abs(x) / (.94 * G));
+    let lo = Math.max(cx - .5, -G), hi = Math.min(cx + .5, G);
+    if (lo > hi) lo = hi = cx > 0 ? G : -G;
+    const lb = lo <= -G + 1e-6 ? -.94 * G : lo, rb = hi >= G - 1e-6 ? .94 * G : hi, kx = clamp(0, lb, rb);
+    return [[lo - cx, s.top], [lb - cx, V(lb)], [kx - cx, V(kx)], [rb - cx, V(rb)], [hi - cx, s.top]];
+  };
+  const strip = (a, b) => {
+    const pos = [], idx = [];
+    secs.forEach(s => { const p = P(s); pos.push(p[a][0], p[a][1], s.z, p[b][0], p[b][1], s.z); });
+    for (let i = 0; i < secs.length - 1; i++) { const A = i * 2, B = A + 1, C = A + 2, D = A + 3; idx.push(A, C, B, B, C, D); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+  };
+  // make every face point away from the middle of the hull (or up, for the deck)
+  const out = (g, f) => { const P = g.attributes.position.array, N = g.attributes.normal.array; let s = 0; for (let i = 0; i < P.length; i += 3) s += f(P[i], P[i + 1], N[i], N[i + 1]); return s < 0 ? flipG(g) : g; };
+  const ow = (x, y, nx, ny) => nx * (x + cx) + ny * (y - .05);
+  const side = mergeG([out(strip(0, 1), ow), out(strip(4, 3), ow)]);
+  const bottom = mergeG([out(strip(1, 2), ow), out(strip(3, 2), ow)]);
+  const deck = out(strip(0, 4), (x, y, nx, ny) => ny);
+  const caps = [];
+  const cap = (s, back) => {
+    const p = P(s), pos = [];
+    for (let j = 1; j < 4; j++) { const a = p[0], b = p[j], c = p[j + 1]; if (back) pos.push(a[0], a[1], s.z, b[0], b[1], s.z, c[0], c[1], s.z); else pos.push(a[0], a[1], s.z, c[0], c[1], s.z, b[0], b[1], s.z); }
+    let g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+    if ((back ? 1 : -1) * g.attributes.normal.array[2] < 0) { for (let i = 0; i < pos.length; i += 9) for (let k = 0; k < 3; k++) { const t = pos[i + 3 + k]; pos[i + 3 + k] = pos[i + 6 + k]; pos[i + 6 + k] = t; } g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); }
+    caps.push(g);
+  };
+  if (capF) cap(secs[0], false); if (capB) cap(secs[secs.length - 1], true);
+  return { side, bottom, deck, caps };
+}
+function flipG(g) { const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; } g.computeVertexNormals(); return g; }
+function mergeG(list) {
+  const pos = [], idx = []; let off = 0;
+  for (const g of list) { const p = g.attributes.position.array; for (const v of p) pos.push(v); for (const i of g.index.array) idx.push(i + off); off += p.length / 3; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+const HULL_SEC = { top: .42, chine: -.2, keel: -.45 };
 function buildPartMesh(t, color, ctx) {
   ctx = ctx || {};
   const d = PART_DEFS[t];
@@ -1594,6 +1712,83 @@ function buildPartMesh(t, color, ctx) {
       g.add(M(geo('flk' + (k === 0), () => new THREE.BoxGeometry(.04, .05, k === 0 ? .8 : 1).translate(0, 0, k === 0 ? .1 : 0)), mat(0xd63b3b), 0, -.45, 0));
       break;
     }
+    case 'hull': case 'bow': {
+      const bow = t === 'bow', cf = !ctx.hullFront, cb = !ctx.hullBack, hl = ctx.hl || 0, hr = ctx.hr || 0, G = (hl + hr + 1) / 2 - .03, cx = (hl - hr) / 2;
+      const H = geo('hull' + t + cf + cb + hl + '/' + hr + '/' + (ctx.bf || 0) + '/' + (ctx.bn || 1), () => {
+        const S = HULL_SEC, secs = [];
+        if (!bow) secs.push(Object.assign({ z: -.5, G }, S), Object.assign({ z: .5, G }, S));
+        else for (let i = 0; i <= 14; i++) { const u = ((ctx.bf || 0) + i / 14) / (ctx.bn || 1), e = Math.pow(Math.sin(u * Math.PI / 2), .7); secs.push({ z: -.5 + u, G: Math.max(.012, G * e), top: S.top + .1 * (1 - u) * (1 - u), chine: lerp(.1, S.chine, Math.sqrt(u)), keel: lerp(.05, S.keel, Math.pow(u, .55)) }); }
+        return hullGeos(secs, !bow && cf, cb, cx);
+      });
+      g.add(M(H.side, body), M(H.bottom, mat(0xb5332b)), M(H.deck, mat(0xb98a5a, 'dark')));
+      for (const cg of H.caps) g.add(M(cg, body));
+      // rub rail along the gunwale
+      if (!bow) for (const sx of [-1, 1]) if (!(sx < 0 ? hl : hr)) g.add(M(geo('hrail', () => new THREE.BoxGeometry(.05, .05, 1.001)), dark, sx * .475, .4, 0));
+      else if (Math.abs(cx) < .3 && !ctx.bf) g.add(M(geo('hcleat', () => new THREE.CylinderGeometry(.03, .04, .08, 8)), metal, -cx, .5, -.25));
+      break;
+    }
+    case 'outboard': {
+      const st = new THREE.Group(); st.position.set(0, 0, -.1); g.add(st); g.userData.steer = st;
+      g.add(M(geo('obclamp', () => new THREE.BoxGeometry(.16, .22, .12)), metal, 0, .18, -.42));
+      st.add(M(geo('obcowl', () => new THREE.SphereGeometry(.22, 16, 12).scale(1, .95, 1.25)), body, 0, .3, .05));
+      st.add(M(geo('obband', () => new THREE.CylinderGeometry(.205, .205, .05, 16)), mat(0xd63b3b), 0, .2, .05));
+      st.add(M(geo('obshaft', () => new THREE.BoxGeometry(.09, .55, .14)), dark, 0, -.05, .05));
+      st.add(M(geo('oblow', () => new THREE.CapsuleGeometry(.07, .22, 6, 10).rotateX(Math.PI / 2)), dark, 0, -.36, .02));
+      st.add(M(geo('obskeg', () => new THREE.BoxGeometry(.02, .12, .12)), dark, 0, -.46, .08));
+      st.add(M(geo('obtil', () => new THREE.CylinderGeometry(.015, .015, .32, 6).rotateX(Math.PI / 2 - .3)), metal, 0, .3, -.28));
+      const scr = new THREE.Group(); scr.position.set(0, -.36, .2); st.add(scr); g.userData.screw = scr;
+      for (let i = 0; i < 3; i++) { const b = M(geo('obblade', () => new THREE.BoxGeometry(.05, .11, .015).translate(0, .06, 0)), metal); b.rotation.z = i * TAU / 3; b.rotation.y = .5; scr.add(b); }
+      break;
+    }
+    case 'waterjet': {
+      g.add(M(geo('wjb', () => new THREE.CylinderGeometry(.26, .3, .7, 16).rotateX(Math.PI / 2)), body, 0, -.05, -.05));
+      g.add(M(geo('wjin', () => new THREE.BoxGeometry(.32, .06, .5)), dark, 0, -.32, -.12));
+      g.add(M(geo('wjr', () => new THREE.TorusGeometry(.27, .03, 6, 18)), metal, 0, -.05, .3));
+      const st = new THREE.Group(); st.position.set(0, -.05, .32); g.add(st); g.userData.steer = st;
+      st.add(M(geo('wjn', () => new THREE.CylinderGeometry(.12, .19, .26, 14, 1, true).rotateX(Math.PI / 2).translate(0, 0, .13)), mat(0x3a3d42, 'metal')));
+      st.add(M(geo('wjbk', () => new THREE.BoxGeometry(.3, .04, .14)), dark, 0, .12, .22));
+      break;
+    }
+    case 'rudder': {
+      const piv = new THREE.Group(); piv.position.set(0, 0, -.05); g.add(piv); g.userData.rud = piv;
+      piv.add(M(geo('rudp', () => new THREE.CylinderGeometry(.03, .03, .55, 8)), metal, 0, .22, 0));
+      piv.add(M(geo('rudb', () => new THREE.BoxGeometry(.035, .55, .42).translate(0, -.12, .17)), body));
+      break;
+    }
+    case 'seat': {
+      g.add(M(geo('stbase', () => new THREE.BoxGeometry(.86, .3, .9)), mat(0x5b6470), 0, -.35, 0));
+      g.add(M(geo('stcush', () => new THREE.BoxGeometry(.5, .12, .46)), body, 0, -.14, .06));
+      g.add(M(geo('stback', () => new THREE.BoxGeometry(.5, .56, .1)), body, 0, .1, .3));
+      { const ws = M(geo('stwind', () => new THREE.BoxGeometry(.7, .32, .03)), GLASS, 0, .02, -.42); ws.rotation.x = -.35; ws.castShadow = false; g.add(ws); }
+      g.add(M(geo('stdash', () => new THREE.BoxGeometry(.7, .14, .16)), dark, 0, -.16, -.36));
+      const sw = M(geo('stwheel', () => new THREE.TorusGeometry(.11, .018, 6, 18)), dark, 0, 0, -.2); sw.rotation.x = -.5; g.add(sw); g.userData.swheel = sw;
+      const pilot = new THREE.Group(); pilot.position.set(0, -.08, .1); g.add(pilot);
+      pilot.add(M(geo('plt', () => new THREE.CylinderGeometry(.16, .2, .3, 12)), mat(0x3a6fb5), 0, .02, 0));
+      pilot.add(M(geo('plhd', () => new THREE.SphereGeometry(.11, 14, 10)), mat(0xe8bf9a), 0, .28, 0));
+      pilot.add(M(geo('plcap', () => new THREE.SphereGeometry(.115, 14, 8, 0, TAU, 0, Math.PI / 2)), mat(0xd63b3b), 0, .3, 0));
+      g.userData.pilot = pilot;
+      break;
+    }
+    case 'motor': {
+      g.add(M(geo('mtblk', () => new THREE.BoxGeometry(.6, .4, .66)), dark, 0, -.12, 0));
+      g.add(M(geo('mtcov', () => new THREE.BoxGeometry(.66, .1, .72)), body, 0, .12, 0));
+      g.add(M(geo('mtair', () => new THREE.CylinderGeometry(.12, .12, .1, 14)), metal, 0, .22, -.05));
+      for (const sx of [-1, 1]) for (const z of [-.18, 0, .18]) g.add(M(geo('mtpipe', () => new THREE.CylinderGeometry(.03, .03, .2, 6).rotateZ(Math.PI / 2)), metal, sx * .38, -.08, z));
+      g.add(M(geo('mtfan', () => new THREE.CylinderGeometry(.2, .2, .04, 16).rotateX(Math.PI / 2)), dark, 0, -.12, -.36));
+      g.add(M(geo('mtbase', () => new THREE.BoxGeometry(.8, .1, .9)), mat(0x5b6470), 0, -.4, 0));
+      break;
+    }
+    case 'wheel': case 'wheelD': {
+      const w = d.wheel, big = t === 'wheelD';
+      const st = new THREE.Group(); st.position.set(0, w.cy, 0); g.add(st); g.userData.steerW = st;
+      const wh = new THREE.Group(); st.add(wh); g.userData.wheels = [wh];
+      wh.add(M(geo('ctire' + t, () => new THREE.TorusGeometry(w.r * .7, w.r * .3, 12, 28).rotateY(Math.PI / 2).scale(big ? 1.5 : 1.25, 1, 1)), rub));
+      wh.add(M(geo('crim' + t, () => new THREE.CylinderGeometry(w.r * .52, w.r * .52, big ? .26 : .22, 18).rotateZ(Math.PI / 2)), mat(big ? 0x2b2f36 : 0xd9dde2, 'metal')));
+      for (let i = 0; i < 5; i++) { const sp = M(geo('cspk', () => new THREE.BoxGeometry(.24, .05, .32)), metal); sp.rotation.x = i * TAU / 5; wh.add(sp); }
+      if (big) for (let i = 0; i < 14; i++) { const lug = M(geo('clug', () => new THREE.BoxGeometry(.4, .05, .07).translate(0, w.r * .98, 0)), rub); lug.rotation.x = i * TAU / 14; wh.add(lug); }
+      wh.add(M(geo('chub', () => new THREE.CylinderGeometry(.06, .06, .3, 8).rotateZ(Math.PI / 2)), mat(c, 'gloss')));
+      break;
+    }
     case 'tank': {
       if (ctx.bodyFront || ctx.bodyBack) {
         const bc = ctx.painted ? body : mat(0xdedede);
@@ -1639,6 +1834,7 @@ function meshContext(rec, byCell, axesOf) {
   const isBody = r => r && (BODY_T.has(r.t) || ENG_T.has(r.t));
   ctx.bodyFront = !!isBody(nbF); ctx.bodyBack = !!isBody(nbB);
   ctx.wingBack = !!(nbB && (FOIL_T.has(nbB.t) || nbB.t === 'wingTip'));
+  if (t === 'hull' || t === 'bow') { const hl = r => r && (r.t === 'hull' || r.t === 'bow'); ctx.hullFront = hl(nbF); ctx.hullBack = hl(nbB); const run = dx => { let k = 0; for (let r; (r = byCell.get(cellKey(rec.x + dx * (k + 1), rec.y, rec.z))) && r.t === t && k < 8; k++); return k; }; ctx.hl = run(-1); ctx.hr = run(1); if (t === 'bow') { let f = 0, b = 0; while (f < 6 && (at(A.F, f + 1) || {}).t === 'bow') f++; while (b < 6 && (at(A.B, b + 1) || {}).t === 'bow') b++; ctx.bf = f; ctx.bn = f + 1 + b; } }
   if (t === 'float') {
     const same = r => r && r.t === 'float' && sameV(axesOf(r).F, A.F);
     let k = 0; while (same(at(A.F, k + 1))) k++;
@@ -1685,7 +1881,7 @@ function localBox(g) {
   });
   return box;
 }
-const SOLID_T = new Set(['fuselage', 'cockpit', 'nose', 'tail', 'armor', 'tank', 'prop', 'radial', 'jet', 'turboprop', 'jetAB']);
+const SOLID_T = new Set(['fuselage', 'cockpit', 'nose', 'tail', 'armor', 'tank', 'prop', 'radial', 'jet', 'turboprop', 'jetAB', 'hull', 'bow', 'seat', 'motor', 'waterjet']);
 // returns Map(cellKey -> THREE.Group). Connector meshes are added to the part farther from the cockpit.
 function buildDesignMeshes(records) {
   const byCell = new Map(); for (const r of records) byCell.set(cellKey(r.x, r.y, r.z), r);
@@ -2015,14 +2211,15 @@ class World {
   }
   // out: {h,type,fric,nx,ny,nz}
   groundAt(x, z, y, out) {
-    if (this.far) { out.h = this.water; out.type = GT.WATER; out.fric = .1; out.nx = 0; out.ny = 1; out.nz = 0; return out; }
+    out.vy = 0;
+    if (this.far) { SEA.sample(x, z, out); out.type = GT.WATER; out.fric = .1; return out; }
     if (this.cr && this.carrierAt(x, z)) {
       out.nx = 0; out.ny = 1; out.nz = 0;
       if (y > this.cr.top - 2.5) { out.h = this.cr.top; out.type = GT.DECK; out.fric = .7; return out; }
       out.h = this.cr.top; out.type = GT.WALL; out.fric = .5; return out;
     }
     const h = this.heightAt(x, z);
-    if (h < this.water) { out.h = this.water; out.type = GT.WATER; out.fric = .1; out.nx = 0; out.ny = 1; out.nz = 0; return out; }
+    if (h < this.water) { SEA.sample(x, z, out); if (out.h > h) { out.type = GT.WATER; out.fric = .1; return out; } out.vy = 0; }
     out.h = h;
     const e = 1.5, hx = this.heightAt(x + e, z) - this.heightAt(x - e, z), hz = this.heightAt(x, z + e) - this.heightAt(x, z - e);
     const il = 1 / Math.hypot(hx, 2 * e, hz); out.nx = -hx * il; out.ny = 2 * e * il; out.nz = -hz * il;
@@ -2097,10 +2294,7 @@ function buildScenery(world, scene) {
     skirt.position.y = edgeMin - 2; grp.add(skirt);
   }
   // water
-  if (world.water > -1e8) {
-    const wm = new THREE.Mesh(new THREE.PlaneGeometry(80000, 80000).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x1d6f9e, roughness: .32, metalness: .25, transparent: true, opacity: .86 }));
-    wm.position.y = world.water; wm.receiveShadow = true; grp.add(wm); grp.userData.water = wm;
-  }
+  // (the sea itself is the shared wave surface in 03c_water.js)
   // runways
   const lightPos = [];
   for (const r of def.runways) {
@@ -2448,8 +2642,6 @@ class EndlessWorld {
     this.ox = 0; this.oz = 0;
     this.def = { id: 'endless', name: 'Endless Islands', water: 0, haze: 0xc6e2f4, runways: [], endless: true };
     this.grp = new THREE.Group(); this.land = new THREE.Group(); this.grp.add(this.land);
-    const wm = new THREE.Mesh(new THREE.PlaneGeometry(80000, 80000).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x1d6f9e, roughness: .3, metalness: .22, transparent: true, opacity: .74 }));
-    wm.receiveShadow = true; this.grp.add(wm); this.sea = wm; this.grp.userData.water = wm;
     this.chunks = new Map(); this.rl = new Map(); this.fi = this.fj = 1e9;
     this.home = this.local(G.cell(0, 0));
     this.def.runways = [this.home];
@@ -2500,7 +2692,8 @@ class EndlessWorld {
   carrierAt() { return false; }
   groundAt(x, z, y, out) {
     const h = this.heightAt(x, z);
-    if (h < 0) { out.h = 0; out.type = GT.WATER; out.fric = .1; out.nx = 0; out.ny = 1; out.nz = 0; return out; }
+    out.vy = 0;
+    if (h < 0) { SEA.sample(x, z, out); if (out.h > h) { out.type = GT.WATER; out.fric = .1; return out; } out.vy = 0; }
     out.h = h;
     const e = 1.5, hx = this.heightAt(x + e, z) - this.heightAt(x - e, z), hz = this.heightAt(x, z + e) - this.heightAt(x, z - e);
     const il = 1 / Math.hypot(hx, 2 * e, hz); out.nx = -hx * il; out.ny = 2 * e * il; out.nz = -hz * il;
@@ -2719,7 +2912,6 @@ class EndlessWorld {
   stripsNear(X, Z) { const ci = Math.round(X / ESC), cj = Math.round(Z / ESC), out = []; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const st = this.G.cell(ci + a, cj + b); if (st) out.push(st); } return out; }
   /* --- per frame: sea follows the camera, detail culled to the view, night lights --- */
   frame(cam, ps, lightsOn, gain, t) {
-    this.sea.position.set(Math.round(cam.position.x / 100) * 100, 0, Math.round(cam.position.z / 100) * 100);
     this._pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); this.frus.setFromProjectionMatrix(this._pm);
     this.lightsOn = lightsOn;
     const blink = (t % 4) < .35;
@@ -2739,8 +2931,235 @@ class EndlessWorld {
   dispose() {
     for (const ch of this.chunks.values()) this.drop(ch);
     this.chunks.clear(); this.grp.removeFromParent();
-    this.sea.geometry.dispose(); this.sea.material.dispose();
   }
+}
+
+/* ===================== the sea ===================== */
+// One wave model drives both what you see and what floats on it: five swell trains that run with
+// the wind, taller and longer as the weather picks up. Crests are peaky and troughs flat, like real
+// water. The same numbers feed the physics (buoyancy, the sea under a boat) and the shader, so a
+// boat rides exactly the wave you see. Positions are local; SEA.ox/oz is the floating-origin offset.
+const SEA_N = 5;
+const SEA_COMP = [[0, 1, .45], [.45, .62, .25], [-.6, .41, .15], [1.1, .27, .1], [-1.4, .17, .05]];
+const SEA_Q = {
+  low: { name: 'Low', rings: 40, segs: 64, ripples: false, wakes: 70 },
+  med: { name: 'Medium', rings: 72, segs: 112, ripples: true, wakes: 150 },
+  high: { name: 'High', rings: 112, segs: 176, ripples: true, wakes: 260 },
+};
+const SEA = {
+  t: 0, ox: 0, oz: 0, level: 0, s: .1, amp: .2, on: false,
+  kx: new Float64Array(SEA_N), kz: new Float64Array(SEA_N), w: new Float64Array(SEA_N), a: new Float64Array(SEA_N), ph: new Float64Array(SEA_N), L: new Float64Array(SEA_N),
+  quality() { const q = Store.get('aeroforge.water', 'med'); return SEA_Q[q] ? q : 'med'; },
+  // sea state from the weather: wind and gusts in m/s, dir = unit vector the wind blows toward
+  setState(wind, gust, dx, dz, seed) {
+    const s = clamp((wind + .5 * gust) / 28, .08, 1), r = mulberry32((seed || 7) * 9301 + 17);
+    this.s = s;
+    const L0 = lerp(14, 70, s), A = lerp(.12, 2.6, Math.pow(s, 1.3));
+    this.amp = A;
+    const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
+    SEA_COMP.forEach(([o, lf, sh], i) => {
+      const L = L0 * lf, k = TAU / L, c = Math.cos(o), sn = Math.sin(o);
+      this.L[i] = L; this.kx[i] = (dx * c - dz * sn) * k; this.kz[i] = (dx * sn + dz * c) * k;
+      this.w[i] = Math.sqrt(GRAV_SEA * k); this.a[i] = A * sh; this.ph[i] = r() * TAU;
+    });
+  },
+  // height (absolute y), surface normal and how fast the surface rises, at local (x,z)
+  sample(x, z, out) {
+    x += this.ox; z += this.oz;
+    let h = 0, gx = 0, gz = 0, vy = 0;
+    const t = this.t;
+    for (let i = 0; i < SEA_N; i++) {
+      const th = this.kx[i] * x + this.kz[i] * z - this.w[i] * t + this.ph[i];
+      const e = Math.exp(Math.sin(th) - 1), a2 = 2 * this.a[i];
+      h += a2 * (e - .466);
+      const d = a2 * e * Math.cos(th);
+      gx += d * this.kx[i]; gz += d * this.kz[i]; vy -= d * this.w[i];
+    }
+    const il = 1 / Math.sqrt(gx * gx + gz * gz + 1);
+    out.h = this.level + h; out.nx = -gx * il; out.ny = il; out.nz = -gz * il; out.vy = vy;
+    return out;
+  },
+  h(x, z) {
+    x += this.ox; z += this.oz;
+    let h = 0; const t = this.t;
+    for (let i = 0; i < SEA_N; i++) h += 2 * this.a[i] * (Math.exp(Math.sin(this.kx[i] * x + this.kz[i] * z - this.w[i] * t + this.ph[i]) - 1) - .466);
+    return this.level + h;
+  },
+  /* ---------- the visible sea: a polar grid that follows the camera ---------- */
+  build(scene) {
+    if (this.mesh) return;
+    this.U = {
+      uPh: { value: new Float32Array(SEA_N) }, uK: { value: new Float32Array(SEA_N * 2) }, uA: { value: new Float32Array(SEA_N) },
+      uFade: { value: new Float32Array(SEA_N) }, uNFade: { value: new Float32Array(SEA_N) }, uLevel: { value: 0 }, uAmp: { value: .3 }, uFoam: { value: 0 }, uRip: { value: 0 },
+      uDeep: { value: new THREE.Color(0x0b3f5e) }, uTime: { value: 0 },
+    };
+    const mt = new THREE.MeshStandardMaterial({ color: 0x1d6f9e, roughness: .22, metalness: .1, transparent: true, opacity: .86 });
+    mt.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, this.U);
+      const decl = `uniform float uPh[${SEA_N}]; uniform vec2 uK[${SEA_N}]; uniform float uA[${SEA_N}]; uniform float uFade[${SEA_N}]; uniform float uNFade[${SEA_N}];
+        uniform float uLevel; uniform float uAmp; uniform float uFoam; uniform float uRip; uniform vec3 uDeep; uniform float uTime;
+        varying vec3 vSeaW; varying float vSeaH;\n`;
+      sh.vertexShader = decl + sh.vertexShader
+        .replace('#include <beginnormal_vertex>', `
+          vec4 seaW0 = modelMatrix * vec4(position, 1.0);
+          float seaD = length(seaW0.xz - cameraPosition.xz), seaH = 0.0; vec2 seaG = vec2(0.0);
+          for (int i = 0; i < ${SEA_N}; i++) {
+            float th = dot(uK[i], seaW0.xz) + uPh[i], e = exp(sin(th) - 1.0);
+            float f = 1.0 - smoothstep(uFade[i], uFade[i] * 2.0, seaD);
+            seaH += uA[i] * 2.0 * (e - 0.466) * f; seaG += uA[i] * 2.0 * e * cos(th) * uK[i] * f;
+          }
+          vec3 objectNormal = normalize(vec3(-seaG.x, 1.0, -seaG.y));
+          vSeaH = seaH;`)
+        .replace('#include <begin_vertex>', `vec3 transformed = vec3(position.x, uLevel + seaH, position.z);
+          vSeaW = (modelMatrix * vec4(transformed, 1.0)).xyz;`);
+      sh.fragmentShader = decl + sh.fragmentShader
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          float seaC = clamp(vSeaH / max(uAmp, .05) + .35, 0.0, 1.0);
+          diffuseColor.rgb = mix(uDeep, diffuseColor.rgb, .55 + .45 * seaC) + vec3(.02, .09, .08) * smoothstep(.55, 1.0, seaC);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.9, .94, .96), smoothstep(.82, 1.05, seaC) * uFoam);
+          diffuseColor.a = mix(diffuseColor.a, 1.0, smoothstep(.8, 1.0, seaC) * uFoam * .6);`)
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+          {
+            float d = length(vSeaW.xz - cameraPosition.xz); vec2 g = vec2(0.0);
+            for (int i = 0; i < ${SEA_N}; i++) {
+              float th = dot(uK[i], vSeaW.xz) + uPh[i];
+              g += uA[i] * 2.0 * exp(sin(th) - 1.0) * cos(th) * uK[i] * (1.0 - smoothstep(uNFade[i], uNFade[i] * 3.0, d));
+            }
+            if (uRip > 0.0) {
+              float rf = (1.0 - smoothstep(60.0, 380.0, d)) * uRip; vec2 p = vSeaW.xz; float t = uTime;
+              g += rf * (vec2(.9, .4) * cos(dot(p, vec2(1.9, .85)) - t * 4.1) + vec2(-.35, .8) * cos(dot(p, vec2(-.8, 2.3)) - t * 4.6)
+                + vec2(.5, -.6) * .7 * cos(dot(p, vec2(3.3, -3.9)) - t * 6.4) + vec2(-.7, -.3) * .5 * cos(dot(p, vec2(-6.1, -2.4)) - t * 7.9)) * .055;
+            }
+            normal = normalize((viewMatrix * vec4(normalize(vec3(-g.x, 1.0, -g.y)), 0.0)).xyz);
+          }`);
+    };
+    this.mat = mt;
+    this.mesh = new THREE.Mesh(this.grid(this.quality()), mt);
+    this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; this.mesh.renderOrder = -1; this.mesh.visible = false;
+    scene.add(this.mesh);
+    this.wakesBuild(scene);
+  },
+  // rings spaced exponentially from 0.8 m out to 30 km
+  grid(q) {
+    const Q = SEA_Q[q], N = Q.rings, S = Q.segs, R = 30000, r1 = .8;
+    let lo = .001, hi = 1; for (let k = 0; k < 60; k++) { const b = (lo + hi) / 2; if ((Math.exp(b * N) - 1) / (Math.exp(b) - 1) > R / r1) hi = b; else lo = b; }
+    const b = (lo + hi) / 2, a = r1 / (Math.exp(b) - 1);
+    this.gridB = b;
+    const pos = [0, 0, 0], idx = [];
+    for (let i = 1; i <= N; i++) { const r = a * (Math.exp(b * i) - 1); for (let j = 0; j < S; j++) { const t = j / S * TAU; pos.push(Math.cos(t) * r, 0, Math.sin(t) * r); } }
+    for (let j = 0; j < S; j++) idx.push(0, 1 + (j + 1) % S, 1 + j);
+    for (let i = 1; i < N; i++) for (let j = 0; j < S; j++) {
+      const A = 1 + (i - 1) * S + j, B = 1 + (i - 1) * S + (j + 1) % S, C = A + S, D = B + S;
+      idx.push(A, B, D, A, D, C);
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(pos.length).fill(0).map((v, i) => i % 3 === 1 ? 1 : 0), 3));
+    g.setIndex(idx); g.boundingSphere = new THREE.Sphere(V3(), R);
+    this.q = q;
+    return g;
+  },
+  setQuality(q) {
+    if (!SEA_Q[q]) return; Store.set('aeroforge.water', q);
+    if (this.mesh && this.q !== q) { this.mesh.geometry.dispose(); this.mesh.geometry = this.grid(q); this.wakeMax = SEA_Q[q].wakes; }
+  },
+  // the world in use: level, whether there is water at all, how see-through it is
+  use(world) {
+    this.on = world.water > -1e8; this.level = this.on ? world.water : -1e9; this.ox = this.oz = 0;
+    if (!this.mesh) return;
+    this.mesh.visible = this.on; this.mat.opacity = world.endless ? .8 : .88;
+    this.wakeClear();
+  },
+  frame(cam, t, dark) {
+    if (!this.mesh || !this.on) return;
+    const U = this.U, b = this.gridB || .1;
+    this.mesh.position.set(cam.position.x, 0, cam.position.z);
+    for (let i = 0; i < SEA_N; i++) {
+      // fold the origin offset and time into the phase in double precision
+      U.uPh.value[i] = ((this.kx[i] * this.ox + this.kz[i] * this.oz - this.w[i] * this.t + this.ph[i]) % TAU);
+      U.uK.value[i * 2] = this.kx[i]; U.uK.value[i * 2 + 1] = this.kz[i]; U.uA.value[i] = this.a[i];
+      U.uFade.value[i] = this.L[i] / (4.5 * b); U.uNFade.value[i] = this.L[i] * 30;
+    }
+    U.uLevel.value = this.level; U.uAmp.value = this.amp; U.uFoam.value = sstep(.35, .75, this.s); U.uTime.value = t;
+    U.uRip.value = SEA_Q[this.q].ripples ? 1 : 0;
+    U.uDeep.value.setRGB(.04 * (1 - dark * .7), .2 * (1 - dark * .7), .3 * (1 - dark * .6));
+    this.wakesFrame(cam);
+  },
+  /* ---------- foam: wakes behind hulls, rings where things hit ---------- */
+  wakesBuild(scene) {
+    const n = 300, cv = document.createElement('canvas'); cv.width = cv.height = 64;
+    const x = cv.getContext('2d'), rnd = mulberry32(5);
+    for (let i = 0; i < 70; i++) {
+      const a = rnd() * TAU, r = Math.sqrt(rnd()) * 22, px = 32 + Math.cos(a) * r, py = 32 + Math.sin(a) * r, s = 2 + rnd() * 6;
+      const gr = x.createRadialGradient(px, py, 0, px, py, s); gr.addColorStop(0, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      x.fillStyle = gr; x.fillRect(px - s, py - s, s * 2, s * 2);
+    }
+    const tex = new THREE.CanvasTexture(cv);
+    const mt = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, opacity: .9, polygonOffset: true, polygonOffsetFactor: -2 });
+    mt.onBeforeCompile = sh => {
+      sh.vertexShader = 'attribute float aFade; varying float vFade;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFade = aFade;');
+      sh.fragmentShader = 'varying float vFade;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.a *= vFade;');
+    };
+    const g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+    this.fade = new THREE.InstancedBufferAttribute(new Float32Array(n), 1); g.setAttribute('aFade', this.fade);
+    const im = new THREE.InstancedMesh(g, mt, n); im.frustumCulled = false; im.count = 0; im.renderOrder = 1;
+    this.wk = { im, n, list: [], m: new THREE.Matrix4(), q: new THREE.Quaternion(), s: V3(), p: V3() };
+    this.wakeMax = SEA_Q[this.quality()].wakes;
+    scene.add(im);
+  },
+  wakeClear() { if (this.wk) { this.wk.list.length = 0; this.wk.im.count = 0; } },
+  // a foam patch at (x,z): size grows from s0 to s1 over its life, drifts at (vx,vz)
+  foam(x, z, s0, s1, life, vx, vz, a) {
+    const W = this.wk; if (!W || !this.on) return;
+    if (W.list.length >= Math.min(W.n, this.wakeMax)) W.list.shift();
+    W.list.push({ x, z, s0, s1, life, age: 0, vx: vx || 0, vz: vz || 0, a: a == null ? 1 : a, rot: Math.random() * TAU });
+  },
+  wakesTick(dt) {
+    const W = this.wk; if (!W) return;
+    for (let i = W.list.length - 1; i >= 0; i--) {
+      const f = W.list[i]; f.age += dt; if (f.age > f.life) { W.list.splice(i, 1); continue; }
+      const k = Math.exp(-dt * .6); f.vx *= k; f.vz *= k; f.x += f.vx * dt; f.z += f.vz * dt;
+    }
+  },
+  wakesFrame() {
+    const W = this.wk; if (!W) return;
+    const up = V3(0, 1, 0);
+    let n = 0;
+    for (const f of W.list) {
+      const u = f.age / f.life, s = lerp(f.s0, f.s1, Math.sqrt(u));
+      W.q.setFromAxisAngle(up, f.rot); W.s.set(s, 1, s); W.p.set(f.x, this.h(f.x, f.z) + .06, f.z);
+      W.m.compose(W.p, W.q, W.s); W.im.setMatrixAt(n, W.m);
+      this.fade.array[n] = f.a * Math.min(1, u * 8) * (1 - u) * (1 - u);
+      n++;
+    }
+    W.im.count = n; W.im.instanceMatrix.needsUpdate = true; this.fade.needsUpdate = true;
+  },
+  shift(sx, sz) { if (this.wk) for (const f of this.wk.list) { f.x -= sx; f.z -= sz; } },
+};
+const GRAV_SEA = 9.81;
+SEA.setState(2, 1, 0, -1, 1);
+
+// a start on open water near a strip: deep enough all round, pointing away from the land
+function findWaterSpawn(w, r) {
+  if (!(w.water > -1e8)) return null;
+  const lim = w.endless ? 1e9 : WORLD_HALF - 400, H = (x, z) => w.heightAt(x, z);
+  const deep = (x, z) => {
+    if (Math.abs(x) > lim || Math.abs(z) > lim || H(x, z) > w.water - 3) return false;
+    for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; if (H(x + Math.cos(a) * 40, z + Math.sin(a) * 40) > w.water - 1.2) return false; }
+    return true;
+  };
+  let checks = 0;
+  for (let rad = 150; rad < 9000 && checks < 3000; rad += 90) {
+    const n = Math.max(8, Math.round(TAU * rad / 140)), a0 = Math.random() * TAU;
+    for (let i = 0; i < n; i++, checks++) {
+      const a = a0 + i / n * TAU, x = r.x + Math.cos(a) * rad, z = r.z + Math.sin(a) * rad;
+      if (!deep(x, z)) continue;
+      // head toward the deepest water nearby
+      let best = 1e9, hdg = 0;
+      for (let k = 0; k < 16; k++) { const b = k / 16 * TAU, h = H(x + Math.sin(b) * 250, z - Math.cos(b) * 250) + H(x + Math.sin(b) * 500, z - Math.cos(b) * 500); if (h < best) { best = h; hdg = b; } }
+      return { x, z, y: w.water - .3, hdg, air: false, water: true };
+    }
+  }
+  return null;
 }
 
 /* ===================== flight physics ===================== */
@@ -2754,7 +3173,7 @@ function clCurve(a) {
   return Math.sign(a) * lerp(k * as, post, t);
 }
 const PH = { vRef: 75, authMin: .1, pitchDefl: .24, rollDefl: .22, dih: 1, dampP: 1.4, dampY: .7, dampR: 1.1 };
-const _g = { h: 0, type: 0, fric: 0, nx: 0, ny: 1, nz: 0 };
+const _g = { h: 0, type: 0, fric: 0, nx: 0, ny: 1, nz: 0, vy: 0 };
 
 class Craft {
   constructor(design, opts) {
@@ -2777,7 +3196,7 @@ class Craft {
       };
       p.sp = V3().crossVectors(p.n, p.fwd).normalize();
       p.horiz = Math.abs(p.n.y) > .7; p.vert = Math.abs(p.n.x) > .7;
-      if (d.thrust) p.eng = { spool: 0, state: 'ok', fire: false, flick: 1, burn: d.burnTime || 0, thrust: 0, t: 0 };
+      if (d.thrust || d.motor) p.eng = { spool: 0, state: 'ok', fire: false, flick: 1, burn: d.burnTime || 0, thrust: 0, t: 0 };
       // contact points (body offsets from part centre)
       const [hx, hy, hz] = d.box, by = d.boxY || 0;
       if (d.float) { for (const sx of [-hx, hx]) for (const sz of [-hz, hz]) { p.pts.push(tmp.set(sx, by - hy, sz).applyQuaternion(q).clone()); p.kinds.push(2); } }
@@ -2795,6 +3214,10 @@ class Craft {
       }
     }
     this.core = this.parts.find(p => p.d.core) || this.parts[0];
+    // no real wings but hulls, boat motors or car wheels: it's a boat or a car, driven with W/S
+    { let la = 0, veh = false; for (const p of this.parts) { if (p.d.lift && p.horiz) la += p.d.lift; if (p.d.hull || p.d.motor || p.d.marine || (p.d.wheel && p.d.wheel.car)) veh = true; }
+      this.vehicle = veh && la < 2; }
+    this.flood = 0; this.wetPts = 0; this.drivePow = 0;
     this.fuelCap = this.parts.reduce((s, p) => s + (p.d.fuel || 0), 0);
     this.fuel = this.fuelCap * (opts.fuel == null ? 1 : opts.fuel);
     this.pos = V3(); this.vel = V3(); this.q = new THREE.Quaternion(); this.w = V3();
@@ -2821,7 +3244,7 @@ class Craft {
     if (!first) { const sh = nc.clone().sub(this.com).applyQuaternion(this.q); this.pos.add(sh); }
     this.com.copy(nc); this.mass = M;
     const I = this.I; I.fill(0);
-    let br = 0; this.nWheels = 0; this.nFloatPts = 0;
+    let br = 0; this.nWheels = 0; this.nFloatPts = 0; this.nDrive = 0; this.nCarW = 0; this.rudders = [];
     for (const p of this.parts) {
       if (!p.alive) continue;
       p.rel.copy(p.lp).sub(nc);
@@ -2832,6 +3255,8 @@ class Craft {
       if (p.mesh) p.mesh.position.copy(r);
       if (p.d.wheel) this.nWheels++;
       if (p.d.float) this.nFloatPts += 4;
+      if (p.d.wheel && p.d.wheel.car) { this.nCarW++; if (p.d.wheel.drive) this.nDrive++; }
+      if (p.d.rudder) this.rudders.push(p);
     }
     I[3] = I[1]; I[6] = I[2]; I[7] = I[5];
     const a = I, det = a[0] * (a[4] * a[8] - a[5] * a[7]) - a[1] * (a[3] * a[8] - a[5] * a[6]) + a[2] * (a[3] * a[7] - a[4] * a[6]);
@@ -2880,6 +3305,8 @@ class Craft {
     if (pIn < 0 && this.gForce < -2) pIn *= clamp(1 - (-2 - this.gForce) / 1.5, 0, 1);
     const pitch = clamp(pIn * auth + this.trim, -1, 1), roll = ctl.roll * clamp(PH.vRef / Math.max(Vair, 1), .35, 1), yaw = ctl.yaw;
     const fuelOk = this.fuel > 0 || env.infiniteFuel;
+    const drive = this.vehicle && ctl.drive != null ? ctl.drive : null;
+    this.drivePow = 0;
     let burn = 0, maxStall = 0;
     for (const p of this.parts) {
       if (!p.alive) continue;
@@ -2936,17 +3363,38 @@ class Craft {
         }
       }
       if (p.eng) {
-        const e = p.eng; let target = ctl.throttle;
+        const e = p.eng; let target = drive == null ? ctl.throttle : (d.marine || d.motor) ? Math.abs(drive) : Math.max(0, drive);
         if (e.state === 'dead') target = 0;
         else if (e.state === 'sputter') { e.t -= dt; if (e.t <= 0) { e.t = .05 + Math.random() * .25; e.flick = Math.random() < .45 ? 0 : .3 + Math.random() * .7; } target *= e.flick; }
         if (d.burnTime) { if (e.burn <= 0) target = 0; } else if (!fuelOk) target = 0;
         e.spool += clamp(target - e.spool, -d.spool * dt * 1.4, d.spool * dt);
+        if (d.motor) {
+          // a car engine turns the wheels instead of pushing: its power is shared by the driven wheels
+          this.drivePow += d.motor * e.spool * (p.rec.p || 1) * (env.thrustMul || 1) * (drive != null && drive < 0 ? .5 : 1);
+          e.thrust = 0; burn += d.burn * e.spool * (p.rec.p || 1);
+          if (e.fire) this.damage(p, 16 * dt, 'fire', env);
+          fx += px; fy += py; fz += pz; tx += r.y * pz - r.z * py; ty += r.z * px - r.x * pz; tz += r.x * py - r.y * px;
+          continue;
+        }
         const vf = vpx * p.fwd.x + vpy * p.fwd.y + vpz * p.fwd.z;
         let fac = d.vmax ? Math.max(.08, 1 - Math.max(0, vf) / d.vmax) : 1 + Math.max(0, vf) / 900;
         if (d.ab) e.ab = (e.ab || 0) + ((ctl.throttle > .92 && e.spool > .85 && target > .5 ? 1 : 0) - (e.ab || 0)) * Math.min(1, dt * 3);
         const T = (d.thrust * e.spool + (d.ab ? d.ab * e.ab : 0)) * (p.rec.p || 1) * fac * Math.pow(rho / 1.225, .7) * (env.thrustMul || 1);
-        e.thrust = T;
-        px += p.fwd.x * T; py += p.fwd.y * T; pz += p.fwd.z * T;
+        let Tn = T, dfx = p.fwd.x, dfz = p.fwd.z;
+        if (d.marine) {
+          // boat drives only bite in water: look at the water under the propeller
+          const ox = r.x - p.n.x * .42 - p.fwd.x * .3, oy = r.y - p.n.y * .42 - p.fwd.y * .3, oz = r.z - p.n.z * .42 - p.fwd.z * .3;
+          const X = this.pos.x + r00 * ox + r01 * oy + r02 * oz, Y = this.pos.y + r10 * ox + r11 * oy + r12 * oz, Z = this.pos.z + r20 * ox + r21 * oy + r22 * oz;
+          world.groundAt(X, Z, Y, _g);
+          const wet = clamp((_g.h - Y) / .25 + .2, 0, 1) * (_g.type === GT.WATER ? 1 : 0);
+          p.wet = wet; Tn *= wet;
+          if (drive != null && drive < 0) Tn *= -.45;
+          // the drive swings to steer: stern drives push the stern sideways
+          const a = yaw * .65 * (r.z >= 0 ? 1 : -1), ca = Math.cos(a), sa = Math.sin(a);
+          dfx = p.fwd.x * ca + p.fwd.z * sa; dfz = -p.fwd.x * sa + p.fwd.z * ca; p.steer = a;
+        }
+        e.thrust = Tn;
+        px += dfx * Tn; py += p.fwd.y * Tn; pz += dfz * Tn;
         if (d.burnTime) e.burn -= e.spool * dt; else burn += (d.burn * e.spool + (d.ab ? d.abBurn * e.ab : 0)) * (p.rec.p || 1);
         if (e.fire) this.damage(p, 16 * dt, 'fire', env);
       }
@@ -2967,7 +3415,7 @@ class Craft {
       const cap = 1.4;
       if (Math.abs(ctl.pitch) < .08) tx += clamp(-I[0] * wx * 2.2, -I[0] * cap, I[0] * cap);
       if (Math.abs(roll) < .08) tz += clamp(-I[8] * wz * 2.2, -I[8] * cap, I[8] * cap);
-      ty += clamp(-I[4] * wy * 1.2, -I[4] * cap * .6, I[4] * cap * .6);
+      if (!this.vehicle) ty += clamp(-I[4] * wy * 1.2, -I[4] * cap * .6, I[4] * cap * .6);
       if (Math.abs(ctl.pitch) < .05 && !this.onGround && sp2Of(vax, vay, vaz) > 400) this.trim = clamp(this.trim - wx * dt * .5, -.6, .6);
     }
     if (ctl.pitch && this.onGround) this.trim *= Math.max(0, 1 - dt);
@@ -2982,6 +3430,8 @@ class Craft {
       this.contactsClear = false;
       const Wx = r00 * wx + r01 * wy + r02 * wz, Wy = r10 * wx + r11 * wy + r12 * wz, Wz = r20 * wx + r21 * wy + r22 * wz;
       const nW = Math.max(1, this.nWheels), kW = M * GRAV / (nW * .1), cW = 2 * Math.sqrt(kW * M / nW) * .55;
+      const kWc = M * GRAV / (nW * .055), cWc = 2 * Math.sqrt(kWc * M / nW) * .7;
+      this.wetPrev = this.wetPts; this.wetPts = 0;
       const kH = M * 120, cH = 2 * Math.sqrt(kH * M / 16) * .6;
       const nF = Math.max(4, this.nFloatPts), kF = M * GRAV / (nF * .1), cF = 2 * Math.sqrt(kF * M / nF) * .7;
       for (const p of this.parts) {
@@ -2992,12 +3442,15 @@ class Craft {
           const X = pos.x + rx, Y = pos.y + ry, Z = pos.z + rz;
           world.groundAt(X, Z, Y, _g);
           const dep = _g.h - Y;
-          if (dep <= 0) { p.flags[i] = 0; continue; }
+          if (dep <= 0 || (p.d.wet && _g.type === GT.WATER)) { p.flags[i] = 0; continue; }
           const newC = !p.flags[i]; p.flags[i] = 1; any = true;
           const vx = vel.x + Wy * rz - Wz * ry, vy = vel.y + Wz * rx - Wx * rz, vz = vel.z + Wx * ry - Wy * rx;
-          const nx = _g.nx, ny = _g.ny, nz = _g.nz;
-          const vn = vx * nx + vy * ny + vz * nz;
-          let tvx = vx - vn * nx, tvy = vy - vn * ny, tvz = vz - vn * nz;
+          let nx = _g.nx, ny = _g.ny, nz = _g.nz;
+          const wtr = _g.type === GT.WATER;
+          // on waves: push mostly up (half the slope) and measure speed against the rising water
+          if (wtr) { nx *= .5; nz *= .5; const l = 1 / Math.sqrt(nx * nx + ny * ny + nz * nz); nx *= l; ny *= l; nz *= l; }
+          const vn0 = vx * nx + vy * ny + vz * nz, vn = wtr ? vn0 - _g.vy * ny : vn0;
+          let tvx = vx - vn0 * nx, tvy = vy - vn0 * ny, tvz = vz - vn0 * nz;
           const vt = Math.sqrt(tvx * tvx + tvy * tvy + tvz * tvz);
           let Fn = 0, ftx = 0, fty = 0, ftz = 0;
           const kind = p.kinds[i], water = _g.type === GT.WATER;
@@ -3007,13 +3460,14 @@ class Craft {
             if (newC) this.events.push({ type: 'impact', x: X, y: Y, z: Z, v: Math.abs(vn) + vt });
             hard = true;
           } else if (kind === 1 && !water) {
-            Fn = Math.max(0, kW * dep - cW * vn);
-            if (dep > .42) Fn += kW * 10 * (dep - .42);
+            const car = p.d.wheel.car, kw = car ? kWc : kW;
+            Fn = Math.max(0, kw * dep - (car ? cWc : cW) * vn);
+            if (dep > .42) Fn += kw * 10 * (dep - .42);
             const ice = _g.type === GT.ICE;
-            // rolling direction (with steering)
+            // rolling direction (with steering). Car wheels steer only at the front, like a car.
             let f0x = p.fwd.x, f0z = p.fwd.z;
-            if (Math.abs(p.rel.z) > .6) {
-              const ang = (p.rel.z < 0 ? -1 : 1) * yaw * .45 / (1 + vt / 25), ca = Math.cos(ang), sa = Math.sin(ang);
+            if (car ? p.rel.z < -.6 : Math.abs(p.rel.z) > .6) {
+              const ang = (p.rel.z < 0 ? -1 : 1) * yaw * (car ? .6 : .45) / (1 + vt / (car ? 14 : 25)), ca = Math.cos(ang), sa = Math.sin(ang); p.steerA = ang;
               const ax = f0x * ca + f0z * sa, az = -f0x * sa + f0z * ca; f0x = ax; f0z = az;
             }
             let fwx = r00 * f0x + r01 * p.fwd.y + r02 * f0z, fwy = r10 * f0x + r11 * p.fwd.y + r12 * f0z, fwz = r20 * f0x + r21 * p.fwd.y + r22 * f0z;
@@ -3022,8 +3476,14 @@ class Craft {
             const sx = ny * fwz - nz * fwy, sy = nz * fwx - nx * fwz, sz = nx * fwy - ny * fwx;
             const vf = tvx * fwx + tvy * fwy + tvz * fwz, vsd = tvx * sx + tvy * sy + tvz * sz;
             const Mw = M / nW / dt * .25;
-            const mu = ice ? .16 : .9, bmu = .012 + (ctl.brake ? (ice ? .05 : .7) : 0);
-            const Fs = -clamp(vsd * Mw, -mu * Fn, mu * Fn), Fr = -clamp(vf * Mw, -bmu * Fn, bmu * Fn);
+            const mu = ice ? .16 : car ? 1.05 : .9, bmu = .012 + (ctl.brake ? (ice ? .05 : car ? .85 : .7) : 0) + (car && drive != null && !drive ? .03 : 0);
+            let Fd = 0;
+            if (car && this.drivePow > 0 && (p.d.wheel.drive || !this.nDrive)) {
+              const nd = this.nDrive || this.nCarW, tr = (ice ? .15 : .95) * Fn;
+              Fd = clamp((drive != null && drive < 0 ? -1 : 1) * this.drivePow / Math.max(Math.abs(vf), 2.5) / nd, -tr, tr);
+              if (Math.abs(Fd) > .9 * tr && Math.abs(vf) > 2) this.events.push({ type: 'skid', x: X, y: Y, z: Z, p: .01 });
+            }
+            const Fs = -clamp(vsd * Mw, -mu * Fn, mu * Fn), Fr = -clamp(vf * Mw, -bmu * Fn, bmu * Fn) + Fd;
             ftx = sx * Fs + fwx * Fr; fty = sy * Fs + fwy * Fr; ftz = sz * Fs + fwz * Fr;
             p.wspin += vf / p.d.wheel.r * dt;
             wheelsDown++;
@@ -3038,22 +3498,27 @@ class Craft {
             const fl = Math.hypot(f0x, f0z) || 1; f0x /= fl; f0z /= fl;
             const vf = tvx * f0x + tvz * f0z, vsd = tvx * -f0z + tvz * f0x;
             const Mp = M / nF / dt * .25;
-            const cw = .03 + .11 * Math.exp(-Math.pow((Math.abs(vf) - 8) / 5, 2)), Fr = -clamp(vf * Mp, -cw * Fn - 5, cw * Fn + 5);
-            const Fs = -clamp(vsd * Mp, -.7 * Fn, .7 * Fn);
+            // floats and hulls: a drag hump before they get up on the step, then they skim
+            const hull = p.d.hull, cw = hull ? .016 + .075 * Math.exp(-Math.pow((Math.abs(vf) - 6) / 4, 2)) : .03 + .11 * Math.exp(-Math.pow((Math.abs(vf) - 8) / 5, 2));
+            const Fr = -clamp(vf * Mp, -cw * Fn - 5, cw * Fn + 5);
+            // a hull resists sliding sideways like a keel (drag grows with slip), so it can still yaw round a turn
+            const Fs = hull ? -clamp(vsd * (120 + 70 * Math.abs(vsd)) * clamp(dep / .3, .2, 1), -1.15 * Fn, 1.15 * Fn) : -clamp(vsd * Mp, -.7 * Fn, .7 * Fn);
             ftx = f0x * Fr - f0z * Fs; ftz = f0z * Fr + f0x * Fs;
             if (newC && -vn > 7) this.damage(p, (-vn - 7) * 50, 'splash', env);
-            if (vt > 6) this.events.push({ type: 'spray', x: X, y: Y, z: Z, p: .05 });
+            if (vt > 6 && (!p.d.hull || (p.d.bow && vt > 9))) this.events.push({ type: 'spray', x: X, y: Y, z: Z, p: p.d.hull ? .0025 : .05 });
             if (newC && this.lastAirborne > .5) { this.events.push({ type: 'touch', vn, x: X, y: Y, z: Z, part: p, water: true }); this.touchVn = Math.min(this.touchVn, vn); }
             wheelsDown++;
           } else if (water) {
-            const k = M * 14, c = 2 * Math.sqrt(k * M / 10) * .5;
+            // a body in the water floats for a while, then fills up and sinks (no floats, no hull)
+            const whl = kind === 1, k = M * 9.81 * 3.2 * (1.04 - this.flood) / Math.max(6, this.wetPrev || 6) * (whl ? .15 : 1), c = 2 * Math.sqrt(k * M / 10) * .5 + M * .4 * this.flood;
+            if (!whl) this.wetPts++;
             Fn = Math.max(0, k * Math.min(dep, 1.5) - c * vn);
             const Mp = M / 10 / dt * .25;
-            const dr = Math.min(.5 * 1000 * .05 * vt * vt, vt * Mp);
+            const dr = Math.min(.5 * 1000 * (whl ? .008 : .05) * vt * vt, vt * Mp);
             if (vt > .01) { ftx = -tvx / vt * dr; fty = -tvy / vt * dr; ftz = -tvz / vt * dr; }
             if (newC) { if (-vn > 8) this.damage(p, (-vn - 8) * 45, 'splash', env); if (-vn + vt > 6) this.events.push({ type: 'splash', x: X, y: Y, z: Z, v: -vn + vt }); }
-            if (vt > 22) this.damage(p, (vt - 22) * dt * 16, 'splash', env);
-            hard = true;
+            if (vt > 22 && !whl) this.damage(p, (vt - 22) * dt * 16, 'splash', env);
+            if (!whl) hard = true;
           } else {
             // hard body point on ground / deck / ice, or a float on land
             Fn = Math.max(0, kH * Math.min(dep, 2) - cH * vn);
@@ -3070,11 +3535,32 @@ class Craft {
           const Fx1 = nx * Fn + ftx, Fy1 = ny * Fn + fty, Fz1 = nz * Fn + ftz;
           Fx += Fx1; Fy += Fy1; Fz += Fz1;
           Tx += ry * Fz1 - rz * Fy1; Ty += rz * Fx1 - rx * Fz1; Tz += rx * Fy1 - ry * Fx1;
+          // car tyres push through the axle and the suspension geometry (anti-squat), not the road: no wheelies
+          if (kind === 1 && Fn > 0 && p.d.wheel.car) { const L = p.d.wheel.r + .35, ax = nx * L, ay = ny * L, az = nz * L; Tx += ay * ftz - az * fty; Ty += az * ftx - ax * ftz; Tz += ax * fty - ay * ftx; }
         }
       }
     } else if (!this.contactsClear) {
       for (const p of this.parts) p.flags.fill(0);
       this.contactsClear = true;
+    }
+    if (this.wetPts >= 3 && !this.nFloatPts && Math.hypot(vel.x, vel.z) < 16) this.flood = Math.min(1, this.flood + dt / 50);
+    // rudders: an underwater fin that steers and stops the boat sliding sideways
+    for (const p of this.rudders) {
+      if (!p.alive) continue;
+      const bx = p.rel.x, byy = p.rel.y - .2, bz = p.rel.z;
+      const rx = r00 * bx + r01 * byy + r02 * bz, ry = r10 * bx + r11 * byy + r12 * bz, rz = r20 * bx + r21 * byy + r22 * bz;
+      world.groundAt(pos.x + rx, pos.z + rz, pos.y + ry, _g);
+      const sub = _g.type === GT.WATER ? clamp((_g.h - pos.y - ry) / .35, 0, 1) : 0;
+      p.wet = sub; if (!sub) continue;
+      const Wx = r00 * wx + r01 * wy + r02 * wz, Wy = r10 * wx + r11 * wy + r12 * wz, Wz = r20 * wx + r21 * wy + r22 * wz;
+      const vx = vel.x + Wy * rz - Wz * ry, vy = vel.y + Wz * rx - Wx * rz, vz = vel.z + Wx * ry - Wy * rx;
+      const vbx = r00 * vx + r10 * vy + r20 * vz, u = -(r02 * vx + r12 * vy + r22 * vz);
+      const del = yaw * .5 * (p.rel.z >= 0 ? 1 : -1), k = 500 * p.d.rudder * 3.5 * sub;
+      const Fb = clamp(-k * (vbx * Math.abs(u) + del * u * Math.abs(u)), -M * 9, M * 9);
+      const F1x = r00 * Fb, F1y = r10 * Fb, F1z = r20 * Fb;
+      Fx += F1x; Fy += F1y; Fz += F1z;
+      Tx += ry * F1z - rz * F1y; Ty += rz * F1x - rx * F1z; Tz += rx * F1y - ry * F1x;
+      p.defl = del;
     }
     this.onGround = any; this.wheelsDown = wheelsDown; this.hardContact = hard;
     this.lastAirborne = any ? Math.max(0, this.lastAirborne - dt * 2) : Math.min(1, this.lastAirborne + dt * .7);
@@ -3100,6 +3586,12 @@ class Craft {
     this.massTimer += dt;
     if (this.massTimer > 1.5 && this.fuelCap) { this.massTimer = 0; this.computeMass(); }
     if (pos.y < -500) pos.y = -500;
+    // a sinking wreck goes down slowly and settles out of sight
+    if (this.flood > .3 && this.wetPts) { if (vel.y < -1.4) vel.y += (-1.4 - vel.y) * Math.min(1, dt * 5); }
+    if (SEA.on && this.flood > .3 && pos.y < SEA.level - 3) {
+      const floor = Math.max(SEA.level - 40, world.heightAt(pos.x, pos.z) + 1.5);
+      if (pos.y < floor) { pos.y = floor; vel.multiplyScalar(.9); if (vel.y < 0) vel.y = 0; this.w.multiplyScalar(.9); this.sunk = true; }
+    }
   }
   // let parts go on purpose (cargo drops): they and anything hanging off them fall away whole
   release(list) {
@@ -4314,6 +4806,9 @@ const Flight = {
     this.gustAmp = Math.max(surv ? Dg : this.windBase * .55 + (opts.wind === 'storm' ? 4 : 0), WX.gust);
     this.env = { world, wind: V3(), infiniteFuel: opts.mode === 'creative', invincible: !!opts.god && opts.mode !== 'survival', fuelMul: surv && opts.mission === 'ocean' ? .4 : 1, ice: 0, thrustMul: 1 - .25 * WX.ash };
     Weather.apply(this, WX);
+    // the sea: waves sized by the wind and gusts, running downwind
+    SEA.build(this.scene); SEA.use(world);
+    SEA.setState(this.windBase, this.gustAmp, this.windDir.x, this.windDir.z, (Math.random() * 1e6) | 0);
     this.camMode = opts.mode === 'survival' ? 'cockpit' : (Store.get('aeroforge.cam', 'chase') === 'cockpit' ? 'cockpit' : 'chase');
     this.ctl.assist = Store.get('aeroforge.assist', true);
     this.invert = Store.get('aeroforge.invert', false);
@@ -4359,12 +4854,15 @@ const Flight = {
     const st = designStats(this.design);
     let sp, as;
     this.voy = null; this.warp = 1;
+    SEA.t = 0; SEA.ox = SEA.oz = 0; SEA.wakeClear(); c.wakeParts = null;
+    // boats start on the water; anything can if you pick "On the water"
+    const wantWater = SEA.on && this.mode !== 'survival' && this.mode !== 'mission' && (this.opts.spawn === 'water' || (this.opts.spawn !== 'air' && this.opts.spawn !== 'carrier' && st.hulls > 0 && !st.carWheels && !st.wheels));
     if (ocean) { sp = this.voyageSpawn(st); as = clamp(st.stall * 1.6, 50, 130); }
     else if (this.mode === 'survival') { sp = this.survivalSpawn(); as = clamp(st.stall * 1.35, 42, 105); }
-    else if (this.world.endless) { sp = this.endSpawn(); as = clamp(st.stall * 1.45, 45, 130); }
+    else if (this.world.endless) { sp = this.endSpawn(wantWater); as = clamp(st.stall * 1.45, 45, 130); }
     else if (this.mode === 'mission') { sp = MISSION_BY_ID[this.opts.mission].spawn(this.world); as = clamp(st.stall * 1.45, 45, 130); this.target = this.world.def.runways[0]; }
     else {
-      sp = this.world.spawnPoint(this.opts.spawn === 'carrier' && !this.world.cr ? 'runway' : this.opts.spawn);
+      sp = (wantWater && findWaterSpawn(this.world, this.world.def.runways[0])) || this.world.spawnPoint(this.opts.spawn === 'carrier' && !this.world.cr ? 'runway' : this.opts.spawn === 'water' ? 'runway' : this.opts.spawn);
       as = clamp(st.stall * 1.45, 45, 130);
       this.target = this.world.def.runways[0];
     }
@@ -4401,6 +4899,7 @@ const Flight = {
       setTimeout(() => { if (this.active && this.voy) this.msg(`${this.fixKey()} to fix them, then fly to Port Haven and land.`, '#ffd166', 7); }, 1600);
     }
     else if (this.mode === 'survival') this.msg(`Get down safely on ${this.target.name}. Your engines won't last.`, '#ffd166', 6);
+    else if (c.vehicle) this.msg(Pad.using ? 'RT to go, LT to reverse, left stick to steer, B to brake' : `W to go, S to reverse, A/D to steer${st.hulls ? '' : ', Space to brake'}. The throttle lever sets a cruise speed.`, '#cfe2ff', 6);
     else if (!sp.air) this.msg(Pad.using ? 'Throttle up with RT, pull back on the left stick to lift off' : 'Throttle up (Shift or the lever), then pull back (S or the stick) to lift off', '#cfe2ff', 5);
     this.updateKeys();
     this.updateHudStatic();
@@ -4436,7 +4935,7 @@ const Flight = {
   /* ---------- main update ---------- */
   update(dt) {
     if (!this.active) return;
-    if (this.photo) { this.photoCam(Math.min(dt, .1)); return; }
+    if (this.photo) { this.photoCam(Math.min(dt, .1)); SEA.frame(this.cam, this.t, this.night ? 1 : 0); return; }
     this.pollGamepad();
     if (this.paused) { Sound.silence(); Weather.audible(false); return; }
     Weather.audible(true);
@@ -4453,7 +4952,8 @@ const Flight = {
     this.prevPos.copy(c.pos);
     const h = 1 / 240; this.acc += dt; let n = 0;
     const cap = 26 * (this.warp || 1), ap = this.warp > 1;
-    while (this.acc >= h && n < cap) { if (ap && !(n & 3)) this.autopilot(); c.step(h, this.ctl, this.env); this.acc -= h; n++; if (c.toBreak.length) this.handleBreaks(); }
+    this.seaSync();
+    while (this.acc >= h && n < cap) { if (ap && !(n & 3)) this.autopilot(); SEA.t += h; c.step(h, this.ctl, this.env); this.acc -= h; n++; if (c.toBreak.length) this.handleBreaks(); }
     if (n >= cap) this.acc = 0;
     const sub = Math.max(1, Math.ceil(dt / (1 / 60)));
     for (let i = this.debris.length - 1; i >= 0; i--) {
@@ -4477,6 +4977,7 @@ const Flight = {
     this.logic(dt);
     this.updateVisuals(dt);
     this.updateCamera(rdt);
+    SEA.wakesTick(dt); this.seaFx(dt); SEA.frame(this.cam, this.t, this.night ? 1 : 0);
     this.lightsUpdate(rdt);
     Weather.update(this, rdt, this.voy ? this.voy.off.x : this.world.endless ? this.world.ox : 0, this.voy ? this.voy.off.z : this.world.endless ? this.world.oz : 0);
     this.updateHud(rdt);
@@ -4511,6 +5012,22 @@ const Flight = {
     if (has('KeyZ', 'PageDown', 'Minus', 'NumpadSubtract')) c.throttle = clamp(c.throttle - dt * .6, 0, 1);
     c.brake = has('KeyB', 'Space') || T.brake || !!(G && G.brake);
     c.pitch = clamp(c.pitchIn + (c.trim || 0), -1, 1);
+    // boats and cars: W/S drive and reverse, A/D (or Q/E) steer, the throttle lever is cruise
+    const cr = this.craft;
+    if (cr && cr.vehicle) {
+      let d = (has('KeyW', 'ArrowUp') ? 1 : 0) - (has('KeyS', 'ArrowDown') ? 1 : 0);
+      if (T.active && Math.abs(T.y) > .12) d = clamp(-T.y * 1.3, -1, 1);
+      if (G && Math.abs(G.thr) > .05) d = clamp(G.thr, -1, 1);
+      if (G && Math.abs(G.p) > .25 && !d) d = clamp(-G.p, -1, 1);
+      c.drive = d || c.throttle;
+      let st = clamp(tr + ty, -1, 1);
+      if (T.active && Math.abs(T.x) > .05) st = cv(T.x);
+      if (T.rudActive || T.rud) st = clamp(st + T.rud, -1, 1);
+      if (G && Math.abs(G.r) > .1) st = cv(G.r);
+      if (G && G.y) st = G.y;
+      c.steer = (c.steer || 0) + clamp(st - (c.steer || 0), -3.5 * dt, 3.5 * dt);
+      c.yaw = c.steer; c.roll = 0; c.pitchIn = 0; c.pitch = 0; c.trim = 0;
+    } else c.drive = null;
   },
   setTrim(v) { this.ctl.trim = clamp(v, -.6, .6); toast(Math.abs(this.ctl.trim) < .005 ? 'Trim centred' : `Trim ${this.ctl.trim > 0 ? 'nose up' : 'nose down'} ${Math.round(Math.abs(this.ctl.trim) * 100)}%`, 900); this._hudT = 0; },
   failures(dt) {
@@ -4587,6 +5104,7 @@ const Flight = {
         case 'touch':
           for (let i = 0; i < 5; i++) S.emit(e.x, e.y + .2, e.z, c.vel.x * .2 + rr(-1, 1), rr(0, 1), c.vel.z * .2 + rr(-1, 1), 1.5, .8, 3, [.75, .75, .75], [.85, .85, .85], .55, -.5, 1);
           snd('touch', () => e.water ? Sound.splash() : Sound.chirp());
+          if (e.water) SEA.foam(e.x, e.z, 1.5, 5 - e.vn * .5, 6, c.vel.x * .3, c.vel.z * .3, .9);
           if (e.vn < -5) this.shake = Math.min(1.5, this.shake - e.vn * .05);
           if (e.vn < -1.5) Pad.rumble(clamp(-e.vn * .07, .1, .8), .3, 90);
           this.touchGrade(e);
@@ -4600,10 +5118,11 @@ const Flight = {
           if (Math.random() < e.p * 4) { G.emit(e.x, e.y + .1, e.z, c.vel.x * .4 + rr(-5, 5), rr(1, 6), c.vel.z * .4 + rr(-5, 5), rr(.2, .5), .25, .08, [1, .85, .4], [1, .4, .1], 1, 9.8, .3); S.emit(e.x, e.y + .2, e.z, rr(-1, 1), rr(0, 2), rr(-1, 1), 2, .8, 4, [.5, .45, .38], [.62, .58, .52], .5, -.3, 1); }
           snd('scrape', () => Sound.burst(1800, .25, .18, 'bandpass'));
           break;
-        case 'spray': if (Math.random() < .6) S.emit(e.x, e.y + .2, e.z, c.vel.x * .3 + rr(-2, 2), rr(2, 5), c.vel.z * .3 + rr(-2, 2), 1.2, .6, 2.5, [.92, .96, 1], [.95, .97, 1], .6, 6, .5); break;
+        case 'spray': if (Math.random() < (e.p != null ? e.p * 12 : .6)) S.emit(e.x, e.y + .2, e.z, c.vel.x * .3 + rr(-2, 2), rr(2, 5), c.vel.z * .3 + rr(-2, 2), 1.2, .6, 2.5, [.92, .96, 1], [.95, .97, 1], .6, 6, .5); break;
         case 'splash':
           for (let i = 0; i < Math.min(30, 6 + e.v); i++) S.emit(e.x, e.y + .3, e.z, rr(-5, 5) + c.vel.x * .2, rr(3, 9 + e.v * .3), rr(-5, 5) + c.vel.z * .2, rr(1, 2), 1, 4, [.92, .96, 1], [.95, .98, 1], .75, 9.8, .3);
           snd('splash', () => Sound.splash()); this.shake = Math.min(1.5, this.shake + .3);
+          SEA.foam(e.x, e.z, 2, 5 + e.v * .5, 8, c.vel.x * .3, c.vel.z * .3, 1);
           break;
       }
     }
@@ -4658,8 +5177,9 @@ const Flight = {
       if (c.crashed) { if (this.t - this.crashT > 2.5) this.finish(false); return; }
       if (!L.touched && c.onGround && this.t > .5) { L.touched = true; L.vn0 = Math.min(0, c.vel.y); }
       if (L.touched) {
-        const sp = c.vel.length();
-        if (c.onGround && sp < 1.3) L.still += dt; else L.still = 0;
+        this.world.groundAt(c.pos.x, c.pos.z, c.pos.y, this._g);
+        const wet = this._g.type === GT.WATER, sp = wet ? Math.hypot(c.vel.x, c.vel.z) : c.vel.length();
+        if (c.onGround && sp < (wet ? 2.5 : 1.3)) L.still += dt; else L.still = 0;
         if (L.still > 1.5) this.finish(true);
       }
     } else if (this.rings.length && this.ringIdx < this.rings.length && !c.crashed) {
@@ -4734,6 +5254,11 @@ const Flight = {
         }
       }
       if (u.wheels) for (const wh of u.wheels) wh.rotation.x = -p.wspin;
+      if (u.steerW) u.steerW.rotation.y += ((p.steerA || 0) - u.steerW.rotation.y) * Math.min(1, dt * 12);
+      if (u.steer) u.steer.rotation.y += ((p.steer || 0) - u.steer.rotation.y) * Math.min(1, dt * 8);
+      if (u.screw && p.eng) u.screw.rotation.z += dt * p.eng.spool * 70;
+      if (u.rud) u.rud.rotation.y += ((p.defl || 0) - u.rud.rotation.y) * Math.min(1, dt * 8);
+      if (u.swheel) u.swheel.rotation.z = -(this.ctl.yaw || 0) * 1.6;
       if (u.brake) { const o = p.open || 0; u.brake.rotation.x = o * 1.05; u.ram.rotation.x = -.9 + o * .4; u.ram.scale.y = .15 + o * .85; }
     }
     this.pit.position.copy(c.core.rel).add(EYE);
@@ -4972,6 +5497,7 @@ const Flight = {
   updateKeys() {
     const k = $('keys'); if (!k) return;
     const surv = this.mode === 'survival';
+    if (this.craft && this.craft.vehicle) { k.innerHTML = Pad.using ? '<span><span class="gpw">RT</span> drive</span><span><span class="gpw">LT</span> reverse</span><span><span class="gpw">L</span> steer</span><span><span class="gpb b">B</span> brake</span><span><span class="gpb y">Y</span> camera</span><span><span class="gpw">Start</span> pause</span>' : `<span><kbd>W</kbd> drive</span><span><kbd>S</kbd> reverse</span><span><kbd>A</kbd><kbd>D</kbd> steer</span><span><kbd>B</kbd> brake</span><span><kbd>Shift</kbd><kbd>Z</kbd> cruise</span><span><kbd>C</kbd> camera</span>${this.craft.parts.some(p => p.d.cargo) ? '<span><kbd>J</kbd> drop cargo</span>' : ''}<span><kbd>Esc</kbd> pause</span>`; return; }
     k.innerHTML = Pad.using
       ? `<span>${'<span class="gpw">L</span>'} fly</span><span><span class="gpw">RT</span><span class="gpw">LT</span> throttle</span><span><span class="gpw">LB</span><span class="gpw">RB</span> rudder</span><span><span class="gpb a">A</span> flaps</span><span><span class="gpb b">B</span> brake</span><span><span class="gpb y">Y</span> camera</span><span><span class="gpb x">X</span> assist</span><span><span class="gpw">R</span> look</span>${surv ? `<span><span class="gpw">◀</span> extinguish <span class="gpw">▶</span> ${this.voy ? 'hold: repair' : 'restart'}</span>` : ''}${this.voy ? '<span><span class="gpw">View</span> time warp</span>' : ''}`
       : `<span><kbd>W</kbd><kbd>S</kbd> pitch</span><span><kbd>A</kbd><kbd>D</kbd> roll</span><span><kbd>Q</kbd><kbd>E</kbd> rudder</span><span><kbd>Shift</kbd><kbd>Z</kbd> throttle</span><span><kbd>F</kbd> flaps</span><span><kbd>B</kbd> brake</span><span><kbd>C</kbd> camera</span>${this.voy ? '<span><kbd>I</kbd> hold: repair</span><span><kbd>G</kbd> extinguish</span><span><kbd>T</kbd> time warp</span>' : ''}${this.craft && this.craft.parts.some(p => p.d.smoke) ? '<span><kbd>K</kbd> smoke</span>' : ''}${this.craft && this.craft.parts.some(p => p.d.cargo) ? '<span><kbd>J</kbd> drop cargo</span>' : ''}<span><kbd>Esc</kbd> pause</span>`;
@@ -5102,7 +5628,7 @@ Object.assign(Flight, {
     for (const d of this.debris) { d.pos.x -= sx; d.pos.z -= sz; d.group.position.copy(d.pos); }
     for (const P of [this.smoke, this.glow, this.trail]) { const a = P.pos; for (let i = 0; i < P.n; i++) { a[i * 3] -= sx; a[i * 3 + 2] -= sz; } }
     this.cam.position.x -= sx; this.cam.position.z -= sz;
-    V.off.x += sx; V.off.z += sz;
+    V.off.x += sx; V.off.z += sz; SEA.shift(sx, sz);
   },
   voyageSpawn(st) {
     const D = this.opts.difficulty || 'normal', T = this.voyThreshold(), r = this.world.def.runways[0];
@@ -6134,7 +6660,7 @@ Object.assign(Flight, {
     return this.endW;
   },
   // where to start: home field from the menu, the nearest strip after a respawn
-  endSpawn() {
+  endSpawn(water) {
     const W = this.world, last = this._endLast;
     let st = W.G.cell(0, 0);
     if (last) {
@@ -6145,7 +6671,8 @@ Object.assign(Flight, {
     W.recenterTo(Math.round(st.x / 1000) * 1000, Math.round(st.z / 1000) * 1000);
     W.refreshStrips(st.x, st.z);
     const r = W.local(st);
-    const sp = W.spawnPoint(this.opts.spawn === 'air' ? 'air' : 'runway', r);
+    let sp = water ? findWaterSpawn(W, r) : null;
+    if (!sp) sp = W.spawnPoint(this.opts.spawn === 'air' ? 'air' : 'runway', r);
     W.prime(sp.x, sp.z);
     this.target = r;
     this.end = { flown: 0, seen: new Set([st.id]), landed: new Set(), msgT: 1, start: st.name };
@@ -6160,7 +6687,7 @@ Object.assign(Flight, {
     for (const o of this.drops || []) { o.g.position.x -= sx; o.g.position.z -= sz; }
     for (const P of [this.smoke, this.glow, this.trail]) { const a = P.pos; for (let i = 0; i < P.n; i++) { a[i * 3] -= sx; a[i * 3 + 2] -= sz; } }
     this.cam.position.x -= sx; this.cam.position.z -= sz;
-    this.world.shift(sx, sz);
+    this.world.shift(sx, sz); SEA.shift(sx, sz);
   },
   endTick(dt) {
     const c = this.craft, W = this.world, E = this.end;
@@ -6229,6 +6756,47 @@ Object.assign(Flight, {
   },
 });
 
+/* ===================== the sea: flight side ===================== */
+Object.assign(Flight, {
+  // waves are pinned to the map, so they follow the floating origin
+  seaSync() {
+    const o = this.voy ? this.voy.off : this.world.endless ? { x: this.world.ox, z: this.world.oz } : null;
+    SEA.ox = o ? o.x : 0; SEA.oz = o ? o.z : 0;
+  },
+  // foam left behind by hulls, floats and boat drives; a sinking wreck bubbles
+  seaFx(dt) {
+    const c = this.craft; if (!SEA.on || !c) return;
+    if (!c.wakeParts) {
+      const fl = c.parts.filter(p => p.d.float); let zb = -1e9; for (const p of fl) zb = Math.max(zb, p.rel.z);
+      const rear = fl.filter(p => p.rel.z > zb - .6); let xl = 1e9, xr = -1e9; for (const p of rear) { xl = Math.min(xl, p.rel.x); xr = Math.max(xr, p.rel.x); }
+      // the outer corners of the stern (or of each float) and the motors make the wake
+      c.wakeParts = rear.filter(p => p.d.hull ? (p.rel.x < xl + .3 || p.rel.x > xr - .3) : true).concat(c.parts.filter(p => p.d.marine));
+      c.bowParts = c.parts.filter(p => p.d.bow);
+    }
+    if (c.flood > .12 && !c.floodMsg) { c.floodMsg = 1; this.msg('Taking on water. Without floats or a hull it will sink.', '#ffb35c', 5); }
+    if (c.flood > .2 && !c.sunk && Math.random() < dt * 6) SEA.foam(c.pos.x + rr(-2, 2), c.pos.z + rr(-2, 2), .8, 3, 4, 0, 0, .7);
+    const sp = Math.hypot(c.vel.x, c.vel.z);
+    if (sp < 1.2 || !c.onGround) return;
+    this._wk = (this._wk || 0) + dt;
+    if (this._wk < clamp(1.4 / sp, .04, .3)) return;
+    this._wk = 0;
+    const q = c.q, v = this._v, side = this._v2.set(1, 0, 0).applyQuaternion(q); side.y = 0; side.normalize();
+    const a = clamp(sp / 12, .25, .6);
+    const emit = (p, big) => {
+      v.copy(p.rel); v.y -= .35; v.applyQuaternion(q).add(c.pos);
+      const sh = SEA.h(v.x, v.z); if (v.y > sh + .45 || v.y < sh - 2) return;
+      const s = Math.sign(p.rel.x + (Math.random() - .5) * .2) || 1, out = sp * .1 * (big ? .5 : 1);
+      SEA.foam(v.x, v.z, big ? 1.1 : .7 + sp * .03, (big ? 2.4 : 1.4) + sp * .14, rr(4, 7), side.x * s * out, side.z * s * out, a);
+    };
+    for (const p of c.wakeParts) if (p.alive) emit(p, !!p.d.marine && (p.wet || 0) > .3 && Math.abs(p.eng ? p.eng.thrust : 0) > 500);
+    // bow wave
+    if (sp > 4) for (const p of c.bowParts) if (p.alive) {
+      v.set(p.rel.x, p.rel.y - .3, p.rel.z - .3).applyQuaternion(q).add(c.pos);
+      if (Math.abs(v.y - SEA.h(v.x, v.z)) < .6) for (const s of [-1, 1]) SEA.foam(v.x + side.x * s * .4, v.z + side.z * s * .4, .6, 1.2 + sp * .08, rr(2.5, 4), side.x * s * sp * .2, side.z * s * sp * .2, a * .7);
+    }
+  },
+});
+
 /* ===================== dialogs ===================== */
 const SHARE_TYPES = SHARE_ORDER;
 const UI = {
@@ -6268,7 +6836,7 @@ const UI = {
     b.querySelector('#dClose').onclick = () => this.close();
   },
   presetDialog() {
-    const b = this.open(`${this.head('plane', 'Ready-made planes')}<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(250px,1fr))">${PRESETS.map((p, i) => { const r = p.build(), st = designStats(r); return `<div class="card" data-pre="${i}">${this.planeImg(p.name, r)}<b>${esc(p.name)}</b><small>${esc(p.desc)}</small><div class="meta"><span>${st.count} parts</span><span>${Math.round(st.mass)} kg</span><span>${((st.thrust + st.rocketT) / 1000).toFixed(1)} kN</span></div></div>`; }).join('')}</div>
+    const b = this.open(`${this.head('plane', 'Ready-made planes, boats and cars')}${[['Planes', p => !p.veh], ['Boats and cars', p => p.veh]].map(([h, f]) => `<h3 class="lbl">${h}</h3><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(250px,1fr))">${PRESETS.map((p, i) => f(p) ? [p, i] : null).filter(Boolean).map(([p, i]) => { const r = p.build(), st = designStats(r); return `<div class="card" data-pre="${i}">${this.planeImg(p.name, r)}<b>${esc(p.name)}</b><small>${esc(p.desc)}</small><div class="meta"><span>${st.count} parts</span><span>${Math.round(st.mass)} kg</span><span>${st.motor ? Math.round(st.motor / 1000) + ' kW' : ((st.thrust + st.rocketT) / 1000).toFixed(1) + ' kN'}</span></div></div>`; }).join('')}</div>`).join('')}
       <p class="note">Loading a preset replaces the plane in the hangar. Undo brings yours back.</p>
       <div class="actions"><button class="btn" id="dClose">Close</button></div>`);
     b.querySelectorAll('[data-pre]').forEach(x => x.onclick = () => { const p = PRESETS[+x.dataset.pre]; Editor.snapshot(); Editor.name = p.name; $('planeName').value = p.name; Editor.load(p.build()); this.close(); toast(`${p.name} is in the hangar`); });
@@ -6311,12 +6879,14 @@ const UI = {
     const render = () => {
       const isl = S.map === 'islands', endl = S.map === 'endless';
       if (S.spawn === 'carrier' && !isl) S.spawn = 'runway';
+      const wet = endl || (MAPS.find(m => m.id === S.map) || MAPS[0]).water > -1e8;
+      if (S.spawn === 'water' && !wet) S.spawn = 'runway';
       const b = this.open(`${this.head(mode === 'creative' ? 'wrench' : 'globe', `${mode === 'creative' ? 'Test flight' : 'Free flight'}: ${esc(name)}`)}
         ${bad.length ? `<div class="w-bad" style="padding:9px 12px;border-radius:10px;margin-bottom:10px;font-size:13px">${bad.map(esc).join('<br>')}</div>` : ''}
         <h3 class="lbl">Map</h3>${this.mapCards(S.map, true)}
         ${S.map === 'endless' ? `<h3 class="lbl">World generator</h3>${this.genPanel(G)}` : ''}
         <div class="row2" style="gap:22px;align-items:flex-start;margin-top:4px">
-        <div><h3 class="lbl">Start</h3>${this.seg('spawn', [['runway', ic('runway') + 'Runway'], ['air', ic('cloud') + 'In the air'], ...(isl ? [['carrier', ic('anchor') + 'Carrier deck']] : [])], S.spawn)}</div>
+        <div><h3 class="lbl">Start</h3>${this.seg('spawn', [['runway', ic('runway') + 'Runway'], ['air', ic('cloud') + 'In the air'], ...(isl ? [['carrier', ic('anchor') + 'Carrier deck']] : []), ...(wet ? [['water', ic('wave') + 'On the water']] : [])], S.spawn)}</div>
         <div><h3 class="lbl">Time of day</h3>${this.seg('time', [['day', ic('sun') + 'Day'], ['sunset', ic('sunset') + 'Sunset'], ['night', ic('moon') + 'Night']], S.time)}</div>
         ${mode === 'creative' && !endl ? `<div><h3 class="lbl">Rings</h3>${this.seg('rings', [['1', ic('ring') + 'Ring course'], ['0', 'Off']], S.rings)}</div>` : ''}
         <div><h3 class="lbl">Damage</h3>${this.seg('god', [['0', ic('zap') + 'Parts break'], ['1', ic('shield') + 'Unbreakable']], S.god)}</div>
@@ -6388,10 +6958,10 @@ const UI = {
   paxOf(p) { return p.pax != null ? p.pax : Math.max(0, Math.round((p.parts.filter(r => r.t === 'fuselage').length - 1) * .5)); },
   survivalDialog() {
     const saves = Store.get('aeroforge.saves', []).sort((a, b) => b.t - a.t);
-    const pre = PRESETS.slice().sort((a, b) => (b.liner ? 1 : 0) - (a.liner ? 1 : 0));
+    const pre = PRESETS.filter(p => !p.veh).sort((a, b) => (b.liner ? 1 : 0) - (a.liner ? 1 : 0));
     const planes = [...pre.map(p => ({ name: p.name, desc: p.desc, parts: p.build(), pre: true, pax: p.pax || 0, liner: !!p.liner })), ...saves.map(s => ({ name: s.name, desc: 'Your plane', parts: s.parts }))];
     const cur = Store.get('aeroforge.current', null);
-    if (cur && cur.parts && cur.parts.length && !planes.some(p => p.name === cur.name)) planes.splice(PRESETS.length, 0, { name: cur.name || 'Hangar plane', desc: 'The plane in your hangar', parts: cur.parts });
+    if (cur && cur.parts && cur.parts.length && !planes.some(p => p.name === cur.name)) planes.splice(pre.length, 0, { name: cur.name || 'Hangar plane', desc: 'The plane in your hangar', parts: cur.parts });
     planes.forEach(p => { p.pax = this.paxOf(p); });
     const S = Object.assign({ mission: 'ocean', plane: 'Skyliner 50', map: 'meadow', difficulty: 'normal', time: 'day', weather: 'clear' }, Store.get('aeroforge.surv2', {}));
     if (!planes.some(p => p.name === S.plane)) S.plane = planes[0].name;
@@ -6425,9 +6995,9 @@ const UI = {
   },
   planeList() {
     const saves = Store.get('aeroforge.saves', []).sort((a, b) => b.t - a.t);
-    const planes = [...PRESETS.map(p => ({ name: p.name, desc: p.desc, parts: p.build(), pre: true, pax: p.pax || 0 })), ...saves.map(s => ({ name: s.name, desc: 'Your plane', parts: s.parts }))];
+    const pre = PRESETS.filter(p => !p.veh), planes = [...pre.map(p => ({ name: p.name, desc: p.desc, parts: p.build(), pre: true, pax: p.pax || 0 })), ...saves.map(s => ({ name: s.name, desc: 'Your plane', parts: s.parts }))];
     const cur = Store.get('aeroforge.current', null);
-    if (cur && cur.parts && cur.parts.length && !planes.some(p => p.name === cur.name)) planes.splice(PRESETS.length, 0, { name: cur.name || 'Hangar plane', desc: 'The plane in your hangar', parts: cur.parts });
+    if (cur && cur.parts && cur.parts.length && !planes.some(p => p.name === cur.name)) planes.splice(pre.length, 0, { name: cur.name || 'Hangar plane', desc: 'The plane in your hangar', parts: cur.parts });
     planes.forEach(p => { p.pax = this.paxOf(p); });
     return planes;
   },
@@ -6471,9 +7041,9 @@ const UI = {
     const row = (what, keys) => `<div><span>${what}</span><span>${keys}</span></div>`;
     const K = k => k.split(' ').map(x => `<kbd>${x}</kbd>`).join('');
     const G = (k, c) => `<span class="${c ? 'gpb ' + c : 'gpw'}">${k}</span>`;
-    if (tab === 'pad') return `<div class="ctlGrid">${row('Pitch and roll', G('Left stick'))}${row('Throttle up / down', G('RT') + G('LT'))}${row('Throttle steps', G('D-pad ▲') + G('▼'))}${row('Rudder', G('LB') + G('RB'))}${row('Flaps', G('A', 'a'))}${row('Brakes (hold)', G('B', 'b'))}${row('Flight assist', G('X', 'x'))}${row('Camera view', G('Y', 'y'))}${row('Look around', G('Right stick'))}${row('Centre camera', G('R3'))}${row('Cut throttle', G('L3'))}${row('Respawn', G('Back'))}${row('Pause', G('Start'))}${surv ? row('Extinguisher / repair or restart', G('D-pad ◀') + G('▶')) : ''}${surv ? row('Time warp (ocean)', G('View')) : ''}${row('Menus', G('D-pad') + G('A', 'a') + G('B', 'b'))}${row('Hangar', G('LB') + G('RB') + ' part · ' + G('Y', 'y') + ' turn')}</div><p class="note">Rumble kicks in on hard landings, impacts, stalls and when parts break off.</p>`;
+    if (tab === 'pad') return `<div class="ctlGrid">${row('Pitch and roll', G('Left stick'))}${row('Throttle up / down', G('RT') + G('LT'))}${row('Throttle steps', G('D-pad ▲') + G('▼'))}${row('Rudder', G('LB') + G('RB'))}${row('Flaps', G('A', 'a'))}${row('Brakes (hold)', G('B', 'b'))}${row('Flight assist', G('X', 'x'))}${row('Camera view', G('Y', 'y'))}${row('Look around', G('Right stick'))}${row('Centre camera', G('R3'))}${row('Cut throttle', G('L3'))}${row('Respawn', G('Back'))}${row('Pause', G('Start'))}${surv ? row('Extinguisher / repair or restart', G('D-pad ◀') + G('▶')) : ''}${surv ? row('Time warp (ocean)', G('View')) : ''}${row('Menus', G('D-pad') + G('A', 'a') + G('B', 'b'))}${row('Hangar', G('LB') + G('RB') + ' part · ' + G('Y', 'y') + ' turn')}</div><p class="note">Boats and cars: RT drives, LT reverses, left stick steers. Rumble kicks in on hard landings, impacts, stalls and when parts break off.</p>`;
     if (tab === 'touch') return `<div class="ctlGrid">${row('Pitch and roll', 'Drag the round stick (bottom right)')}${row('Rudder', 'Slide the bar under the stick')}${row('Throttle', 'Drag the lever (bottom left)')}${row('Look around', 'Drag anywhere else')}${row('Flaps, brakes, camera', 'Buttons under the map')}${row('Pause', 'Top button under the map')}</div><p class="note">Pull the stick down to climb, push it up to dive. It works with a mouse too.</p>`;
-    return `<div class="ctlGrid">${row('Pitch', K('W S'))}${row('Roll', K('A D'))}${row('Rudder and nose wheel', K('Q E'))}${row('Throttle', K('Shift Z'))}${row('Cut throttle', K('X'))}${row('Brakes', K('B') + K('Space'))}${row('Flaps', K('F'))}${row('Pitch trim (centre with \\ )', K('[ ]'))}${row('Camera view', K('C'))}${row('Flight assist', K('H'))}${row('Respawn', K('R'))}${row('Photo mode', K('O'))}${row('Pause', K('Esc'))}${surv ? row('Extinguisher / repair or restart', K('G I')) : ''}${surv ? row('Time warp (ocean)', K('T')) : ''}${row('Look around', 'Drag the view')}${row('Zoom / throttle in cockpit', 'Mouse wheel')}</div>`;
+    return `<div class="ctlGrid">${row('Pitch', K('W S'))}${row('Roll', K('A D'))}${row('Rudder and nose wheel', K('Q E'))}${row('Throttle', K('Shift Z'))}${row('Cut throttle', K('X'))}${row('Brakes', K('B') + K('Space'))}${row('Flaps', K('F'))}${row('Pitch trim (centre with \\ )', K('[ ]'))}${row('Camera view', K('C'))}${row('Flight assist', K('H'))}${row('Respawn', K('R'))}${row('Photo mode', K('O'))}${row('Pause', K('Esc'))}${surv ? row('Extinguisher / repair or restart', K('G I')) : ''}${surv ? row('Time warp (ocean)', K('T')) : ''}${row('Look around', 'Drag the view')}${row('Zoom / throttle in cockpit', 'Mouse wheel')}</div><p class="note">Boats and cars: ${K('W S')} drive and reverse, ${K('A D')} steer, ${K('B')} brakes. Throttle sets a cruise speed.</p>`;
   },
   settingsHTML() {
     return `<div class="check" style="cursor:default"><span style="display:flex;align-items:center;gap:8px">${ic('volume')}Volume</span><input type="range" class="sVol" min="0" max="1" step=".05" value="${Sound.vol}" style="flex:1;max-width:220px;width:auto;height:22px"></div>
@@ -6481,6 +7051,7 @@ const UI = {
       <label class="check"><span>Voice callouts (altitude, stall, pull up)${Voice.ok ? '' : ' · not supported in this browser'}</span><input type="checkbox" class="sVoice" ${Voice.on ? 'checked' : ''}></label>
       <label class="check"><span>On-screen joystick and rudder</span><input type="checkbox" class="sJoy" ${Store.get('aeroforge.joy', true) ? 'checked' : ''}></label>
       <label class="check"><span>Flight assist (steadier, still breakable)</span><input type="checkbox" class="sAs" ${Store.get('aeroforge.assist', true) ? 'checked' : ''}></label>
+      <div class="check" style="cursor:default"><span style="display:flex;align-items:center;gap:8px">${ic('wave')}Water quality</span><span class="seg sSea">${[['low', 'Low'], ['med', 'Medium'], ['high', 'High']].map(([k, n]) => `<button class="btn${SEA.quality() === k ? ' on' : ''}" data-k="${k}">${n}</button>`).join('')}</span></div>
       <div class="check" style="cursor:default"><span>Stick response</span><span class="seg sStick">${['smooth', 'normal', 'sharp'].map(k => `<button class="btn${Store.get('aeroforge.stick', 'normal') === k ? ' on' : ''}" data-k="${k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</span></div>
       <label class="check"><span>Invert pitch (W pulls up)</span><input type="checkbox" class="sInv" ${Store.get('aeroforge.invert', false) ? 'checked' : ''}></label>
       <label class="check"><span>Invert camera drag</span><input type="checkbox" class="sCam" ${Store.get('aeroforge.invcam', false) ? 'checked' : ''}></label>
@@ -6492,6 +7063,7 @@ const UI = {
     q('.sMus').oninput = e => { Music.setVol(+e.target.value); rangeFill(e.target); };
     q('.sVoice').onchange = e => { Voice.set(e.target.checked); if (e.target.checked) { Sound.init(); Voice.say('Callouts on', 'test', 0, true); } };
     b.querySelectorAll('.sStick .btn').forEach(x => x.onclick = () => { Store.set('aeroforge.stick', x.dataset.k); b.querySelectorAll('.sStick .btn').forEach(y => y.classList.toggle('on', y === x)); Sound.click(); });
+    b.querySelectorAll('.sSea .btn').forEach(x => x.onclick = () => { SEA.setQuality(x.dataset.k); b.querySelectorAll('.sSea .btn').forEach(y => y.classList.toggle('on', y === x)); Sound.click(); });
     q('.sCam').onchange = e => Store.set('aeroforge.invcam', e.target.checked);
     q('.sRum').onchange = e => { Store.set('aeroforge.rumble', e.target.checked); if (e.target.checked) Pad.rumble(.5, .5, 200); };
     q('.sJoy').onchange = e => { Store.set('aeroforge.joy', e.target.checked); if (App.state === 'flight') App.show('ctlUI', e.target.checked); };
