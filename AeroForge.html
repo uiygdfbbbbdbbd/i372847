@@ -1139,22 +1139,24 @@ const PRESETS = [
     }
   },
   {
-    name: 'Skyliner 50', pax: 50, liner: true, desc: 'Twin-jet airliner with 50 seats. Heavy, steady and long-legged.', build() {
+    name: 'Skyliner 50', pax: 50, liner: true, desc: 'Twin-jet airliner: round wide-body fuselage with cabin windows, swept low wing, two-pilot flight deck and 52 seats. Heavy, steady and long-legged.', build() {
       const W = 0xf2f4f7, B = 0x1e3f8a, G = 0xc9ced6, a = [];
-      for (let z = -10; z <= 7; z++) for (const x of [0, 1]) for (const y of [1, 2]) {
-        if (x === 0 && y === 2 && z === -10) continue;
-        a.push(P(x === 0 && y === 1 && z >= -3 && z <= 2 ? 'tank' : 'fuselage', x, y, z, 0, 0, y === 1 && z > -10 ? (x === 1 ? B : G) : W));
-      }
-      a.push(P('cockpit', 0, 2, -10));
-      for (const x of [0, 1]) for (const y of [1, 2]) a.push(P('nose', x, y, -11, 0, 0, W), P('tail', x, y, 8, 0, 0, y === 1 ? G : W));
-      a.push(P('tail', 0, 2, 9, 0, 0, B));
-      for (let x = 2; x <= 10; x++) for (let z = -3; z <= (x <= 6 ? -1 : -2); z++) a.push(P('wingR', x, 1, z, 0, 0, G));
-      for (const z of [-3, -2]) a.push(P('wingTip', 11, 1, z, 0, 0, B));
-      a.push(Object.assign(P('jet', 4, 0, -3, 0, 0, 0x9aa3ad), { p: 1.7 }));
-      for (let x = 2; x <= 4; x++) for (const z of [6, 7]) a.push(P('wing', x, 2, z, 0, 0, W));
-      for (const z of [6, 7]) a.push(P('wingTip', 5, 2, z, 0, 0, B));
-      for (const [y, z] of [[3, 5], [3, 6], [3, 7], [3, 8], [4, 6], [4, 7], [4, 8], [5, 7], [5, 8]]) a.push(P('fin', 0, y, z, 0, 0, B));
-      for (const [x, z] of [[0, -8], [1, -1], [1, 0]]) { a.push(Object.assign(P('strut', x, 0, z), { s: 3.5 }), Object.assign(P(x ? 'gearBig' : 'gear', x, -1, z), { s: 2 })); }
+      const fus = [['wnose', -12], ['wdeck', -11]];
+      for (let z = -10; z <= -5; z++) fus.push(['wcabin', z]);
+      for (let z = -4; z <= -2; z++) fus.push(['wbody', z]);
+      for (let z = -1; z <= 5; z++) fus.push(['wcabin', z]);
+      fus.push(['wtaper', 6], ['wtail', 7]);
+      for (const [t, z] of fus) a.push(P(t, 0, 1, z, 0, 0, t === 'wtail' ? B : W));
+      // swept low wing: chord shrinks and moves back toward the tip
+      const span = [[0, -4, -1], [1, -4, -1], [2, -4, -1], [3, -4, -1], [4, -3, -1], [5, -3, -1], [6, -3, -1], [7, -2, -1], [8, -2, -1], [9, -2, -1]];
+      for (const [x, z0, z1] of span) for (let z = z0; z <= z1; z++) a.push(P('wingR', x, 0, z, 0, 0, G));
+      for (const z of [-2, -1]) a.push(P('wingTip', 10, 0, z, 0, 0, B));
+      a.push(Object.assign(P('jet', 4, -1, -3, 0, 0, 0x9aa3ad), { p: .8 }));
+      // tailplane and swept fin
+      for (const [x, z0] of [[1, 6], [2, 6], [3, 7], [4, 7]]) for (let z = z0; z <= 7; z++) a.push(P('wing', x, 1, z, 0, 0, W));
+      a.push(P('wingTip', 5, 1, 7, 0, 0, B));
+      for (const [y, z] of [[2, 4], [2, 5], [2, 6], [2, 7], [3, 5], [3, 6], [3, 7], [4, 6], [4, 7], [5, 7]]) a.push(P('fin', 0, y, z, 0, 0, B));
+      a.push(P('strut', 0, 0, -10), Object.assign(P('gear', 0, -1, -10), { s: 1.6 }), Object.assign(P('gearBig', 2, -1, -1), { s: 1.6 }));
       return withMirror(a);
     }
   },
@@ -1174,22 +1176,22 @@ const PRESETS = [
     }
   },
   {
-    name: 'Ocean Star', pax: 120, liner: true, desc: 'Four-jet long-hauler with 120 seats. Huge wings, needs room to stop.', build() {
+    name: 'Ocean Star', pax: 120, liner: true, desc: 'Four-jet long-hauler: long round wide-body fuselage, swept low wing, two-pilot flight deck. Huge wings, needs room to stop.', build() {
       const W = 0xf6f6f2, R = 0xd63b3b, G = 0xc9ced6, a = [];
-      for (let z = -12; z <= 10; z++) for (const x of [0, 1]) for (const y of [1, 2]) {
-        if (x === 0 && y === 2 && z === -12) continue;
-        a.push(P(x === 0 && y === 1 && z >= -4 && z <= 3 ? 'tank' : 'fuselage', x, y, z, 0, 0, y === 1 && x === 1 ? R : W));
-      }
-      a.push(P('cockpit', 0, 2, -12));
-      for (const x of [0, 1]) for (const y of [1, 2]) a.push(P('nose', x, y, -13, 0, 0, W), P('tail', x, y, 11, 0, 0, W));
-      a.push(P('tail', 0, 2, 12, 0, 0, R));
-      for (let x = 2; x <= 13; x++) for (let z = -4; z <= (x <= 5 ? -1 : x <= 9 ? -2 : -3); z++) a.push(P('wingR', x, 1, z, 0, 0, G));
-      for (let z = -4; z <= -3; z++) a.push(P('wingTip', 14, 1, z, 0, 0, R));
-      a.push(Object.assign(P('jet', 4, 0, -4, 0, 0, 0x9aa3ad), { p: 1.5 }), Object.assign(P('jet', 8, 0, -4, 0, 0, 0x9aa3ad), { p: 1.5 }));
-      for (let x = 2; x <= 5; x++) for (const z of [8, 9]) a.push(P('wing', x, 2, z, 0, 0, W));
-      for (const z of [8, 9]) a.push(P('wingTip', 6, 2, z, 0, 0, R));
-      for (const [y, z] of [[3, 7], [3, 8], [3, 9], [3, 10], [4, 8], [4, 9], [4, 10], [5, 9], [5, 10], [6, 10]]) a.push(P('fin', 0, y, z, 0, 0, R));
-      for (const [x, z] of [[0, -10], [1, -2], [1, -1], [1, 0]]) a.push(Object.assign(P('strut', x, 0, z), { s: 4 }), Object.assign(P(x ? 'gearBig' : 'gear', x, -1, z), { s: 2.5 }));
+      const fus = [['wnose', -15], ['wdeck', -14]];
+      for (let z = -13; z <= -6; z++) fus.push(['wcabin', z]);
+      for (let z = -5; z <= -2; z++) fus.push(['wbody', z]);
+      for (let z = -1; z <= 9; z++) fus.push(['wcabin', z]);
+      fus.push(['wtaper', 10], ['wtail', 11]);
+      for (const [t, z] of fus) a.push(P(t, 0, 1, z, 0, 0, t === 'wtail' ? R : W));
+      const span = [[0, -5, -1], [1, -5, -1], [2, -5, -1], [3, -5, -1], [4, -4, -1], [5, -4, -1], [6, -4, -1], [7, -3, -1], [8, -3, -1], [9, -3, -1], [10, -2, -1], [11, -2, -1], [12, -2, -1]];
+      for (const [x, z0, z1] of span) for (let z = z0; z <= z1; z++) a.push(P('wingR', x, 0, z, 0, 0, G));
+      for (const z of [-2, -1]) a.push(P('wingTip', 13, 0, z, 0, 0, R));
+      a.push(Object.assign(P('jet', 4, -1, -4, 0, 0, 0x9aa3ad), { p: .65 }), Object.assign(P('jet', 8, -1, -3, 0, 0, 0x9aa3ad), { p: .65 }));
+      for (const [x, z0] of [[1, 10], [2, 10], [3, 10], [4, 11], [5, 11]]) for (let z = z0; z <= 11; z++) a.push(P('wing', x, 1, z, 0, 0, W));
+      a.push(P('wingTip', 6, 1, 11, 0, 0, R));
+      for (const [y, z] of [[2, 8], [2, 9], [2, 10], [2, 11], [3, 9], [3, 10], [3, 11], [4, 10], [4, 11], [5, 10], [5, 11], [6, 11]]) a.push(P('fin', 0, y, z, 0, 0, R));
+      a.push(P('strut', 0, 0, -13), Object.assign(P('gear', 0, -1, -13), { s: 1.8 }), Object.assign(P('gearBig', 2, -1, -1), { s: 1.8 }), Object.assign(P('gearBig', 1, -1, 1), { s: 1.8 }), P('strut', 1, 0, 1));
       return withMirror(a);
     }
   },
@@ -7972,7 +7974,17 @@ const App = {
     hydrateIcons(); Pad.init();
     Editor.init(); Flight.init(); Flight.photoBind();
     Editor.env = makeEnv(0xc9d6ea, 0x6f7d92, 0x22262e, V3(.5, .8, .4), .45);
-    const cur = Store.get('aeroforge.current', null);
+    let cur = Store.get('aeroforge.current', null);
+    // a hangar still holding an airliner preset from before the wide-body remake gets the new build;
+    // the old one is kept in the saves list so nothing is lost
+    if (cur && cur.parts && cur.parts.length) {
+      const pre = PRESETS.find(p => p.liner && p.name === cur.name);
+      if (pre && !cur.parts.some(r => PART_DEFS[r.t] && PART_DEFS[r.t].wide)) {
+        const saves = Store.get('aeroforge.saves', []);
+        saves.push({ name: cur.name + ' (old build)', parts: cur.parts, t: Date.now() - 1000 }); Store.set('aeroforge.saves', saves);
+        cur = { name: pre.name, parts: pre.build() }; Store.set('aeroforge.current', cur);
+      }
+    }
     if (cur && cur.parts && cur.parts.length) { Editor.name = cur.name || 'My Plane'; Editor.load(cur.parts); }
     else { Editor.name = PRESETS[0].name; Editor.load(PRESETS[0].build()); }
     $('planeName').value = Editor.name;
