@@ -2333,8 +2333,11 @@ class World {
   constructor(def) {
     this.def = def;
     this.water = def.water;
-    const N = GRID_N, H = WORLD_HALF;
+    const N = NQ().grid, H = WORLD_HALF;
     this.N = N; this.cell = (2 * H) / N;
+    // rocky relief on the high ground: find how high this map goes first
+    let top = -1e9; for (let j = 0; j <= 40; j++) for (let i = 0; i <= 40; i++) top = Math.max(top, def.base(-H + i * H / 20, -H + j * H / 20));
+    this.bumpLo = Math.max((def.water > -1e8 ? 0 : 60) + 90, top * .38); this.bumpSeed = (def.id || '').length * 13 + 5;
     this.h = new Float32Array((N + 1) * (N + 1));
     for (const r of def.runways) {
       r.dx = Math.sin(r.hdg); r.dz = -Math.cos(r.hdg);
@@ -2349,6 +2352,7 @@ class World {
   }
   rawHeight(x, z) {
     let h = this.def.base(x, z);
+    h += natBumps(x, z, h, this.bumpLo, this.bumpSeed);
     for (const r of this.def.runways) {
       const rx = x - r.x, rz = z - r.z;
       const along = rx * r.dx + rz * r.dz, across = rx * -r.dz + rz * r.dx;
@@ -2456,7 +2460,7 @@ function buildScenery(world, scene) {
   tg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   tg.setAttribute('color', new THREE.BufferAttribute(col, 3));
   tg.setIndex(new THREE.BufferAttribute(idx, 1)); tg.computeVertexNormals();
-  const terrain = new THREE.Mesh(tg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, metalness: 0 }));
+  const terrain = new THREE.Mesh(tg, natTerrainMat());
   terrain.receiveShadow = true; grp.add(terrain);
   // outer ground skirt
   let edgeMin = 1e9; for (let i = 0; i <= N; i++) edgeMin = Math.min(edgeMin, world.h[i], world.h[N * R + i], world.h[i * R], world.h[i * R + N]);
@@ -2537,38 +2541,15 @@ function buildScenery(world, scene) {
     };
     grp.userData.tick(0);
   }
-  // trees
-  const tr = def.trees, rnd = mulberry32(1234);
-  if (tr && tr.n) {
-    const mats = [];
-    let fol, trunk = null, fc;
-    if (tr.kind === 'pine') { fol = new THREE.ConeGeometry(3.6, 13, 7).translate(0, 9, 0); trunk = new THREE.CylinderGeometry(.5, .6, 3, 5).translate(0, 1.5, 0); fc = 0x2f5a35; }
-    else if (tr.kind === 'round') { fol = new THREE.IcosahedronGeometry(4.6, 0).translate(0, 7.5, 0); trunk = new THREE.CylinderGeometry(.6, .7, 4, 5).translate(0, 2, 0); fc = def.id === 'islands' ? 0x3f8f3a : 0x4c7f36; }
-    else { fol = new THREE.DodecahedronGeometry(5, 0).translate(0, 1.5, 0); fc = 0xa04c2c; }
-    const pts = [];
-    let tries = 0;
-    while (pts.length < tr.n && tries < tr.n * 6) {
-      tries++;
-      const x = (rnd() * 2 - 1) * (WORLD_HALF - 200), z = (rnd() * 2 - 1) * (WORLD_HALF - 200);
-      const h = world.heightAt(x, z);
-      if (h < tr.min || h > tr.max || h < world.water + 3) continue;
-      if (world.runwayAt(x, z, 140)) continue;
-      if (def.ice && def.lake(x, z) < 1.08) continue;
-      const sl = Math.abs(world.heightAt(x + 8, z) - world.heightAt(x - 8, z)) + Math.abs(world.heightAt(x, z + 8) - world.heightAt(x, z - 8));
-      if (sl > 14 && tr.kind !== 'rock') continue;
-      if (tr.kind !== 'rock' && vnoise(x / 500, z / 500, 99) < -.15) continue;
-      pts.push([x, h, z, .7 + rnd() * .8, rnd() * TAU]);
-    }
-    const mm = new THREE.Matrix4(), qq = new THREE.Quaternion(), ss = new THREE.Vector3(), pp = new THREE.Vector3(), cc = new THREE.Color();
-    const fm = new THREE.InstancedMesh(fol, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .9, flatShading: true }), pts.length);
-    const tm = trunk ? new THREE.InstancedMesh(trunk, mat(0x5a3d25, 'dark'), pts.length) : null;
-    pts.forEach((p, i) => {
-      qq.setFromAxisAngle(V3(0, 1, 0), p[4]); ss.set(p[3], p[3] * (tr.kind === 'rock' ? .6 + rnd() * .6 : 1), p[3]); pp.set(p[0], p[1] - .5, p[2]);
-      mm.compose(pp, qq, ss); fm.setMatrixAt(i, mm); if (tm) tm.setMatrixAt(i, mm);
-      cc.setHex(fc).offsetHSL((rnd() - .5) * .04, 0, (rnd() - .5) * .1); fm.setColorAt(i, cc);
-    });
-    fm.castShadow = true; fm.receiveShadow = true; grp.add(fm); if (tm) { tm.castShadow = true; grp.add(tm); }
-  }
+  // trees, bushes, boulders and grass tufts (03d_nature.js)
+  const forests = natPlant(world, grp, def);
+  const grass = new GrassField(grp, (x, z) => world.heightAt(x, z), (x, z, out) => {
+    const h = world.heightAt(x, z); if (world.runwayAt(x, z, 8)) return 0;
+    const sl = (Math.abs(world.heightAt(x + 4, z) - world.heightAt(x - 4, z)) + Math.abs(world.heightAt(x, z + 4) - world.heightAt(x, z - 4))) / 8;
+    if (sl > .55) return 0;
+    return natGrassy(def.color(h, sl, x, z), h, world.water, out);
+  });
+  natAttach(grp, forests, grass);
   return grp;
 }
 
@@ -2666,6 +2647,7 @@ class EGen {
     if (this.mh > 0) {
       const rg = ridged(X / (this.S * .8), Z / (this.S * .8), 4, s + 6);
       h += this.mh * rg * rg * sstep(.06, .4, e) * sstep(900, 2600, Math.hypot(X, Z));
+      h += natBumps(X, Z, h, 90 + this.mh * .3, s);
     }
     return h;
   }
@@ -2800,7 +2782,7 @@ function eKit() {
   EKIT = {
     palm, round, pine, rock, house, boat, lighthouse, tower, hangar,
     mTree: im(), mObj: im(),
-    terr: new T.MeshStandardMaterial({ vertexColors: true, roughness: .95, metalness: 0, side: T.DoubleSide }),
+    terr: natTerrainMat({ side: T.DoubleSide }),
     rwy: new T.MeshStandardMaterial({ map: runwayTexture({}), roughness: .9 }),
     rwyG: new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
   };
@@ -2820,6 +2802,20 @@ class EndlessWorld {
     this.def.runways = [this.home];
     this.frus = new THREE.Frustum(); this._pm = new THREE.Matrix4(); this._sp = new THREE.Sphere();
     eKit();
+    // grass tufts live in local (scene) space; trees update per chunk
+    this.grass = new GrassField(this.grp, (x, z) => this.heightAt(x, z), (x, z, out) => {
+      if (this.runwayAt(x, z, 8)) return 0;
+      const h = this.heightAt(x, z); if (h < 1.5) return 0;
+      const sl = (Math.abs(this.heightAt(x + 4, z) - this.heightAt(x - 4, z)) + Math.abs(this.heightAt(x, z + 4) - this.heightAt(x, z - 4))) / 8;
+      if (sl > .55) return 0;
+      const X = x + this.ox, Z = z + this.oz; this.G.base(X, Z);
+      return natGrassy(this.G.color(h, sl, this.G.le, X, Z), h, 0, out);
+    });
+    this.grp.userData.nat = (cam, agl) => {
+      const lc = this._lc || (this._lc = { x: 0, z: 0 });
+      for (const ch of this.chunks.values()) if (ch.forests) { lc.x = cam.x + this.ox - ch.ci * ECH; lc.z = cam.z + this.oz - ch.cj * ECH; for (const f of ch.forests) f.update(lc); }
+      this.grass.update(cam, agl, this.ox, this.oz);
+    };
   }
   fogFar(night) { return this.gv.R * ECH * (night ? .8 : .95); }
   // a strip as the physics and HUD see it: local coordinates around the floating origin
@@ -2831,6 +2827,7 @@ class EndlessWorld {
   shift(sx, sz) {
     this.ox += sx; this.oz += sz;
     this.land.position.set(-this.ox, 0, -this.oz);
+    EKIT.terr.userData.off.value.set(this.ox, this.oz); if (this.grass) this.grass.last = null;
     for (const r of this.rl.values()) { r.x = r.gx - this.ox; r.z = r.gz - this.oz; }
   }
   recenterTo(ax, az) { this.shift(ax - this.ox, az - this.oz); }
@@ -2919,7 +2916,7 @@ class EndlessWorld {
     for (const o of ch.inst) o.dispose();
     if (ch.glow) { ch.glow.points.geometry.dispose(); ch.glow.points.material.dispose(); }
   }
-  shadows() { for (const ch of this.chunks.values()) { const on = ch.ci === this.fi && ch.cj === this.fj; for (const o of ch.inst) o.castShadow = on; } }
+  shadows() { for (const ch of this.chunks.values()) { const on = ch.ci === this.fi && ch.cj === this.fj; for (const o of ch.inst) o.castShadow = on && !o.userData.noShadow; } }
   build(ci, cj, lod) {
     const G = this.G, K = eKit(), res = lod ? 16 : 48, cs = ECH / res, X0 = ci * ECH, Z0 = cj * ECH, R = res + 3, V = res + 1;
     const hh = new Float32Array(R * R), ee = new Float32Array(R * R);
@@ -3076,10 +3073,24 @@ class EndlessWorld {
       im.frustumCulled = false; im.receiveShadow = true; g.add(im); ch.inst.push(im);
     };
     const tint = d => (c, i) => c.setRGB(1, 1, 1).offsetHSL((r() - .5) * d, 0, (r() - .5) * .12);
-    add(K.palm, K.mTree, tr.palm, tint(.04)); add(K.round, K.mTree, tr.round, tint(.05)); add(K.pine, K.mTree, tr.pine, tint(.03));
+    // the plants themselves: detailed near the camera, light further out (03d_nature.js)
+    const Q = NQ(), col = (base, d) => { const c = new THREE.Color(base).offsetHSL((r() - .5) * d, (r() - .5) * .08, (r() - .5) * .12); return [c.r, c.g, c.b]; };
+    const plant = { palm: tr.palm, round: [], moss: [], pine: tr.pine, bush: [], rock: [] };
+    for (const p of tr.round) (r() < .3 * sstep(-.2, .4, vnoise((X0 + p[0]) / 900, (Z0 + p[2]) / 900, s + 7)) + .08 ? plant.moss : plant.round).push(p);
+    for (const k of ['palm', 'round', 'moss', 'pine']) plant[k] = plant[k].map(p => [p[0], p[1], p[2], p[3], p[4], ...col(k === 'pine' ? 0xe6f0e8 : 0xffffff, .04), .85 + r() * .3]);
+    // undergrowth: bushes round the trees and loose in the open
+    const allT = plant.round.concat(plant.moss, plant.palm);
+    for (const t of allT) if (r() < .45 * Q.bush) { const a = r() * TAU, d = 3 + r() * 6, x = t[0] + Math.cos(a) * d, z = t[2] + Math.sin(a) * d, h = at(H, x, z); if (h > 1.5 && slope(x, z) < 10) plant.bush.push([x, h - .15, z, r() * TAU, .7 + r() * .9, ...col(0xdfead6, .05), .8 + r() * .5]); }
+    for (let k = 0, n = Math.round(160 * gs.trees * Q.bush); k < n; k++) { const x = r() * ECH, z = r() * ECH, h = at(H, x, z); if (h < 1.6 || h > 900 || slope(x, z) > 8 || onStrip(X0 + x, Z0 + z, 50)) continue; plant.bush.push([x, h - .15, z, r() * TAU, .7 + r() * 1.1, ...col(0xe6efd8, .05), .8 + r() * .5]); }
+    for (const p of rocks) plant.rock.push([p[0], p[1] - p[4] * .5, p[2], p[3], p[4] * 1.9, ...col(0xffffff, .03), .6 + r() * .6]);
+    ch.forests = [];
+    for (const k in plant) if (plant[k].length) {
+      const f = new Forest(g, k, plant[k], k === 'bush' ? { near: Math.min(Q.near, 450), cap: Math.min(Q.cap, 500), noShadow: true } : k === 'rock' ? { near: Math.min(Q.near, 900), cap: Math.min(Q.cap, 300) } : { cap: Math.min(Q.cap, 600) });
+      ch.forests.push(f); ch.inst.push(...f.all);
+    }
     const pastel = [[1, 1, 1], [1, .93, .85], [.88, .95, 1], [1, 1, .86], [.96, .88, .9]];
     add(K.house, K.mObj, houses, c => c.setRGB(...pastel[r() * pastel.length | 0]));
-    add(K.rock, K.mObj, rocks, tint(.02)); add(K.boat, K.mObj, boats); add(K.lighthouse, K.mObj, lhs);
+    add(K.boat, K.mObj, boats); add(K.lighthouse, K.mObj, lhs);
     add(K.tower, K.mObj, blds.tower); add(K.hangar, K.mObj, blds.hangar);
   }
   stripsNear(X, Z) { const ci = Math.round(X / ESC), cj = Math.round(Z / ESC), out = []; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const st = this.G.cell(ci + a, cj + b); if (st) out.push(st); } return out; }
@@ -3102,6 +3113,7 @@ class EndlessWorld {
     }
   }
   dispose() {
+    if (this.grass) this.grass.dispose();
     for (const ch of this.chunks.values()) this.drop(ch);
     this.chunks.clear(); this.grp.removeFromParent();
   }
@@ -3333,6 +3345,651 @@ function findWaterSpawn(w, r) {
     }
   }
   return null;
+}
+
+/* ===================== nature: generated textures, card trees, bushes, rocks, grass tufts and terrain detail ===================== */
+// "World detail" setting. Low keeps the GPU cool: simple far trees only, no grass, light terrain shader.
+const NATQ = {
+  low: { grid: 420, det: 0, near: 0, cap: 0, bush: .35, grass: 0, rocks: .5 },
+  med: { grid: 420, det: 1, near: 650, cap: 900, bush: 1, grass: 60, rocks: 1 },
+  high: { grid: 560, det: 1, near: 1500, cap: 2200, bush: 1.7, grass: 130, rocks: 1.4 },
+};
+const natQ = () => { const q = Store.get('aeroforge.worldq', 'med'); return NATQ[q] ? q : 'med'; };
+const NQ = () => NATQ[natQ()];
+const WIND = { value: 0 };
+
+/* ---------- tileable generated textures (texture sites are not reachable here, so everything is drawn in code) ---------- */
+function tileNoise(S, cells, seed) {
+  const r = mulberry32(seed), g = new Float32Array(cells * cells); for (let i = 0; i < g.length; i++) g[i] = r();
+  const out = new Float32Array(S * S);
+  for (let y = 0; y < S; y++) {
+    const fy = y / S * cells, j = fy | 0, v = smooth(fy - j), j1 = (j + 1) % cells;
+    for (let x = 0; x < S; x++) {
+      const fx = x / S * cells, i = fx | 0, u = smooth(fx - i), i1 = (i + 1) % cells;
+      const a = g[j * cells + i], b = g[j * cells + i1], c = g[j1 * cells + i], d = g[j1 * cells + i1];
+      out[y * S + x] = a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+    }
+  }
+  return out;
+}
+function tileFbm(S, base, oct, seed, ridge) {
+  const out = new Float32Array(S * S); let amp = 1, tot = 0;
+  for (let o = 0; o < oct; o++) {
+    const n = tileNoise(S, base << o, seed + o * 7);
+    for (let i = 0; i < out.length; i++) { let v = n[i]; if (ridge) { v = 1 - Math.abs(v * 2 - 1); v *= v; } out[i] += v * amp; }
+    tot += amp; amp *= .5;
+  }
+  for (let i = 0; i < out.length; i++) out[i] /= tot;
+  return out;
+}
+function cvs(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+// draw with wrap-around so the texture tiles
+function wrapDraw(S, fn) { for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) fn(ox, oy); }
+function contrast(a, lo, hi) { let mn = 1e9, mx = -1e9; for (const v of a) { mn = Math.min(mn, v); mx = Math.max(mx, v); } for (let i = 0; i < a.length; i++) a[i] = lo + (a[i] - mn) / (mx - mn || 1) * (hi - lo); return a; }
+const NTEX = {};
+// R: grass blades, G: rock (cracks and grain), B: fine soil/sand grain + large blotches
+function natDetailTex() {
+  if (NTEX.det) return NTEX.det;
+  const S = 512, rnd = mulberry32(77);
+  // grass: soft noise under thousands of short blades
+  const gc = cvs(S, S), g = gc.getContext('2d');
+  const gb = tileFbm(S, 8, 4, 11); const id = g.createImageData(S, S);
+  for (let i = 0; i < S * S; i++) { const v = 70 + gb[i] * 110; id.data[i * 4] = id.data[i * 4 + 1] = id.data[i * 4 + 2] = v; id.data[i * 4 + 3] = 255; }
+  g.putImageData(id, 0, 0);
+  g.lineCap = 'round';
+  for (let k = 0; k < 9000; k++) {
+    const x = rnd() * S, y = rnd() * S, len = 5 + rnd() * 12, a = -Math.PI / 2 + (rnd() - .5) * 1.1, l = 60 + rnd() * 150 | 0;
+    g.strokeStyle = `rgb(${l},${l},${l})`; g.lineWidth = .8 + rnd() * 1.3;
+    wrapDraw(S, (ox, oy) => { if (x + ox < -20 || x + ox > S + 20 || y + oy < -20 || y + oy > S + 20) return; g.beginPath(); g.moveTo(x + ox, y + oy); g.quadraticCurveTo(x + ox + Math.cos(a) * len * .5 + (rnd() - .5) * 3, y + oy + Math.sin(a) * len * .5, x + ox + Math.cos(a) * len, y + oy + Math.sin(a) * len); g.stroke(); });
+  }
+  const grass = g.getImageData(0, 0, S, S).data;
+  // rock: ridged fbm, cracks and strata
+  const rk = tileFbm(S, 4, 6, 23, true), rn = tileFbm(S, 16, 3, 29), cr = tileNoise(S, 12, 31), cr2 = tileNoise(S, 7, 37);
+  const rock = new Float32Array(S * S);
+  for (let i = 0; i < S * S; i++) {
+    const y = (i / S | 0) / S;
+    const crack = Math.min(1, Math.abs(cr[i] - .5) * 18) * Math.min(1, Math.abs(cr2[i] - .5) * 14);
+    const strata = .5 + .5 * Math.sin((y * 9 + rn[i] * 1.8) * TAU);
+    rock[i] = rk[i] * .62 + rn[i] * .25 + strata * .13 - (1 - crack) * .32;
+  }
+  contrast(rock, 40, 225);
+  // soil/sand: fine grain plus blotches
+  const sb = tileFbm(S, 32, 3, 41), sm = tileFbm(S, 2, 3, 43);
+  const c = cvs(S, S), x = c.getContext('2d'), out = x.createImageData(S, S);
+  for (let i = 0; i < S * S; i++) {
+    out.data[i * 4] = grass[i * 4];
+    out.data[i * 4 + 1] = rock[i];
+    out.data[i * 4 + 2] = clamp(60 + sb[i] * 90 + sm[i] * 110 + (rnd() - .5) * 10, 0, 255);
+    out.data[i * 4 + 3] = 255;
+  }
+  x.putImageData(out, 0, 0);
+  // soften: a slight blur (drawn wrapped so it still tiles) takes the pixel grit out of close ground
+  const c2 = cvs(S, S), x2 = c2.getContext('2d'); x2.filter = 'blur(1.1px)'; wrapDraw(S, (ox, oy) => x2.drawImage(c, ox, oy));
+  x.globalAlpha = .75; x.drawImage(c2, 0, 0); x.globalAlpha = 1;
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
+  return (NTEX.det = t);
+}
+const pal = (a, rnd) => a[rnd() * a.length | 0];
+function leafTex() {
+  if (NTEX.leaf) return NTEX.leaf;
+  const S = 256, c = cvs(S, S), g = c.getContext('2d'), rnd = mulberry32(5);
+  g.strokeStyle = '#4b3420'; g.lineCap = 'round';
+  for (let k = 0; k < 7; k++) { g.lineWidth = 3 - k * .3; g.beginPath(); g.moveTo(S / 2, S / 2); g.lineTo(S / 2 + (rnd() - .5) * S * .8, S / 2 + (rnd() - .5) * S * .8); g.stroke(); }
+  const cols = ['#2a5220', '#355f25', '#41702a', '#4d7c2e', '#2f5422', '#5a8634', '#25461c', '#6a9440', '#3d5f2a'];
+  for (let k = 0; k < 330; k++) {
+    const a = rnd() * TAU, d = Math.pow(rnd(), .6) * S * .44, x = S / 2 + Math.cos(a) * d, y = S / 2 + Math.sin(a) * d, s = 6 + rnd() * 9, rot = rnd() * TAU;
+    g.save(); g.translate(x, y); g.rotate(rot);
+    g.fillStyle = pal(cols, rnd); g.beginPath(); g.ellipse(0, 0, s, s * .48, 0, 0, TAU); g.fill();
+    g.strokeStyle = 'rgba(20,40,10,.35)'; g.lineWidth = .8; g.stroke();
+    g.strokeStyle = 'rgba(200,230,150,.35)'; g.beginPath(); g.moveTo(-s * .8, 0); g.lineTo(s * .8, 0); g.stroke();
+    g.restore();
+  }
+  return (NTEX.leaf = texOf(c));
+}
+function needleTex() {
+  if (NTEX.needle) return NTEX.needle;
+  const W = 256, H = 128, c = cvs(W, H), g = c.getContext('2d'), rnd = mulberry32(9);
+  g.lineCap = 'round';
+  const spine = u => [u * W, H / 2 + Math.sin(u * 2.2) * 6 + u * u * 10];
+  for (let k = 0; k < 3; k++) { // side twigs
+    const u0 = .2 + k * .25, [sx, sy] = spine(u0), s = k % 2 ? 1 : -1;
+    g.strokeStyle = '#3d2c1c'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + 50, sy + s * 34); g.stroke();
+  }
+  g.strokeStyle = '#4a3422'; g.lineWidth = 3; g.beginPath(); for (let u = 0; u <= 1; u += .05) { const [x, y] = spine(u); u ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
+  const cols = ['#1f3d22', '#28492a', '#2f5631', '#36603a', '#1a3420', '#3f6b3f'];
+  for (let k = 0; k < 2300; k++) {
+    const u = rnd(), [x, y] = spine(u), side = rnd() < .5 ? -1 : 1, len = (1 - u * .55) * (14 + rnd() * 26), a = (side * (.55 + rnd() * .7)) + .35;
+    const ox = (rnd() - .5) * 10, oy = (rnd() - .5) * 18 * (1 - u * .5);
+    g.strokeStyle = pal(cols, rnd); g.lineWidth = .9 + rnd() * .9;
+    g.beginPath(); g.moveTo(x + ox, y + oy); g.lineTo(x + ox + Math.cos(a) * len * .5, y + oy + Math.sin(a) * len); g.stroke();
+  }
+  return (NTEX.needle = texOf(c));
+}
+function frondTex() {
+  if (NTEX.frond) return NTEX.frond;
+  const W = 256, H = 64, c = cvs(W, H), g = c.getContext('2d'), rnd = mulberry32(13);
+  g.lineCap = 'round';
+  const cols = ['#3d7a2c', '#4a8a33', '#57963a', '#366e27', '#65a443'];
+  for (let k = 0; k < 120; k++) {
+    const u = .04 + k / 120 * .94, x = u * W, w = Math.sin(Math.min(1, u * 1.25) * Math.PI) * (H * .47) + 3, s = k % 2 ? 1 : -1;
+    g.strokeStyle = pal(cols, rnd); g.lineWidth = 2 + rnd() * 1.5;
+    g.beginPath(); g.moveTo(x, H / 2); g.quadraticCurveTo(x + 6, H / 2 + s * w * .5, x + 14 + rnd() * 6, H / 2 + s * w); g.stroke();
+  }
+  g.strokeStyle = '#8a7a3c'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(0, H / 2); g.lineTo(W, H / 2); g.stroke();
+  return (NTEX.frond = texOf(c));
+}
+function mossTex() {
+  if (NTEX.moss) return NTEX.moss;
+  const W = 64, H = 256, c = cvs(W, H), g = c.getContext('2d'), rnd = mulberry32(17);
+  const cols = ['#8e9c80', '#7d8c6f', '#a3ae92', '#6f7f62', '#b2baa0'];
+  for (let k = 0; k < 46; k++) {
+    let x = 6 + rnd() * (W - 12), y = 0; const len = H * (.35 + rnd() * .65);
+    g.strokeStyle = pal(cols, rnd); g.lineWidth = .8 + rnd() * 1.8; g.globalAlpha = .75 + rnd() * .25;
+    g.beginPath(); g.moveTo(x, y);
+    while (y < len) { y += 6; x += Math.sin(y * .09 + k) * 1.6 + (rnd() - .5) * 1.5; g.lineTo(x, y); }
+    g.stroke();
+    for (let t = 0; t < 8; t++) { const yy = rnd() * len, xx = x + (rnd() - .5) * 6; g.fillStyle = g.strokeStyle; g.fillRect(xx, yy, 1.5, 3 + rnd() * 6); }
+  }
+  g.globalAlpha = 1;
+  return (NTEX.moss = texOf(c));
+}
+function barkTex() {
+  if (NTEX.bark) return NTEX.bark;
+  const W = 64, H = 128, c = cvs(W, H), g = c.getContext('2d'), rnd = mulberry32(19), n = tileFbm(64, 4, 3, 53);
+  const id = g.createImageData(W, H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const v = n[(y >> 1) * 64 + x], i = (y * W + x) * 4, s = .62 + v * .55;
+    id.data[i] = 98 * s; id.data[i + 1] = 72 * s; id.data[i + 2] = 50 * s; id.data[i + 3] = 255;
+  }
+  g.putImageData(id, 0, 0);
+  for (let k = 0; k < 60; k++) { const x = rnd() * W; g.strokeStyle = `rgba(30,20,12,${.25 + rnd() * .4})`; g.lineWidth = 1 + rnd() * 2; g.beginPath(); g.moveTo(x, 0); for (let y = 0; y <= H; y += 8) g.lineTo(x + Math.sin(y * .1 + k) * 2, y); g.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return (NTEX.bark = t);
+}
+function tuftTex() {
+  if (NTEX.tuft) return NTEX.tuft;
+  const S = 128, c = cvs(S, S), g = c.getContext('2d'), rnd = mulberry32(23);
+  const cols = ['#c9d6b0', '#b5c79a', '#dfe6c4', '#a9bb8c', '#e8e6c0', '#bfcf9f', '#9fb184'];
+  g.lineCap = 'round';
+  for (let k = 0; k < 110; k++) {
+    const x0 = S * (.2 + rnd() * .6), lean = (rnd() - .5) * 60, h = S * (.45 + rnd() * .55);
+    g.strokeStyle = pal(cols, rnd); g.lineWidth = 1 + rnd() * 1.4;
+    g.beginPath(); g.moveTo(x0, S); g.quadraticCurveTo(x0 + lean * .3, S - h * .6, x0 + lean, S - h); g.stroke();
+  }
+  return (NTEX.tuft = texOf(c));
+}
+function texOf(c) { const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t; }
+
+/* ---------- geometry from cards ---------- */
+class GB {   // tiny geometry builder: positions, normals, uvs, indices
+  constructor() { this.p = []; this.n = []; this.u = []; this.i = []; }
+  get v() { return this.p.length / 3; }
+  vert(p, n, u, v) { this.p.push(p[0], p[1], p[2]); this.n.push(n[0], n[1], n[2]); this.u.push(u, v); }
+  // quad: corner o, edge a (u direction), edge b (v direction); normals from nf(pos)
+  quad(o, a, b, nf, uv) {
+    const k = this.v, [u0, v0, u1, v1] = uv || [0, 0, 1, 1];
+    const P = [o, [o[0] + a[0], o[1] + a[1], o[2] + a[2]], [o[0] + a[0] + b[0], o[1] + a[1] + b[1], o[2] + a[2] + b[2]], [o[0] + b[0], o[1] + b[1], o[2] + b[2]]];
+    const U = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
+    P.forEach((p, q) => this.vert(p, nf(p), U[q][0], U[q][1]));
+    this.i.push(k, k + 1, k + 2, k, k + 2, k + 3);
+  }
+  add(geo, m) {   // merge a three geometry (optionally transformed)
+    const g = geo.index ? geo : geo; if (m) g.applyMatrix4(m);
+    const k = this.v, P = g.attributes.position, N = g.attributes.normal, UV = g.attributes.uv;
+    for (let q = 0; q < P.count; q++) this.vert([P.getX(q), P.getY(q), P.getZ(q)], [N.getX(q), N.getY(q), N.getZ(q)], UV ? UV.getX(q) : 0, UV ? UV.getY(q) : 0);
+    if (g.index) for (let q = 0; q < g.index.count; q++) this.i.push(k + g.index.getX(q)); else for (let q = 0; q < P.count; q++) this.i.push(k + q);
+  }
+  build() {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2));
+    g.setIndex(this.v > 65535 ? new THREE.Uint32BufferAttribute(this.i, 1) : new THREE.Uint16BufferAttribute(this.i, 1));
+    g.computeBoundingSphere(); return g;
+  }
+}
+const nz = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+const crs = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const scl = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+// normals pointing out of a blob: soft, rounded lighting on flat leaf cards
+const blobN = (c, up) => p => nz([p[0] - c[0], (p[1] - c[1]) + (up || 0), p[2] - c[2]]);
+function randDir(rnd, upBias) { let y = rnd() * 2 - 1; y = clamp(y + upBias, -1, 1); const a = rnd() * TAU, r = Math.sqrt(1 - y * y); return [Math.cos(a) * r, y, Math.sin(a) * r]; }
+// a crossed pair of cards centred at p, facing roughly along d
+function cluster(B, p, d, s, nf, rnd) {
+  let t = crs(d, [0, 1, 0]); if (Math.hypot(...t) < .1) t = [1, 0, 0]; t = nz(t); const b = nz(crs(t, d));
+  const r = rnd() * TAU, ca = Math.cos(r), sa = Math.sin(r);
+  const A = [t[0] * ca + b[0] * sa, t[1] * ca + b[1] * sa, t[2] * ca + b[2] * sa], Bv = [b[0] * ca - t[0] * sa, b[1] * ca - t[1] * sa, b[2] * ca - t[2] * sa];
+  const h = s / 2;
+  B.quad([p[0] - A[0] * h - Bv[0] * h, p[1] - A[1] * h - Bv[1] * h, p[2] - A[2] * h - Bv[2] * h], scl(A, s), scl(Bv, s), nf);
+  const C = nz(crs(d, A)), D = nz([d[0] * .6 + Bv[0] * .4, d[1] * .6 + Bv[1] * .4, d[2] * .6 + Bv[2] * .4]);
+  B.quad([p[0] - C[0] * h - D[0] * h * .9, p[1] - C[1] * h - D[1] * h * .9, p[2] - C[2] * h - D[2] * h * .9], scl(C, s), scl(D, s * .9), nf);
+}
+function trunkGeo(r0, r1, h, seg, lean) {
+  const g = new THREE.CylinderGeometry(r1, r0, h, seg, seg < 6 ? 1 : 4, true); g.translate(0, h / 2, 0);
+  const P = g.attributes.position, U = g.attributes.uv;
+  for (let q = 0; q < P.count; q++) { const y = P.getY(q); P.setX(q, P.getX(q) + (lean || 0) * (y / h) * (y / h)); U.setXY(q, U.getX(q) * 2, y / 3.5); }
+  g.computeVertexNormals(); return g;
+}
+function branchGeo(B, from, dir, len, r) {
+  const g = new THREE.CylinderGeometry(r * .5, r, len, 5, 1, true).translate(0, len / 2, 0);
+  const q = new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), V3(...dir).normalize());
+  B.add(g, new THREE.Matrix4().compose(V3(...from), q, V3(1, 1, 1)));
+}
+
+/* ---------- tree, bush and rock kits: near (detailed) and far (light) versions ---------- */
+const NKIT = {};
+// shared ground colour grade: tones down bright map greens, adds dry and lush patches
+const NAT_GRADE = `
+  vec3 natGrade(vec3 c, vec2 wp, float green) {
+    float l = dot(c, vec3(.3, .59, .11));
+    vec3 o = mix(c, vec3(l), .32 * green) * mix(1.0, .74, green);
+    o.r += .012 * green;
+    float m1 = texture2D(uDet, wp / 900.0).b, m2 = texture2D(uDet, wp / 260.0 + .37).b, m3 = texture2D(uDet, wp / 55.0 + .71).b;
+    o = mix(o, o * vec3(1.22, 1.06, .72), smoothstep(.52, .82, m2) * .6 * green);
+    o = mix(o, o * vec3(.74, .88, .78), smoothstep(.55, .28, m1) * .55 * green);
+    o *= mix(1.0, .86 + m3 * .28, green);
+    return o;
+  }
+`;
+const NAT_OFF = { value: new THREE.Vector2(0, 0) };   // floating-origin offset for the grass tufts
+function natMats() {
+  if (NKIT.mats) return NKIT.mats;
+  const leaf = new THREE.MeshStandardMaterial({ map: leafTex(), alphaTest: .5, side: THREE.DoubleSide, roughness: .82, metalness: 0 });
+  const needle = new THREE.MeshStandardMaterial({ map: needleTex(), alphaTest: .45, side: THREE.DoubleSide, roughness: .85, metalness: 0 });
+  const frond = new THREE.MeshStandardMaterial({ map: frondTex(), alphaTest: .45, side: THREE.DoubleSide, roughness: .8, metalness: 0 });
+  const moss = new THREE.MeshStandardMaterial({ map: mossTex(), alphaTest: .4, side: THREE.DoubleSide, roughness: .95, metalness: 0 });
+  const bark = new THREE.MeshStandardMaterial({ map: barkTex(), roughness: .95, metalness: 0 });
+  const tuft = new THREE.MeshStandardMaterial({ map: tuftTex(), alphaTest: .45, side: THREE.DoubleSide, roughness: .9, metalness: 0 });
+  sway(leaf, .018); sway(needle, .012); sway(frond, .03); sway(moss, .06, 'hang'); sway(tuft, .1, 'tuft');
+  const rock = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: .92, metalness: 0 });
+  rockShader(rock);
+  return (NKIT.mats = { leaf, needle, frond, moss, bark, tuft, rock });
+}
+function sway(m, amp, hang) {
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uT = WIND;
+    sh.vertexShader = 'uniform float uT;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      #ifdef USE_INSTANCING
+        vec3 ip = vec3(instanceMatrix[3][0], instanceMatrix[3][1], instanceMatrix[3][2]);
+      #else
+        vec3 ip = vec3(0.0);
+      #endif
+      float sw = ${hang === 'hang' ? '(1.0 - uv.y) * 3.0 + 1.0' : hang === 'tuft' ? 'position.y * 2.0' : 'max(0.0, position.y - 1.0)'} * ${amp.toFixed(3)};
+      float ph = ip.x * .043 + ip.z * .031;
+      transformed.x += (sin(uT * 1.3 + ph) + .35 * sin(uT * 3.7 + position.y * 1.3 + ph * 3.0)) * sw;
+      transformed.z += (cos(uT * 1.1 + ph * 1.3) * .7 + .3 * sin(uT * 4.1 + position.x * 1.7)) * sw;
+      ${hang === 'tuft' ? 'vTW = (modelMatrix * vec4(ip, 1.0)).xz;' : ''}`);
+    if (hang === 'tuft') {
+      sh.uniforms.uDet = { value: natDetailTex() }; sh.uniforms.uOff = NAT_OFF;
+      sh.vertexShader = 'varying vec2 vTW;\n' + sh.vertexShader;
+      sh.fragmentShader = 'uniform sampler2D uDet; uniform vec2 uOff; varying vec2 vTW;\n' + NAT_GRADE + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = natGrade(diffuseColor.rgb, vTW + uOff, 1.0);');
+    }
+    // light both faces of a leaf card the same way (no dark backs)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n' + (hang === 'tuft' ? 'normal = normalize(mix(normalize(vNormal), (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz, .75));' : 'normal = normalize(vNormal);'));
+  };
+  m.customProgramCacheKey = () => 'sway' + amp + (hang || '');
+}
+function rockShader(m) {
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uDet = { value: natDetailTex() };
+    sh.vertexShader = 'varying vec3 vOP; varying vec3 vON;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvOP = position * 2.2; vON = normal;');
+    sh.fragmentShader = 'uniform sampler2D uDet; varying vec3 vOP; varying vec3 vON;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      vec3 an = abs(vON); an /= (an.x + an.y + an.z);
+      float rk = texture2D(uDet, vOP.zy * .25).g * an.x + texture2D(uDet, vOP.xz * .25).g * an.y + texture2D(uDet, vOP.xy * .25).g * an.z;
+      diffuseColor.rgb *= .45 + rk * 1.1;
+      float lich = smoothstep(.55, .9, vON.y) * smoothstep(.45, .7, texture2D(uDet, vOP.xz * .07).b);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.33, .4, .22) * (.6 + rk * .6), lich * .55);`);
+  };
+  m.customProgramCacheKey = () => 'rockdet';
+}
+// broadleaf: trunk, a few limbs, a crown of leaf clusters, optional hanging moss
+function kitRound(far, moss) {
+  const rnd = mulberry32(far ? 31 : 37), M = natMats(), T = new GB(), L = new GB(), S = new GB();
+  T.add(trunkGeo(.5, .3, 7.6, far ? 4 : 8, .25));
+  const C = [0, 8.3, 0];
+  if (!far) for (let k = 0; k < 5; k++) { const a = k / 5 * TAU + rnd(); branchGeo(T, [0, 3.8 + rnd() * 2, 0], [Math.cos(a) * .8, 1, Math.sin(a) * .8], 3.4, .2); }
+  const n = far ? 10 : 30, nf = blobN(C, 1.5);
+  for (let k = 0; k < n; k++) {
+    const d = randDir(rnd, .25), f = far ? .55 : .5 + rnd() * .5;
+    const p = [C[0] + d[0] * 4.1 * f, C[1] + d[1] * 3.2 * f, C[2] + d[2] * 4.1 * f];
+    cluster(L, p, d, far ? 4.6 + rnd() * .8 : 2.8 + rnd() * 1.2, nf, rnd);
+  }
+  if (moss) for (let k = 0; k < (far ? 4 : 9); k++) {
+    const a = rnd() * TAU, r = 1.6 + rnd() * 2.1, y = 6.4 + rnd() * 1.4, h = 2.2 + rnd() * 1.8, w = .5 + rnd() * .3;
+    const p = [Math.cos(a) * r, y, Math.sin(a) * r], t = [-Math.sin(a), 0, Math.cos(a)], o = [Math.cos(a), 0, Math.sin(a)];
+    S.quad([p[0] - t[0] * w / 2, p[1] - h, p[2] - t[2] * w / 2], scl(t, w), [0, h, 0], () => o, [0, 0, 1, 1]);
+    if (!far) S.quad([p[0] - o[0] * w / 2, p[1] - h * .85, p[2] - o[2] * w / 2], scl(o, w), [0, h * .85, 0], () => o, [0, 0, 1, 1]);
+  }
+  const parts = [{ geo: T.build(), mat: M.bark, shadow: true }, { geo: L.build(), mat: M.leaf, shadow: true, tint: true }];
+  if (moss) parts.push({ geo: S.build(), mat: M.moss });
+  return parts;
+}
+// conifer: tall trunk, drooping whorls of needle branches
+function kitPine(far) {
+  const rnd = mulberry32(far ? 41 : 43), M = natMats(), T = new GB(), L = new GB();
+  T.add(trunkGeo(.42, .12, 15.5, far ? 4 : 7, 0));
+  const nw = far ? 6 : 12, nb = far ? 5 : 9;
+  for (let i = 0; i < nw; i++) {
+    const f = i / (nw - 1), y = 2.6 + f * 12, len = 4.4 * (1 - f) + .9;
+    for (let k = 0; k < nb; k++) {
+      const a = (k / nb) * TAU + i * 1.7 + rnd() * .4, d = [Math.cos(a), 0, Math.sin(a)], t = [-d[2], 0, d[0]], w = (far ? 1.9 : 1.35) * Math.sqrt(len) * .8, dr = .35 + rnd() * .15;
+      const tip = [d[0] * len, -len * dr, d[2] * len], o = [-t[0] * w / 2, y + .25, -t[2] * w / 2];
+      const nf = p => nz([p[0], .9 + (p[1] - y) * .2, p[2]]);
+      L.quad(o, tip, scl(t, w), nf, [0, 0, 1, 1]);
+      if (!far && k % 2 === 0) L.quad([0, y + .1 - w * .3, 0], tip, [0, w * .6, 0], nf, [0, 0, 1, 1]);
+    }
+  }
+  for (const a of [0, Math.PI / 2]) { const t = [Math.cos(a), 0, Math.sin(a)]; L.quad([-t[0] * .7, 14.2, -t[2] * .7], scl(t, 1.4), [0, 2.6, 0], p => nz([p[0], 1, p[2]]), [.2, 0, .9, 1]); }
+  return [{ geo: T.build(), mat: M.bark, shadow: true }, { geo: L.build(), mat: M.needle, shadow: true, tint: true }];
+}
+// palm: curved trunk, arching fronds
+function kitPalm(far) {
+  const rnd = mulberry32(far ? 47 : 53), M = natMats(), T = new GB(), L = new GB();
+  const segs = far ? 5 : 10, rs = far ? 5 : 7, top = [1.3, 11.2, 0];
+  const curve = t => [1.3 * t * t, 11.2 * t, 0];
+  for (let s = 0; s < segs; s++) {
+    const t0 = s / segs, t1 = (s + 1) / segs, p0 = curve(t0), p1 = curve(t1), r0 = .36 - .14 * t0, r1 = .36 - .14 * t1;
+    for (let k = 0; k < rs; k++) {
+      const a0 = k / rs * TAU, a1 = (k + 1) / rs * TAU, c0 = [Math.cos(a0), 0, Math.sin(a0)], c1 = [Math.cos(a1), 0, Math.sin(a1)];
+      const base = T.v;
+      T.vert([p0[0] + c0[0] * r0, p0[1], p0[2] + c0[2] * r0], c0, k / rs * 2, t0 * 4); T.vert([p0[0] + c1[0] * r0, p0[1], p0[2] + c1[2] * r0], c1, (k + 1) / rs * 2, t0 * 4);
+      T.vert([p1[0] + c1[0] * r1, p1[1], p1[2] + c1[2] * r1], c1, (k + 1) / rs * 2, t1 * 4); T.vert([p1[0] + c0[0] * r1, p1[1], p1[2] + c0[2] * r1], c0, k / rs * 2, t1 * 4);
+      T.i.push(base, base + 2, base + 1, base, base + 3, base + 2);
+    }
+  }
+  const nf = far ? 7 : 11, ns = far ? 3 : 5;
+  for (let k = 0; k < nf; k++) {
+    const a = k / nf * TAU + rnd() * .3, d = [Math.cos(a), 0, Math.sin(a)], t = [-d[2], 0, d[0]], len = 4.6 + rnd() * 1.2, el = .55 + rnd() * .35;
+    let p = top.slice(), prevL = null, prevR = null;
+    for (let s = 0; s <= ns; s++) {
+      const u = s / ns, ang = el - u * 1.7, w = (far ? 1.4 : 1.15) * Math.sin(Math.min(1, u * 1.3 + .12) * Math.PI) + .08;
+      if (s) { const st = len / ns; p = [p[0] + d[0] * Math.cos(ang) * st, p[1] + Math.sin(ang) * st, p[2] + d[2] * Math.cos(ang) * st]; }
+      const n = nz([d[0] * .3, 1, d[2] * .3]), q = L.v;
+      L.vert([p[0] - t[0] * w / 2, p[1] - .12, p[2] - t[2] * w / 2], n, u, 0); L.vert([p[0] + t[0] * w / 2, p[1] - .12, p[2] + t[2] * w / 2], n, u, 1);
+      if (s) L.i.push(q - 2, q, q + 1, q - 2, q + 1, q - 1);
+    }
+  }
+  return [{ geo: T.build(), mat: M.bark, shadow: true }, { geo: L.build(), mat: M.frond, shadow: true, tint: true }];
+}
+function kitBush(far) {
+  const rnd = mulberry32(far ? 61 : 67), M = natMats(), L = new GB(), C = [0, .75, 0], nf = blobN(C, .8);
+  for (let k = 0; k < (far ? 4 : 11); k++) { const d = randDir(rnd, .45), p = [d[0] * 1.1, .75 + Math.max(-.4, d[1]) * .8, d[2] * 1.1]; cluster(L, p, d, far ? 2 : 1.3 + rnd() * .6, nf, rnd); }
+  return [{ geo: L.build(), mat: M.leaf, tint: true }];
+}
+function kitRock(far) {
+  const g = new THREE.IcosahedronGeometry(1, far ? 1 : 3), P = g.attributes.position, s = far ? 71 : 71;
+  const col = new Float32Array(P.count * 3);
+  for (let q = 0; q < P.count; q++) {
+    const x = P.getX(q), y = P.getY(q), z = P.getZ(q);
+    let d = 1 + fbm(x * 1.3 + 4, z * 1.3 + y * .7, 4, s) * .32 + ridged(x * 2.2 + y, z * 2.2, 2, s + 3) * .12;
+    let ny = y * d * .7; if (ny < -.2) ny = -.2 + (ny + .2) * .3;
+    P.setXYZ(q, x * d * 1.15, ny + .2, z * d);
+    const v = .52 + fbm(x * 3, z * 3 + y * 2, 2, s + 9) * .12; col[q * 3] = v; col[q * 3 + 1] = v * .97; col[q * 3 + 2] = v * .92;
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.computeVertexNormals(); smoothNormals(g); g.computeBoundingSphere();
+  return [{ geo: g, mat: natMats().rock, shadow: true, tint: true }];
+}
+// average the normals of vertices that share a position (non-indexed geometry -> smooth shading)
+function smoothNormals(g) {
+  const P = g.attributes.position, N = g.attributes.normal, acc = new Map(), key = q => Math.round(P.getX(q) * 1e4) + ',' + Math.round(P.getY(q) * 1e4) + ',' + Math.round(P.getZ(q) * 1e4);
+  for (let q = 0; q < P.count; q++) { const k = key(q); let a = acc.get(k); if (!a) acc.set(k, a = [0, 0, 0]); a[0] += N.getX(q); a[1] += N.getY(q); a[2] += N.getZ(q); }
+  for (let q = 0; q < P.count; q++) { const a = nz(acc.get(key(q))); N.setXYZ(q, a[0], a[1], a[2]); }
+  N.needsUpdate = true;
+}
+function natKit(kind, far) {
+  const k = kind + (far ? ':f' : ':n');
+  if (NKIT[k]) return NKIT[k];
+  const f = { round: () => kitRound(far, false), moss: () => kitRound(far, true), pine: () => kitPine(far), palm: () => kitPalm(far), bush: () => kitBush(far), rock: () => kitRock(far) }[kind];
+  return (NKIT[k] = f());
+}
+
+/* ---------- a set of instanced plants with a near (detailed) and a far (light) version ---------- */
+// pts: [x, y, z, rotY, scale, r, g, b]
+class Forest {
+  constructor(parent, kind, pts, opt) {
+    opt = opt || {};
+    const Q = NQ();
+    this.pts = pts; this.n = pts.length; this.nn = 0;
+    this.bb = [1e9, 1e9, -1e9, -1e9]; for (const t of pts) { this.bb[0] = Math.min(this.bb[0], t[0]); this.bb[1] = Math.min(this.bb[1], t[2]); this.bb[2] = Math.max(this.bb[2], t[0]); this.bb[3] = Math.max(this.bb[3], t[2]); }
+    this.R = opt.near != null ? opt.near : Q.near; this.cap = Math.min(this.n, opt.cap != null ? opt.cap : Q.cap);
+    if (!this.R || !this.cap) { this.R = 0; this.cap = 0; }
+    this.M = new Float32Array(this.n * 16); this.C = new Float32Array(this.n * 3);
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), up = V3(0, 1, 0);
+    pts.forEach((t, i) => {
+      q.setFromAxisAngle(up, t[3]); s.set(t[4], t[4] * (t[8] || 1), t[4]); p.set(t[0], t[1], t[2]); m.compose(p, q, s); m.toArray(this.M, i * 16);
+      this.C[i * 3] = t[5] != null ? t[5] : 1; this.C[i * 3 + 1] = t[6] != null ? t[6] : 1; this.C[i * 3 + 2] = t[7] != null ? t[7] : 1;
+    });
+    const mk = (parts, cap) => parts.map(pt => {
+      const im = new THREE.InstancedMesh(pt.geo, pt.mat, Math.max(1, cap)); im.count = 0; im.frustumCulled = false;
+      im.castShadow = !!pt.shadow && !opt.noShadow; im.userData.noShadow = !im.castShadow; im.receiveShadow = true; im.userData.tint = pt.tint;
+      im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, cap) * 3).fill(1), 3);
+      parent.add(im); return im;
+    });
+    this.far = mk(natKit(kind, true), this.n);
+    this.near = this.cap ? mk(natKit(kind, false), this.cap) : [];
+    for (const im of this.far) { im.castShadow = false; im.userData.noShadow = true; }
+    this.all = this.far.concat(this.near);
+    this.last = null;
+    this.assign(null);
+  }
+  assign(cam) {
+    const R2 = this.R * this.R; let nn = 0, nf = 0;
+    const F = this.far, N = this.near;
+    for (let i = 0; i < this.n; i++) {
+      const t = this.pts[i];
+      let isNear = false;
+      if (cam && nn < this.cap) { const dx = t[0] - cam.x, dz = t[2] - cam.z; isNear = dx * dx + dz * dz < R2; }
+      const list = isNear ? N : F, k = isNear ? nn++ : nf++;
+      for (const im of list) {
+        im.instanceMatrix.array.set(this.M.subarray(i * 16, i * 16 + 16), k * 16);
+        if (im.userData.tint) im.instanceColor.array.set(this.C.subarray(i * 3, i * 3 + 3), k * 3);
+      }
+    }
+    for (const im of F) { im.count = nf; im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; }
+    for (const im of N) { im.count = nn; im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; }
+    this.nn = nn;
+  }
+  // call every frame with the camera position (in the forest's parent space)
+  update(cam) {
+    if (!this.R) return;
+    if (this.last && Math.abs(cam.x - this.last.x) + Math.abs(cam.z - this.last.z) < this.R * .1) return;
+    // far from every tree of this set and nothing near yet: nothing to do
+    const b = this.bb, dx = Math.max(b[0] - cam.x, 0, cam.x - b[2]), dz = Math.max(b[1] - cam.z, 0, cam.z - b[3]);
+    this.last = { x: cam.x, z: cam.z };
+    if (dx * dx + dz * dz > this.R * this.R) { if (this.nn) this.assign(null); return; }
+    this.assign(cam);
+  }
+  set visible(v) { for (const im of this.all) im.visible = v; }
+  dispose() { for (const im of this.all) { im.removeFromParent(); im.dispose(); } }
+}
+
+/* ---------- grass tufts round the camera (Medium and High) ---------- */
+class GrassField {
+  // isGrass(x, z) -> 0..1 how grassy the ground is; heightAt(x, z); ox/oz: global offset for stable placement
+  constructor(parent, heightAt, isGrass, opts) {
+    this.R = NQ().grass; this.parent = parent; this.heightAt = heightAt; this.isGrass = isGrass; this.opts = opts || {};
+    if (!this.R) return;
+    this.cell = 2.3; const n = Math.ceil(this.R / this.cell); this.cap = Math.ceil(Math.PI * n * n * 1.1);
+    const B = new GB(), rnd = mulberry32(3);
+    for (let k = 0; k < 3; k++) { const a = k / 3 * Math.PI + rnd() * .3, t = [Math.cos(a), 0, Math.sin(a)]; B.quad([-t[0] * .55, 0, -t[2] * .55], scl(t, 1.1), [0, .62, 0], () => [0, 1, 0], [0, 0, 1, 1]); }
+    this.im = new THREE.InstancedMesh(B.build(), natMats().tuft, this.cap); this.im.count = 0; this.im.frustumCulled = false; this.im.receiveShadow = true;
+    this.im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(this.cap * 3).fill(1), 3);
+    parent.add(this.im); this.last = null;
+  }
+  update(cam, agl, ox, oz, force) {
+    if (!this.R) return;
+    const show = agl < this.R * 2.2; this.im.visible = show; if (!show) { this.last = null; return; }
+    const gx = cam.x + (ox || 0), gz = cam.z + (oz || 0);
+    NAT_OFF.value.set(ox || 0, oz || 0);
+    if (!force && this.last && Math.hypot(gx - this.last[0], gz - this.last[1]) < this.R * .15) return;
+    this.last = [gx, gz];
+    const cs = this.cell, n = Math.ceil(this.R / cs), ci = Math.round(gx / cs), cj = Math.round(gz / cs), R2 = this.R * this.R;
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), up = V3(0, 1, 0);
+    let k = 0; const A = this.im.instanceMatrix.array, Cc = this.im.instanceColor.array;
+    for (let j = -n; j <= n && k < this.cap; j++) for (let i = -n; i <= n && k < this.cap; i++) {
+      const I = ci + i, J = cj + j, h1 = hash2(I, J, 901), h2 = hash2(I, J, 902), h3 = hash2(I, J, 903);
+      const X = (I + h1 - .5) * cs, Z = (J + h2 - .5) * cs, dx = X - gx, dz = Z - gz;
+      if (dx * dx + dz * dz > R2) continue;
+      const lx = X - (ox || 0), lz = Z - (oz || 0), gc = this._gc || (this._gc = [1, 1, 1]), gr = this.isGrass(lx, lz, gc);
+      if (gr <= h3) continue;
+      const y = this.heightAt(lx, lz); if (y == null || isNaN(y)) continue;
+      q.setFromAxisAngle(up, h1 * TAU); s.setScalar(.8 + h2 * .9); s.y *= .8 + h3 * .7; p.set(lx, y - .05, lz); m.compose(p, q, s); m.toArray(A, k * 16);
+      const v = 1.05 + h2 * .35; Cc[k * 3] = gc[0] * v; Cc[k * 3 + 1] = gc[1] * v; Cc[k * 3 + 2] = gc[2] * v; k++;
+    }
+    this.im.count = k; this.im.instanceMatrix.needsUpdate = true; this.im.instanceColor.needsUpdate = true;
+  }
+  dispose() { if (this.im) { this.im.removeFromParent(); this.im.dispose(); } }
+}
+
+/* ---------- terrain material: world-space grass/rock/soil detail, slope rock and bump lighting ---------- */
+function natTerrainMat(params) {
+  const m = new THREE.MeshStandardMaterial(Object.assign({ vertexColors: true, roughness: .95, metalness: 0 }, params));
+  const Q = NQ();
+  m.userData.off = { value: new THREE.Vector2(0, 0) };
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uDet = { value: natDetailTex() }; sh.uniforms.uOff = m.userData.off;
+    sh.vertexShader = 'varying vec3 vWP; varying vec3 vWN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN = normalize(mat3(modelMatrix) * objectNormal);');
+    sh.fragmentShader = 'uniform sampler2D uDet; uniform vec2 uOff; varying vec3 vWP; varying vec3 vWN;\n' + NAT_GRADE + (Q.det ? `
+      vec3 natPerturb(vec3 sp, vec3 sn, vec2 dh, float fd) {
+        vec3 sx = dFdx(sp), sy = dFdy(sp), r1 = cross(sy, sn), r2 = cross(sn, sx);
+        float det = dot(sx, r1) * fd;
+        vec3 g = sign(det) * (dh.x * r1 + dh.y * r2);
+        return normalize(abs(det) * sn - g);
+      }
+` : '') + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      vec2 wp = vWP.xz + uOff;
+      float dist = length(vWP - cameraPosition);
+      float near = 1.0 - smoothstep(350.0, 2600.0, dist);
+      vec3 wn = normalize(vWN);
+      float slope = 1.0 - clamp(wn.y, 0.0, 1.0);
+      float lum = dot(diffuseColor.rgb, vec3(.3, .59, .11));
+      float snow = smoothstep(.62, .8, lum);
+      float sandy = smoothstep(.0, .09, diffuseColor.r - diffuseColor.g) * (1.0 - snow);
+      float green = smoothstep(.0, .05, diffuseColor.g - diffuseColor.r);
+      vec4 d1 = texture2D(uDet, wp / 6.5);
+      vec4 d2 = texture2D(uDet, wp / 37.0);
+      vec4 dm = texture2D(uDet, wp / 610.0);
+      vec3 an = abs(wn); an /= (an.x + an.y + an.z);
+      float rk = texture2D(uDet, vec2(wp.y, vWP.y) / 11.0).g * an.x + d2.g * an.y + texture2D(uDet, vec2(wp.x, vWP.y) / 11.0).g * an.z;
+      float rockW = clamp(smoothstep(.26, .5, slope) + smoothstep(.32, .52, lum) * (1.0 - green) * (1.0 - snow) * (1.0 - sandy) * .7, 0.0, 1.0);
+      float grassD = mix(.5, d1.r, .55) * .6 + d2.r * .4;
+      float soilD = mix(d1.b, d2.b, .5);
+      float detl = mix(mix(soilD, grassD, green), rk, rockW);
+      detl = mix(detl, mix(.5, d2.g, .35), snow);
+      diffuseColor.rgb = natGrade(diffuseColor.rgb, wp, green * (1.0 - snow));
+      float amt = mix(.3, .72, near);
+      diffuseColor.rgb *= mix(1.0, detl * 1.3 + .35, amt);
+      diffuseColor.rgb *= .86 + dm.b * .3 * (1.0 - snow);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.44, .42, .39) * (rk * 1.6 + .2) * (.75 + dm.g * .5), rockW * (1.0 - snow) * .55);
+      float bh = mix(mix(soilD * .25, grassD * .35, green), rk * 1.6, rockW) * near;`).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (Q.det ? 'normal = natPerturb(-vViewPosition, normal, vec2(dFdx(bh), dFdy(bh)) * 1.2, faceDirection);' : ''));
+  };
+  m.customProgramCacheKey = () => 'natTerr' + Q.det;
+  return m;
+}
+
+/* ---------- mountains: extra rocky relief high up (also felt by the physics, so it is real ground) ---------- */
+function natBumps(x, z, h, lo, seed) {
+  const k = sstep(lo, lo + 380, h);
+  if (k <= 0) return 0;
+  const r = ridged(x / 210, z / 210, 3, seed + 501) - .45, f = fbm(x / 75, z / 75, 2, seed + 503);
+  return k * (r * 70 + f * 16);
+}
+
+/* ---------- placing the plants for a map ---------- */
+function natPlant(world, grp, def) {
+  const Q = NQ(), tr = def.trees, rnd = mulberry32(1234), out = [];
+  const ok = (x, z, maxSl, pad) => {
+    const h = world.heightAt(x, z);
+    if (h < world.water + 2.5) return null;
+    if (world.runwayAt(x, z, pad)) return null;
+    if (def.ice && def.lake(x, z) < 1.08) return null;
+    const sl = Math.abs(world.heightAt(x + 8, z) - world.heightAt(x - 8, z)) + Math.abs(world.heightAt(x, z + 8) - world.heightAt(x, z - 8));
+    if (sl > maxSl) return null;
+    return h;
+  };
+  const tint = (base, r) => { const c = new THREE.Color(base).offsetHSL((r() - .5) * .05, (r() - .5) * .1, (r() - .5) * .12); return [c.r, c.g, c.b]; };
+  const lists = { round: [], moss: [], pine: [], palm: [], bush: [], rock: [] };
+  const mossK = def.moss != null ? def.moss : .35, leafT = def.id === 'islands' || def.id === 'archi' ? 0xf2ffe8 : 0xffffff;
+  if (tr && tr.n && tr.kind !== 'rock') {
+    let tries = 0;
+    while (lists.round.length + lists.moss.length + lists.pine.length + lists.palm.length < tr.n && tries < tr.n * 14) {
+      tries++;
+      const x = (rnd() * 2 - 1) * (WORLD_HALF - 200), z = (rnd() * 2 - 1) * (WORLD_HALF - 200);
+      const h = ok(x, z, 14, 140); if (h == null) continue;
+      if (h < tr.min || h > tr.max) continue;
+      if (vnoise(x / 500, z / 500, 99) < -.15) continue;
+      if (rnd() > .25 + .9 * sstep(-.15, .35, vnoise(x / 650, z / 650, 97))) continue;   // woods and open fields
+      let kind = tr.kind;
+      if (kind === 'round' && world.water > -1e8 && h < world.water + 16 && rnd() < .8) kind = 'palm';
+      else if (kind === 'round' && rnd() < mossK * (.5 + .5 * sstep(-.2, .4, vnoise(x / 900, z / 900, 7)))) kind = 'moss';
+      const s = .75 + rnd() * .7;
+      lists[kind].push([x, h - .4, z, rnd() * TAU, s, ...tint(kind === 'pine' ? 0xe6f0e8 : leafT, rnd), .85 + rnd() * .3]);
+      // undergrowth round the tree
+      if (rnd() < .55 * Q.bush) for (let b = 0; b < 2; b++) { const a = rnd() * TAU, d = 3 + rnd() * 6, bx = x + Math.cos(a) * d, bz = z + Math.sin(a) * d, bh = ok(bx, bz, 16, 120); if (bh != null) lists.bush.push([bx, bh - .15, bz, rnd() * TAU, .7 + rnd() * .9, ...tint(0xdfead6, rnd), .8 + rnd() * .5]); }
+    }
+  }
+  // loose bushes in open country
+  const nb = Math.round((tr && tr.kind !== 'rock' ? 1400 : 300) * Q.bush);
+  for (let k = 0, t = 0; k < nb && t < nb * 5; t++) {
+    const x = (rnd() * 2 - 1) * (WORLD_HALF - 200), z = (rnd() * 2 - 1) * (WORLD_HALF - 200), h = ok(x, z, 12, 110);
+    if (h == null || (tr && h > tr.max + 120)) continue;
+    lists.bush.push([x, h - .15, z, rnd() * TAU, .7 + rnd() * 1.1, ...tint(tr && tr.kind === 'rock' ? 0xcfc3a0 : 0xe6efd8, rnd), .8 + rnd() * .5]); k++;
+  }
+  // boulders: on slopes and high ground (the desert map uses them as its "trees")
+  const nr = Math.round((tr && tr.kind === 'rock' ? tr.n : 700) * Q.rocks);
+  for (let k = 0, t = 0; k < nr && t < nr * 8; t++) {
+    const x = (rnd() * 2 - 1) * (WORLD_HALF - 200), z = (rnd() * 2 - 1) * (WORLD_HALF - 200), h = world.heightAt(x, z);
+    if (h < world.water + 1 || world.runwayAt(x, z, 120)) continue;
+    const sl = Math.abs(world.heightAt(x + 8, z) - world.heightAt(x - 8, z)) + Math.abs(world.heightAt(x, z + 8) - world.heightAt(x, z - 8));
+    if (!(tr && tr.kind === 'rock') && sl < 6 && rnd() < .85) continue;
+    const big = tr && tr.kind === 'rock' ? 2.2 + rnd() * 4 : .8 + rnd() * 2.6;
+    const c = def.id === 'canyon' || (tr && tr.kind === 'rock') ? tint(0xd9a585, rnd) : tint(0xffffff, rnd);
+    lists.rock.push([x, h - big * .35, z, rnd() * TAU, big, ...c, .6 + rnd() * .6]); k++;
+  }
+  for (const k in lists) if (lists[k].length) out.push(new Forest(grp, k, lists[k], k === 'bush' ? { near: Math.min(Q.near, 450), noShadow: true } : k === 'rock' ? { near: Math.min(Q.near, 900) } : null));
+  return out;
+}
+// how grassy the ground is under (x, z) for the tufts
+function natGrassy(c, h, water, out) {
+  if (h < water + 1.5) return 0;
+  if (out) { const l = c[0] * .3 + c[1] * .59 + c[2] * .11; for (let e = 0; e < 3; e++) out[e] = Math.pow(lerp(c[e], l, .14), 1.22) * .96; }
+  const g = c[1] - Math.max(c[0], c[2]);
+  return clamp(g * 7, 0, 1) * .85;
+}
+// dispose a scenery group's GPU data when the World detail setting changes
+function natDispose(grp) { grp.traverse(o => { if (o.geometry && !Object.values(NKIT).some(p => Array.isArray(p) && p.some(q => q.geo === o.geometry))) o.geometry.dispose(); if (o.dispose && o.isInstancedMesh) o.dispose(); }); grp.removeFromParent(); }
+
+// hook the plants into a scenery group: called every frame with the camera (scene coords)
+function natAttach(grp, forests, grass) {
+  grp.userData.nat = (cam, agl) => {
+    for (const f of forests) f.update(cam);
+    if (grass) grass.update(cam, agl, 0, 0);
+  };
+  grp.userData.natParts = { forests, grass };
+}
+
+/* ---------- clouds: lumpy cauliflower clusters with soft edges and darker bellies ---------- */
+function natCloudGeo() {
+  const B = new GB(), rnd = mulberry32(91);
+  const blobs = [[0, 0, 0, 1], [.55, .1, .15, .72], [-.5, .05, -.1, .78], [.15, .38, -.05, .7], [-.2, .3, .3, .6], [.3, -.05, -.45, .62], [-.35, -.05, .45, .58]];
+  const nb = natQ() === 'low' ? 3 : blobs.length;
+  for (const [x, y, z, r] of blobs.slice(0, nb)) {
+    const g = new THREE.IcosahedronGeometry(1, r === 1 ? 2 : 1), P = g.attributes.position, sd = rnd() * 100 | 0;
+    for (let q = 0; q < P.count; q++) {
+      const px = P.getX(q), py = P.getY(q), pz = P.getZ(q);
+      const d = 1 + fbm(px * 2.1 + sd, pz * 2.1 + py * 1.7, 3, sd) * .22;
+      P.setXYZ(q, x + px * r * d, y + Math.max(py * r * d, -.25 * r), z + pz * r * d);
+    }
+    g.computeVertexNormals(); smoothNormals(g); B.add(g);
+  }
+  const g = B.build(); g.scale(.85, .9, .85); return g;
+}
+function natCloudShader(m) {
+  m.onBeforeCompile = sh => {
+    sh.vertexShader = 'varying vec3 vCN; varying vec3 vCV; varying float vCY;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvCY = position.y;').replace('#include <project_vertex>', '#include <project_vertex>\nvCN = normalize(normalMatrix * objectNormal); vCV = normalize(-mvPosition.xyz);');
+    sh.fragmentShader = 'varying vec3 vCN; varying vec3 vCV; varying float vCY;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      diffuseColor.rgb *= mix(.68, 1.06, smoothstep(-.3, .5, vCY));
+      diffuseColor.a *= smoothstep(.04, .55, abs(dot(normalize(vCN), normalize(vCV))));`);
+  };
+  m.customProgramCacheKey = () => 'natcloud';
 }
 
 /* ===================== flight physics ===================== */
@@ -4604,8 +5261,9 @@ const Weather = {
     if (this.scene) return;
     this.scene = scene;
     // clouds: flattened puffs with their own colour, wrapped around the camera in true (voyage) coordinates
-    const geo = new THREE.IcosahedronGeometry(1, 2);
-    this.cMat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: .93, depthWrite: true });
+    const geo = natCloudGeo();
+    this.cMat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: .93, depthWrite: false });
+    natCloudShader(this.cMat);
     this.cMesh = new THREE.InstancedMesh(geo, this.cMat, CMAX);
     const wc = new THREE.Color(1, 1, 1); for (let i = 0; i < CMAX; i++) this.cMesh.setColorAt(i, wc);
     this.cMesh.frustumCulled = false; this.cMesh.count = 0; scene.add(this.cMesh);
@@ -4968,6 +5626,13 @@ const Flight = {
     if (opts.mode === 'mission') opts.map = MISSION_BY_ID[opts.mission].map;
     this.voy = null; this.warp = 1;
     if (this.world) this.world.far = false;
+    if (this.natDirty) {   // World detail changed: rebuild the maps with the new setting
+      this.natDirty = false;
+      for (const k in this.sceneries) natDispose(this.sceneries[k]);
+      this.sceneries = {}; this.worlds = {}; this.scenery = null; this.world = null;
+      if (this.endW) { this.endW.dispose(); this.endW = null; }
+      EKIT = null;
+    }
     let def, world;
     if (opts.map === 'endless' && opts.mode !== 'survival' && opts.mode !== 'mission') {
       world = this.endlessWorld(opts); def = world.def;
@@ -5177,6 +5842,8 @@ const Flight = {
     }
     if (this.world.endless) this.endTick(dt);
     if (this.scenery.userData.tick) this.scenery.userData.tick(this.t);
+    WIND.value = this.t;
+    if (this.scenery.userData.nat) { const cp = this.cam.position; this.scenery.userData.nat(cp, cp.y - this.world.heightAt(cp.x, cp.z)); }
     this.world.groundAt(c.pos.x, c.pos.z, c.pos.y, this._g);
     this.agl = c.pos.y - this._g.h - 1;
     this.airspeed = this._v.copy(c.vel).sub(this.env.wind).length();
@@ -7949,6 +8616,8 @@ const UI = {
       <label class="check"><span>Flight assist (steadier, still breakable)</span><input type="checkbox" class="sAs" ${Store.get('aeroforge.assist', true) ? 'checked' : ''}></label>
       <div class="check" style="cursor:default"><span style="display:flex;align-items:center;gap:8px">${ic('sliders')}Cockpit detail</span><span class="seg sPitQ">${[['low', 'Low'], ['med', 'Medium'], ['high', 'High']].map(([k, n]) => `<button class="btn${pitQ() === k ? ' on' : ''}" data-k="${k}">${n}</button>`).join('')}</span></div>
       <label class="check"><span>Pilot g effects (grey-out, blackout, red-out)</span><input type="checkbox" class="sGfx" ${Store.get('aeroforge.gfx', true) ? 'checked' : ''}></label>
+      <div class="check" style="cursor:default"><span style="display:flex;align-items:center;gap:8px">${ic('sliders')}World detail (trees, grass, rock)</span><span class="seg sWorldQ">${[['low', 'Low'], ['med', 'Medium'], ['high', 'High']].map(([k, n]) => `<button class="btn${natQ() === k ? ' on' : ''}" data-k="${k}">${n}</button>`).join('')}</span></div>
+      <div class="check" style="cursor:default;opacity:.75;font-size:.9em"><span>Low is lightest on your PC. Medium adds close-up trees, grass and rock texture. High draws more of everything. Applies from the next flight.</span></div>
       <div class="check" style="cursor:default"><span style="display:flex;align-items:center;gap:8px">${ic('wave')}Water quality</span><span class="seg sSea">${[['low', 'Low'], ['med', 'Medium'], ['high', 'High']].map(([k, n]) => `<button class="btn${SEA.quality() === k ? ' on' : ''}" data-k="${k}">${n}</button>`).join('')}</span></div>
       <div class="check" style="cursor:default"><span>Stick response</span><span class="seg sStick">${['smooth', 'normal', 'sharp'].map(k => `<button class="btn${Store.get('aeroforge.stick', 'normal') === k ? ' on' : ''}" data-k="${k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</span></div>
       <label class="check"><span>Invert pitch (W pulls up)</span><input type="checkbox" class="sInv" ${Store.get('aeroforge.invert', false) ? 'checked' : ''}></label>
@@ -7962,6 +8631,7 @@ const UI = {
     q('.sVoice').onchange = e => { Voice.set(e.target.checked); if (e.target.checked) { Sound.init(); Voice.say('Callouts on', 'test', 0, true); } };
     b.querySelectorAll('.sStick .btn').forEach(x => x.onclick = () => { Store.set('aeroforge.stick', x.dataset.k); b.querySelectorAll('.sStick .btn').forEach(y => y.classList.toggle('on', y === x)); Sound.click(); });
     b.querySelectorAll('.sPitQ .btn').forEach(x => x.onclick = () => { Store.set('aeroforge.pitq', x.dataset.k); b.querySelectorAll('.sPitQ .btn').forEach(y => y.classList.toggle('on', y === x)); Flight.pitKey = ''; if (Flight.craft && Flight.pit) Flight.fitCockpit(Flight.craft); Sound.click(); });
+    b.querySelectorAll('.sWorldQ .btn').forEach(x => x.onclick = () => { if (natQ() !== x.dataset.k) { Store.set('aeroforge.worldq', x.dataset.k); Flight.natDirty = true; } b.querySelectorAll('.sWorldQ .btn').forEach(y => y.classList.toggle('on', y === x)); Sound.click(); });
     b.querySelectorAll('.sSea .btn').forEach(x => x.onclick = () => { SEA.setQuality(x.dataset.k); b.querySelectorAll('.sSea .btn').forEach(y => y.classList.toggle('on', y === x)); Sound.click(); });
     q('.sCam').onchange = e => Store.set('aeroforge.invcam', e.target.checked);
     q('.sGfx').onchange = e => Store.set('aeroforge.gfx', e.target.checked);
@@ -8177,7 +8847,7 @@ const App = {
     UI.flyDialog(this.mode, recs.map(r => Object.assign({}, r)), ($('planeName').value || '').trim() || 'My Plane');
   },
   fly(design, opts) {
-    const fresh = opts.map === 'endless' ? !Flight.endW || Flight.endW.key !== JSON.stringify(egenNorm(opts.gen)) : !Flight.worlds[opts.map];
+    const fresh = Flight.natDirty || (opts.map === 'endless' ? !Flight.endW || Flight.endW.key !== JSON.stringify(egenNorm(opts.gen)) : !Flight.worlds[opts.map]);
     const go = () => {
       Flight.setup(design, opts);
       this.state = 'flight';
