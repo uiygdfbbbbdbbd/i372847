@@ -175,6 +175,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 #att{width:104px;height:104px;border-radius:50%;align-self:center;flex:none}
 #compass{position:absolute;left:50%;top:14px;transform:translateX(-50%);width:min(440px,46vw);height:40px;overflow:hidden;border-radius:12px}
 #compass canvas{width:100%;height:100%}
+#gfx{position:absolute;inset:0;pointer-events:none;opacity:0;z-index:1}
 #warn{position:absolute;left:50%;top:24%;transform:translateX(-50%);text-align:center;font-family:var(--num);font-weight:700;font-size:clamp(22px,3.6vw,38px);letter-spacing:.14em;text-shadow:0 0 24px currentColor,0 2px 10px rgba(0,0,0,.7)}
 #warn:not(:empty){padding:4px 22px;border-radius:12px;background:rgba(10,4,4,.35);border:2px solid currentColor}
 #msgs{position:absolute;left:50%;top:104px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:5px;width:90%}
@@ -560,6 +561,7 @@ body.photo #hud,body.photo #ctlUI{display:none!important}
 </div>
 
 <div id="hud" class="hidden">
+  <div id="gfx"></div>
   <div id="readout" class="panel">
     <div class="rcol">
       <div class="big"><div><span class="lbl">Speed</span><b id="hSpd">0</b></div><div><span class="lbl">Altitude</span><b id="hAlt">0</b></div></div>
@@ -3165,8 +3167,8 @@ function findWaterSpawn(w, r) {
 /* ===================== flight physics ===================== */
 const GRAV = 9.81;
 const airDensity = h => 1.225 * Math.exp(-Math.max(0, h) / 8500);
-function clCurve(a) {
-  const k = 5.3, as = .27, aa = Math.abs(a);
+function clCurve(a, off) {
+  const k = 5.3, as = .27 + (off || 0), aa = Math.abs(a);
   if (aa <= as) return k * a;
   const post = .95 * Math.sin(2 * Math.min(aa, Math.PI / 2));
   const t = smooth(clamp((aa - as) / .14, 0, 1));
@@ -3195,8 +3197,15 @@ class Craft {
         defl: 0, load: 0, stall: 0, nb: [], pts: [], kinds: [], flags: null, wspin: 0, spin: 0, mesh: null
       };
       p.sp = V3().crossVectors(p.n, p.fwd).normalize();
+      // no two wings stall at exactly the same angle, so one drops first in a stall
+      if (d.lift) p.stOff = (Math.random() - .5) * .024;
+      // propellers: disc radius for prop wash, torque and P-factor
+      if (d.thrust && d.vmax > 0 && !d.marine) p.propR = rec.t === 'radial' ? 1.45 : rec.t === 'turboprop' ? 1.35 : 1.1;
       p.horiz = Math.abs(p.n.y) > .7; p.vert = Math.abs(p.n.x) > .7;
-      if (d.thrust || d.motor) p.eng = { spool: 0, state: 'ok', fire: false, flick: 1, burn: d.burnTime || 0, thrust: 0, t: 0 };
+      if (d.thrust || d.motor) {
+        const kind = d.burnTime ? 'rocket' : d.marine ? 'marine' : d.motor ? 'motor' : rec.t === 'prop' || rec.t === 'radial' ? 'piston' : rec.t === 'turboprop' ? 'turbine' : 'jet';
+        p.eng = { spool: 0, state: 'ok', fire: false, flick: 1, burn: d.burnTime || 0, thrust: 0, t: 0, kind, temp: opts.air ? 170 : 25 };
+      }
       // contact points (body offsets from part centre)
       const [hx, hy, hz] = d.box, by = d.boxY || 0;
       if (d.float) { for (const sx of [-hx, hx]) for (const sz of [-hz, hz]) { p.pts.push(tmp.set(sx, by - hy, sz).applyQuaternion(q).clone()); p.kinds.push(2); } }
@@ -3266,6 +3275,19 @@ class Craft {
     v[6] = (a[3] * a[7] - a[4] * a[6]) * id; v[7] = (a[1] * a[6] - a[0] * a[7]) * id; v[8] = (a[0] * a[4] - a[1] * a[3]) * id;
     this.boundR = br + 1.6;
     this.engines = this.parts.filter(p => p.eng);
+    // wingspan (for ground effect) and which surfaces sit in each propeller's wash
+    let sx = 0; for (const p of this.parts) if (p.alive && p.d.lift && p.horiz) sx = Math.max(sx, Math.abs(p.rel.x) + .5);
+    this.span = Math.max(2, sx * 2);
+    this.props = this.parts.filter(p => p.alive && p.propR);
+    for (const p of this.parts) {
+      p.washBy = null; if (!p.alive || !p.d.lift) continue;
+      for (const pr of this.props) {
+        const dx = p.lp.x - pr.lp.x, dy = p.lp.y - pr.lp.y, dz = p.lp.z - pr.lp.z, f = pr.fwd;
+        const along = -(dx * f.x + dy * f.y + dz * f.z); if (along < .5 || along > 9) continue;
+        const lat = Math.sqrt(Math.max(0, dx * dx + dy * dy + dz * dz - along * along)); if (lat > pr.propR + .3) continue;
+        (p.washBy || (p.washBy = [])).push(pr);
+      }
+    }
   }
   // place so the lowest point sits on the ground at (x,z)
   placeAt(world, sp, airSpeed) {
@@ -3277,6 +3299,8 @@ class Craft {
     else this.vel.set(0, 0, 0);
     this.w.set(0, 0, 0);
     this.lastAirborne = sp.air ? 1 : 0;
+    // already flying: engines are warm
+    for (const p of this.parts) if (p.eng) p.eng.temp = sp.air ? (p.eng.kind === 'piston' ? 175 : p.eng.kind === 'jet' || p.eng.kind === 'turbine' ? 640 : 25) : 25;
   }
   damage(p, amt, cause, env) {
     if (!p.alive || amt <= 0 || (env && env.invincible)) return;
@@ -3300,9 +3324,24 @@ class Craft {
     // plane flicked into a -15 g bunt and snapped its own wings off.
     const auth = clamp(Math.pow(PH.vRef / Math.max(Vair, 1), 2), PH.authMin, 1);
     let pIn = ctl.pitch;
-    // g limiter: ease off the elevator when the load is already past about +7 g or -3 g
-    if (pIn > 0 && this.gForce > 6) pIn *= clamp(1 - (this.gForce - 6) / 2.5, 0, 1);
-    if (pIn < 0 && this.gForce < -2) pIn *= clamp(1 - (-2 - this.gForce) / 1.5, 0, 1);
+    // g limiter (flight assist only): ease off the elevator past about +7 g or -3 g.
+    // With assist off you can pull the wings off, like a real plane.
+    if (ctl.assist) {
+      if (pIn > 0 && this.gForce > 6) pIn *= clamp(1 - (this.gForce - 6) / 2.5, 0, 1);
+      if (pIn < 0 && this.gForce < -2) pIn *= clamp(1 - (-2 - this.gForce) / 1.5, 0, 1);
+    }
+    // height over the ground or water below, for ground effect
+    world.groundAt(this.pos.x, this.pos.z, this.pos.y, _g);
+    const agl0 = this.pos.y - _g.h, geOn = agl0 < this.span + this.boundR;
+    this.agl0 = agl0;
+    // propeller wash: air thrown back over the tail and wings behind a prop (momentum theory)
+    for (const pr of this.props) {
+      if (!pr.alive) { pr.wash = 0; continue; }
+      const V = Math.max(0, -(vax * pr.fwd.x + vay * pr.fwd.y + vaz * pr.fwd.z)), T = Math.max(0, pr.eng.thrust), A = Math.PI * pr.propR * pr.propR;
+      pr.wash = 1.7 * (Math.sqrt(V * V / 4 + T / (2 * rho * A)) - V / 2);
+    }
+    // gusts differ from one wing tip to the other: a rolling bump in turbulence
+    const gRoll = env.gRoll || 0;
     const pitch = clamp(pIn * auth + this.trim, -1, 1), roll = ctl.roll * clamp(PH.vRef / Math.max(Vair, 1), .35, 1), yaw = ctl.yaw;
     const fuelOk = this.fuel > 0 || env.infiniteFuel;
     const drive = this.vehicle && ctl.drive != null ? ctl.drive : null;
@@ -3311,7 +3350,9 @@ class Craft {
     for (const p of this.parts) {
       if (!p.alive) continue;
       const d = p.d, r = p.rel;
-      const vpx = vax + wy * r.z - wz * r.y, vpy = vay + wz * r.x - wx * r.z, vpz = vaz + wx * r.y - wy * r.x;
+      let vpx = vax + wy * r.z - wz * r.y, vpy = vay + wz * r.x - wx * r.z, vpz = vaz + wx * r.y - wy * r.x;
+      if (gRoll && d.lift) vpy -= gRoll * r.x;
+      if (p.washBy) for (const pr of p.washBy) if (pr.wash) { vpx += pr.fwd.x * pr.wash; vpy += pr.fwd.y * pr.wash; vpz += pr.fwd.z * pr.wash; }
       const sp2 = vpx * vpx + vpy * vpy + vpz * vpz;
       let px = 0, py = 0, pz = 0;
       let cdp = d.cd;
@@ -3347,8 +3388,15 @@ class Craft {
           const cs = vc >= 0 ? 1 : -1, avc = Math.abs(vc), vm = Math.sqrt(s2);
           const alpha = Math.atan2(-vn, avc);
           const ae = alpha + (cs > 0 && !(p.horiz && r.z > 1.2) ? d.camber : 0) + p.defl * cs;
-          const CL = clCurve(ae), sa = Math.sin(ae), st = sstep(.24, .42, Math.abs(ae));
-          const CD = .008 + (d.ind || .045) * CL * CL + 1.2 * sa * sa * st + .02 * Math.abs(p.defl);
+          let CL = clCurve(ae, p.stOff), ind = d.ind || .045;
+          const sa = Math.sin(ae), st = sstep(.24 + (p.stOff || 0), .42, Math.abs(ae));
+          // ground effect: within a wingspan of the ground the wing lifts a bit more and drags much less,
+          // so a plane floats along just above the runway before it touches down
+          if (geOn && p.horiz) {
+            const hp = agl0 + r10 * r.x + r11 * r.y + r12 * r.z, x = Math.max(.03, hp) / this.span;
+            if (x < 1.2) { const k = 16 * x * 16 * x; ind *= k / (1 + k); CL *= 1 + .12 * Math.exp(-7 * x); }
+          }
+          const CD = .008 + ind * CL * CL + 1.2 * sa * sa * st + .02 * Math.abs(p.defl);
           const Q = .5 * rho * s2 * d.lift;
           // lift dir = (n*|vc| - c*cs*vn)/|v2|
           const lx = (n.x * avc - c.x * cs * vn) / vm, ly = (n.y * avc - c.y * cs * vn) / vm, lz = (n.z * avc - c.z * cs * vn) / vm;
@@ -3379,7 +3427,22 @@ class Craft {
         const vf = vpx * p.fwd.x + vpy * p.fwd.y + vpz * p.fwd.z;
         let fac = d.vmax ? Math.max(.08, 1 - Math.max(0, vf) / d.vmax) : 1 + Math.max(0, vf) / 900;
         if (d.ab) e.ab = (e.ab || 0) + ((ctl.throttle > .92 && e.spool > .85 && target > .5 ? 1 : 0) - (e.ab || 0)) * Math.min(1, dt * 3);
-        const T = (d.thrust * e.spool + (d.ab ? d.ab * e.ab : 0)) * (p.rec.p || 1) * fac * Math.pow(rho / 1.225, .7) * (env.thrustMul || 1);
+        // thin air: a piston engine without a supercharger loses power fastest, turbines less,
+        // and a rocket doesn't care (it brings its own oxygen)
+        const dens = e.kind === 'rocket' ? 1 : Math.pow(rho / 1.225, e.kind === 'piston' ? 1.15 : e.kind === 'turbine' ? .8 : .72);
+        let T = (d.thrust * e.spool + (d.ab ? d.ab * e.ab : 0)) * (p.rec.p || 1) * fac * dens * (env.thrustMul || 1);
+        // a carburettor engine cuts out under negative g (the float bowl empties), and a piston
+        // engine cooked past its limit loses power and gets damaged
+        if (e.kind === 'piston') {
+          if (this.negG > .3) T *= .25;
+          const amb = env.ambient == null ? 15 : env.ambient, Teq = amb + 65 + 165 * Math.pow(e.spool, 1.4) - 60 * clamp(Vair / 70, 0, 1.3);
+          e.temp += (Teq - e.temp) * Math.min(1, dt / 35);
+          if (e.temp > 250) { T *= clamp(1 - (e.temp - 250) / 60, .4, 1); this.damage(p, (e.temp - 250) * .35 * dt, 'overheat', env); }
+        } else if (e.kind === 'turbine' || e.kind === 'jet') {
+          const Teq = 300 + 450 * e.spool + 250 * (e.ab || 0) - 25 * clamp(Vair / 120, 0, 2);
+          e.temp += (Teq - e.temp) * Math.min(1, dt / 6);
+        }
+        e.dens = dens;
         let Tn = T, dfx = p.fwd.x, dfz = p.fwd.z;
         if (d.marine) {
           // boat drives only bite in water: look at the water under the propeller
@@ -3395,7 +3458,17 @@ class Craft {
         }
         e.thrust = Tn;
         px += dfx * Tn; py += p.fwd.y * Tn; pz += dfz * Tn;
-        if (d.burnTime) e.burn -= e.spool * dt; else burn += (d.burn * e.spool + (d.ab ? d.abBurn * e.ab : 0)) * (p.rec.p || 1);
+        if (p.propR && Tn > 0) {
+          // the propeller turns clockwise (seen from the cockpit): engine torque rolls the plane left,
+          // and the spiral slipstream and P-factor (down-going blade bites more at high angle) yaw it left
+          const ak = ctl.assist ? .35 : 1, Q = ak * e.spool * d.thrust * (p.rec.p || 1) * .085 * Math.pow(rho / 1.225, .5) * (env.thrustMul || 1);
+          tx -= p.fwd.x * Q; ty -= p.fwd.y * Q; tz -= p.fwd.z * Q;
+          if (p.fwd.z < -.7) {
+            const aoa = Math.atan2(-vay, Math.max(1, -vaz));
+            ty += ak * Tn * (.22 * clamp(aoa, -.1, .45) + .032 / (1 + Vair / 22));
+          }
+        }
+        if (d.burnTime) e.burn -= e.spool * dt; else burn += (d.burn * e.spool * (.25 + .75 * dens) + (d.ab ? d.abBurn * e.ab : 0)) * (p.rec.p || 1);
         if (e.fire) this.damage(p, 16 * dt, 'fire', env);
       }
       fx += px; fy += py; fz += pz;
@@ -3407,10 +3480,32 @@ class Craft {
     const I = this.I;
     // natural aerodynamic rate damping: grows with airspeed and air density, so a fast plane
     // stops rolling crisply instead of drifting on, and a slow one feels mushy
-    { const V = Math.sqrt(sp2Of(vax, vay, vaz)), ds = clamp(V / 45, 0, 2.2) * rho / 1.225;
-      tx -= I[0] * wx * PH.dampP * ds; ty -= I[4] * wy * PH.dampY * ds; tz -= I[8] * wz * PH.dampR * ds;
+    { const V = Math.sqrt(sp2Of(vax, vay, vaz)), ds = clamp(V / 45, 0, 2.2) * rho / 1.225, sk = 1 - .8 * maxStall;
+      // a stalled wing stops damping the roll (it feeds it), which is what lets a real plane spin
+      tx -= I[0] * wx * PH.dampP * ds; ty -= I[4] * wy * PH.dampY * ds * sk; tz -= I[8] * wz * PH.dampR * ds * sk;
+      // stall buffet: the broken airflow shakes the wings and tail
+      this.buffet = maxStall * clamp((V - 12) / 20, 0, 1);
+      if (this.buffet > .15) {
+        if (!this._bt || (this._bt -= dt) <= 0) { this._bt = .04 + Math.random() * .06; this._bx = Math.random() - .5; this._bz = Math.random() - .5; }
+        tx += I[0] * this._bx * this.buffet * 1.6; tz += I[8] * this._bz * this.buffet * 2.4;
+      }
       // dihedral effect: a sideslip rolls the plane back toward level, like real swept-up wings
-      if (V > 8) tz += I[8] * PH.dih * clamp(vax / V, -.5, .5) * ds * (globalThis.DIHS || 1); }
+      if (V > 8) tz += I[8] * PH.dih * clamp(vax / V, -.5, .5) * ds * sk * (globalThis.DIHS || 1);
+      // spin: stall it with the stick back and rudder in, and the deeper-stalled inner wing keeps it
+      // rolling and yawing round, nose high, falling slowly. Opposite rudder and stick forward stops it.
+      // (Flight assist won't let a spin develop.)
+      this.spin = 0;
+      if (!ctl.assist && !this.onGround && maxStall > .5 && V > 8 && !this.vehicle) {
+        const dir = Math.abs(yaw) > .3 ? -Math.sign(yaw) : Math.abs(wy) > .3 ? Math.sign(wy) : 0;
+        const anti = yaw * wy > .3 ? 1 : 0;
+        const sr = clamp((maxStall - .5) * 2, 0, 1) * clamp(pitch * 1.4, 0, 1) * (1 - anti) * (Math.abs(yaw) > .3 ? 1 : .5) * clamp((V - 8) / 12, 0, 1);
+        if (dir && sr > 0) {
+          this.spin = sr;
+          const aoa = Math.atan2(-vay, Math.max(.5, -vaz));
+          ty += I[4] * (dir * 1.9 - wy) * 1.3 * sr; tz += I[8] * (dir * 1.5 - wz) * 1.1 * sr;
+          tx += I[0] * clamp(.65 - aoa, -1, 1) * 2.2 * sr;
+        }
+      } }
     if (ctl.assist && !this.crashed) {
       const cap = 1.4;
       if (Math.abs(ctl.pitch) < .08) tx += clamp(-I[0] * wx * 2.2, -I[0] * cap, I[0] * cap);
@@ -3476,14 +3571,28 @@ class Craft {
             const sx = ny * fwz - nz * fwy, sy = nz * fwx - nx * fwz, sz = nx * fwy - ny * fwx;
             const vf = tvx * fwx + tvy * fwy + tvz * fwz, vsd = tvx * sx + tvy * sy + tvz * sz;
             const Mw = M / nW / dt * .25;
-            const mu = ice ? .16 : car ? 1.05 : .9, bmu = .012 + (ctl.brake ? (ice ? .05 : car ? .85 : .7) : 0) + (car && drive != null && !drive ? .03 : 0);
+            // rolling resistance by surface (grass drags more than tarmac), brakes, and toe brakes:
+            // with the brake held, rudder brakes the wheels on that side harder to steer on the ground
+            const surf = ice ? .008 : _g.type === GT.GROUND ? .05 : .014;
+            const diff = !car && ctl.brake && Math.abs(p.rel.x) > .4 ? clamp(1 + yaw * Math.sign(p.rel.x) * .9, .15, 1.6) : 1;
+            const mu = ice ? .16 : car ? 1.05 : .9, bmu = surf + (ctl.brake ? (ice ? .05 : car ? .85 : .7) * diff : 0) + (car && drive != null && !drive ? .03 : 0);
             let Fd = 0;
             if (car && this.drivePow > 0 && (p.d.wheel.drive || !this.nDrive)) {
               const nd = this.nDrive || this.nCarW, tr = (ice ? .15 : .95) * Fn;
               Fd = clamp((drive != null && drive < 0 ? -1 : 1) * this.drivePow / Math.max(Math.abs(vf), 2.5) / nd, -tr, tr);
               if (Math.abs(Fd) > .9 * tr && Math.abs(vf) > 2) this.events.push({ type: 'skid', x: X, y: Y, z: Z, p: .01 });
             }
-            const Fs = -clamp(vsd * Mw, -mu * Fn, mu * Fn), Fr = -clamp(vf * Mw, -bmu * Fn, bmu * Fn) + Fd;
+            const Fr = -clamp(vf * Mw, -bmu * Fn, bmu * Fn) + Fd;
+            // tyre grip: sideways force builds with slip angle, peaks, then falls away as the tyre slides.
+            // Braking or driving hard uses up grip too (friction circle), so a locked wheel skids.
+            let lat = mu * Fn;
+            if (Math.abs(vf) > 3 || Math.abs(vsd) > 3) {
+              const slip = Math.atan2(Math.abs(vsd), Math.abs(vf) + .5);
+              lat *= Math.max(.35, Math.sin(1.4 * Math.atan(9 * slip)));
+              lat = Math.min(lat, Math.sqrt(Math.max(0, mu * mu * Fn * Fn - Fr * Fr)) + .08 * Fn);
+              if (slip > .3 && Math.abs(vsd) > 4 && !ice) this.events.push({ type: 'skid', x: X, y: Y, z: Z, p: .015 });
+            }
+            const Fs = -clamp(vsd * Mw, -lat, lat);
             ftx = sx * Fs + fwx * Fr; fty = sy * Fs + fwy * Fr; ftz = sz * Fs + fwz * Fr;
             p.wspin += vf / p.d.wheel.r * dt;
             wheelsDown++;
@@ -3571,6 +3680,7 @@ class Craft {
     // g-force (specific force along body up)
     const gf = ((Fx * r01 + Fy * r11 + Fz * r21) / M) / GRAV;
     this.gForce += (gf - this.gForce) * Math.min(1, dt * 6);
+    this.negG = this.gForce < -.25 && !this.onGround ? (this.negG || 0) + dt : 0;
     vel.x += ax * dt; vel.y += ay * dt; vel.z += az * dt;
     pos.x += vel.x * dt; pos.y += vel.y * dt; pos.z += vel.z * dt;
     const Iw0 = I[0] * wx + I[1] * wy + I[2] * wz, Iw1 = I[3] * wx + I[4] * wy + I[5] * wz, Iw2 = I[6] * wx + I[7] * wy + I[8] * wz;
@@ -4618,7 +4728,7 @@ const TIMES = {
 };
 const STICK = { smooth: { e: 1.7, k: 2.2 }, normal: { e: 1.3, k: 3.2 }, sharp: { e: 1, k: 4.6 } };
 const WINDS = { calm: 0, breeze: 5, strong: 11, storm: 17 };
-const CAUSE = { overload: 'torn off', landing: 'collapsed', crash: 'smashed', scrape: 'ground away', fire: 'burned away', splash: 'ripped off' };
+const CAUSE = { overheat: 'seized from overheating', overload: 'torn off', landing: 'collapsed', crash: 'smashed', scrape: 'ground away', fire: 'burned away', splash: 'ripped off' };
 const DIFF = {
   easy: { first: [9, 16], gap: [8, 14], allDie: false, fire: 0, gust: 3 },
   normal: { first: [5, 10], gap: [4, 9], allDie: true, fire: .15, gust: 6 },
@@ -4869,7 +4979,7 @@ const Flight = {
     c.placeAt(this.world, sp, as);
     Object.assign(this.ctl, { pitch: 0, roll: 0, yaw: 0, brake: false, flaps: false, throttle: sp.air ? .75 : 0 });
     if (sp.air) for (const p of c.engines) if (!p.d.burnTime) p.eng.spool = .75;
-    this.t = 0; this.acc = 0; this.crashT = 0; this.shake = 0; this.done = false; this.lostLog = []; this.dropped = 0;
+    this.t = 0; this.acc = 0; this.crashT = 0; this.shake = 0; this.gs = 1; this.gloc = 0; this.glocT = 0; this._gKey = null; this._ambB = null; this.done = false; this.lostLog = []; this.dropped = 0;
     this.land = { touched: false, vn0: 0, still: 0 };
     this.chaseYaw = sp.hdg; this.chasePitch = 0; this.look.yaw = this.look.pitch = 0;
     this.orbit.th = sp.hdg + Math.PI; this.orbit.dist = c.boundR * 1.7 + 5;
@@ -4943,11 +5053,25 @@ const Flight = {
     dt *= this.warp || 1;
     const c = this.craft;
     this.readControls(rdt);
+    this.pilotG(rdt);
     this.t += dt;
     const ts = this.t;
     const w = this.windBase, ga = this.gustAmp * (this.voy && this.t < this.voy.turbT ? 3 : 1);
-    this.env.wind.set(this.windDir.x * w + vnoise(ts * .25, .5, 7) * ga, vnoise(ts * .4, 2.5, 9) * ga * .3, this.windDir.z * w + vnoise(ts * .25, 4.5, 11) * ga);
+    // wind grows with height (the ground slows it: log profile), and the air near the ground is
+    // churned up by it (mechanical turbulence), worst low down and in strong wind
+    const ag = Math.max(0, this.agl || 0), prof = clamp(Math.log((ag + 1.5) / .15) / Math.log(400 / .15), .45, 1.2);
+    const mech = (w * .16 + ga * .25) * clamp(1 - ag / 350, 0, 1) * (c.onGround ? .4 : 1);
+    this.env.wind.set(this.windDir.x * w * prof + vnoise(ts * .25, .5, 7) * ga + vnoise(ts * 1.9, 13.1, 51) * mech,
+      vnoise(ts * .4, 2.5, 9) * ga * .3 + vnoise(ts * 2.3, 15.3, 53) * mech * .8,
+      this.windDir.z * w * prof + vnoise(ts * .25, 4.5, 11) * ga + vnoise(ts * 1.9, 17.7, 55) * mech);
     Weather.windExtra(this, ts, this.env.wind);
+    // outside air temperature: the map's climate and the weather, colder by 6.5 °C per km up
+    if (this._ambB == null) { const W = Weather.W || {}, m = this.world.def ? this.world.def.id : '';
+      this._ambB = (m === 'canyon' ? 32 : m === 'islands' || m === 'volcano' ? 28 : m === 'tundra' || m === 'alps' ? -6 : m === 'fjord' ? 4 : 15) - (W.snow ? 12 : 0) + (W.dust ? 8 : 0) - (this.night ? 6 : 0); }
+    this.env.ambient = this._ambB - .0065 * Math.max(0, c.pos.y);
+    // rolling gusts: one wing tip meets rising air while the other doesn't
+    const ti = mech * .6 + ga * .08 + (Weather.W ? Weather.W.turb || 0 : 0) * 2.2;
+    this.env.gRoll = c.onGround ? 0 : vnoise(ts * 2.7, 21.7, 57) * ti * .05;
     if (this.mode === 'survival' && !this.voy) this.failures(dt);
     this.prevPos.copy(c.pos);
     const h = 1 / 240; this.acc += dt; let n = 0;
@@ -5312,6 +5436,25 @@ const Flight = {
     this.smoke.mat.uniforms.scale.value = this.glow.mat.uniforms.scale.value = ps * renderer.getPixelRatio();
   },
   render() { renderer.render(this.scene, this.cam); },
+  // the pilot's body: sustained high g drains blood from the eyes (grey-out, tunnel vision, then
+  // blackout and G-LOC with the controls going slack); negative g pushes it in (red-out)
+  pilotG(dt) {
+    const c = this.craft, el = $('gfx'); if (!el) return;
+    const on = Store.get('aeroforge.gfx', true) && !c.crashed && !this.photo;
+    const g = on && !c.onGround ? c.gForce : 1;
+    this.gs = this.gs == null ? 1 : this.gs + (g - this.gs) * Math.min(1, dt / (Math.abs(g) > Math.abs(this.gs) ? 1.7 : .7));
+    const grey = clamp((this.gs - 4.8) / 3.2, 0, 1), red = clamp((-this.gs - 2.3) / 2.2, 0, 1);
+    this.glocT = grey > .97 ? (this.glocT || 0) + dt : Math.max(0, (this.glocT || 0) - dt * 2);
+    if (this.glocT > 1.3 && !(this.gloc > 0)) { this.gloc = 4.5; this.msg('G-LOC: you blacked out. Ease off the stick next time.', '#ff8a7a', 5); }
+    if (this.gloc > 0) { this.gloc -= dt; this.ctl.pitch = this.ctl.roll = this.ctl.yaw = 0; }
+    const out = this.gloc > 0 ? clamp(this.gloc / 1.2, 0, 1) : 0, v = Math.max(grey, red, out);
+    const key = (v * 40 | 0) + (red > grey ? 'r' : 'k') + (out ? 'o' : '');
+    if (key === this._gKey) return; this._gKey = key;
+    if (v < .02) { el.style.opacity = 0; return; }
+    const col = red > grey ? '120,0,0' : '0,0,0', r0 = Math.max(0, 62 - 58 * Math.max(grey, out)), dark = Math.max(out, red * .55, grey > .6 ? (grey - .6) * 1.6 : 0);
+    el.style.background = `radial-gradient(ellipse at center, rgba(${col},${dark.toFixed(2)}) ${r0}%, rgba(${col},${Math.min(1, .55 + v * .45).toFixed(2)}) ${r0 + 30}%)`;
+    el.style.opacity = Math.min(1, v * 1.3).toFixed(2);
+  },
   /* ---------- HUD ---------- */
   msg(text, color, dur) {
     const box = $('msgs'), d = document.createElement('div');
@@ -7051,6 +7194,7 @@ const UI = {
       <label class="check"><span>Voice callouts (altitude, stall, pull up)${Voice.ok ? '' : ' · not supported in this browser'}</span><input type="checkbox" class="sVoice" ${Voice.on ? 'checked' : ''}></label>
       <label class="check"><span>On-screen joystick and rudder</span><input type="checkbox" class="sJoy" ${Store.get('aeroforge.joy', true) ? 'checked' : ''}></label>
       <label class="check"><span>Flight assist (steadier, still breakable)</span><input type="checkbox" class="sAs" ${Store.get('aeroforge.assist', true) ? 'checked' : ''}></label>
+      <label class="check"><span>Pilot g effects (grey-out, blackout, red-out)</span><input type="checkbox" class="sGfx" ${Store.get('aeroforge.gfx', true) ? 'checked' : ''}></label>
       <div class="check" style="cursor:default"><span style="display:flex;align-items:center;gap:8px">${ic('wave')}Water quality</span><span class="seg sSea">${[['low', 'Low'], ['med', 'Medium'], ['high', 'High']].map(([k, n]) => `<button class="btn${SEA.quality() === k ? ' on' : ''}" data-k="${k}">${n}</button>`).join('')}</span></div>
       <div class="check" style="cursor:default"><span>Stick response</span><span class="seg sStick">${['smooth', 'normal', 'sharp'].map(k => `<button class="btn${Store.get('aeroforge.stick', 'normal') === k ? ' on' : ''}" data-k="${k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</span></div>
       <label class="check"><span>Invert pitch (W pulls up)</span><input type="checkbox" class="sInv" ${Store.get('aeroforge.invert', false) ? 'checked' : ''}></label>
@@ -7065,6 +7209,7 @@ const UI = {
     b.querySelectorAll('.sStick .btn').forEach(x => x.onclick = () => { Store.set('aeroforge.stick', x.dataset.k); b.querySelectorAll('.sStick .btn').forEach(y => y.classList.toggle('on', y === x)); Sound.click(); });
     b.querySelectorAll('.sSea .btn').forEach(x => x.onclick = () => { SEA.setQuality(x.dataset.k); b.querySelectorAll('.sSea .btn').forEach(y => y.classList.toggle('on', y === x)); Sound.click(); });
     q('.sCam').onchange = e => Store.set('aeroforge.invcam', e.target.checked);
+    q('.sGfx').onchange = e => Store.set('aeroforge.gfx', e.target.checked);
     q('.sRum').onchange = e => { Store.set('aeroforge.rumble', e.target.checked); if (e.target.checked) Pad.rumble(.5, .5, 200); };
     q('.sJoy').onchange = e => { Store.set('aeroforge.joy', e.target.checked); if (App.state === 'flight') App.show('ctlUI', e.target.checked); };
     q('.sInv').onchange = e => { Flight.invert = e.target.checked; Store.set('aeroforge.invert', Flight.invert); };
