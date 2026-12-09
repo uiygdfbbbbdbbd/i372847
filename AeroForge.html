@@ -974,6 +974,7 @@ const PART_DEFS = {
   round: { name: 'Round Body', cat: 'Shapes', ico: '●', mass: 50, hp: 650, cd: 0.06, box: [.46, .46, .5], color: 0xdedede, desc: 'Smooth round tube section, 1 m across.' },
   cone: { name: 'Round Cone', cat: 'Shapes', ico: '▲', mass: 24, hp: 420, cd: 0.025, box: [.4, .4, .5], color: 0xdedede, desc: 'Pointed round nose or tail for a Round Body.' },
   dome: { name: 'Dome', cat: 'Shapes', ico: '◖', mass: 26, hp: 450, cd: 0.03, box: [.44, .44, .5], color: 0xdedede, desc: 'Blunt rounded cap for a Round Body.' },
+  rtaper: { name: 'Round Taper', cat: 'Shapes', ico: '◥', mass: 34, hp: 520, cd: 0.035, box: [.46, .46, .5], color: 0xdedede, desc: 'Narrows a Round Body toward the tail, keeping the top line straight. Stack two or three, then end with a Round Cone.' },
   wbody: { name: 'Wide Body', cat: 'Airliner', ico: '⬭', mass: 150, hp: 1400, cd: 0.1, box: [1.02, 1.02, .5], wide: true, fuel: 400, color: 0xf4f4f4, desc: 'Round airliner fuselage, 2.1 m across, with a 400 kg belly fuel tank. Wings and gear one cell out (even diagonally) join its sides.' },
   wcabin: { name: 'Cabin Section', cat: 'Airliner', ico: '▤', mass: 165, hp: 1350, cd: 0.1, box: [1.02, 1.02, .5], wide: true, pax: 4, color: 0xf4f4f4, desc: 'Wide body with a row of windows each side and 4 passenger seats.' },
   wdeck: { name: 'Flight Deck', cat: 'Airliner', ico: '👨‍✈️', mass: 260, hp: 1700, cd: 0.1, box: [1.02, 1.02, .5], wide: true, core: true, fuel: 80, color: 0xf4f4f4, desc: 'Two-seat airliner cockpit with a big windscreen. You fly from the left seat; a co-pilot sits on the right. Use it instead of a cockpit.' },
@@ -982,9 +983,9 @@ const PART_DEFS = {
   wtail: { name: 'Tail End', cat: 'Airliner', ico: '▸', mass: 45, hp: 600, cd: 0.03, box: [.5, .5, .5], wide: true, color: 0xf4f4f4, desc: 'Last piece after a Tail Taper: closes the fuselage to a point.' },
   tank: { name: 'Fuel Tank', cat: 'Utility', ico: '⛽', mass: 25, hp: 280, cd: 0.06, box: [.4, .4, .5], fuel: 160, color: 0xe08a2a, desc: '+160 kg fuel. Heavier when full.' },
 };
-const PART_ORDER = ['cockpit', 'fuselage', 'nose', 'tail', 'strut', 'frame', 'armor', 'block', 'wedge', 'quarter', 'round', 'cone', 'dome', 'wdeck', 'wnose', 'wbody', 'wcabin', 'wtaper', 'wtail', 'wing', 'wingR', 'wingL', 'wingS', 'wingTip', 'fin', 'prop', 'turboprop', 'radial', 'jet', 'jetAB', 'rocket', 'gear', 'gearBig', 'float', 'tank', 'cargo', 'airbrake', 'chute', 'smoke', 'light', 'hull', 'bow', 'outboard', 'waterjet', 'rudder', 'seat', 'motor', 'wheel', 'wheelD'];
+const PART_ORDER = ['cockpit', 'fuselage', 'nose', 'tail', 'strut', 'frame', 'armor', 'block', 'wedge', 'quarter', 'round', 'rtaper', 'cone', 'dome', 'wdeck', 'wnose', 'wbody', 'wcabin', 'wtaper', 'wtail', 'wing', 'wingR', 'wingL', 'wingS', 'wingTip', 'fin', 'prop', 'turboprop', 'radial', 'jet', 'jetAB', 'rocket', 'gear', 'gearBig', 'float', 'tank', 'cargo', 'airbrake', 'chute', 'smoke', 'light', 'hull', 'bow', 'outboard', 'waterjet', 'rudder', 'seat', 'motor', 'wheel', 'wheelD'];
 // share codes store a part's index in this list, so new parts only ever go on the end
-const SHARE_ORDER = ['cockpit', 'fuselage', 'nose', 'tail', 'strut', 'frame', 'armor', 'wing', 'wingR', 'wingL', 'wingTip', 'fin', 'prop', 'radial', 'jet', 'rocket', 'gear', 'gearBig', 'float', 'tank', 'wingS', 'turboprop', 'jetAB', 'airbrake', 'chute', 'smoke', 'light', 'cargo', 'hull', 'bow', 'outboard', 'waterjet', 'rudder', 'seat', 'motor', 'wheel', 'wheelD', 'block', 'wedge', 'quarter', 'round', 'cone', 'dome', 'wbody', 'wcabin', 'wdeck', 'wnose', 'wtaper', 'wtail'];
+const SHARE_ORDER = ['cockpit', 'fuselage', 'nose', 'tail', 'strut', 'frame', 'armor', 'wing', 'wingR', 'wingL', 'wingTip', 'fin', 'prop', 'radial', 'jet', 'rocket', 'gear', 'gearBig', 'float', 'tank', 'wingS', 'turboprop', 'jetAB', 'airbrake', 'chute', 'smoke', 'light', 'cargo', 'hull', 'bow', 'outboard', 'waterjet', 'rudder', 'seat', 'motor', 'wheel', 'wheelD', 'block', 'wedge', 'quarter', 'round', 'cone', 'dome', 'wbody', 'wcabin', 'wdeck', 'wnose', 'wtaper', 'wtail', 'rtaper'];
 const PAINT = [0xf4f4f4, 0xdedede, 0x9aa3ad, 0x4a5058, 0x1f2329, 0xd63b3b, 0xff8a2a, 0xffd23f, 0x5bc85b, 0x2f8f5b, 0x3a7bd5, 0x1e3f8a, 0x8a4fd5, 0xff6fb5, 0x7a5230, 0x22c3c9];
 
 function partQuat(ry, rz) {
@@ -1066,75 +1067,79 @@ function withMirror(list) {
   for (const p of list) { out.push(p); if (p.x !== 0) out.push(mirrorPart(p)); }
   return out;
 }
+// helpers for the preset builds: a fuselage chain along z at y = 1, and a fin made of [y, z] cells
+function body(a, list) { for (const [t, z, c, ry] of list) a.push(P(t, 0, 1, z, ry || 0, 0, c)); }
+function fins(a, cells, c) { for (const [y, z] of cells) a.push(P('fin', 0, y, z, 0, 0, c)); }
 const PRESETS = [
   {
-    name: 'Sky Pup', desc: 'Friendly prop trainer. Takes off around 110 km/h.', build() {
-      const R = 0xd63b3b;
-      const a = [P('prop', 0, 1, -3, 0, 0, R), P('cockpit', 0, 1, -2), P('tail', 0, 1, 3), P('fin', 0, 2, 3, 0, 0, R), P('fin', 0, 2, 2, 0, 0, R), P('gear', 0, 0, -2)];
-      for (let z = -1; z <= 2; z++) a.push(P('fuselage', 0, 1, z));
-      for (let x = 1; x <= 5; x++) for (const z of [-1, 0]) a.push(P('wing', x, 1, z, 0, 0, x === 5 ? 0xd63b3b : null));
-      for (const z of [-1, 0]) a.push(P('wingTip', 6, 1, z, 0, 0, 0xd63b3b));
-      a.push(P('wing', 1, 1, 3), P('wing', 2, 1, 3), P('wingTip', 3, 1, 3, 0, 0, R), P('gear', 1, 0, 0));
+    name: 'Sky Pup', desc: 'Friendly prop trainer: round fuselage, bubble canopy, low wing. Takes off around 110 km/h.', build() {
+      const R = 0xd63b3b, W = 0xf4f4f4, a = [];
+      body(a, [['prop', -3, R], ['cockpit', -2, W], ['round', -1, W], ['round', 0, R], ['rtaper', 1, W], ['rtaper', 2, W], ['cone', 3, W]]);
+      fins(a, [[2, 2], [2, 3], [3, 3]], R);
+      for (let x = 1; x <= 5; x++) for (const z of [-1, 0]) a.push(P('wing', x, 1, z, 0, 0, x === 5 ? R : W));
+      for (const z of [-1, 0]) a.push(P('wingTip', 6, 1, z, 0, 0, R));
+      a.push(P('wing', 1, 1, 3, 0, 0, W), P('wing', 2, 1, 3, 0, 0, W), P('wingTip', 3, 1, 3, 0, 0, R), P('gear', 0, 0, -2), P('gear', 1, 0, 0));
       return withMirror(a);
     }
   },
   {
-    name: 'Falcon Jet', desc: 'Fast jet with reinforced wings. Needs a long runway.', build() {
-      const a = [P('nose', 0, 1, -5, 0, 0, 0x3a7bd5), P('cockpit', 0, 1, -4), P('jet', 0, 1, 2), P('fin', 0, 2, 1, 0, 0, 0x3a7bd5), P('fin', 0, 2, 2, 0, 0, 0x3a7bd5), P('gear', 0, 0, -3)];
-      for (let z = -3; z <= 1; z++) if (z !== -1) a.push(P('fuselage', 0, 1, z, 0, 0, 0xc9ced6));
-      a.push(P('tank', 0, 1, -1, 0, 0, 0xc9ced6));
-      for (let x = 1; x <= 2; x++) a.push(P('wingR', x, 1, -1));
-      for (let x = 1; x <= 3; x++) a.push(P('wingR', x, 1, 0));
-      for (let x = 1; x <= 4; x++) a.push(P('wingR', x, 1, 1));
-      a.push(P('wingTip', 3, 1, -1, 0, 0, 0x3a7bd5), P('wingTip', 4, 1, 0, 0, 0, 0x3a7bd5), P('wingTip', 5, 1, 1, 0, 0, 0x3a7bd5));
-      a.push(P('wingR', 1, 1, 2), P('wingR', 2, 1, 2), P('wingTip', 3, 1, 2, 0, 0, 0x3a7bd5));
-      a.push(P('gear', 1, 0, 0));
+    name: 'Falcon Jet', desc: 'Business jet: pointed nose, round fuselage, swept wing and a T-tail over the jet. Needs a long runway.', build() {
+      const B = 0x3a7bd5, G = 0xe6e9ee, a = [];
+      body(a, [['cone', -6, B, 2], ['rtaper', -5, G, 2], ['cockpit', -4, G], ['round', -3, G], ['round', -2, G], ['tank', -1, G], ['round', 0, G], ['rtaper', 1, G], ['jet', 2, 0x9aa3ad]]);
+      fins(a, [[2, 1], [2, 2], [3, 2]], B);
+      for (const [x, z0] of [[1, -1], [2, -1], [3, 0], [4, 0], [5, 1]]) for (let z = z0; z <= 1; z++) a.push(P('wingR', x, 1, z, 0, 0, x === 5 ? B : G));
+      a.push(P('wingTip', 6, 1, 1, 0, 0, B));
+      a.push(P('wingR', 1, 3, 2, 0, 0, G), P('wingR', 2, 3, 2, 0, 0, G), P('wingTip', 3, 3, 2, 0, 0, B));
+      a.push(P('gear', 0, 0, -3), P('gear', 1, 0, 1));
       return withMirror(a);
     }
   },
   {
-    name: 'Albatross Glider', desc: 'Huge light wings plus a rocket to get you up. Then glide.', build() {
-      const a = [P('nose', 0, 1, -3, 0, 0, 0xffd23f), P('cockpit', 0, 1, -2), P('fuselage', 0, 1, -1, 0, 0, 0xffd23f), P('tail', 0, 1, 4), P('rocket', 0, 1, 5), P('fin', 0, 2, 4, 0, 0, 0xffd23f), P('fin', 0, 2, 3, 0, 0, 0xffd23f), P('gear', 0, 0, -2), P('gear', 0, 0, 0)];
-      for (let z = 0; z <= 3; z++) a.push(P('frame', 0, 1, z));
-      for (let x = 1; x <= 9; x++) for (const z of [0, 1]) a.push(P('wingL', x, 1, z));
-      for (const z of [0, 1]) a.push(P('wingTip', 10, 1, z, 0, 0, 0xffd23f));
-      a.push(P('wingL', 1, 1, 4), P('wingL', 2, 1, 4), P('wingTip', 3, 1, 4, 0, 0, 0xffd23f), P('gear', 4, 0, 1));
+    name: 'Albatross Glider', desc: 'Sailplane: slim pod and tail boom, huge thin wings, a rocket in the tail to get you up. Then glide.', build() {
+      const Y = 0xffd23f, W = 0xf6f6f2, a = [];
+      body(a, [['cone', -3, Y, 2], ['cockpit', -2, W], ['round', -1, W], ['round', 0, W], ['rtaper', 1, W], ['rtaper', 2, W], ['rtaper', 3, W], ['rocket', 4, 0x2a2e35]]);
+      fins(a, [[2, 3], [2, 4], [3, 4]], Y);
+      for (let x = 1; x <= 9; x++) for (const z of [0, 1]) a.push(P('wingL', x, 1, z, 0, 0, W));
+      for (const z of [0, 1]) a.push(P('wingTip', 10, 1, z, 0, 0, Y));
+      a.push(P('wingL', 1, 1, 4, 0, 0, W), P('wingL', 2, 1, 4, 0, 0, W), P('wingTip', 3, 1, 4, 0, 0, Y), P('gear', 0, 0, -2), P('gear', 0, 0, 0), P('gear', 4, 0, 1));
       return withMirror(a);
     }
   },
   {
-    name: 'Atlas Bomber', desc: 'Four radials, heavy gear, lots of fuel. Slow to turn.', build() {
-      const a = [P('nose', 0, 1, -6, 0, 0, 0x2f8f5b), P('cockpit', 0, 1, -5), P('tail', 0, 1, 5, 0, 0, 0x2f8f5b), P('fin', 0, 2, 5, 0, 0, 0x2f8f5b), P('fin', 0, 3, 5, 0, 0, 0x2f8f5b), P('fin', 0, 2, 4, 0, 0, 0x2f8f5b), P('gear', 0, 0, -5)];
-      for (let z = -4; z <= 4; z++) a.push(P(z === -1 || z === 0 ? 'tank' : 'fuselage', 0, 1, z, 0, 0, 0x2f8f5b));
-      for (let x = 1; x <= 8; x++) for (const z of [-2, -1]) a.push(P('wingR', x, 1, z, 0, 0, 0x4f6f4f));
-      for (const z of [-2, -1]) a.push(P('wingTip', 9, 1, z, 0, 0, 0x4f6f4f));
-      a.push(P('radial', 3, 1, -3, 0, 0, 0x4f6f4f), P('radial', 6, 1, -3, 0, 0, 0x4f6f4f), P('gearBig', 2, 0, -1));
-      for (let x = 1; x <= 3; x++) a.push(P('wing', x, 1, 5, 0, 0, 0x4f6f4f));
-      a.push(P('wingTip', 4, 1, 5, 0, 0, 0x4f6f4f));
+    name: 'Atlas Bomber', desc: 'Four-engine bomber: glazed pointed nose, long round fuselage, big tail. Heavy gear, lots of fuel, slow to turn.', build() {
+      const G = 0x2f8f5b, D = 0x4f6f4f, a = [];
+      body(a, [['cone', -8, D, 2], ['rtaper', -7, D, 2], ['cockpit', -6, G], ['round', -5, G], ['round', -4, G], ['round', -3, G], ['tank', -2, G], ['tank', -1, G], ['round', 0, G], ['round', 1, G], ['round', 2, G], ['rtaper', 3, G], ['rtaper', 4, G], ['cone', 5, G]]);
+      fins(a, [[2, 3], [2, 4], [2, 5], [3, 4], [3, 5], [4, 5]], G);
+      for (let x = 1; x <= 8; x++) for (const z of [-2, -1]) a.push(P('wingR', x, 1, z, 0, 0, D));
+      for (const z of [-2, -1]) a.push(P('wingTip', 9, 1, z, 0, 0, D));
+      a.push(P('radial', 3, 1, -3, 0, 0, D), P('radial', 6, 1, -3, 0, 0, D), P('gearBig', 2, 0, -1), P('gear', 0, 0, -6));
+      for (let x = 1; x <= 3; x++) a.push(P('wing', x, 1, 5, 0, 0, D));
+      a.push(P('wing', 1, 1, 4, 0, 0, D), P('wingTip', 4, 1, 5, 0, 0, D));
       return withMirror(a);
     }
   },
   {
-    name: 'Red Baron', desc: 'Biplane with a radial engine: two wing layers, slow and very agile.', build() {
-      const R = 0xd63b3b;
-      const a = [P('radial', 0, 1, -3, 0, 0, 0x2a2e35), P('fuselage', 0, 1, -2, 0, 0, R), P('cockpit', 0, 1, -1, 0, 0, R), P('tail', 0, 1, 3, 0, 0, R), P('fin', 0, 2, 3, 0, 0, R), P('fin', 0, 2, 2, 0, 0, R), P('strut', 0, 2, 0), P('gear', 0, 0, -2)];
-      for (let z = 0; z <= 2; z++) a.push(P('fuselage', 0, 1, z, 0, 0, R));
+    name: 'Red Baron', desc: 'Biplane: radial engine, round fuselage, two wing layers on struts. Slow and very agile.', build() {
+      const R = 0xd63b3b, Wt = 0xf4f4f4, a = [];
+      body(a, [['radial', -3, 0x2a2e35], ['round', -2, R], ['cockpit', -1, R], ['round', 0, R], ['rtaper', 1, R], ['rtaper', 2, R], ['cone', 3, R]]);
+      fins(a, [[2, 2], [2, 3], [3, 3]], R);
+      a.push(P('strut', 0, 2, 0));
       for (let x = 1; x <= 4; x++) for (const z of [-1, 0]) a.push(P('wing', x, 1, z, 0, 0, R));
       for (let x = 0; x <= 4; x++) for (const z of [-1, 0]) a.push(P('wing', x, 3, z, 0, 0, R));
-      for (const z of [-1, 0]) a.push(P('wingTip', 5, 1, z, 0, 0, 0xf4f4f4), P('wingTip', 5, 3, z, 0, 0, 0xf4f4f4), P('strut', 3, 2, z));
-      a.push(P('wing', 1, 1, 3, 0, 0, R), P('wing', 2, 1, 3, 0, 0, R), P('wingTip', 3, 1, 3, 0, 0, 0xf4f4f4), P('gear', 1, 0, -1), P('gear', 0, 0, 3));
+      for (const z of [-1, 0]) a.push(P('wingTip', 5, 1, z, 0, 0, Wt), P('wingTip', 5, 3, z, 0, 0, Wt), P('strut', 3, 2, z));
+      a.push(P('wing', 1, 1, 3, 0, 0, R), P('wing', 2, 1, 3, 0, 0, R), P('wingTip', 3, 1, 3, 0, 0, Wt), P('gear', 1, 0, -1), P('gear', 0, 0, 3));
       return withMirror(a);
     }
   },
   {
-    name: 'Gull Seaplane', desc: 'High wing on floats. Land on water (try Archipelago).', build() {
-      const B = 0x22c3c9;
-      const a = [P('prop', 0, 1, -3, 0, 0, B), P('cockpit', 0, 1, -2), P('tail', 0, 1, 3), P('fin', 0, 2, 3, 0, 0, B), P('fin', 0, 2, 2, 0, 0, B)];
-      for (let z = -1; z <= 2; z++) a.push(P('fuselage', 0, 1, z));
-      for (let x = 0; x <= 5; x++) for (const z of [-1, 0]) a.push(P('wing', x, 2, z, 0, 0, x === 5 ? B : null));
+    name: 'Gull Seaplane', desc: 'High-wing floatplane: round fuselage on twin floats. Land on water (try Archipelago).', build() {
+      const B = 0x22c3c9, W = 0xf4f4f4, a = [];
+      body(a, [['prop', -3, B], ['cockpit', -2, W], ['round', -1, W], ['round', 0, B], ['rtaper', 1, W], ['rtaper', 2, W], ['cone', 3, W]]);
+      fins(a, [[2, 2], [2, 3], [3, 3]], B);
+      for (let x = 0; x <= 5; x++) for (const z of [-1, 0]) a.push(P('wing', x, 2, z, 0, 0, x === 5 ? B : W));
       for (const z of [-1, 0]) a.push(P('wingTip', 6, 2, z, 0, 0, B));
-      a.push(P('wing', 1, 1, 3), P('wing', 2, 1, 3), P('wingTip', 3, 1, 3, 0, 0, B), P('strut', 1, 1, -1), P('strut', 1, 1, 0));
-      for (let z = -2; z <= 1; z++) a.push(P('float', 1, 0, z));
+      a.push(P('wing', 1, 1, 3, 0, 0, W), P('wing', 2, 1, 3, 0, 0, W), P('wingTip', 3, 1, 3, 0, 0, B), P('strut', 1, 1, -1), P('strut', 1, 1, 0));
+      for (let z = -2; z <= 1; z++) a.push(P('float', 1, 0, z, 0, 0, W));
       return withMirror(a);
     }
   },
@@ -1196,53 +1201,55 @@ const PRESETS = [
     }
   },
   {
-    name: 'Viper Fighter', desc: 'Afterburner jet with airbrakes and a drag chute. Throttle past 92% to light the burner.', build() {
-      const B = 0x4a5058, Y = 0xffb23f;
-      const a = [P('nose', 0, 1, -6, 0, 0, B), P('cockpit', 0, 1, -5, 0, 0, B), P('jetAB', 0, 1, 2, 0, 0, B), P('fin', 0, 2, 1, 0, 0, B), P('fin', 0, 2, 2, 0, 0, Y), P('gear', 0, 0, -4), P('light', 0, 0, -5), P('chute', 0, 2, 0, 0, 0, Y)];
-      for (let z = -4; z <= 1; z++) a.push(P(z === -2 || z === -1 ? 'tank' : 'fuselage', 0, 1, z, 0, 0, B));
-      for (let x = 1; x <= 2; x++) a.push(P('wingR', x, 1, -1, 0, 0, B));
-      for (let x = 1; x <= 3; x++) a.push(P('wingR', x, 1, 0, 0, 0, B));
-      for (let x = 1; x <= 4; x++) a.push(P('wingR', x, 1, 1, 0, 0, B));
-      a.push(P('wingTip', 3, 1, -1, 0, 0, Y), P('wingTip', 4, 1, 0, 0, 0, Y), P('wingTip', 5, 1, 1, 0, 0, Y));
+    name: 'Viper Fighter', desc: 'Afterburner fighter: needle nose, bubble canopy, swept wing, airbrakes and a drag chute. Throttle past 92% to light the burner.', build() {
+      const B = 0x4a5058, Y = 0xffb23f, a = [];
+      body(a, [['cone', -7, B, 2], ['rtaper', -6, B, 2], ['cockpit', -5, B], ['round', -4, B], ['round', -3, B], ['tank', -2, B], ['tank', -1, B], ['round', 0, B], ['round', 1, B], ['jetAB', 2, B]]);
+      fins(a, [[2, 1], [2, 2], [3, 2]], B);
+      for (const [x, z0] of [[1, -1], [2, -1], [3, 0], [4, 0], [5, 1]]) for (let z = z0; z <= 1; z++) a.push(P('wingR', x, 1, z, 0, 0, x === 5 ? Y : B));
+      a.push(P('wingTip', 6, 1, 1, 0, 0, Y));
       a.push(P('wingR', 1, 1, 2, 0, 0, B), P('wingR', 2, 1, 2, 0, 0, B), P('wingTip', 3, 1, 2, 0, 0, Y));
-      a.push(P('airbrake', 1, 1, -2, 0, 0, Y), P('gear', 1, 0, 0));
+      a.push(P('airbrake', 1, 1, -2, 0, 0, Y), P('gear', 0, 0, -4), P('gear', 1, 0, 0), P('light', 0, 0, -5), P('chute', 0, 2, 0, 0, 0, Y));
       return withMirror(a);
     }
   },
   {
-    name: 'Showtime Stunt', desc: 'Light aerobatic plane with smoke pods under the wingtips. Press K for smoke.', build() {
-      const W = 0xf4f4f4, R = 0xd63b3b;
-      const a = [P('prop', 0, 1, -3, 0, 0, R), P('cockpit', 0, 1, -2, 0, 0, W), P('tail', 0, 1, 3, 0, 0, W), P('fin', 0, 2, 3, 0, 0, R), P('fin', 0, 2, 2, 0, 0, R), P('gear', 0, 0, -2), P('gear', 0, 0, 3)];
-      for (let z = -1; z <= 2; z++) a.push(P('fuselage', 0, 1, z, 0, 0, z === 0 ? R : W));
+    name: 'Showtime Stunt', desc: 'Aerobatic plane: round fuselage, short wing, smoke pods under the wingtips. Press K for smoke.', build() {
+      const W = 0xf4f4f4, R = 0xd63b3b, a = [];
+      body(a, [['prop', -3, R], ['cockpit', -2, W], ['round', -1, W], ['round', 0, R], ['rtaper', 1, W], ['rtaper', 2, W], ['cone', 3, R]]);
+      fins(a, [[2, 2], [2, 3], [3, 3]], R);
       for (let x = 1; x <= 4; x++) for (const z of [-1, 0]) a.push(P('wingL', x, 1, z, 0, 0, x % 2 ? W : R));
       for (const z of [-1, 0]) a.push(P('wingTip', 5, 1, z, 0, 0, R));
-      a.push(P('smoke', 5, 0, 0, 0, 0, R), P('wing', 1, 1, 3, 0, 0, W), P('wing', 2, 1, 3, 0, 0, R), P('wingTip', 3, 1, 3, 0, 0, W), P('gear', 1, 0, -1));
+      a.push(P('smoke', 5, 0, 0, 0, 0, R), P('wing', 1, 1, 3, 0, 0, W), P('wing', 2, 1, 3, 0, 0, R), P('wingTip', 3, 1, 3, 0, 0, W), P('gear', 0, 0, -2), P('gear', 0, 0, 3), P('gear', 1, 0, -1));
       const out = withMirror(a); for (const q of out) if (q.t === 'smoke' && q.x < 0) q.c = 0x3a7bd5;
       out.push(P('smoke', 0, 0, 1, 0, 0, W));
       return out;
     }
   },
   {
-    name: 'Bush Hawk', desc: 'STOL turboprop with a cargo pod. Lifts off in a few lengths. J drops the cargo.', build() {
-      const O = 0xff8a2a, G = 0x2f8f5b;
-      const a = [P('turboprop', 0, 1, -3, 0, 0, O), P('cockpit', 0, 1, -2, 0, 0, G), P('tail', 0, 1, 3, 0, 0, G), P('fin', 0, 2, 3, 0, 0, O), P('fin', 0, 2, 2, 0, 0, O), P('gear', 0, 0, -3), P('cargo', 0, 0, -1, 0, 0, O), P('light', 0, 0, -2)];
-      for (let z = -1; z <= 2; z++) a.push(P('fuselage', 0, 1, z, 0, 0, G));
-      for (let x = 0; x <= 5; x++) for (const z of [-1, 0]) a.push(P('wingS', x, 2, z, 0, 0, x === 5 ? O : null));
+    name: 'Bush Hawk', desc: 'STOL bush plane: turboprop, round fuselage, big high wing on struts and a cargo pod. Lifts off in a few lengths. J drops the cargo.', build() {
+      const O = 0xff8a2a, G = 0x2f8f5b, a = [];
+      body(a, [['turboprop', -3, O], ['cockpit', -2, G], ['round', -1, G], ['round', 0, G], ['rtaper', 1, G], ['rtaper', 2, G], ['cone', 3, G]]);
+      fins(a, [[2, 2], [2, 3], [3, 3]], O);
+      for (let x = 0; x <= 5; x++) for (const z of [-1, 0]) a.push(P('wingS', x, 2, z, 0, 0, x === 5 ? O : G));
       for (const z of [-1, 0]) a.push(P('wingTip', 6, 2, z, 0, 0, O));
-      a.push(P('strut', 1, 1, -1), P('wing', 1, 1, 3), P('wing', 2, 1, 3), P('wingTip', 3, 1, 3, 0, 0, O), P('gearBig', 1, 0, 0), P('strut', 1, 1, 0));
+      a.push(P('gear', 0, 0, -3), P('cargo', 0, 0, -1, 0, 0, O), P('light', 0, 0, -2));
+      a.push(P('strut', 1, 1, -1), P('strut', 1, 1, 0), P('wing', 1, 1, 3, 0, 0, G), P('wing', 2, 1, 3, 0, 0, G), P('wingTip', 3, 1, 3, 0, 0, O), P('gearBig', 1, 0, 0));
       return withMirror(a);
     }
   },
   {
-    name: 'Pelican Cargo', desc: 'Twin turboprop freighter with four cargo pods to drop on targets (J).', build() {
-      const W = 0xdedede, B = 0x1e3f8a;
-      const a = [P('nose', 0, 1, -5, 0, 0, W), P('cockpit', 0, 1, -4, 0, 0, W), P('tail', 0, 1, 4, 0, 0, W), P('fin', 0, 2, 4, 0, 0, B), P('fin', 0, 2, 3, 0, 0, B), P('fin', 0, 3, 4, 0, 0, B), P('strut', 0, 0, -4), P('gearBig', 0, -1, -4), P('light', 0, 0, -3)];
-      for (let z = -3; z <= 3; z++) a.push(P(z === -1 || z === 0 ? 'tank' : 'fuselage', 0, 1, z, 0, 0, W));
-      for (const [x, z] of [[0, -1], [0, 0], [1, -1]]) a.push(P('cargo', x, 0, z, 0, 0, B));
-      for (let x = 1; x <= 7; x++) for (const z of [-1, 0]) a.push(P('wing', x, 1, z, 0, 0, x === 7 ? B : W));
-      for (const z of [-1, 0]) a.push(P('wingTip', 8, 1, z, 0, 0, B));
-      for (const z of [3, 4]) { for (let x = 1; x <= 3; x++) a.push(P('wing', x, 1, z, 0, 0, W)); a.push(P('wingTip', 4, 1, z, 0, 0, B)); }
-      a.push(Object.assign(P('turboprop', 3, 1, -2, 0, 0, W), { p: 1.6 }), P('strut', 2, 0, 0), P('gearBig', 2, -1, 0));
+    name: 'Pelican Cargo', desc: 'Twin-turboprop freighter: wide round body, two-pilot flight deck, big high wing and four cargo pods to drop on targets (J).', build() {
+      const W = 0xdedede, B = 0x1e3f8a, a = [];
+      const fus = [['wnose', -6, W], ['wdeck', -5, W], ['wbody', -4, W], ['wbody', -3, W], ['wbody', -2, W], ['wbody', -1, W], ['wbody', 0, W], ['wtaper', 1, W], ['wtail', 2, B]];
+      for (const [t, z, c] of fus) a.push(P(t, 0, 1, z, 0, 0, c));
+      for (let x = 0; x <= 8; x++) for (const z of [-3, -2, -1]) a.push(P('wing', x, 2, z, 0, 0, x === 8 ? B : W));
+      for (const z of [-3, -2, -1]) a.push(P('wingTip', 9, 2, z, 0, 0, B));
+      a.push(Object.assign(P('turboprop', 3, 2, -4, 0, 0, W), { p: 2.4 }));
+      for (const z of [-2, -1]) a.push(P('cargo', 5, 1, z, 0, 0, B));
+      fins(a, [[2, 1], [2, 2], [3, 1], [3, 2], [3, 3], [4, 2], [4, 3], [5, 3]], B);
+      for (let x = 1; x <= 3; x++) for (const z of [2, 3]) a.push(P('wing', x, 2, z, 0, 0, W));
+      a.push(P('wingTip', 4, 2, 2, 0, 0, B), P('wingTip', 4, 2, 3, 0, 0, B));
+      a.push(Object.assign(P('gearBig', 1, 0, -1), { s: 1.6 }), Object.assign(P('gear', 0, 0, -5), { s: 1.4 }), P('light', 0, 0, -3));
       return withMirror(a);
     }
   },
@@ -1269,13 +1276,15 @@ const PRESETS = [
     }
   },
   {
-    name: 'Sea Duck', desc: 'Amphibian flying boat: a real hull to sit on the water, wheels for runways.', build() {
-      const B = 0x3a7bd5, W = 0xf4f4f4, a = [P('cockpit', 0, 1, -2), P('nose', 0, 1, -3, 0, 0, W), P('bow', 0, 0, -3, 0, 0, B), P('tail', 0, 1, 4, 0, 0, W), P('fin', 0, 2, 4, 0, 0, B), P('fin', 0, 2, 3, 0, 0, B), P('fin', 0, 3, 4, 0, 0, B)];
-      for (let z = -1; z <= 3; z++) a.push(P('fuselage', 0, 1, z, 0, 0, W));
+    name: 'Sea Duck', desc: 'Amphibian flying boat: round fuselage on a real hull, high wing with wingtip floats, wheels for runways.', build() {
+      const B = 0x3a7bd5, W = 0xf4f4f4, a = [];
+      body(a, [['cone', -3, W, 2], ['cockpit', -2, W], ['round', -1, W], ['round', 0, W], ['round', 1, W], ['rtaper', 2, W], ['rtaper', 3, W], ['cone', 4, W]]);
+      a.push(P('bow', 0, 0, -3, 0, 0, B));
       for (let z = -2; z <= 2; z++) a.push(P('hull', 0, 0, z, 0, 0, B));
-      for (let x = 0; x <= 6; x++) for (const z of [-1, 0]) a.push(P('wing', x, 2, z, 0, 0, x === 6 ? B : null));
+      fins(a, [[2, 3], [2, 4], [3, 4]], B);
+      for (let x = 0; x <= 6; x++) for (const z of [-1, 0]) a.push(P('wing', x, 2, z, 0, 0, x === 6 ? B : W));
       for (const z of [-1, 0]) a.push(P('wingTip', 7, 2, z, 0, 0, B));
-      a.push(P('prop', 2, 2, -2, 0, 0, B), P('wing', 1, 2, 4), P('wing', 2, 2, 4), P('wingTip', 3, 2, 4, 0, 0, B));
+      a.push(P('prop', 2, 2, -2, 0, 0, B), P('wing', 1, 2, 4, 0, 0, W), P('wing', 2, 2, 4, 0, 0, W), P('wingTip', 3, 2, 4, 0, 0, B));
       a.push(P('float', 5, 1, -1, 0, 0, W), P('float', 5, 1, 0, 0, 0, W), P('gear', 1, 0, 0), P('gear', 1, 0, -2));
       return withMirror(a);
     }
@@ -1324,6 +1333,7 @@ function geo(name, fn) { return G[name] || (G[name] = fn()); }
 function M(g, m, x, y, z) { const o = new THREE.Mesh(g, m); o.position.set(x || 0, y || 0, z || 0); o.castShadow = true; o.receiveShadow = true; return o; }
 
 const BODY_T = new Set(['fuselage', 'cockpit', 'nose', 'tail', 'armor', 'tank']);
+const ROUND_T = new Set(['round', 'rtaper', 'cone', 'dome']), RQ = .62;
 const FOIL_T = new Set(['wing', 'wingR', 'wingL', 'wingS']);
 const ENG_T = new Set(['prop', 'radial', 'jet', 'rocket', 'turboprop', 'jetAB']);
 const SEC = { w: .92, h: .82, r: .3 };
@@ -1448,7 +1458,8 @@ function foilMeshes(grp, geos, m) { grp.add(M(geos[0], m)); if (geos[1].attribut
 function liftSurface(t, ctx, body) {
   const F = FOIL[t], C = ctx.n || 1, k = ctx.k || 0, m = ctx.m || 1, j = ctx.j || 0;
   const capLo = !ctx.foilL, capHi = !ctx.foilR;
-  const key = `${t}|${k}/${C}|${j}/${m}|${(ctx.extL || 0).toFixed(2)}|${(ctx.extR || 0).toFixed(2)}|${capLo ? 1 : 0}${capHi ? 1 : 0}`;
+  const swp = ctx.sweep, lim = Math.max(0, C - .3);
+  const key = `${t}|${k}/${C}|${j}/${m}|${(ctx.extL || 0).toFixed(2)}|${(ctx.extR || 0).toFixed(2)}|${capLo ? 1 : 0}${capHi ? 1 : 0}|${swp ? swp.join(',') : ''}`;
   let le, te, nu = 1, cluster = false, cam = .04;
   if (t === 'wingTip') {
     le = U => C * .62 * (1 - Math.sqrt(Math.max(0, 1 - U * U)));
@@ -1456,13 +1467,14 @@ function liftSurface(t, ctx, body) {
     nu = 12; cluster = true;
   } else if (t === 'fin') {
     cam = 0;
-    le = U => C * .55 * (U / m);
+    le = swp ? U => Math.min(lim, lerp(swp[0], swp[1], clamp(U - j, 0, 1))) : U => C * .55 * (U / m);
     te = () => C;
-  } else { le = () => 0; te = () => C; }
+  } else if (swp) { le = U => Math.min(lim, lerp(swp[0], swp[1], clamp(U, 0, 1))); te = () => C; }
+  else { le = () => 0; te = () => C; }
   const hasFlap = PART_DEFS[t].flap && k === C - 1;
   const zh = C - Math.min(.32, .3 * C);
   const base = { t: F.t, cap: F.cap, cam, le, te, nu, cluster, U0: j, Umin: 0, Umax: m, x0: -.5 - (ctx.extL || 0), x1: .5 + (ctx.extR || 0), zoff: k + .5, capLo, capHi };
-  const geos = geo('foil|' + key, () => foil(Object.assign({}, base, { za: k, zb: hasFlap ? Math.min(k + 1, zh) : k + 1, cutB: hasFlap })));
+  const geos = geo('foil|' + key, () => foil(Object.assign({}, base, { za: k || (swp ? -1 : 0), zb: hasFlap ? Math.min(k + 1, zh) : k + 1, cutB: hasFlap })));
   foilMeshes(body, geos, body.userData.mat);
   if (hasFlap) {
     const pz = zh - k - .5, pyc = 0;
@@ -1588,7 +1600,21 @@ function buildPartMesh(t, color, ctx) {
       break;
     }
     case 'round': g.add(M(geo('rnd', () => new THREE.CylinderGeometry(.48, .48, 1, 28).rotateX(Math.PI / 2)), body)); break;
-    case 'cone': g.add(M(latheZ('rcone', t => .48 * Math.pow(Math.cos(t * Math.PI / 2), .85), 14), body)); break;
+    case 'rtaper': {
+      const n = ctx.tn || 0, d0 = .96 * Math.pow(RQ, n), d1 = d0 * RQ, st = [];
+      for (let i = 0; i <= 6; i++) { const u = i / 6, e = u * u * (3 - 2 * u), d = d0 + (d1 - d0) * e; st.push({ z: -.5 + u, d, oy: .48 - d / 2 - .03 * e }); }
+      for (const q of geo('rtp' + n + !ctx.bodyFront + !ctx.bodyBack, () => tubeGeo(st, 24, null, false, !ctx.bodyFront, !ctx.bodyBack))) g.add(M(q, body));
+      break;
+    }
+    case 'cone': {
+      const n = ctx.tn || 0;
+      if (!n) { g.add(M(latheZ('rcone2', t => .48 * Math.pow(1 - t, .62) * (1 - .12 * t), 16), body)); break; }
+      const d0 = .96 * Math.pow(RQ, n), oy0 = .48 - d0 / 2, st = [];
+      const up = ctx.nose ? -.12 : .18;
+      for (let i = 0; i <= 8; i++) { const u = i / 8, d = Math.max(.03, d0 * Math.pow(1 - u, .62) * (1 - .1 * u)); st.push({ z: -.5 + u * .92, d, oy: oy0 + d0 * up * u }); }
+      for (const q of geo('rcn' + n + (ctx.nose ? 'n' : ''), () => tubeGeo(st, 20, null, false, false, true))) g.add(M(q, body));
+      break;
+    }
     case 'dome': g.add(M(latheZ('rdome', t => .46 * Math.sqrt(Math.max(0, 1 - t * t)), 14), body)); break;
     case 'wbody': case 'wcabin': {
       for (const q of geo('wb' + !ctx.wideFront + !ctx.wideBack, () => tubeGeo([{ z: -.5, d: WIDE_D }, { z: .5, d: WIDE_D }], 36, null, false, !ctx.wideFront, !ctx.wideBack))) g.add(M(q, body));
@@ -1629,7 +1655,8 @@ function buildPartMesh(t, color, ctx) {
     }
     case 'cockpit': {
       const cf = !ctx.bodyFront, cb = !ctx.bodyBack;
-      loftMeshes(g, geo('fus' + cf + cb, () => loft([secAt(-.5, 1), secAt(.5, 1)], cf, cb)), body);
+      if (ctx.roundFront || ctx.roundBack) for (const q of geo('rck' + cf + cb, () => tubeGeo([{ z: -.5, d: .96 }, { z: .5, d: .96 }], 28, null, false, cf, cb))) g.add(M(q, body));
+      else loftMeshes(g, geo('fus' + cf + cb, () => loft([secAt(-.5, 1), secAt(.5, 1)], cf, cb)), body);
       const dome = M(geo('ckd2', () => new THREE.SphereGeometry(1, 32, 16, 0, TAU, 0, Math.PI / 2).scale(.34, .3, .5)), GLASS, 0, .3, .02);
       dome.castShadow = false; dome.renderOrder = 2; g.add(dome);
       const arch = geo('ckarch', () => new THREE.TorusGeometry(1, .07, 6, 24, Math.PI).scale(.33, .29, .5));
@@ -1905,7 +1932,11 @@ function buildPartMesh(t, color, ctx) {
       break;
     }
     case 'tank': {
-      if (ctx.bodyFront || ctx.bodyBack) {
+      if (ctx.roundFront || ctx.roundBack) {
+        for (const q of geo('rtk' + !ctx.bodyFront + !ctx.bodyBack, () => tubeGeo([{ z: -.5, d: .96 }, { z: .5, d: .96 }], 28, null, false, !ctx.bodyFront, !ctx.bodyBack))) g.add(M(q, ctx.painted ? body : mat(0xdedede)));
+        g.add(M(geo('rtkb', () => tubeGeo([{ z: -.03, d: .975 }, { z: .03, d: .975 }], 28)[0]), dark));
+        g.add(M(geo('tkcap', () => new THREE.CylinderGeometry(.08, .08, .06, 12)), metal, 0, .48, .2));
+      } else if (ctx.bodyFront || ctx.bodyBack) {
         const bc = ctx.painted ? body : mat(0xdedede);
         loftMeshes(g, geo('fus' + !ctx.bodyFront + !ctx.bodyBack, () => loft([secAt(-.5, 1), secAt(.5, 1)], !ctx.bodyFront, !ctx.bodyBack)), bc);
         g.add(M(geo('tkband', () => loft([secAt(-.18, 1.03), secAt(.18, 1.03)], false, false).g), ctx.painted ? dark : mat(0xe08a2a)));
@@ -1946,8 +1977,10 @@ function meshContext(rec, byCell, axesOf) {
   const ctx = { painted: rec.c != null };
   const t = rec.t;
   const nbF = at(A.F), nbB = at(A.B);
-  const isBody = r => r && (BODY_T.has(r.t) || ENG_T.has(r.t));
+  const isBody = r => r && (BODY_T.has(r.t) || ENG_T.has(r.t) || ROUND_T.has(r.t));
   ctx.bodyFront = !!isBody(nbF); ctx.bodyBack = !!isBody(nbB);
+  ctx.roundFront = !!(nbF && ROUND_T.has(nbF.t)); ctx.roundBack = !!(nbB && ROUND_T.has(nbB.t));
+  if (t === 'rtaper' || t === 'cone') { ctx.nose = A.F[2] > .5;  let n = 0; while (n < 4 && (at(A.F, n + 1) || {}).t === 'rtaper') n++; ctx.tn = n; }
   const isWide = r => r && PART_DEFS[r.t] && PART_DEFS[r.t].wide; ctx.wideFront = !!isWide(nbF); ctx.wideBack = !!isWide(nbB);
   ctx.wingBack = !!(nbB && (FOIL_T.has(nbB.t) || nbB.t === 'wingTip'));
   if (t === 'hull' || t === 'bow') { const hl = r => r && (r.t === 'hull' || r.t === 'bow'); ctx.hullFront = hl(nbF); ctx.hullBack = hl(nbB); const run = dx => { let k = 0; for (let r; (r = byCell.get(cellKey(rec.x + dx * (k + 1), rec.y, rec.z))) && r.t === t && k < 8; k++); return k; }; ctx.hl = run(-1); ctx.hr = run(1); if (t === 'bow') { let f = 0, b = 0; while (f < 6 && (at(A.F, f + 1) || {}).t === 'bow') f++; while (b < 6 && (at(A.B, b + 1) || {}).t === 'bow') b++; ctx.bf = f; ctx.bn = f + 1 + b; } }
@@ -1964,6 +1997,23 @@ function meshContext(rec, byCell, axesOf) {
     let k = 0; while (same(at(A.F, k + 1))) k++;
     let b = 0; while (same(at(A.B, b + 1))) b++;
     ctx.k = k; ctx.n = k + 1 + b;
+    // where the next row of the same surface starts (in cells behind this row's front), so swept edges run straight
+    const rowOf = r => r && (t === 'fin' ? r.t === 'fin' : (FOIL_T.has(r.t) || r.t === 'wingTip')) && sameV(axesOf(r).F, A.F);
+    // signed offset (in cells, + = further back) from this row's front to the front of the touching row beside it
+    const rowOff = dir => {
+      const fx = rec.x - A.F[0] * k + dir[0], fy = rec.y - A.F[1] * k + dir[1], fz = rec.z - A.F[2] * k + dir[2];
+      const hit = q => rowOf(byCell.get(cellKey(fx + A.B[0] * q, fy + A.B[1] * q, fz + A.B[2] * q)));
+      let s0 = null; for (let q = 0; q < ctx.n; q++) if (hit(q)) { s0 = q; break; }
+      if (s0 == null) return null;
+      while (s0 > -4 && hit(s0 - 1)) s0--;
+      return s0;
+    };
+    // leading edge runs through the middle of each step, so stepped rows read as one straight swept edge
+    const edges = (lo, hi) => { const a = rowOff(lo), b = rowOff(hi); if (a == null && b == null) return null; const eL = a != null ? a / 2 : -b / 2, eR = b != null ? b / 2 : -a / 2; return eL || eR ? [eL, eR] : null; };
+    if (t === 'fin') ctx.sweep = edges(A.D, A.U);
+    else if (t !== 'wingTip') ctx.sweep = edges(A.L, A.R);
+    if (t === 'fin') { const up = rowOff(A.U), dn = rowOff(A.D); ctx.sw = up != null ? Math.max(0, up) : dn != null ? Math.max(0, -dn) : 0; }
+    else if (t !== 'wingTip') { ctx.swL = Math.max(0, rowOff(A.L) || 0); ctx.swR = Math.max(0, rowOff(A.R) || 0); }
     if (t === 'fin') {
       let j = 0; while (same(at(A.D, j + 1))) j++;
       let u = 0; while (same(at(A.U, u + 1))) u++;
@@ -1997,7 +2047,7 @@ function localBox(g) {
   });
   return box;
 }
-const SOLID_T = new Set(['block', 'round', 'fuselage', 'cockpit', 'nose', 'tail', 'armor', 'tank', 'prop', 'radial', 'jet', 'turboprop', 'jetAB', 'hull', 'bow', 'seat', 'motor', 'waterjet']);
+const SOLID_T = new Set(['block', 'round', 'rtaper', 'fuselage', 'cockpit', 'nose', 'tail', 'armor', 'tank', 'prop', 'radial', 'jet', 'turboprop', 'jetAB', 'hull', 'bow', 'seat', 'motor', 'waterjet']);
 // returns Map(cellKey -> THREE.Group). Connector meshes are added to the part farther from the cockpit.
 function buildDesignMeshes(records) {
   const byCell = new Map(); for (const r of records) byCell.set(cellKey(r.x, r.y, r.z), r);
@@ -7801,7 +7851,7 @@ const UI = {
     const r = box.querySelector('[data-wxr]');
     if (r) r.onclick = () => { const pool = WX_KEYS.filter(k => k !== 'clear'), pick = []; const n = 2 + (Math.random() * 2 | 0); while (pick.length < n) { const k = pool[Math.random() * pool.length | 0]; if (!pick.includes(k)) pick.push(k); } S.weather = pick.join('+'); Sound.click(); sync(); };
   },
-  paxOf(p) { if (p.pax != null) return p.pax; const seats = p.parts.reduce((s, r) => s + ((PART_DEFS[r.t] && PART_DEFS[r.t].pax) || 0), 0); return seats + Math.max(0, Math.round((p.parts.filter(r => r.t === 'fuselage').length - 1) * .5)); },
+  paxOf(p) { if (p.pax != null) return p.pax; const seats = p.parts.reduce((s, r) => s + ((PART_DEFS[r.t] && PART_DEFS[r.t].pax) || 0), 0); return seats + Math.max(0, Math.round((p.parts.filter(r => r.t === 'fuselage' || r.t === 'round').length - 1) * .5)); },
   survivalDialog() {
     const saves = Store.get('aeroforge.saves', []).sort((a, b) => b.t - a.t);
     const pre = PRESETS.filter(p => !p.veh).sort((a, b) => (b.liner ? 1 : 0) - (a.liner ? 1 : 0));
@@ -7975,11 +8025,12 @@ const App = {
     Editor.init(); Flight.init(); Flight.photoBind();
     Editor.env = makeEnv(0xc9d6ea, 0x6f7d92, 0x22262e, V3(.5, .8, .4), .45);
     let cur = Store.get('aeroforge.current', null);
-    // a hangar still holding an airliner preset from before the wide-body remake gets the new build;
+    // a hangar still holding a preset plane from before the shape-piece rebuild gets the new build;
     // the old one is kept in the saves list so nothing is lost
     if (cur && cur.parts && cur.parts.length) {
-      const pre = PRESETS.find(p => p.liner && p.name === cur.name);
-      if (pre && !cur.parts.some(r => PART_DEFS[r.t] && PART_DEFS[r.t].wide)) {
+      const pre = PRESETS.find(p => !p.veh && p.name === cur.name);
+      const NEWP = new Set(['round', 'rtaper', 'cone', 'dome']);
+      if (pre && !cur.parts.some(r => NEWP.has(r.t) || (PART_DEFS[r.t] && PART_DEFS[r.t].wide))) {
         const saves = Store.get('aeroforge.saves', []);
         saves.push({ name: cur.name + ' (old build)', parts: cur.parts, t: Date.now() - 1000 }); Store.set('aeroforge.saves', saves);
         cur = { name: pre.name, parts: pre.build() }; Store.set('aeroforge.current', cur);
