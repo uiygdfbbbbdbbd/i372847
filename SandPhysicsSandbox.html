@@ -25,7 +25,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .spacer{flex:1}
 #fps{font:12px ui-monospace,Menlo,monospace;color:var(--muted);padding:0 6px;min-width:90px;text-align:right}
 #mid{display:grid;grid-template-columns:auto 1fr;min-height:0}
-#tools{background:var(--panel);border-right:1px solid var(--line);padding:8px 6px;display:flex;flex-direction:column;gap:6px;overflow-y:auto;width:132px}
+#tools{background:var(--panel);border-right:1px solid var(--line);padding:8px 6px;display:flex;flex-direction:column;gap:6px;overflow-y:auto;overflow-x:hidden;width:132px;flex:0 0 132px;box-sizing:border-box}
 #tools .sec{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin:6px 2px 0}
 .tgrid{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 .tool{height:40px;border-radius:8px;background:var(--panel2);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10px;color:var(--muted)}
@@ -39,8 +39,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .size b{min-width:22px;text-align:right;font-size:12px}
 .chk{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);padding:3px 2px;cursor:pointer}
 .chk input{accent-color:var(--accent)}
-.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
-.seg button{height:26px;border-radius:6px;background:var(--panel2);border:1px solid var(--line);font-size:11px;color:var(--muted)}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;min-width:0}
+.seg button{height:26px;border-radius:6px;background:var(--panel2);border:1px solid var(--line);font-size:10px;color:var(--muted);padding:0;min-width:0;overflow:hidden}
 .seg button.on{border-color:var(--accent);color:var(--accent)}
 #stage{position:relative;min-width:0;min-height:0;overflow:hidden;background:#080a0f}
 #view{position:absolute;inset:0;width:100%;height:100%;cursor:none;touch-action:none}
@@ -1231,7 +1231,7 @@ const CHALLENGES = [
   { id: 'cup', name: 'Fill the cup', desc: 'Guide the falling water into the glass cup.', mats: { [WOOD]: 500, [STONE]: 500 }, zones: [[180, 90, 214, 112]],
     setup() { sFill(0, 128, W - 1, H - 1, VOID); for (let x = 10; x < 30; x += 2) sClone(x, 8, WATER); sFill(8, 9, 32, 10, STONE); sFill(30, 40, 70, 42, STONE); sRect(178, 88, 216, 114, GLASS, 2); sFill(180, 88, 214, 89, EMPTY); sFill(193, 115, 201, 127, STONE); },
     check(c) { const w = zoneCount(this.zones[0], WATER); return { p: w / 450, label: w + ' / 450 water in the cup' }; } },
-  { id: 'wall', name: 'Break the wall', desc: 'Blast through the stone wall with a little TNT.', mats: { [TNT]: 220, [FIRE]: 40 }, zones: [[110, 70, 121, 119]],
+  { id: 'wall', name: 'Break the wall', desc: 'Blast through the stone wall with a little TNT.', mats: { [TNT]: 220, [FIRE]: 100 }, zones: [[110, 70, 121, 119]],
     setup() { sFill(0, 120, W - 1, H - 1, WALL); sFill(110, 70, 121, 119, STONE); },
     init(c) { c.s0 = zoneCount(this.zones[0], STONE); },
     check(c) { const s = zoneCount(this.zones[0], STONE); const gone = 1 - s / c.s0; return { p: gone / 0.35, label: Math.round(gone * 100) + '% of the wall destroyed (need 35%)' }; } },
@@ -1258,15 +1258,15 @@ const CHALLENGES = [
     setup() { sFill(0, 120, W - 1, H - 1, STONE); sCup(70, 60, 170, 119, GLASS, 3); sFill(100, 95, 140, 116, METAL); },
     init(c) { c.m0 = countAll()[METAL]; },
     check(c) { const m = countAll()[METAL]; const g = 1 - m / c.m0; return { p: g / 0.9, label: Math.round(g * 100) + '% dissolved (need 90%)' }; } },
-  { id: 'chain', name: 'Chain reaction', desc: 'Set off 40 explosions in one go.', mats: { [GUNPOWDER]: 2500, [FIRE]: 6 },
+  { id: 'chain', name: 'Chain reaction', desc: 'Set off 40 explosions in one go.', mats: { [GUNPOWDER]: 2500, [FIRE]: 60 },
     setup() { sFill(0, 120, W - 1, H - 1, WALL); for (let k = 0; k < 6; k++) sFill(30 + k * 32, 100 - k * 8, 46 + k * 32, 102 - k * 8, STONE); },
     init(c) { c.e0 = STATS.explosions; },
     check(c) { const e = STATS.explosions - c.e0; return { p: e / 40, label: e + ' / 40 explosions' }; } },
-  { id: 'oilspill', name: 'Oil spill', desc: 'Get rid of all the oil but keep at least 35% of the water.', mats: { [FIRE]: 30, [SAND]: 300 },
+  { id: 'oilspill', name: 'Oil spill', desc: 'Get rid of all the oil but keep at least 35% of the water.', mats: { [FIRE]: 150, [SAND]: 300 },
     setup() { sFill(0, 120, W - 1, H - 1, STONE); sCup(50, 70, 190, 119, STONE, 2); sFill(52, 96, 188, 117, WATER); sFill(52, 88, 188, 95, OIL); },
     init(c) { c.w0 = countAll()[WATER]; },
     check(c) { const n = countAll(); if (n[WATER] / c.w0 < 0.35) return { fail: 'Too much water boiled away.' }; return { p: n[OIL] === 0 ? 1 : 0.95 * (1 - n[OIL] / 1100), label: n[OIL] + ' oil left · ' + Math.round(n[WATER] / c.w0 * 100) + '% water' }; } },
-  { id: 'vault', name: 'Into the vault', desc: 'Melt a hole in the metal roof of the vault with thermite.', mats: { [THERMITE]: 160, [FIRE]: 10 }, zones: [[95, 70, 145, 119]],
+  { id: 'vault', name: 'Into the vault', desc: 'Melt a hole in the metal roof of the vault with thermite.', mats: { [THERMITE]: 160, [FIRE]: 60 }, zones: [[95, 70, 145, 119]],
     setup() { sFill(0, 120, W - 1, H - 1, WALL); sRect(95, 70, 145, 119, METAL, 6); sFill(110, 105, 130, 113, FLOWER); },
     init(c) { c.roof = []; for (let y = 70; y <= 75; y++) for (let x = 95; x <= 145; x++) c.roof.push(y * W + x); },
     check(c) { let n = 0; for (const i of c.roof) if (mat[i] !== METAL) n++; const g = n / c.roof.length; return { p: g / 0.15, label: Math.round(g * 100) + '% of the roof melted (need 15%)' }; } },
@@ -1277,7 +1277,7 @@ const CHALLENGES = [
     setup() { sFill(0, 120, W - 1, H - 1, STONE); sTri(0, 120, 0, 40, 110, 120, STONE); sFill(0, 17, 30, 18, WALL); for (let x = 2; x < 28; x += 3) sClone(x, 19, LAVA); sFill(0, 20, 26, 36, LAVA); for (let k = 0; k < 4; k++) sHouse(122 + k * 28, 119, 16, 12); },
     init(c) { c.w0 = countAll()[WOOD]; },
     check(c) { const n = countAll(); const k = n[WOOD] / c.w0; if (k < 0.93) return { fail: 'The lava reached the village.' }; const t = c.frames / 1800; return { p: t, label: Math.max(0, Math.ceil(30 - c.frames / 60)) + 's to go · ' + Math.round(k * 100) + '% of the village safe' }; } },
-  { id: 'fuse', name: 'Long fuse', desc: 'Lay a fuse through the maze and blow up the TNT.', mats: { [FUSE]: 900, [FIRE]: 4 },
+  { id: 'fuse', name: 'Long fuse', desc: 'Lay a fuse through the maze and blow up the TNT.', mats: { [FUSE]: 900, [FIRE]: 40 },
     setup() { sFill(0, 120, W - 1, H - 1, WALL); sFill(60, 20, 64, 119, WALL); sFill(120, 0, 124, 95, WALL); sFill(180, 20, 184, 119, WALL); sFill(64, 20, 110, 24, WALL); sFill(130, 95, 180, 99, WALL); sFill(205, 105, 225, 119, TNT); },
     init(c) { c.t0 = countAll()[TNT]; },
     check(c) { const g = 1 - countAll()[TNT] / c.t0; return { p: g / 0.6, label: g >= 0.6 ? 'Boom!' : g > 0.02 ? Math.round(g * 100) + '% of the TNT gone (need 60%)' : 'TNT still standing' }; } },
@@ -2077,6 +2077,7 @@ function fxDab(tool, cx, cy) {
       if (CONDE[m] === 1) { if (elec[i] === 0) { setHead(i); any = 1; } }
       else if (m === EMPTY) { if (rnd() < 0.12) { placeCell(i, SPARK); wakeXY(x, y); any = 1; } }
       else if (m === C4) { temp[i] = 2000; wakeXY(x, y); }
+      else if (m === FUSE || EXPR[m]) { if (temp[i] < IGN[m] + 60) temp[i] = IGN[m] + 60; wakeXY(x, y); }
       else if (IGN[m]) { temp[i] += 90; wakeXY(x, y); }
     });
     if (any) Snd.zap();
