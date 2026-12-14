@@ -185,6 +185,7 @@ textarea{background:#0c141e;color:var(--tx);border:1px solid #3a5675;border-radi
 (function(){
 "use strict";
 window.addEventListener("error",function(e){var d=document.getElementById("__err");if(!d){d=document.createElement("pre");d.id="__err";d.style.cssText="position:fixed;left:0;bottom:0;z-index:999;background:#400;color:#fff;font-size:11px;max-height:40vh;overflow:auto;margin:0;padding:4px;white-space:pre-wrap";document.body.appendChild(d);}d.textContent+=(e.message+" @"+(e.error&&e.error.stack||"").split("\n").slice(0,4).join(" | ")+"\n");});
+(function(){var Real=THREE.WebGLRenderer;THREE.WebGLRenderer=function(o){try{return new Real(o);}catch(e){window.__fakeGL=true;var c=o.canvas;return {domElement:c,setPixelRatio:function(){},setSize:function(w,h){c.width=w;c.height=h;},render:function(s,cam){s.updateMatrixWorld();},shadowMap:{},info:{render:{calls:0,triangles:0}}};}};})();
 // ---- 01_util.js
 // ===== Utilities =====
 var U = {};
