@@ -1,0 +1,5 @@
+{
+  "name": "Crumple Zone",
+  "description": "3D soft-body car crash sandbox. Every car is a mesh of nodes and beams, so metal bends and folds where you hit it, doors, bumpers, hoods and wheels tear off, glass cracks, and damage changes how the car drives: bent steering, leaking radiator, overheating engine, flat tyres. Sparks, smoke, scrape sounds, skid marks and a slow-motion replay with orbit, TV and chase cameras. 10+ original cars from hatchback and sedan to pickup, semi truck, bus and police cruiser, with paint, finish and upgrades in the garage. Five maps: Harbor City, Ridge Pass mountain road, desert with a canyon jump, highway with loops, overpasses and a crash ramp, and the Proving Grounds test facility. Modes: free roam with a spawn menu and AI traffic, 15 crash tests with star ratings, demolition derby against AI, police chases (escape or pursue), and 16 stunts with medals. Keyboard, mouse and gamepad, several cameras, pause menu and graphics and physics detail settings for normal laptops. Progress and settings are saved.",
+  "image": "CrumpleZone.png"
+}
