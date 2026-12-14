@@ -184,6 +184,7 @@ textarea{background:#0c141e;color:var(--tx);border:1px solid #3a5675;border-radi
 <script>
 (function(){
 "use strict";
+window.addEventListener("error",function(e){var d=document.getElementById("__err");if(!d){d=document.createElement("pre");d.id="__err";d.style.cssText="position:fixed;left:0;bottom:0;z-index:999;background:#400;color:#fff;font-size:11px;max-height:40vh;overflow:auto;margin:0;padding:4px;white-space:pre-wrap";document.body.appendChild(d);}d.textContent+=(e.message+" @"+(e.error&&e.error.stack||"").split("\n").slice(0,4).join(" | ")+"\n");});
 // ---- 01_util.js
 // ===== Utilities =====
 var U = {};
@@ -5707,7 +5708,7 @@ var Main = (function () {
     try { R.init($('c')); }
     catch (e) {
       console.error(e);
-      $('load').innerHTML = '<div style="font-size:22px;color:#fff">Airport Tycoon needs WebGL</div><div style="font-size:14px;color:#9fb3c8;font-weight:400;max-width:420px;text-align:center">Your browser could not start 3D graphics. Try another browser or turn on hardware acceleration.</div>';
+      $('load').innerHTML = '<div style="font-size:22px;color:#fff">Airport Tycoon needs WebGL</div><div style="font-size:14px;color:#9fb3c8;font-weight:400;max-width:420px;text-align:center">Your browser could not start 3D graphics. Try another browser or turn on hardware acceleration.</div><div style="font-size:11px;color:#6f879d;font-weight:400;margin-top:8px">' + String(e && e.message || e).replace(/</g, '&lt;').slice(0, 200) + '</div>';
       return;
     }
     Grid.analyze(); if (Pax.reindex) Pax.reindex();
