@@ -1,0 +1,2450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Sand Physics Sandbox</title>
+<meta name="description" content="A falling-sand physics sandbox with 45 materials, fire, water, lava, electricity and explosives.">
+<style>
+:root{--bg:#0b0e14;--panel:#121722;--panel2:#171d2b;--line:#252d3f;--text:#e7ecf5;--muted:#8b95a9;--accent:#ffb347;--accent2:#5fd4ff;--good:#6be08a;--bad:#ff6b6b;}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--text);font:14px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,Ubuntu,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+#app{display:grid;grid-template-rows:auto 1fr auto;height:100%}
+#top{display:flex;align-items:center;gap:6px;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;white-space:nowrap}
+#top::-webkit-scrollbar{display:none}
+.logo{font-weight:800;letter-spacing:.3px;margin-right:6px;display:flex;align-items:center;gap:8px;font-size:15px}
+.logo i{display:inline-block;width:18px;height:18px;border-radius:4px;background:linear-gradient(135deg,#ffcf6a,#ff7a1a 55%,#5fd4ff)}
+.grp{display:flex;align-items:center;gap:2px;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:2px}
+.tb{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 9px;border-radius:7px;color:var(--text);opacity:.88}
+.tb:hover{background:#ffffff12;opacity:1}
+.tb.on{background:var(--accent);color:#1a1205;opacity:1}
+.tb svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tb .lbl{font-size:13px}
+.spd{min-width:36px;justify-content:center;font-size:12px;font-weight:600}
+.spacer{flex:1}
+#fps{font:12px ui-monospace,Menlo,monospace;color:var(--muted);padding:0 6px;min-width:90px;text-align:right}
+#mid{display:grid;grid-template-columns:auto 1fr;min-height:0}
+#tools{background:var(--panel);border-right:1px solid var(--line);padding:8px 6px;display:flex;flex-direction:column;gap:6px;overflow-y:auto;width:132px}
+#tools .sec{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin:6px 2px 0}
+.tgrid{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.tool{height:40px;border-radius:8px;background:var(--panel2);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10px;color:var(--muted)}
+.tool svg{width:18px;height:18px;fill:none;stroke:var(--text);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tool:hover{border-color:#3a4560}
+.tool.on{border-color:var(--accent);background:#2a2214;color:var(--accent)}
+.tool.on svg{stroke:var(--accent)}
+.tool.dis{opacity:.3;pointer-events:none}
+.size{display:flex;align-items:center;gap:6px}
+.size input{flex:1;accent-color:var(--accent);width:60px}
+.size b{min-width:22px;text-align:right;font-size:12px}
+.chk{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);padding:3px 2px;cursor:pointer}
+.chk input{accent-color:var(--accent)}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
+.seg button{height:26px;border-radius:6px;background:var(--panel2);border:1px solid var(--line);font-size:11px;color:var(--muted)}
+.seg button.on{border-color:var(--accent);color:var(--accent)}
+#stage{position:relative;min-width:0;min-height:0;overflow:hidden;background:#080a0f}
+#view{position:absolute;inset:0;width:100%;height:100%;cursor:none;touch-action:none}
+#hover{position:absolute;left:10px;bottom:8px;font-size:12px;color:#cfd6e4;background:#0b0e14cc;border:1px solid var(--line);padding:4px 8px;border-radius:7px;pointer-events:none;display:none}
+#toasts{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px;pointer-events:none;z-index:5}
+.toast{background:#141a27f2;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:8px;padding:8px 12px;min-width:200px;max-width:300px;animation:tin .25s ease-out;box-shadow:0 6px 20px #0008}
+.toast b{display:block;font-size:13px}
+.toast span{font-size:12px;color:var(--muted)}
+.toast.ach{border-left-color:var(--good)}
+@keyframes tin{from{transform:translateX(30px);opacity:0}to{transform:none;opacity:1}}
+#chal{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:#121722f0;border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-width:300px;max-width:90%;display:none;z-index:4;box-shadow:0 8px 30px #0009}
+#chal h3{font-size:15px;display:flex;align-items:center;gap:8px}
+#chal p{font-size:12px;color:var(--muted);margin:2px 0 8px}
+.bar{height:8px;background:#0b0e14;border-radius:5px;overflow:hidden;border:1px solid var(--line)}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),#ffe08a);transition:width .3s}
+#chal .lab{font-size:12px;margin-top:5px;display:flex;justify-content:space-between;gap:10px}
+#chal .btns{display:flex;gap:6px;margin-top:8px}
+.btn{height:30px;padding:0 12px;border-radius:7px;background:var(--panel2);border:1px solid var(--line);font-size:13px}
+.btn:hover{border-color:#3a4560}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#1a1205;font-weight:600}
+.btn.red{border-color:#6b2b2b;color:#ff9a9a}
+#bottom{background:var(--panel);border-top:1px solid var(--line)}
+#cats{display:flex;gap:2px;padding:6px 8px 0;overflow-x:auto;scrollbar-width:none}
+#cats::-webkit-scrollbar{display:none}
+.cat{padding:5px 11px;border-radius:7px 7px 0 0;font-size:12px;color:var(--muted);white-space:nowrap}
+.cat.on{background:var(--panel2);color:var(--text)}
+#mats{display:flex;gap:4px;padding:6px 8px;background:var(--panel2);overflow-x:auto;scrollbar-width:thin;min-height:62px}
+.mat{flex:0 0 auto;width:70px;height:50px;border-radius:8px;border:1px solid var(--line);background:#0e121b;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;position:relative}
+.mat canvas{width:22px;height:22px;border-radius:5px;image-rendering:pixelated}
+.mat.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.mat .bud{position:absolute;top:2px;right:4px;font-size:9px;color:var(--accent2)}
+.mat.empty{opacity:.35}
+#info{display:flex;align-items:center;gap:10px;padding:5px 10px 7px;font-size:12px;color:var(--muted);min-height:28px}
+#info b{color:var(--text)}
+#recent{display:flex;gap:3px;margin-left:auto}
+.rc{width:22px;height:22px;border-radius:5px;border:1px solid var(--line);position:relative;overflow:hidden}
+.rc canvas{width:100%;height:100%;image-rendering:pixelated}
+.rc span{position:absolute;right:1px;bottom:0;font-size:9px;color:#fff;text-shadow:0 0 3px #000}
+#modal{position:fixed;inset:0;background:#05070bcc;display:none;align-items:center;justify-content:center;z-index:20;padding:12px}
+#modal.show{display:flex}
+.mbox{background:var(--panel);border:1px solid var(--line);border-radius:14px;width:min(820px,100%);max-height:min(88vh,900px);display:flex;flex-direction:column;box-shadow:0 20px 60px #000a}
+.mhead{display:flex;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line);gap:10px}
+.mhead h2{font-size:17px;flex:1}
+.mbody{padding:14px 16px;overflow-y:auto}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.card{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px;text-align:left;display:flex;flex-direction:column;gap:4px;min-height:84px}
+.card:hover{border-color:#3a4560}
+.card b{font-size:14px}
+.card span{font-size:12px;color:var(--muted)}
+.card.done{border-color:#2f6b40}
+.card.done b::after{content:" ✓";color:var(--good)}
+.card img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:6px;background:#0b0e14;image-rendering:pixelated}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tabs button{padding:6px 12px;border-radius:7px;background:var(--panel2);border:1px solid var(--line);font-size:13px;color:var(--muted)}
+.tabs button.on{color:var(--text);border-color:var(--accent)}
+.list{display:flex;flex-direction:column;gap:6px}
+.row{display:flex;align-items:center;gap:10px;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:8px 10px}
+.row .ic{width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;background:#0b0e14;font-size:14px}
+.row.lockd{opacity:.45}
+.row div{flex:1}
+.row div b{display:block;font-size:13px}
+.row div span{font-size:12px;color:var(--muted)}
+.set{display:grid;grid-template-columns:180px 1fr;gap:10px 14px;align-items:center}
+.set label{font-size:13px;color:var(--muted)}
+.set select,.set input[type=text]{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:7px;height:32px;padding:0 8px;font:inherit}
+.set input[type=range]{accent-color:var(--accent)}
+.hint{font-size:12px;color:var(--muted);margin-top:10px}
+kbd{background:#0b0e14;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;font:12px ui-monospace,monospace}
+.help td{padding:4px 10px 4px 0;font-size:13px;vertical-align:top}
+.help td:first-child{white-space:nowrap;color:var(--muted)}
+#banner{position:absolute;inset:0;display:none;align-items:center;justify-content:center;z-index:6;background:#05070b88}
+#banner .mbox{width:min(380px,92%);text-align:center;padding:22px}
+#banner h2{font-size:22px;margin-bottom:6px}
+#banner p{color:var(--muted);margin-bottom:14px}
+@media (max-width:760px){
+  #tools{width:96px;padding:6px 4px}
+  .tgrid{grid-template-columns:1fr 1fr}
+  .tool{height:36px;font-size:9px}
+  .tb .lbl{display:none}
+  .logo span{display:none}
+  .mat{width:58px;height:46px;font-size:10px}
+  .set{grid-template-columns:1fr}
+  #fps{display:none}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top">
+    <div class="logo"><i></i><span>Sand Physics Sandbox</span></div>
+    <div class="grp">
+      <button class="tb" id="bPlay" title="Play / pause (Space)"></button>
+      <button class="tb" id="bStep" title="Step one frame (.)"></button>
+    </div>
+    <div class="grp" id="speeds"></div>
+    <div class="grp">
+      <button class="tb" id="bUndo" title="Undo last stroke (Ctrl+Z)"></button>
+      <button class="tb" id="bClear" title="Clear the world"></button>
+      <button class="tb" id="bHeat" title="Heat view (H)"></button>
+    </div>
+    <div class="grp">
+      <button class="tb" id="bPresets"></button>
+      <button class="tb" id="bChal"></button>
+      <button class="tb" id="bSaves"></button>
+      <button class="tb" id="bDisc"></button>
+    </div>
+    <div class="spacer"></div>
+    <div id="fps"></div>
+    <div class="grp">
+      <button class="tb" id="bSettings" title="Settings"></button>
+      <button class="tb" id="bHelp" title="Controls"></button>
+    </div>
+  </div>
+  <div id="mid">
+    <div id="tools"></div>
+    <div id="stage">
+      <canvas id="view"></canvas>
+      <div id="hover"></div>
+      <div id="toasts"></div>
+      <div id="chal"></div>
+      <div id="banner"></div>
+    </div>
+  </div>
+  <div id="bottom">
+    <div id="cats"></div>
+    <div id="mats"></div>
+    <div id="info"><span id="desc"></span><div id="recent"></div></div>
+  </div>
+</div>
+<div id="modal"><div class="mbox"><div class="mhead"><h2 id="mTitle"></h2><button class="btn" id="mClose">Close</button></div><div class="mbody" id="mBody"></div></div></div>
+<input type="file" id="fileIn" accept=".sandbox,.txt,.gz" style="display:none">
+<script>
+(function(){"use strict";
+// ===== Materials =====
+const TY_EMPTY = 0, TY_SOLID = 1, TY_POWDER = 2, TY_LIQUID = 3, TY_GAS = 4, TY_ENERGY = 5;
+const AMB = 20;
+const INF = 1e9;
+const MATS = [];
+function defMat(o) { o.id = MATS.length; MATS.push(o); return o.id; }
+
+const EMPTY = defMat({ key: 'empty', name: 'Air', type: TY_EMPTY, dens: 0, colors: ['#000000'], cond: 0.12 });
+const WALL = defMat({ key: 'wall', name: 'Wall', type: TY_SOLID, dens: 255, cat: 'Solids', colors: ['#5b6170', '#555b69', '#61687a', '#4f5562'], cond: 0.02, strength: INF, desc: 'Indestructible. Nothing melts, burns or blows it up.' });
+const SAND = defMat({ key: 'sand', name: 'Sand', type: TY_POWDER, dens: 60, cat: 'Powders', colors: ['#e2c37a', '#dbb96e', '#e8cd8a', '#d4b066'], cond: 0.15, slide: 1, strength: 4, hi: [900, 'glass', 0.04], desc: 'Falls and piles up. Soaks up water. Melts into glass in strong heat.' });
+const WET_SAND = defMat({ key: 'wetsand', name: 'Wet Sand', type: TY_POWDER, dens: 66, cat: 'Powders', colors: ['#a88a4f', '#9d8048', '#b19455', '#977a44'], cond: 0.3, slide: 0.12, strength: 5, hi: [100, 'sand', 0.03], desc: 'Clumps and holds steep shapes. Seeds sprout on it. Dries back into sand when heated.' });
+const GRAVEL = defMat({ key: 'gravel', name: 'Gravel', type: TY_POWDER, dens: 76, cat: 'Powders', colors: ['#8a8a8a', '#7a7672', '#9b9893', '#6d6a66'], cond: 0.25, slide: 0.55, strength: 14, hi: [1200, 'lava', 0.02], desc: 'Heavy rubble. What stone breaks into when it is blown apart.' });
+const SALT = defMat({ key: 'salt', name: 'Salt', type: TY_POWDER, dens: 55, cat: 'Powders', colors: ['#f2f2f2', '#e8e8ec', '#fafafa', '#e0e0e6'], cond: 0.2, slide: 0.9, strength: 3, desc: 'Dissolves into water to make salt water. Melts ice on contact.' });
+const SNOW = defMat({ key: 'snow', name: 'Snow', type: TY_POWDER, dens: 24, cat: 'Powders', colors: ['#f4f8ff', '#e8f0fc', '#ffffff', '#dde8f8'], temp: -10, cond: 0.2, slide: 0.45, strength: 1, hi: [1, 'water', 0.06], desc: 'Light and cold. Melts into water near anything warm.' });
+const ICE = defMat({ key: 'ice', name: 'Ice', type: TY_SOLID, dens: 50, cat: 'Solids', colors: ['#a8d8f0', '#b8e2f6', '#9ccfe9', '#c4e8f8'], temp: -20, cond: 0.4, strength: 7, hi: [1, 'water', 0.03], desc: 'Frozen water. Melts near heat, and freezes cold water that touches it.' });
+const WATER = defMat({ key: 'water', name: 'Water', type: TY_LIQUID, dens: 50, cat: 'Liquids', colors: ['#2f6fdc', '#2c68d4', '#3576e4', '#2a64cc'], cond: 0.4, disp: 6, hi: [100, 'steam', 0.3], lo: [-2, 'ice', 0.05], desc: 'Flows and fills. Puts out fires, boils into steam, freezes into ice.' });
+const SALT_WATER = defMat({ key: 'saltwater', name: 'Salt Water', type: TY_LIQUID, dens: 53, cat: 'Liquids', colors: ['#3a7fb8', '#3678b0', '#4086c0', '#3373a8'], cond: 0.42, disp: 6, elec: 1, hi: [103, 'steam', 0.3], lo: [-21, 'ice', 0.05], desc: 'Conducts electricity. Freezes at a lower temperature. Rusts metal fast.' });
+const STEAM = defMat({ key: 'steam', name: 'Steam', type: TY_GAS, dens: 3, cat: 'Gases', colors: ['#c8d2dc', '#d4dde6', '#bcc7d2', '#e0e6ee'], temp: 110, cond: 0.15, life: [260, 520], rise: 0.6, lo: [60, 'water', 0.01], desc: 'Rises, cools and condenses back into rain.' });
+const OIL = defMat({ key: 'oil', name: 'Oil', type: TY_LIQUID, dens: 40, cat: 'Liquids', colors: ['#5a3d1e', '#4d3418', '#644425', '#47301a'], cond: 0.15, disp: 3, ign: 230, burn: 0.012, burnTo: 'fire', burnHeat: 30, fireRate: 0.5, desc: 'Floats on water and burns long and hot. Water will not put it out.' });
+const FIRE = defMat({ key: 'fire', name: 'Fire', type: TY_GAS, dens: 1, cat: 'Energy', colors: ['#ffb02e', '#ff7a1a', '#ffd04a'], temp: 760, cond: 0.6, life: [14, 36], rise: 0.85, glow: 1, desc: 'Rises and flickers. Ignites anything flammable and leaves smoke.' });
+const SMOKE = defMat({ key: 'smoke', name: 'Smoke', type: TY_GAS, dens: 2, cat: 'Gases', colors: ['#4a4a4f', '#3f3f44', '#55555a', '#38383d'], cond: 0.05, life: [80, 200], rise: 0.55, desc: 'Drifts upward and fades away.' });
+const ASH = defMat({ key: 'ash', name: 'Ash', type: TY_POWDER, dens: 28, cat: 'Powders', colors: ['#6e6a66', '#7b7671', '#625e5a', '#85807a'], cond: 0.1, slide: 0.7, strength: 1, desc: 'What is left after things burn.' });
+const LAVA = defMat({ key: 'lava', name: 'Lava', type: TY_LIQUID, dens: 58, cat: 'Liquids', colors: ['#ff5a14', '#ff7a1e', '#f04a0c', '#ff9228'], temp: 1150, cond: 0.07, disp: 1, flow: 0.45, glow: 1, lo: [690, 'stone', 0.03], desc: 'Molten rock. Melts sand into glass, sets things on fire, turns to obsidian in water.' });
+const STONE = defMat({ key: 'stone', name: 'Stone', type: TY_SOLID, dens: 80, cat: 'Solids', colors: ['#7d7a78', '#75726f', '#86837f', '#6f6c69'], cond: 0.3, strength: 30, debris: 'gravel', hi: [1200, 'lava', 0.01], desc: 'Solid rock. Breaks into gravel in explosions, melts into lava in extreme heat.' });
+const OBSIDIAN = defMat({ key: 'obsidian', name: 'Obsidian', type: TY_SOLID, dens: 85, cat: 'Solids', colors: ['#2a1f3a', '#221933', '#33264a', '#1d1529'], cond: 0.2, strength: 60, debris: 'gravel', hi: [1600, 'lava', 0.01], desc: 'Volcanic glass made when lava meets water. Very tough.' });
+const GLASS = defMat({ key: 'glass', name: 'Glass', type: TY_SOLID, dens: 70, cat: 'Solids', colors: ['#bfe6ef', '#cdeef5', '#b2dde8', '#d8f3f8'], cond: 0.2, strength: 6, debris: 'sand', desc: 'Clear and brittle. Acid cannot touch it. Shatters in explosions.' });
+const WOOD = defMat({ key: 'wood', name: 'Wood', type: TY_SOLID, dens: 45, cat: 'Solids', colors: ['#8b5a2b', '#7f5226', '#956232', '#7a4c22'], cond: 0.12, strength: 12, ign: 280, burn: 0.004, burnTo: 'charcoal', burnHeat: 15, fireRate: 0.3, debris: 'ember', desc: 'Burns steadily into charcoal, then ash.' });
+const CHARCOAL = defMat({ key: 'charcoal', name: 'Charcoal', type: TY_SOLID, dens: 40, cat: 'Solids', colors: ['#2b2523', '#332c29', '#241f1d', '#3a312d'], cond: 0.15, strength: 6, ign: 260, burn: 0.003, burnTo: 'ash', burnHeat: 22, fireRate: 0.15, debris: 'ember', desc: 'Burnt wood. Glows and burns for a long time.' });
+const PLANT = defMat({ key: 'plant', name: 'Plant', type: TY_SOLID, dens: 40, cat: 'Solids', colors: ['#3fa34d', '#358f42', '#49b358', '#2e8a3b'], cond: 0.1, strength: 3, ign: 200, burn: 0.03, burnTo: 'ash', burnHeat: 10, fireRate: 0.4, desc: 'Slowly drinks nearby water and grows. Burns quickly.' });
+const SEED = defMat({ key: 'seed', name: 'Seed', type: TY_POWDER, dens: 45, cat: 'Powders', colors: ['#c9a15a', '#b88f4c', '#d6b06a', '#a8834a'], cond: 0.1, slide: 0.6, strength: 2, ign: 200, burn: 0.05, burnTo: 'ash', burnHeat: 5, fireRate: 0.2, desc: 'Sprouts into a plant on wet sand, dirt or mud, then blooms.' });
+const METAL = defMat({ key: 'metal', name: 'Metal', type: TY_SOLID, dens: 120, cat: 'Solids', colors: ['#9aa3ad', '#8d96a0', '#a6afb9', '#838c96'], cond: 0.8, elec: 1, strength: 70, hi: [1350, 'molten', 0.05], desc: 'Strong and conductive. Rusts in water and melts in extreme heat.' });
+const RUST = defMat({ key: 'rust', name: 'Rust', type: TY_SOLID, dens: 90, cat: 'Solids', colors: ['#8a4a26', '#7b4020', '#96522c', '#6e3a1d'], cond: 0.3, strength: 9, debris: 'ash', hi: [1350, 'molten', 0.05], desc: 'Corroded metal. Weak, and does not conduct.' });
+const ACID = defMat({ key: 'acid', name: 'Acid', type: TY_LIQUID, dens: 48, cat: 'Liquids', colors: ['#8ef03a', '#7fe02f', '#9ef94c', '#74d428'], cond: 0.3, disp: 5, desc: 'Eats through almost anything except glass and walls, and is used up as it does.' });
+const GUNPOWDER = defMat({ key: 'gunpowder', name: 'Gunpowder', type: TY_POWDER, dens: 62, cat: 'Explosives', colors: ['#3b3b3b', '#444444', '#333333', '#4a4a4a'], cond: 0.2, slide: 0.8, strength: 2, ign: 180, expR: 4, expP: 6, desc: 'Small pops that chain together. Lay a trail and light it.' });
+const TNT = defMat({ key: 'tnt', name: 'TNT', type: TY_SOLID, dens: 70, cat: 'Explosives', colors: ['#c8302c', '#b8282a', '#d63a34', '#c02c2a'], cond: 0.15, strength: 10, ign: 300, expR: 12, expP: 15, desc: 'A strong blast when heated or sparked.' });
+const C4 = defMat({ key: 'c4', name: 'C4', type: TY_SOLID, dens: 70, cat: 'Explosives', colors: ['#e8e2c8', '#ddd6ba', '#f0ead2', '#d6cfb2'], cond: 0.1, strength: 10, ign: 900, expR: 22, expP: 18, desc: 'Huge blast. Fire alone will not set it off; it needs a spark or another explosion.' });
+const METHANE = defMat({ key: 'methane', name: 'Methane', type: TY_GAS, dens: 2, cat: 'Explosives', colors: ['#7fae8c', '#86b693', '#75a482'], cond: 0.1, rise: 0.4, ign: 250, expR: 3, expP: 3, desc: 'Invisible-ish flammable gas. Drifts up and flashes into flame.' });
+const WIRE = defMat({ key: 'wire', name: 'Wire', type: TY_SOLID, dens: 100, cat: 'Energy', colors: ['#c8772e', '#b86b28', '#d48236', '#bf712c'], cond: 0.8, elec: 1, strength: 15, desc: 'Carries electricity from batteries and sparks.' });
+const BATTERY = defMat({ key: 'battery', name: 'Battery', type: TY_SOLID, dens: 100, cat: 'Energy', colors: ['#2d6a3e', '#2a633a', '#d8b640', '#326f43'], cond: 0.3, elec: 2, strength: 20, always: 1, desc: 'Sends pulses of power into any wire, metal or salt water touching it.' });
+const SPARK = defMat({ key: 'spark', name: 'Spark', type: TY_ENERGY, dens: 0, cat: 'Energy', colors: ['#fffbe0', '#d8f4ff', '#ffffff'], temp: 400, cond: 0.3, life: [3, 8], glow: 1, always: 1, desc: 'A jolt of electricity. Powers conductors and ignites what it touches.' });
+const CLONE = defMat({ key: 'clone', name: 'Clone', type: TY_SOLID, dens: 255, cat: 'Special', colors: ['#c48ad8', '#b47cc8', '#cf98e2'], cond: 0.02, strength: INF, always: 1, desc: 'Copies the first material that touches it, forever.' });
+const VOID = defMat({ key: 'void', name: 'Void', type: TY_SOLID, dens: 255, cat: 'Special', colors: ['#120a1a', '#1a0f24', '#0d0714'], cond: 0, strength: INF, always: 1, desc: 'Deletes anything that touches it.' });
+const EMBER = defMat({ key: 'ember', name: 'Ember', type: TY_POWDER, dens: 30, cat: 'Energy', colors: ['#ff8a2a', '#ffb040', '#ff6a1a', '#ff9a30'], temp: 700, cond: 0.4, slide: 0.8, strength: 1, life: [40, 140], glow: 1, always: 1, desc: 'Glowing hot bits that fall and start fires.' });
+const MOLTEN = defMat({ key: 'molten', name: 'Molten Metal', type: TY_LIQUID, dens: 125, cat: 'Liquids', colors: ['#ffb347', '#ffc35e', '#ff9f30', '#ffa83a'], temp: 1500, cond: 0.8, disp: 2, flow: 0.6, elec: 1, glow: 1, lo: [1200, 'metal', 0.05], desc: 'Liquid metal. Conducts electricity and sets things ablaze.' });
+const NITRO = defMat({ key: 'nitro', name: 'Nitro', type: TY_LIQUID, dens: 47, cat: 'Explosives', colors: ['#d8e86a', '#ccdd5c', '#e2f078'], cond: 0.2, disp: 4, ign: 150, expR: 9, expP: 12, desc: 'Explosive liquid. Goes off from heat, or when it lands from a big fall.' });
+const CRYO = defMat({ key: 'cryo', name: 'Cryo', type: TY_LIQUID, dens: 40, cat: 'Liquids', colors: ['#c6f1ff', '#b5eaff', '#d6f6ff'], temp: -196, cond: 0.6, disp: 6, hi: [-150, 'empty', 0.05], desc: 'Super-cold liquid. Flash-freezes water and puts out fire, then boils away.' });
+const THERMITE = defMat({ key: 'thermite', name: 'Thermite', type: TY_POWDER, dens: 70, cat: 'Explosives', colors: ['#8c5b4a', '#7d4f40', '#9a6655', '#865545'], cond: 0.2, slide: 0.7, strength: 3, ign: 650, desc: 'Burns hotter than anything else. Melts metal and stone. Water cannot stop it.' });
+const FUSE = defMat({ key: 'fuse', name: 'Fuse', type: TY_SOLID, dens: 50, cat: 'Explosives', colors: ['#d9c49a', '#c9b48a', '#e2cfa6'], cond: 0.1, strength: 3, ign: 150, desc: 'Burns slowly from one end to the other. Great for timing.' });
+const LAMP = defMat({ key: 'lamp', name: 'Lamp', type: TY_SOLID, dens: 80, cat: 'Energy', colors: ['#5d6330', '#545a2a', '#666c36'], cond: 0.3, elec: 1, strength: 8, desc: 'Lights up when electricity flows through it.' });
+const FLOWER = defMat({ key: 'flower', name: 'Flower', type: TY_SOLID, dens: 40, cat: 'Special', colors: ['#ff6fa8', '#ffd23f', '#ff8c42', '#c77dff', '#ffffff', '#ff4f6d', '#7dd3fc', '#ffa6c9'], cond: 0.1, strength: 2, ign: 200, burn: 0.05, burnTo: 'ash', burnHeat: 5, fireRate: 0.2, desc: 'Blooms on top of a fully grown plant.' });
+const DIRT = defMat({ key: 'dirt', name: 'Dirt', type: TY_POWDER, dens: 65, cat: 'Powders', colors: ['#6b4a2f', '#5e4029', '#775335', '#543923'], cond: 0.15, slide: 0.35, strength: 4, desc: 'Good soil for seeds. Turns to mud in water.' });
+const MUD = defMat({ key: 'mud', name: 'Mud', type: TY_LIQUID, dens: 70, cat: 'Liquids', colors: ['#4f3520', '#58392a', '#46301c', '#5a3c25'], cond: 0.3, disp: 1, flow: 0.25, hi: [100, 'dirt', 0.03], desc: 'Thick, slow sludge. Dries back into dirt when heated.' });
+
+const NMAT = MATS.length;
+const byKey = {}; for (const m of MATS) byKey[m.key] = m.id;
+
+// Compile to typed arrays for speed
+const TYPE = new Uint8Array(NMAT), DENS = new Float32Array(NMAT), COND = new Float32Array(NMAT);
+const IGN = new Float32Array(NMAT), BURN = new Float32Array(NMAT), BURNTO = new Uint8Array(NMAT), BURNHEAT = new Float32Array(NMAT), FIRERATE = new Float32Array(NMAT);
+const EXPR = new Uint8Array(NMAT), EXPP = new Float32Array(NMAT), STRENGTH = new Float32Array(NMAT), CONDE = new Uint8Array(NMAT);
+const SLIDE = new Float32Array(NMAT), DISP = new Uint8Array(NMAT), FLOW = new Float32Array(NMAT), RISE = new Float32Array(NMAT);
+const LIFEMIN = new Int16Array(NMAT), LIFEMAX = new Int16Array(NMAT), SPAWNT = new Float32Array(NMAT), HASSPAWNT = new Uint8Array(NMAT);
+const HIT = new Float32Array(NMAT), HITO = new Uint8Array(NMAT), HIP = new Float32Array(NMAT);
+const LOT = new Float32Array(NMAT), LOTO = new Uint8Array(NMAT), LOP = new Float32Array(NMAT);
+const ALWAYS = new Uint8Array(NMAT), DEBRIS = new Uint8Array(NMAT), GLOW = new Uint8Array(NMAT), FLAMMABLE = new Uint8Array(NMAT);
+for (const m of MATS) {
+  const i = m.id;
+  TYPE[i] = m.type; DENS[i] = m.dens; COND[i] = m.cond != null ? m.cond : 0.2;
+  IGN[i] = m.ign || 0; BURN[i] = m.burn || 0; BURNTO[i] = m.burnTo ? byKey[m.burnTo] : 0; BURNHEAT[i] = m.burnHeat || 0; FIRERATE[i] = m.fireRate || 0;
+  EXPR[i] = m.expR || 0; EXPP[i] = m.expP || 0; STRENGTH[i] = m.strength != null ? m.strength : 5; CONDE[i] = m.elec || 0;
+  SLIDE[i] = m.slide != null ? m.slide : 0.8; DISP[i] = m.disp || 0; FLOW[i] = m.flow != null ? m.flow : 1; RISE[i] = m.rise || 0.5;
+  LIFEMIN[i] = m.life ? m.life[0] : 0; LIFEMAX[i] = m.life ? m.life[1] : 0;
+  if (m.temp != null) { SPAWNT[i] = m.temp; HASSPAWNT[i] = 1; } else SPAWNT[i] = AMB;
+  if (m.hi) { HIT[i] = m.hi[0]; HITO[i] = byKey[m.hi[1]]; HIP[i] = m.hi[2]; } else HIT[i] = INF;
+  if (m.lo) { LOT[i] = m.lo[0]; LOTO[i] = byKey[m.lo[1]]; LOP[i] = m.lo[2]; } else LOT[i] = -INF;
+  ALWAYS[i] = m.always || 0; DEBRIS[i] = m.debris ? byKey[m.debris] : 0; GLOW[i] = m.glow || 0;
+  FLAMMABLE[i] = (m.ign && !m.expR) ? 1 : 0;
+}
+const HAS_LIFE_DECAY = new Uint8Array(NMAT);
+for (const id of [STEAM, FIRE, SMOKE, SPARK, EMBER]) HAS_LIFE_DECAY[id] = 1;
+
+// Material picker categories (a material may show in more than one)
+const CATEGORIES = [
+  { name: 'Powders', ids: [SAND, WET_SAND, GRAVEL, DIRT, SALT, SNOW, ASH, SEED, GUNPOWDER, THERMITE, EMBER] },
+  { name: 'Liquids', ids: [WATER, SALT_WATER, OIL, LAVA, ACID, MUD, MOLTEN, NITRO, CRYO] },
+  { name: 'Gases', ids: [STEAM, SMOKE, METHANE, FIRE] },
+  { name: 'Solids', ids: [STONE, WALL, WOOD, METAL, GLASS, ICE, OBSIDIAN, CHARCOAL, PLANT, RUST] },
+  { name: 'Energy', ids: [FIRE, SPARK, BATTERY, WIRE, LAMP, EMBER, LAVA] },
+  { name: 'Explosives', ids: [GUNPOWDER, TNT, C4, NITRO, METHANE, THERMITE, FUSE] },
+  { name: 'Special', ids: [CLONE, VOID, FLOWER, SEED, PLANT] },
+];
+
+// Reactions you can discover (shown in the discovery log)
+const DISCOVERIES = [
+  ['wetsand', 'Wet sand', 'Water soaks into sand.'],
+  ['obsidian', 'Obsidian', 'Lava hits water and freezes into volcanic glass.'],
+  ['lavastone', 'Cooling lava', 'Lava loses its heat and hardens into stone.'],
+  ['steam', 'Boiling', 'Water gets hot enough to turn into steam.'],
+  ['rain', 'Rain', 'Steam cools and condenses back into water.'],
+  ['freeze', 'Freezing', 'Cold water turns into ice.'],
+  ['melt', 'Melting ice', 'Ice or snow warms up and melts.'],
+  ['glass', 'Glassmaking', 'Sand melts into glass.'],
+  ['charcoal', 'Charcoal', 'Burning wood turns into charcoal.'],
+  ['ash', 'Ashes', 'Something burns away to ash.'],
+  ['oilfire', 'Oil fire', 'Oil catches fire.'],
+  ['douse', 'Doused', 'Water cools something burning and hisses into steam.'],
+  ['acid', 'Corrosion', 'Acid eats through a material.'],
+  ['saltwater', 'Salt water', 'Salt dissolves into water.'],
+  ['deice', 'De-icing', 'Salt melts ice.'],
+  ['grow', 'Thirsty plant', 'A plant drinks water and grows into it.'],
+  ['sprout', 'Sprouting', 'A seed sprouts in moist ground.'],
+  ['bloom', 'Bloom', 'A plant finishes growing and flowers.'],
+  ['rust', 'Rust', 'Metal corrodes in water.'],
+  ['boom', 'Explosion', 'Set off your first explosive.'],
+  ['c4', 'Detonation', 'C4 goes off.'],
+  ['nitro', 'Impact', 'Nitro explodes from a hard landing.'],
+  ['methane', 'Gas flash', 'Methane ignites.'],
+  ['current', 'Current', 'Electricity flows through a conductor.'],
+  ['lamp', 'Light', 'A lamp lights up.'],
+  ['electrolysis', 'Bubbling', 'Electricity boils water into steam bubbles.'],
+  ['saltcircuit', 'Live water', 'Electricity runs through salt water.'],
+  ['meltmetal', 'Foundry', 'Metal melts into liquid.'],
+  ['thermite', 'Thermite', 'Thermite burns at blinding heat.'],
+  ['cryo', 'Flash freeze', 'Cryo freezes water instantly.'],
+  ['mud', 'Mud', 'Dirt and water make mud.'],
+  ['lavamelt', 'Meltdown', 'Rock melts into lava.'],
+  ['clone', 'Cloning', 'A clone block learns a material.'],
+  ['void', 'Into the void', 'Void swallows something.'],
+  ['fuse', 'Slow burn', 'A fuse burns along its length.'],
+  ['hydrogen', 'Fizz', 'Acid on metal gives off flammable gas.'],
+  ['quench', 'Quench', 'Molten metal hits water and hardens.'],
+];
+const DISC_ID = {}; DISCOVERIES.forEach((d, i) => DISC_ID[d[0]] = i);
+const D = {}; for (const d of DISCOVERIES) D[d[0]] = DISC_ID[d[0]];
+const DISC_FOUND = new Uint8Array(DISCOVERIES.length);
+const HOOK = { discover: null, boom: null, zap: null };
+function disc(k) { if (DISC_FOUND[k]) return; DISC_FOUND[k] = 1; if (HOOK.discover) HOOK.discover(k); }
+
+// Colors
+function hexRGB(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+function packRGB(r, g, b) { r = r < 0 ? 0 : r > 255 ? 255 : r; g = g < 0 ? 0 : g > 255 ? 255 : g; b = b < 0 ? 0 : b > 255 ? 255 : b; return (255 << 24) | ((b | 0) << 16) | ((g | 0) << 8) | (r | 0); }
+const PAL = new Uint32Array(NMAT * 8);
+const PALRGB = new Uint8Array(NMAT * 8 * 3);
+for (const m of MATS) {
+  for (let v = 0; v < 8; v++) {
+    const c = hexRGB(m.colors[v % m.colors.length]);
+    const j = (v * 37 % 7 - 3) * 2.2;
+    const r = c[0] + j, g = c[1] + j, b = c[2] + j;
+    PAL[m.id * 8 + v] = packRGB(r, g, b);
+    const k = (m.id * 8 + v) * 3; PALRGB[k] = Math.max(0, Math.min(255, r)); PALRGB[k + 1] = Math.max(0, Math.min(255, g)); PALRGB[k + 2] = Math.max(0, Math.min(255, b));
+  }
+}
+
+// ===== World storage =====
+let W = 0, H = 0, N = 0;
+let mat, temp, life, vx, vy, seed, stamp, elec, lock;
+const CSH = 5, CS = 32, CM = 31;
+let CW = 0, CHN = 0, awake, awakeNext, dirty;
+let frame = 0, stampVal = 1, border = 0; // border: 0 closed, 1 open top/bottom, 2 wrap
+let NX = 0, NY = 0; // resolved coords from nb()
+let eHeads = [], eTail2 = [], eTail1 = [];
+const STATS = { explosions: 0, boomFrames: [], placed: 0, counts: new Int32Array(64), activeChunks: 0 };
+
+// fast rng
+let rs = 0x9e3779b9 | 0;
+function rint() { rs ^= rs << 13; rs ^= rs >>> 17; rs ^= rs << 5; return rs >>> 0; }
+function rnd() { return rint() * 2.3283064365386963e-10; }
+
+function createWorld(w, h) {
+  W = w | 0; H = h | 0; N = W * H;
+  mat = new Uint8Array(N); temp = new Float32Array(N).fill(AMB); life = new Int16Array(N);
+  vx = new Float32Array(N); vy = new Float32Array(N); seed = new Uint8Array(N);
+  for (let i = 0; i < N; i++) seed[i] = rint() & 255;
+  stamp = new Uint8Array(N); elec = new Uint8Array(N); lock = new Uint8Array(N);
+  CW = Math.ceil(W / CS); CHN = Math.ceil(H / CS);
+  awake = new Uint8Array(CW * CHN).fill(1); awakeNext = new Uint8Array(CW * CHN).fill(1); dirty = new Uint8Array(CW * CHN).fill(1);
+  eHeads = []; eTail2 = []; eTail1 = [];
+  frame = 0;
+}
+
+function nb(x, y) {
+  if (x < 0 || x >= W) { if (border !== 2) return -1; x = (x + W) % W; }
+  if (y < 0 || y >= H) {
+    if (border === 2) y = (y + H) % H;
+    else if (border === 1) return -2;
+    else return -1;
+  }
+  NX = x; NY = y; return y * W + x;
+}
+
+function wakeXY(x, y) {
+  const cx = x >> CSH, cy = y >> CSH, c = cy * CW + cx;
+  awakeNext[c] = 1; dirty[c] = 1;
+  const lx = x & CM, ly = y & CM;
+  const L = lx === 0, R = lx === CM || x === W - 1, U = ly === 0, Dn = ly === CM || y === H - 1;
+  if (!(L || R || U || Dn)) return;
+  const wrap = border === 2;
+  let cl = cx - 1, cr = cx + 1, cu = cy - 1, cd = cy + 1;
+  if (wrap) { if (cl < 0) cl = CW - 1; if (cr >= CW) cr = 0; if (cu < 0) cu = CHN - 1; if (cd >= CHN) cd = 0; }
+  if (L && cl >= 0) awakeNext[cy * CW + cl] = 1;
+  if (R && cr < CW) awakeNext[cy * CW + cr] = 1;
+  if (U && cu >= 0) { awakeNext[cu * CW + cx] = 1; if (L && cl >= 0) awakeNext[cu * CW + cl] = 1; if (R && cr < CW) awakeNext[cu * CW + cr] = 1; }
+  if (Dn && cd < CHN) { awakeNext[cd * CW + cx] = 1; if (L && cl >= 0) awakeNext[cd * CW + cl] = 1; if (R && cr < CW) awakeNext[cd * CW + cr] = 1; }
+}
+function wakeIdx(i) { wakeXY(i % W, (i / W) | 0); }
+function dirtyIdx(i) { const x = i % W, y = (i / W) | 0; dirty[(y >> CSH) * CW + (x >> CSH)] = 1; }
+function wakeAll() { awake.fill(1); awakeNext.fill(1); dirty.fill(1); }
+function dirtyAll() { dirty.fill(1); }
+
+function initLife(m) { const a = LIFEMIN[m], b = LIFEMAX[m]; return b > 0 ? a + (rint() % (b - a + 1)) : 0; }
+
+// Place a fresh cell (from tools and scene builders)
+function placeCell(i, m) {
+  mat[i] = m; temp[i] = SPAWNT[m]; life[i] = initLife(m); vx[i] = 0; vy[i] = 0; elec[i] = 0; seed[i] = rint() & 255;
+}
+// Turn a cell into something else during the simulation (keeps heat sensibly)
+function convert(i, m, x, y) {
+  mat[i] = m; life[i] = initLife(m); vx[i] = 0; vy[i] = 0; elec[i] = 0;
+  if (HASSPAWNT[m]) { const s = SPAWNT[m]; if (s > AMB) { if (temp[i] < s) temp[i] = s; } else if (temp[i] > s) temp[i] = s; }
+  if (m === EMPTY) { /* keep heat in the air for a moment */ }
+  wakeXY(x, y);
+}
+function eraseXY(i, x, y) { mat[i] = EMPTY; life[i] = 0; vx[i] = 0; vy[i] = 0; elec[i] = 0; wakeXY(x, y); }
+
+function swapc(i, j, x, y, xj, yj) {
+  let t;
+  t = mat[i]; mat[i] = mat[j]; mat[j] = t;
+  t = temp[i]; temp[i] = temp[j]; temp[j] = t;
+  t = life[i]; life[i] = life[j]; life[j] = t;
+  t = vx[i]; vx[i] = vx[j]; vx[j] = t;
+  t = vy[i]; vy[i] = vy[j]; vy[j] = t;
+  t = seed[i]; seed[i] = seed[j]; seed[j] = t;
+  t = lock[i]; lock[i] = lock[j]; lock[j] = t;
+  const ei = elec[i], ej = elec[j];
+  if (ei | ej) {
+    elec[i] = ej; elec[j] = ei;
+    if (ej) { if (ej === 3) eHeads.push(i); else if (ej === 2) eTail2.push(i); else eTail1.push(i); }
+    if (ei) { if (ei === 3) eHeads.push(j); else if (ei === 2) eTail2.push(j); else eTail1.push(j); }
+  }
+  stamp[i] = stampVal; stamp[j] = stampVal;
+  wakeXY(x, y); wakeXY(xj, yj);
+}
+
+function countAll() {
+  const c = STATS.counts; c.fill(0);
+  for (let i = 0; i < N; i++) c[mat[i]]++;
+  return c;
+}
+function countZone(x0, y0, x1, y1, m) {
+  let n = 0;
+  x0 = Math.max(0, x0 | 0); y0 = Math.max(0, y0 | 0); x1 = Math.min(W - 1, x1 | 0); y1 = Math.min(H - 1, y1 | 0);
+  for (let y = y0; y <= y1; y++) { let i = y * W + x0; for (let x = x0; x <= x1; x++, i++) if (mat[i] === m) n++; }
+  return n;
+}
+
+// ===== Simulation =====
+const GRAV = 0.35, MAXV = 8, HOTAIR = 45, BURNMAX = 900;
+const DX8 = [-1, 0, 1, -1, 1, -1, 0, 1], DY8 = [-1, -1, -1, 0, 0, 1, 1, 1];
+const DX4 = [0, -1, 1, 0], DY4 = [-1, 0, 0, 1];
+const SIM = { elecSub: 3, steamMade: 0, fireCount: 0 };
+
+function step() {
+  frame++;
+  stampVal = stampVal >= 255 ? 1 : stampVal + 1;
+  let t = awake; awake = awakeNext; awakeNext = t; awakeNext.fill(0);
+  const ltr = (frame & 1) === 0;
+  let active = 0;
+  for (let c = 0; c < awake.length; c++) if (awake[c]) { active++; dirty[c] = 1; }
+  STATS.activeChunks = active;
+  SIM.steamMade = 0;
+  if (active) {
+    for (let cy = CHN - 1; cy >= 0; cy--) {
+      const rowBase = cy * CW;
+      let any = 0; for (let cx = 0; cx < CW; cx++) if (awake[rowBase + cx]) { any = 1; break; }
+      if (!any) continue;
+      const y0 = cy << CSH, y1 = Math.min(H, y0 + CS);
+      for (let y = y1 - 1; y >= y0; y--) {
+        for (let k = 0; k < CW; k++) {
+          const cx = ltr ? k : CW - 1 - k;
+          if (!awake[rowBase + cx]) continue;
+          const x0 = cx << CSH, x1 = Math.min(W, x0 + CS);
+          if (ltr) { for (let x = x0; x < x1; x++) updateCell(x, y); }
+          else { for (let x = x1 - 1; x >= x0; x--) updateCell(x, y); }
+        }
+      }
+    }
+  }
+  electricStep();
+}
+
+function exch(i, j, x, y, xj, yj) {
+  const ti = temp[i], tj = temp[j], d = tj - ti;
+  if (d < 1 && d > -1) return;
+  const mi = mat[i], mj = mat[j];
+  let k;
+  if (mi === EMPTY || mj === EMPTY) {
+    if (mi === EMPTY && mj === EMPTY) k = 0.12;
+    else {
+      const hot = d > 0 ? tj : ti; if (hot < HOTAIR) return;
+      k = (mi === EMPTY ? COND[mj] : COND[mi]) * 0.03;
+    }
+  } else { const a = COND[mi], b = COND[mj]; k = (a < b ? a : b) * 0.5; if (mi !== mj) { const ta = TYPE[mi], tb = TYPE[mj]; if (ta === TY_LIQUID && tb === TY_LIQUID) k *= 0.06; else if ((ta === TY_GAS) !== (tb === TY_GAS) && (mi === WATER || mj === WATER || mi === SALT_WATER || mj === SALT_WATER)) k *= 0.1; } }
+  const q = d * k;
+  temp[i] = ti + q; temp[j] = tj - q;
+  if (q > 0.4 || q < -0.4) { wakeXY(x, y); wakeXY(xj, yj); }
+}
+
+function heatStep(i, x, y) {
+  if (x + 1 < W) exch(i, i + 1, x, y, x + 1, y);
+  if (y + 1 < H) exch(i, i + W, x, y, x, y + 1);
+}
+
+function updateCell(x, y) {
+  const i = y * W + x;
+  let m = mat[i];
+  if (m === EMPTY) {
+    const t = temp[i];
+    if (t !== AMB) {
+      heatStep(i, x, y);
+      const nt = temp[i] + (AMB - temp[i]) * 0.08;
+      if (nt < AMB + 0.5 && nt > AMB - 0.5) temp[i] = AMB; else { temp[i] = nt; wakeXY(x, y); }
+    } else {
+      // pick up heat from hot neighbours to the right / below
+      if (x + 1 < W && temp[i + 1] > HOTAIR) exch(i, i + 1, x, y, x + 1, y);
+      if (y + 1 < H && temp[i + W] > HOTAIR) exch(i, i + W, x, y, x, y + 1);
+    }
+    return;
+  }
+  if (stamp[i] === stampVal) return;
+  stamp[i] = stampVal;
+  heatStep(i, x, y);
+  if (ALWAYS[m]) wakeXY(x, y);
+
+  // temperature driven state changes
+  const t = temp[i];
+  if (t > HIT[m]) { if (rnd() < HIP[m]) { transHi(i, x, y, m); return; } wakeXY(x, y); }
+  else if (t < LOT[m]) { if (rnd() < LOP[m]) { transLo(i, x, y, m); return; } wakeXY(x, y); }
+
+  // explosives
+  if (EXPR[m] && t >= IGN[m]) { detonate(i, x, y, m); return; }
+  // ordinary burning
+  if (FLAMMABLE[m] && t >= IGN[m]) { if (burnStep(i, x, y, m)) return; }
+
+  if (special(i, x, y, m)) return;
+  m = mat[i];
+  switch (TYPE[m]) {
+    case TY_POWDER: movePowder(i, x, y, m); break;
+    case TY_LIQUID: moveLiquid(i, x, y, m); break;
+    case TY_GAS: moveGas(i, x, y, m); break;
+  }
+}
+
+function transHi(i, x, y, m) {
+  const to = HITO[m];
+  if (m === SALT_WATER && rnd() < 0.3) { convert(i, SALT, x, y); disc(D.steam); return; }
+  if (to === STEAM) { disc(D.steam); SIM.steamMade++; convert(i, STEAM, x, y); if (temp[i] < 105) temp[i] = 105; return; }
+  if (m === ICE || m === SNOW) disc(D.melt);
+  else if (m === SAND) disc(D.glass);
+  else if (m === STONE || m === GRAVEL || m === OBSIDIAN) disc(D.lavamelt);
+  else if (m === METAL || m === RUST) disc(D.meltmetal);
+  if (m === WET_SAND || m === MUD) { const j = nb(x, y - 1); if (j >= 0 && mat[j] === EMPTY && rnd() < 0.3) { convert(j, STEAM, NX, NY); } }
+  convert(i, to, x, y);
+  if (to === LAVA && temp[i] < 1150) temp[i] = 1150;
+  if (to === MOLTEN && temp[i] < 1400) temp[i] = 1400;
+}
+function transLo(i, x, y, m) {
+  const to = LOTO[m];
+  if (m === WATER || m === SALT_WATER) disc(D.freeze);
+  else if (m === STEAM) disc(D.rain);
+  else if (m === LAVA) disc(D.lavastone);
+  convert(i, to, x, y);
+}
+
+function burnStep(i, x, y, m) {
+  let t = temp[i] + BURNHEAT[m]; if (t > BURNMAX) t = BURNMAX; temp[i] = t;
+  wakeXY(x, y);
+  if (rnd() < FIRERATE[m]) {
+    const dx = (rint() % 3) - 1, dy = rnd() < 0.75 ? -1 : (rint() % 3) - 1;
+    const j = nb(x + dx, y + dy);
+    if (j >= 0 && mat[j] === EMPTY) { convert(j, FIRE, NX, NY); if (temp[j] < 700) temp[j] = 700; }
+  }
+  if (m === OIL) disc(D.oilfire);
+  if (rnd() < BURN[m]) {
+    const to = BURNTO[m];
+    if (to === CHARCOAL) disc(D.charcoal); else if (to === ASH) disc(D.ash);
+    if (m === OIL && rnd() < 0.4) { convert(i, SMOKE, x, y); return true; }
+    convert(i, to, x, y);
+    return true;
+  }
+  return false;
+}
+
+function detonate(i, x, y, m) {
+  let r = EXPR[m], p = EXPP[m];
+  // merge nearby charges of the same kind into one bigger blast (keeps huge piles fast)
+  const mr = r >= 9 ? 3 : 2; let k = 0;
+  for (let dy = -mr; dy <= mr; dy++) for (let dx = -mr; dx <= mr; dx++) {
+    if (!dx && !dy) continue;
+    const j = nb(x + dx, y + dy); if (j >= 0 && mat[j] === m) { convert(j, FIRE, NX, NY); k++; }
+  }
+  if (k) { r = Math.min(Math.round(r * 2.2), Math.round(r + Math.sqrt(k) * (r >= 9 ? 1.6 : 1.1))); p = p * (1 + Math.min(1, k / 20) * 0.5); }
+  if (m === C4) disc(D.c4); else if (m === METHANE) disc(D.methane);
+  disc(D.boom);
+  convert(i, FIRE, x, y);
+  explode(x, y, r, p);
+}
+
+function explode(cx, cy, r, p) {
+  STATS.explosions++;
+  STATS.boomFrames.push(frame);
+  if (STATS.boomFrames.length > 400) STATS.boomFrames.splice(0, 200);
+  if (HOOK.boom) HOOK.boom(r, cx, cy);
+  const r2 = r * r;
+  for (let dy = -r; dy <= r; dy++) {
+    for (let dx = -r; dx <= r; dx++) {
+      const d2 = dx * dx + dy * dy; if (d2 > r2) continue;
+      const j = nb(cx + dx, cy + dy); if (j < 0) continue;
+      const x = NX, y = NY;
+      const mj = mat[j];
+      if (STRENGTH[mj] >= INF) continue;
+      const d = Math.sqrt(d2), f = 1 - d / (r + 0.5);
+      wakeXY(x, y);
+      temp[j] += 900 * f;
+      if (EXPR[mj]) { const need = IGN[mj] + 50; if (temp[j] < need) temp[j] = need; continue; }
+      if (mj === EMPTY) {
+        if (f > 0.4 && rnd() < 0.6) { convert(j, FIRE, x, y); life[j] = 6 + (rint() % 16); }
+        else if (rnd() < 0.12) convert(j, SMOKE, x, y);
+        continue;
+      }
+      const ty = TYPE[mj];
+      if (ty === TY_SOLID) {
+        if (STRENGTH[mj] < p * f * 4 * (0.6 + rnd() * 0.6)) {
+          const deb = DEBRIS[mj];
+          if (deb && rnd() < 0.55) { convert(j, deb, x, y); fling(j, dx, dy, d, p * f); }
+          else if (f > 0.5) convert(j, FIRE, x, y);
+          else convert(j, EMPTY, x, y);
+        }
+      } else if (ty === TY_POWDER || ty === TY_LIQUID) {
+        fling(j, dx, dy, d, p * f);
+      } else if (ty === TY_GAS) {
+        if (mj !== FIRE && f > 0.5) convert(j, FIRE, x, y);
+      } else if (ty === TY_ENERGY) convert(j, EMPTY, x, y);
+    }
+  }
+}
+function fling(j, dx, dy, d, s) {
+  const inv = d > 0 ? 1 / d : 0;
+  let fx = dx * inv * s * 0.9 + (rnd() - 0.5) * 1.5;
+  let fy = dy * inv * s * 0.9 - s * 0.35 - 0.5;
+  if (fx > 14) fx = 14; else if (fx < -14) fx = -14;
+  if (fy > 14) fy = 14; else if (fy < -14) fy = -14;
+  vx[j] = fx === 0 ? 0.01 : fx; vy[j] = fy;
+}
+
+// ---- movement ----
+function canFallInto(m, mj, liquid) {
+  if (mj === EMPTY) return true;
+  const ty = TYPE[mj];
+  if (ty === TY_GAS) return true;
+  if (ty === TY_LIQUID && DENS[mj] < DENS[m]) return rnd() < (liquid ? 0.35 : 0.5);
+  if (ty === TY_ENERGY) return true;
+  return false;
+}
+function tryMove(i, x, y, tx, ty, m, liquid) {
+  const j = nb(tx, ty);
+  if (j === -2) { eraseXY(i, x, y); return true; }
+  if (j < 0) return false;
+  if (canFallInto(m, mat[j], liquid)) { swapc(i, j, x, y, NX, NY); return true; }
+  return false;
+}
+
+function fall(i, x, y, m, liquid) {
+  let v = vy[i] + GRAV; if (v > MAXV) v = MAXV;
+  const n = v < 1 ? 1 : v | 0;
+  let ci = i, cx = x, cy = y;
+  for (let s = 0; s < n; s++) {
+    const j = nb(cx, cy + 1);
+    if (j === -2) { eraseXY(ci, cx, cy); return -1; }
+    if (j < 0) break;
+    const mj = mat[j];
+    if (canFallInto(m, mj, liquid)) {
+      const nx = NX, ny = NY;
+      swapc(ci, j, cx, cy, nx, ny); ci = j; cx = nx; cy = ny;
+      if (mj !== EMPTY) { v *= 0.5; break; }
+    } else break;
+  }
+  if (ci !== i) { vy[ci] = v; return 1; }
+  return 0;
+}
+
+function ballistic(i, x, y, m) {
+  const fx = vx[i], fy = vy[i];
+  const sp = Math.max(Math.abs(fx), Math.abs(fy));
+  const steps = Math.min(14, Math.max(1, Math.ceil(sp)));
+  const sx = fx / steps, sy = fy / steps;
+  let px = x + 0.5, py = y + 0.5, ci = i, cx = x, cy = y, hit = false;
+  for (let s = 0; s < steps; s++) {
+    px += sx; py += sy;
+    const tx = Math.floor(px), ty = Math.floor(py);
+    if (tx === cx && ty === cy) continue;
+    const j = nb(tx, ty);
+    if (j === -2) { eraseXY(ci, cx, cy); return; }
+    if (j < 0) { hit = true; break; }
+    const mj = mat[j];
+    if (mj === EMPTY || TYPE[mj] === TY_GAS || TYPE[mj] === TY_ENERGY) {
+      const nx = NX, ny = NY; swapc(ci, j, cx, cy, nx, ny); ci = j; cx = nx; cy = ny; px = nx + (px - tx); py = ny + (py - ty);
+    } else { hit = true; break; }
+  }
+  if (hit) {
+    if (m === NITRO && sp > 4) { disc(D.nitro); detonate(ci, cx, cy, NITRO); return; }
+    vx[ci] = 0; vy[ci] = 0;
+  } else {
+    let nvx = fx * 0.95; if (nvx < 0.3 && nvx > -0.3) nvx = 0;
+    vx[ci] = nvx; vy[ci] = fy + GRAV;
+  }
+  wakeXY(cx, cy);
+}
+
+function movePowder(i, x, y, m) {
+  if (vx[i] !== 0 || vy[i] < 0) { ballistic(i, x, y, m); return; }
+  const r = fall(i, x, y, m, false);
+  if (r) return;
+  vy[i] = 0;
+  if (rnd() < SLIDE[m]) {
+    const d = rnd() < 0.5 ? -1 : 1;
+    if (tryMove(i, x, y, x + d, y + 1, m, false)) return;
+    tryMove(i, x, y, x - d, y + 1, m, false);
+  }
+}
+
+function moveLiquid(i, x, y, m) {
+  if (vx[i] !== 0 || vy[i] < 0) { ballistic(i, x, y, m); return; }
+  if (FLOW[m] < 1 && rnd() > FLOW[m]) {
+    const b = nb(x, y + 1);
+    if (b === -2 || (b >= 0 && (mat[b] === EMPTY || TYPE[mat[b]] === TY_GAS))) wakeXY(x, y);
+    else { const s = nb(x + (rnd() < 0.5 ? -1 : 1), y); if (s >= 0 && mat[s] === EMPTY) wakeXY(x, y); }
+    return;
+  }
+  const v0 = vy[i];
+  const r = fall(i, x, y, m, true);
+  if (r) return;
+  if (m === NITRO && v0 > 4) { disc(D.nitro); detonate(i, x, y, m); return; }
+  vy[i] = 0;
+  const d = rnd() < 0.5 ? -1 : 1;
+  if (tryMove(i, x, y, x + d, y + 1, m, true)) return;
+  if (tryMove(i, x, y, x - d, y + 1, m, true)) return;
+  const disp = DISP[m];
+  if (spread(i, x, y, m, d, disp)) return;
+  spread(i, x, y, m, -d, disp);
+}
+function spread(i, x, y, m, d, disp) {
+  let best = -1, bx = 0;
+  for (let s = 1; s <= disp; s++) {
+    const j = nb(x + d * s, y);
+    if (j < 0) break;
+    const mj = mat[j];
+    if (mj === EMPTY || TYPE[mj] === TY_GAS) { best = j; bx = NX; }
+    else break;
+    const k = nb(bx, y + 1);
+    if (k >= 0 && mat[k] === EMPTY) break;
+  }
+  if (best >= 0) { swapc(i, best, x, y, bx, y); return true; }
+  return false;
+}
+
+function tryRise(i, x, y, tx, ty, m) {
+  const j = nb(tx, ty);
+  if (j === -2) { eraseXY(i, x, y); return true; }
+  if (j < 0) return false;
+  const mj = mat[j];
+  if (mj === EMPTY || (TYPE[mj] === TY_GAS && DENS[mj] > DENS[m] && rnd() < 0.5) || (TYPE[mj] === TY_LIQUID && ty < y && rnd() < 0.3) || (TYPE[mj] === TY_POWDER && ty < y && rnd() < 0.03)) {
+    swapc(i, j, x, y, NX, NY); return true;
+  }
+  return false;
+}
+function moveGas(i, x, y, m) {
+  wakeXY(x, y);
+  if (HAS_LIFE_DECAY[m]) {
+    const l = life[i] - 1; life[i] = l;
+    if (l <= 0) { gasExpire(i, x, y, m); return; }
+  }
+  if (vx[i] !== 0) {
+    const s = vx[i] > 0 ? 1 : -1;
+    if (rnd() < Math.abs(vx[i]) * 0.5) tryRise(i, x, y, x + s, y, m);
+    vx[i] *= 0.9; if (vx[i] < 0.1 && vx[i] > -0.1) vx[i] = 0;
+    return;
+  }
+  if (rnd() < RISE[m]) {
+    const dx = (rint() % 3) - 1;
+    if (tryRise(i, x, y, x + dx, y - 1, m)) return;
+    if (dx !== 0 && tryRise(i, x, y, x - dx, y - 1, m)) return;
+  }
+  const d = rnd() < 0.5 ? -1 : 1;
+  if (rnd() < 0.6) tryRise(i, x, y, x + d, y, m);
+}
+function gasExpire(i, x, y, m) {
+  if (m === FIRE) { if (rnd() < 0.25) convert(i, SMOKE, x, y); else eraseXY(i, x, y); return; }
+  if (m === STEAM) { if (temp[i] < 100 && rnd() < 0.45) { disc(D.rain); convert(i, WATER, x, y); } else eraseXY(i, x, y); return; }
+  eraseXY(i, x, y);
+}
+
+// ---- material specific behaviour; return true if the cell is done this frame ----
+function special(i, x, y, m) {
+  switch (m) {
+    case WATER: case SALT_WATER: return water(i, x, y, m);
+    case FIRE: return fire(i, x, y);
+    case LAVA: return lava(i, x, y);
+    case ACID: return acid(i, x, y);
+    case PLANT: return plant(i, x, y);
+    case SEED: return seedUp(i, x, y);
+    case CLONE: return cloneUp(i, x, y);
+    case VOID: return voidUp(i, x, y);
+    case BATTERY: return battery(i, x, y);
+    case SPARK: return sparkUp(i, x, y);
+    case EMBER: return emberUp(i, x, y);
+    case CRYO: return cryo(i, x, y);
+    case THERMITE: return thermite(i, x, y);
+    case FUSE: return fuse(i, x, y);
+    case LAMP: if (life[i] > 0) { life[i]--; wakeXY(x, y); } return false;
+    case ICE: case SNOW: return ice(i, x, y, m);
+    case SALT: return salt(i, x, y);
+    case DIRT: return dirt(i, x, y);
+    case MOLTEN: return molten(i, x, y);
+    case STEAM: {
+      const j = nb(x + DX8[rint() & 7], y + DY8[rint() & 7]);
+      if (j >= 0 && (mat[j] === ICE || mat[j] === CRYO || mat[j] === SNOW) && rnd() < 0.2) { disc(D.rain); convert(i, WATER, x, y); if (temp[i] > 40) temp[i] = 40; return true; }
+      return false;
+    }
+  }
+  return false;
+}
+function rn8(x, y) { const k = rint() & 7; return nb(x + DX8[k], y + DY8[k]); }
+
+const WATER_PARTNER = new Uint8Array(NMAT);
+for (const id of [PLANT, METAL, SAND, DIRT, SALT, LAVA, FIRE, CRYO, EMBER, MOLTEN]) WATER_PARTNER[id] = 1;
+function partnerNear(x, y, mask) {
+  for (let k = 0; k < 4; k++) { const j = nb(x + DX4[k], y + DY4[k]); if (j >= 0 && mask[mat[j]]) return true; }
+  return false;
+}
+function water(i, x, y, m) {
+  if (partnerNear(x, y, WATER_PARTNER)) wakeXY(x, y);
+  const j = rn8(x, y); if (j < 0) return false;
+  const nx = NX, ny = NY, mj = mat[j];
+  switch (mj) {
+    case LAVA:
+      disc(D.obsidian); disc(D.steam);
+      convert(j, rnd() < 0.55 ? OBSIDIAN : STONE, nx, ny); temp[j] = 500;
+      convert(i, STEAM, x, y); SIM.steamMade++; return true;
+    case FIRE:
+      convert(j, rnd() < 0.5 ? STEAM : EMPTY, nx, ny);
+      if (rnd() < 0.06) { convert(i, STEAM, x, y); SIM.steamMade++; return true; }
+      return false;
+    case SAND: if (m === WATER && rnd() < 0.08) { disc(D.wetsand); convert(j, WET_SAND, nx, ny); if (rnd() < 0.3) { eraseXY(i, x, y); return true; } } return false;
+    case DIRT: if (rnd() < 0.05) { disc(D.mud); convert(j, MUD, nx, ny); if (rnd() < 0.3) { eraseXY(i, x, y); return true; } } return false;
+    case SALT: if (m === WATER) { disc(D.saltwater); convert(i, SALT_WATER, x, y); if (rnd() < 0.25) convert(j, SALT_WATER, nx, ny); return true; } return false;
+    case CRYO: if (rnd() < 0.3) { disc(D.cryo); convert(i, ICE, x, y); temp[i] = -40; if (rnd() < 0.15) eraseXY(j, nx, ny); return true; } return false;
+    case ICE: if (temp[i] < 0.5 && rnd() < 0.03) { disc(D.freeze); convert(i, ICE, x, y); return true; } return false;
+    case PLANT: wakeXY(x, y); if (m === WATER && rnd() < 0.012) { disc(D.grow); convert(i, PLANT, x, y); return true; } return false;
+    case METAL: wakeXY(x, y); if (rnd() < (m === SALT_WATER ? 0.025 : 0.004)) { disc(D.rust); convert(j, RUST, nx, ny); } return false;
+    case ACID: if (rnd() < 0.01) convert(j, WATER, nx, ny); return false;
+    case EMBER: convert(j, ASH, nx, ny); if (rnd() < 0.5) { convert(i, STEAM, x, y); SIM.steamMade++; return true; } return false;
+    case MOLTEN: disc(D.quench); convert(j, METAL, nx, ny); temp[j] = 600; convert(i, STEAM, x, y); SIM.steamMade++; return true;
+  }
+  if (temp[j] > 140 && mj !== EMPTY && mj !== THERMITE && TYPE[mj] !== TY_GAS) {
+    disc(D.douse);
+    if (mj === OIL) temp[j] -= 15;
+    else {
+      temp[j] = temp[j] > 700 ? temp[j] - 400 : 60;
+      for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
+        const k = nb(nx + ox, ny + oy); if (k < 0) continue; const mk = mat[k];
+        if (mk === FIRE) { eraseXY(k, NX, NY); temp[k] = 60; }
+        else if (FLAMMABLE[mk] && mk !== OIL && !EXPR[mk] && temp[k] > 100 && temp[k] < 700) temp[k] = 80;
+      }
+      wakeXY(nx - 1, ny - 1); wakeXY(nx + 1, ny + 1);
+    }
+    wakeXY(nx, ny);
+    if (rnd() < (mj === OIL ? 0.03 : 0.2)) { convert(i, STEAM, x, y); SIM.steamMade++; return true; }
+  }
+  return false;
+}
+
+function fire(i, x, y) {
+  if (temp[i] < 650) temp[i] = 650;
+  { const b = nb(x, y + 1); if (b >= 0) { const mb = mat[b]; if (IGN[mb] && IGN[mb] <= 700 && rnd() < (EXPR[mb] || mb === FUSE ? 0.45 : IGN[mb] <= 400 ? 0.06 : 0.03)) { if (temp[b] < IGN[mb] + 150) temp[b] = IGN[mb] + 150; wakeXY(NX, NY); } } }
+  for (let n = 0; n < 2; n++) {
+    const j = rn8(x, y); if (j < 0) continue;
+    const mj = mat[j], nx = NX, ny = NY;
+    if (mj === WATER || mj === SALT_WATER || mj === CRYO) { eraseXY(i, x, y); if (rnd() < 0.3) { convert(j, STEAM, nx, ny); SIM.steamMade++; } return true; }
+    if (mj === ICE || mj === SNOW) { if (rnd() < 0.1) { disc(D.melt); convert(j, WATER, nx, ny); } }
+    else if (IGN[mj] && rnd() < 0.35) { if (IGN[mj] <= 700 && rnd() < (EXPR[mj] || mj === FUSE ? 0.15 : 0.02)) { if (temp[j] < IGN[mj] + 150) temp[j] = IGN[mj] + 150; } else temp[j] += 35; wakeXY(nx, ny); }
+  }
+  return false;
+}
+
+function lava(i, x, y) {
+  if (temp[i] > 700 && temp[i] < 1150) temp[i] = Math.min(1150, temp[i] + 9);
+  const j = rn8(x, y); if (j < 0) return false;
+  const mj = mat[j], nx = NX, ny = NY;
+  if (mj === WATER || mj === SALT_WATER) {
+    disc(D.obsidian); disc(D.steam);
+    convert(i, rnd() < 0.55 ? OBSIDIAN : STONE, x, y); temp[i] = 500;
+    convert(j, STEAM, nx, ny); SIM.steamMade++; return true;
+  }
+  if (mj === ICE || mj === SNOW) { disc(D.melt); convert(j, rnd() < 0.5 ? STEAM : WATER, nx, ny); if (rnd() < 0.1) { disc(D.lavastone); convert(i, STONE, x, y); temp[i] = 600; return true; } return false; }
+  if (mj === CRYO) { disc(D.obsidian); eraseXY(j, nx, ny); convert(i, OBSIDIAN, x, y); temp[i] = 200; return true; }
+  if (IGN[mj] && rnd() < 0.3) { temp[j] += 60; wakeXY(nx, ny); }
+  else if (mj === SAND && rnd() < 0.05) { disc(D.glass); convert(j, GLASS, nx, ny); temp[j] = 850; temp[i] -= 15; }
+  else if (mj === SAND || mj === WET_SAND || mj === SALT) { if (temp[j] < 1000) temp[j] += 35; temp[i] -= 6; wakeXY(nx, ny); }
+  if (mj === EMPTY && ny < y && rnd() < 0.0015) { convert(j, rnd() < 0.5 ? EMBER : FIRE, nx, ny); }
+  return false;
+}
+
+const NO_ACID = new Uint8Array(NMAT);
+for (const id of [EMPTY, WALL, GLASS, ACID, VOID, CLONE, FIRE, SMOKE, STEAM, METHANE, SPARK, WATER, SALT_WATER]) NO_ACID[id] = 1;
+const ACID_PARTNER = new Uint8Array(NMAT);
+for (let k = 0; k < NMAT; k++) ACID_PARTNER[k] = NO_ACID[k] ? 0 : 1;
+function acid(i, x, y) {
+  if (partnerNear(x, y, ACID_PARTNER)) wakeXY(x, y);
+  const j = rn8(x, y); if (j < 0) return false;
+  const mj = mat[j]; if (NO_ACID[mj]) return false;
+  const nx = NX, ny = NY;
+  wakeXY(x, y);
+  const resist = mj === METAL ? 0.025 : mj === OBSIDIAN ? 0.015 : 0.09;
+  if (rnd() < resist) {
+    disc(D.acid);
+    if (mj === METAL && rnd() < 0.35) { disc(D.hydrogen); convert(j, METHANE, nx, ny); }
+    else convert(j, rnd() < 0.25 ? SMOKE : EMPTY, nx, ny);
+    if (rnd() < 0.35) { convert(i, rnd() < 0.3 ? SMOKE : EMPTY, x, y); return true; }
+  }
+  return false;
+}
+
+function plant(i, x, y) {
+  const l = life[i];
+  if (l > 0) {
+    wakeXY(x, y);
+    if (rnd() < 0.06) {
+      const j = nb(x + (rnd() < 0.15 ? (rnd() < 0.5 ? -1 : 1) : 0), y - 1);
+      if (j >= 0 && (mat[j] === EMPTY || mat[j] === WATER)) {
+        if (l <= 1) { disc(D.bloom); placeCell(j, FLOWER); wakeXY(NX, NY); }
+        else {
+          placeCell(j, PLANT); life[j] = l - 1; wakeXY(NX, NY);
+          if (rnd() < 0.18) { const s = rnd() < 0.5 ? -1 : 1; const k = nb(x + s, y - 1); if (k >= 0 && mat[k] === EMPTY) { placeCell(k, PLANT); life[k] = rnd() < 0.3 ? Math.min(6, l >> 2) : 0; wakeXY(NX, NY); } }
+        }
+        life[i] = 0;
+      } else if (j >= 0 && mat[j] !== PLANT && rnd() < 0.05) life[i] = 0;
+    }
+  }
+  return false;
+}
+function seedUp(i, x, y) {
+  const b = nb(x, y + 1);
+  if (b >= 0) {
+    const mb = mat[b];
+    if (mb === WET_SAND || mb === DIRT || mb === MUD) {
+      wakeXY(x, y);
+      if (rnd() < 0.02) { disc(D.sprout); convert(i, PLANT, x, y); life[i] = 18 + (rint() % 40); return true; }
+    }
+  }
+  return false;
+}
+function cloneUp(i, x, y) {
+  if (life[i] === 0) {
+    const k = rint() & 3; const j = nb(x + DX4[k], y + DY4[k]);
+    if (j >= 0) { const mj = mat[j]; if (mj !== EMPTY && mj !== CLONE && mj !== VOID && mj !== WALL) { life[i] = mj + 1; disc(D.clone); } }
+    return true;
+  }
+  if (rnd() < 0.25) {
+    const k = rint() & 3; const j = nb(x + DX4[k], y + DY4[k]);
+    if (j >= 0 && mat[j] === EMPTY) { placeCell(j, life[i] - 1); wakeXY(NX, NY); }
+  }
+  return true;
+}
+function voidUp(i, x, y) {
+  for (let k = 0; k < 4; k++) {
+    const j = nb(x + DX4[k], y + DY4[k]);
+    if (j >= 0) { const mj = mat[j]; if (mj !== EMPTY && mj !== VOID && mj !== CLONE && mj !== WALL) { disc(D.void); eraseXY(j, NX, NY); temp[j] = AMB; } }
+  }
+  return true;
+}
+function battery(i, x, y) {
+  if ((frame + seed[i]) % 18 === 0) {
+    for (let k = 0; k < 4; k++) { const j = nb(x + DX4[k], y + DY4[k]); if (j >= 0) setHead(j); }
+  }
+  return true;
+}
+function sparkUp(i, x, y) {
+  for (let k = 0; k < 4; k++) {
+    const j = nb(x + DX4[k], y + DY4[k]); if (j < 0) continue;
+    const mj = mat[j];
+    if (CONDE[mj] === 1) setHead(j);
+    else if (mj === C4) temp[j] = 2000;
+    else if (IGN[mj]) { temp[j] += 120; wakeXY(NX, NY); }
+    else if ((mj === WATER) && rnd() < 0.1) { disc(D.electrolysis); convert(j, STEAM, NX, NY); }
+  }
+  const l = life[i] - 1; life[i] = l;
+  if (l <= 0) { eraseXY(i, x, y); return true; }
+  if (rnd() < 0.3) { const j = nb(x + (rint() % 3) - 1, y + (rint() % 3) - 1); if (j >= 0 && mat[j] === EMPTY) { swapc(i, j, x, y, NX, NY); } }
+  return true;
+}
+function emberUp(i, x, y) {
+  if (temp[i] < 600) temp[i] = 600;
+  const l = life[i] - 1; life[i] = l;
+  if (l <= 0) { disc(D.ash); convert(i, ASH, x, y); temp[i] = 300; return true; }
+  if (rnd() < 0.02) { const j = nb(x, y - 1); if (j >= 0 && mat[j] === EMPTY) { convert(j, FIRE, NX, NY); life[j] = 6; } }
+  return false;
+}
+function cryo(i, x, y) {
+  if (temp[i] > -196) temp[i] = Math.max(-196, temp[i] - 4);
+  const j = rn8(x, y); if (j < 0) return false;
+  const mj = mat[j], nx = NX, ny = NY;
+  if (mj === FIRE) { eraseXY(j, nx, ny); return false; }
+  if (mj === WATER || mj === SALT_WATER) { if (rnd() < 0.3) { disc(D.cryo); convert(j, ICE, nx, ny); temp[j] = -40; if (rnd() < 0.15) { eraseXY(i, x, y); return true; } } return false; }
+  if (mj === STEAM) { convert(j, ICE, nx, ny); return false; }
+  if (mj === LAVA) { disc(D.obsidian); convert(j, OBSIDIAN, nx, ny); temp[j] = 100; eraseXY(i, x, y); return true; }
+  if (mj === EMPTY && rnd() < 0.004) { eraseXY(i, x, y); return true; }
+  return false;
+}
+function thermite(i, x, y) {
+  const l = life[i];
+  if (l === 0 && temp[i] >= IGN[THERMITE]) { life[i] = 50 + (rint() % 40); disc(D.thermite); }
+  if (life[i] > 0) {
+    temp[i] = 2600; wakeXY(x, y);
+    if (rnd() < 0.5) { const j = nb(x + (rint() % 3) - 1, y - 1); if (j >= 0 && mat[j] === EMPTY) { convert(j, rnd() < 0.4 ? EMBER : FIRE, NX, NY); temp[j] = 1500; } }
+    const j2 = rn8(x, y); if (j2 >= 0 && mat[j2] !== EMPTY) { const m2 = mat[j2]; temp[j2] += 300; wakeXY(NX, NY);
+      if ((m2 === METAL || m2 === RUST) && rnd() < 0.08) { disc(D.meltmetal); convert(j2, MOLTEN, NX, NY); temp[j2] = 1900; }
+      else if ((m2 === STONE || m2 === GRAVEL) && rnd() < 0.05) { disc(D.lavamelt); convert(j2, LAVA, NX, NY); } }
+    if (--life[i] <= 0) { convert(i, MOLTEN, x, y); temp[i] = 1900; return true; }
+  }
+  return false;
+}
+function fuse(i, x, y) {
+  const l = life[i];
+  if (l === 0) { if (temp[i] >= IGN[FUSE]) { life[i] = 6; disc(D.fuse); wakeXY(x, y); } return false; }
+  wakeXY(x, y);
+  if (temp[i] < 450) temp[i] = 450;
+  if (rnd() < 0.3) { const j = nb(x + (rint() % 3) - 1, y - 1); if (j >= 0 && mat[j] === EMPTY) { convert(j, SPARK, NX, NY); life[j] = 2; } }
+  if (--life[i] <= 0) {
+    for (let k = 0; k < 8; k++) { const j = nb(x + DX8[k], y + DY8[k]); if (j >= 0 && mat[j] !== EMPTY) { temp[j] += EXPR[mat[j]] ? 600 : 220; wakeXY(NX, NY); } }
+    convert(i, FIRE, x, y); return true;
+  }
+  return false;
+}
+function ice(i, x, y, m) { return false; }
+const SALT_PARTNER = new Uint8Array(NMAT); SALT_PARTNER[ICE] = 1; SALT_PARTNER[SNOW] = 1;
+function salt(i, x, y) {
+  if (!partnerNear(x, y, SALT_PARTNER)) return false;
+  wakeXY(x, y);
+  const k = rint() & 3; const j = nb(x + DX4[k], y + DY4[k]);
+  if (j >= 0 && (mat[j] === ICE || mat[j] === SNOW) && rnd() < 0.04) { disc(D.deice); convert(j, SALT_WATER, NX, NY); if (rnd() < 0.3) { convert(i, SALT_WATER, x, y); return true; } }
+  return false;
+}
+function dirt(i, x, y) { return false; }
+function molten(i, x, y) {
+  const j = rn8(x, y); if (j < 0) return false;
+  const mj = mat[j];
+  if (IGN[mj] && rnd() < 0.3) { temp[j] += 80; wakeXY(NX, NY); }
+  else if (mj === METAL && temp[i] > 1650 && NY > y && rnd() < 0.03) { convert(j, MOLTEN, NX, NY); temp[j] = temp[i] - 120; temp[i] -= 120; }
+  return false;
+}
+
+// ---- electricity ----
+function setHead(j) {
+  if (elec[j] !== 0) return;
+  const mj = mat[j];
+  if (CONDE[mj] !== 1) return;
+  elec[j] = 3; eHeads.push(j); dirtyIdx(j);
+}
+function headEffects(h) {
+  const mh = mat[h];
+  disc(D.current);
+  if (mh === LAMP) { if (life[h] === 0) disc(D.lamp); life[h] = 45; wakeIdx(h); }
+  else if (mh === SALT_WATER) disc(D.saltcircuit);
+  const x = h % W, y = (h / W) | 0;
+  const k = rint() & 3; const j = nb(x + DX4[k], y + DY4[k]);
+  if (j < 0) return;
+  const mj = mat[j];
+  if (mj === WATER) { if (rnd() < 0.08) { disc(D.electrolysis); convert(j, STEAM, NX, NY); } }
+  else if (mj === C4) { temp[j] = 2000; wakeXY(NX, NY); }
+  else if (IGN[mj] && CONDE[mj] !== 1) { temp[j] += 160; wakeXY(NX, NY); }
+}
+function electricStep() {
+  if (!eHeads.length && !eTail1.length && !eTail2.length) return;
+  for (let sub = 0; sub < SIM.elecSub; sub++) {
+    const t1 = eTail1, t2 = eTail2, hs = eHeads;
+    for (let k = 0; k < t1.length; k++) { const t = t1[k]; if (elec[t] === 1) { elec[t] = 0; dirtyIdx(t); } }
+    const nt1 = [];
+    for (let k = 0; k < t2.length; k++) { const t = t2[k]; if (elec[t] === 2) { elec[t] = 1; nt1.push(t); } }
+    const nt2 = [];
+    eHeads = [];
+    for (let k = 0; k < hs.length; k++) {
+      const h = hs[k];
+      if (elec[h] !== 3) continue;
+      if (CONDE[mat[h]] !== 1) { elec[h] = 0; continue; }
+      elec[h] = 2; nt2.push(h); dirtyIdx(h);
+      const x = h % W, y = (h / W) | 0;
+      for (let d = 0; d < 8; d++) {
+        const j = nb(x + DX8[d], y + DY8[d]);
+        if (j >= 0 && elec[j] === 0 && CONDE[mat[j]] === 1) { elec[j] = 3; eHeads.push(j); dirtyIdx(j); headEffects(j); }
+      }
+    }
+    eTail1 = nt1; eTail2 = nt2;
+    if (!eHeads.length && !eTail1.length && !eTail2.length) break;
+  }
+}
+
+// ===== Scene building, presets and challenges =====
+function sPut(x, y, m) { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= W || y >= H) return; placeCell(y * W + x, m); }
+function sFill(x0, y0, x1, y1, m) { for (let y = Math.max(0, y0 | 0); y <= Math.min(H - 1, y1 | 0); y++) for (let x = Math.max(0, x0 | 0); x <= Math.min(W - 1, x1 | 0); x++) placeCell(y * W + x, m); }
+function sRect(x0, y0, x1, y1, m, t) { t = t || 1; sFill(x0, y0, x1, y0 + t - 1, m); sFill(x0, y1 - t + 1, x1, y1, m); sFill(x0, y0, x0 + t - 1, y1, m); sFill(x1 - t + 1, y0, x1, y1, m); }
+function sCup(x0, y0, x1, y1, m, t) { t = t || 1; sFill(x0, y1 - t + 1, x1, y1, m); sFill(x0, y0, x0 + t - 1, y1, m); sFill(x1 - t + 1, y0, x1, y1, m); }
+function sCircle(cx, cy, r, m, onlyEmpty) { for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r) { const px = (cx + x) | 0, py = (cy + y) | 0; if (px < 0 || py < 0 || px >= W || py >= H) continue; const i = py * W + px; if (!onlyEmpty || mat[i] === EMPTY) placeCell(i, m); } }
+function sLine(x0, y0, x1, y1, m, th) {
+  th = th || 1; const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
+  for (let s = 0; s <= n; s++) { const x = x0 + (x1 - x0) * s / n, y = y0 + (y1 - y0) * s / n; if (th <= 1) sPut(x, y, m); else sCircle(x, y, th / 2, m); }
+}
+function sTri(ax, ay, bx, by, cx, cy, m) {
+  const minx = Math.floor(Math.min(ax, bx, cx)), maxx = Math.ceil(Math.max(ax, bx, cx)), miny = Math.floor(Math.min(ay, by, cy)), maxy = Math.ceil(Math.max(ay, by, cy));
+  const e = (x0, y0, x1, y1, x, y) => (x1 - x0) * (y - y0) - (y1 - y0) * (x - x0);
+  for (let y = miny; y <= maxy; y++) for (let x = minx; x <= maxx; x++) {
+    const a = e(ax, ay, bx, by, x, y), b = e(bx, by, cx, cy, x, y), c = e(cx, cy, ax, ay, x, y);
+    if ((a >= 0 && b >= 0 && c >= 0) || (a <= 0 && b <= 0 && c <= 0)) sPut(x, y, m);
+  }
+}
+function sGround(y, m, rough) { for (let x = 0; x < W; x++) { const h = y + Math.round(Math.sin(x * 0.05) * (rough || 0) + Math.sin(x * 0.13 + 1) * (rough || 0) * 0.4); sFill(x, h, x, H - 1, m); } }
+function sClone(x, y, m) { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= W || y >= H) return; const i = y * W + x; placeCell(i, CLONE); life[i] = m + 1; }
+function sTree(x, base, h) {
+  sFill(x - 1, base - h, x + 1, base, WOOD);
+  for (let k = 0; k < 3; k++) sCircle(x + (k - 1) * h * 0.18, base - h - h * 0.12 + Math.abs(k - 1) * h * 0.1, Math.max(3, h * 0.28), PLANT, true);
+}
+function sHouse(x, base, w, h) {
+  sRect(x, base - h, x + w, base, WOOD, 2);
+  sTri(x - 3, base - h, x + w + 3, base - h, x + w / 2, base - h - w * 0.45, WOOD);
+  sFill(x + 2, base - h + 2, x + w - 2, base - 1, EMPTY);
+}
+function lockScene() { for (let i = 0; i < N; i++) lock[i] = mat[i] !== EMPTY ? 1 : 0; }
+function clearWorld() { mat.fill(0); temp.fill(AMB); life.fill(0); vx.fill(0); vy.fill(0); elec.fill(0); lock.fill(0); eHeads = []; eTail1 = []; eTail2 = []; wakeAll(); }
+function heatBox(x0, y0, x1, y1, t) { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = y * W + x; if (i >= 0 && i < N) temp[i] = t; } }
+
+const PRESETS = [
+  { id: 'welcome', name: 'Starter beach', desc: 'A calm beach with water, rocks and a little tree to play with.', build() {
+    sGround(H * 0.78, STONE, 4); sGround(H * 0.72, SAND, 3);
+    for (let y = H * 0.6; y < H * 0.74; y++) for (let x = W * 0.55; x < W; x++) { const i = (y | 0) * W + (x | 0); if (mat[i] === EMPTY || mat[i] === SAND) { if (y > H * 0.64 + (W - x) * 0.0) placeCell(i, WATER); } }
+    sFill(W * 0.55, H * 0.55, W - 1, H * 0.64, EMPTY);
+    sTree(W * 0.2, H * 0.7, H * 0.16);
+    sCircle(W * 0.4, H * 0.7, H * 0.05, STONE);
+  } },
+  { id: 'volcano', name: 'Volcano', desc: 'A rumbling volcano over a lake, with forests on its slopes.', build() {
+    sGround(H * 0.86, STONE, 3);
+    sTri(W * 0.18, H * 0.88, W * 0.82, H * 0.88, W * 0.5, H * 0.3, STONE);
+    sFill(W * 0.47, H * 0.3, W * 0.53, H * 0.8, EMPTY);
+    sCircle(W * 0.5, H * 0.74, H * 0.09, LAVA);
+    sFill(W * 0.475, H * 0.38, W * 0.525, H * 0.74, LAVA);
+    sTri(W * 0.44, H * 0.36, W * 0.56, H * 0.36, W * 0.5, H * 0.3, SNOW);
+    sFill(W * 0.485, H * 0.3, W * 0.515, H * 0.37, EMPTY);
+    for (let k = 0; k < 5; k++) { const x = W * (0.27 + k * 0.03); sTree(x, H * 0.86 - (x - W * 0.18) * (0.58 / 0.32) * (H / W) * 0.98, H * 0.05); }
+    sFill(W * 0.86, H * 0.8, W - 1, H * 0.87, WATER); sFill(0, H * 0.8, W * 0.12, H * 0.87, WATER);
+    for (let k = 0; k < 6; k++) sPut(W * 0.5 + (k - 3) * 2, H * 0.29 - k, EMBER);
+  } },
+  { id: 'refinery', name: 'Oil refinery fire', desc: 'Oil tanks, pipes and a gas leak. One tank is already burning.', build() {
+    sGround(H * 0.88, STONE, 0); sFill(0, H * 0.86, W - 1, H * 0.88, GRAVEL);
+    const tanks = 4;
+    for (let k = 0; k < tanks; k++) {
+      const x0 = W * (0.08 + k * 0.22), x1 = x0 + W * 0.13, y0 = H * (0.5 + (k % 2) * 0.08), y1 = H * 0.86;
+      sRect(x0, y0, x1, y1, METAL, 2); sFill(x0 + 2, y0 + (y1 - y0) * 0.25, x1 - 2, y1 - 2, OIL);
+      if (k < tanks - 1) sLine(x1, y1 - 6, x1 + W * 0.09, y1 - 6, METAL, 2);
+    }
+    sFill(W * 0.1, H * 0.44, W * 0.19, H * 0.49, FIRE); heatBox(W * 0.1 | 0, H * 0.5 | 0, W * 0.2 | 0, H * 0.56 | 0, 400);
+    sFill(W * 0.6, H * 0.3, W * 0.7, H * 0.38, METHANE);
+    sFill(W * 0.93, H * 0.78, W * 0.97, H * 0.86, TNT);
+  } },
+  { id: 'castle', name: 'Rain on a sand castle', desc: 'A wet sand castle under endless rain clouds. How long will it last?', build() {
+    sGround(H * 0.84, STONE, 0); sFill(0, H * 0.78, W - 1, H * 0.84, SAND);
+    const cx = W * 0.5, b = H * 0.78;
+    sFill(cx - W * 0.16, b - H * 0.18, cx + W * 0.16, b, WET_SAND);
+    for (let k = -2; k <= 2; k++) { const x = cx + k * W * 0.07; sFill(x - W * 0.025, b - H * 0.3, x + W * 0.025, b - H * 0.18, WET_SAND); for (let t = 0; t < 3; t++) sFill(x - W * 0.025 + t * W * 0.02, b - H * 0.33, x - W * 0.025 + t * W * 0.02 + W * 0.008, b - H * 0.3, WET_SAND); }
+    sFill(cx - W * 0.02, b - H * 0.1, cx + W * 0.02, b, EMPTY);
+    for (let x = 10; x < W - 10; x += 7) sClone(x, 6 + (x * 7) % 5, WATER);
+    sFill(0, H * 0.84, 3, H - 1, VOID); sFill(W - 4, H * 0.84, W - 1, H - 1, VOID);
+    sFill(0, H * 0.7, 2, H * 0.84, EMPTY); sFill(W - 3, H * 0.7, W - 1, H * 0.84, EMPTY);
+    sFill(0, H - 3, W - 1, H - 1, VOID);
+  } },
+  { id: 'circuit', name: 'Electrical circuit', desc: 'Batteries, wires and lamps, a salt-water bridge and a sparked charge.', build() {
+    sGround(H * 0.9, STONE, 0);
+    const y = H * 0.3;
+    sFill(W * 0.05, y - 4, W * 0.07, y + 4, BATTERY);
+    sLine(W * 0.07, y, W * 0.4, y, WIRE); sLine(W * 0.4, y, W * 0.4, H * 0.55, WIRE);
+    sFill(W * 0.4 - 1, H * 0.55, W * 0.4 + 1, H * 0.55 + 2, LAMP);
+    sLine(W * 0.2, y, W * 0.2, y - H * 0.12, WIRE); sLine(W * 0.2, y - H * 0.12, W * 0.6, y - H * 0.12, WIRE);
+    sFill(W * 0.6, y - H * 0.12 - 1, W * 0.62, y - H * 0.12 + 1, LAMP);
+    sLine(W * 0.62, y - H * 0.12, W * 0.7, y - H * 0.12, WIRE);
+    sLine(W * 0.7, y - H * 0.12, W * 0.7, H * 0.62, WIRE);
+    sRect(W * 0.66, H * 0.62, W * 0.86, H * 0.78, GLASS, 2); sFill(W * 0.66 + 2, H * 0.66, W * 0.86 - 2, H * 0.78 - 2, SALT_WATER);
+    sLine(W * 0.82, H * 0.64, W * 0.82, H * 0.45, WIRE); sLine(W * 0.82, H * 0.45, W * 0.92, H * 0.45, WIRE);
+    sFill(W * 0.92, H * 0.44, W * 0.94, H * 0.47, LAMP);
+    sLine(W * 0.4, H * 0.62, W * 0.4, H * 0.75, WIRE); sLine(W * 0.4, H * 0.75, W * 0.5, H * 0.75, WIRE);
+    sFill(W * 0.5, H * 0.72, W * 0.53, H * 0.89, GUNPOWDER); sFill(W * 0.54, H * 0.8, W * 0.58, H * 0.89, TNT);
+    sLine(W * 0.4, H * 0.565, W * 0.4, H * 0.62, FUSE);
+  } },
+  { id: 'waterfall', name: 'Waterfall', desc: 'An endless waterfall off a cliff into a pool, with a garden below.', build() {
+    sGround(H * 0.88, STONE, 2);
+    sFill(0, H * 0.3, W * 0.3, H - 1, STONE); sFill(0, H * 0.28, W * 0.3, H * 0.3, DIRT);
+    for (let x = 4; x < W * 0.12; x += 2) sClone(x, H * 0.1, WATER);
+    sFill(0, H * 0.1 + 1, W * 0.13, H * 0.1 + 2, STONE);
+    sTree(W * 0.2, H * 0.28, H * 0.1);
+    sCup(W * 0.32, H * 0.72, W * 0.62, H * 0.88, STONE, 2);
+    sFill(W * 0.62, H * 0.84, W - 1, H * 0.88, DIRT);
+    for (let k = 0; k < 6; k++) { sPut(W * (0.68 + k * 0.05), H * 0.83, SEED); sFill(W * (0.68 + k * 0.05) - 2, H * 0.84, W * (0.68 + k * 0.05) + 2, H * 0.85, WET_SAND); }
+    sFill(W - 3, H * 0.6, W - 1, H * 0.84, VOID);
+    sLine(W * 0.62, H * 0.72, W * 0.62, H * 0.84, STONE, 2);
+    sFill(W * 0.6, H * 0.7, W * 0.61, H * 0.71, EMPTY);
+  } },
+  { id: 'hourglass', name: 'Hourglass', desc: 'A glass hourglass full of sand. Flip it with the push tool or let it run.', build() {
+    const cx = W / 2, top = H * 0.12, mid = H * 0.5, bot = H * 0.88, w = H * 0.3;
+    sFill(cx - w - 6, top - 4, cx + w + 6, top, WOOD); sFill(cx - w - 6, bot, cx + w + 6, bot + 4, WOOD);
+    for (let y = top; y <= bot; y++) {
+      const t = Math.abs(y - mid) / (mid - top); const hw = Math.max(2, w * t);
+      sPut(cx - hw - 1, y, GLASS); sPut(cx - hw - 2, y, GLASS); sPut(cx + hw + 1, y, GLASS); sPut(cx + hw + 2, y, GLASS);
+    }
+    for (let y = top + 1; y < mid - 6; y++) { const t = Math.abs(y - mid) / (mid - top); const hw = Math.max(2, w * t); sFill(cx - hw, y, cx + hw, y, SAND); }
+  } },
+  { id: 'foundry', name: 'Thermite foundry', desc: 'Thermite piled on metal beams. Light it and watch the metal melt.', build() {
+    sGround(H * 0.9, STONE, 0);
+    sCup(W * 0.3, H * 0.55, W * 0.7, H * 0.9, STONE, 3);
+    sFill(W * 0.35, H * 0.62, W * 0.65, H * 0.66, METAL);
+    sFill(W * 0.42, H * 0.5, W * 0.58, H * 0.62, THERMITE);
+    sFill(W * 0.4, H * 0.82, W * 0.6, H * 0.87, WATER);
+    sLine(W * 0.15, H * 0.9, W * 0.15, H * 0.45, WIRE); sLine(W * 0.15, H * 0.45, W * 0.5, H * 0.45, FUSE);
+    sFill(W * 0.13, H * 0.88, W * 0.17, H * 0.89, BATTERY);
+  } },
+  { id: 'demolition', name: 'Demolition yard', desc: 'Old buildings rigged with TNT, C4 and fuses. Set them off with a spark.', build() {
+    sGround(H * 0.88, STONE, 0); sFill(0, H * 0.86, W - 1, H * 0.88, GRAVEL);
+    for (let k = 0; k < 4; k++) {
+      const x0 = W * (0.06 + k * 0.24), w = W * 0.14, h = H * (0.3 + (k % 2) * 0.15);
+      sRect(x0, H * 0.86 - h, x0 + w, H * 0.86, k === 2 ? METAL : STONE, 2);
+      for (let f = 1; f < 4; f++) sFill(x0, H * 0.86 - h * f / 4, x0 + w, H * 0.86 - h * f / 4 + 1, WOOD);
+      sFill(x0 + w * 0.4, H * 0.86 - 6, x0 + w * 0.6, H * 0.86 - 2, k === 3 ? C4 : TNT);
+      sLine(x0 + w * 0.5, H * 0.86 - 7, x0 + w * 0.5, H * 0.86 - h - 8, FUSE);
+    }
+    sFill(W * 0.02, H * 0.2, W * 0.98, H * 0.21, EMPTY);
+  } },
+];
+
+// ---- Challenges ----
+const CH_W = 240, CH_H = 135;
+function zoneCount(z, m) { return countZone(z[0], z[1], z[2], z[3], m); }
+const CHALLENGES = [
+  { id: 'putout', name: 'Put out the fire', desc: 'The cabin is burning. Save at least half of it.', mats: { [WATER]: 3000, [SAND]: 1500 },
+    setup() { sFill(0, 120, W - 1, H - 1, STONE); sHouse(95, 119, 50, 34); sTri(99, 84, 141, 84, 120, 67, EMPTY); sFill(98, 100, 140, 117, EMPTY); sFill(105, 104, 112, 117, WOOD); sFill(125, 104, 132, 117, WOOD); sFill(100, 112, 104, 117, FIRE); heatBox(98, 104, 113, 117, 420); },
+    init(c) { c.wood0 = countAll()[WOOD]; },
+    check(c) { const n = countAll(); const burning = burningCount(); const left = n[WOOD] + n[CHARCOAL]; const keep = left / c.wood0;
+      if (keep < 0.5) return { fail: 'The cabin burned down.' };
+      const p = burning === 0 && n[FIRE] === 0 ? 1 : Math.max(0, 1 - (burning + n[FIRE] * 0.2) / 400);
+      return { p, hold: 90, label: burning ? burning + ' cells burning · ' + Math.round(keep * 100) + '% left' : 'Fire is out · ' + Math.round(keep * 100) + '% left' }; } },
+  { id: 'cup', name: 'Fill the cup', desc: 'Guide the falling water into the glass cup.', mats: { [WOOD]: 500, [STONE]: 500 }, zones: [[180, 90, 214, 112]],
+    setup() { sFill(0, 128, W - 1, H - 1, VOID); for (let x = 10; x < 30; x += 2) sClone(x, 8, WATER); sFill(8, 9, 32, 10, STONE); sFill(30, 40, 70, 42, STONE); sRect(178, 88, 216, 114, GLASS, 2); sFill(180, 88, 214, 89, EMPTY); sFill(193, 115, 201, 127, STONE); },
+    check(c) { const w = zoneCount(this.zones[0], WATER); return { p: w / 450, label: w + ' / 450 water in the cup' }; } },
+  { id: 'wall', name: 'Break the wall', desc: 'Blast through the stone wall with a little TNT.', mats: { [TNT]: 220, [FIRE]: 40 }, zones: [[110, 70, 121, 119]],
+    setup() { sFill(0, 120, W - 1, H - 1, WALL); sFill(110, 70, 121, 119, STONE); },
+    init(c) { c.s0 = zoneCount(this.zones[0], STONE); },
+    check(c) { const s = zoneCount(this.zones[0], STONE); const gone = 1 - s / c.s0; return { p: gone / 0.35, label: Math.round(gone * 100) + '% of the wall destroyed (need 35%)' }; } },
+  { id: 'lamp', name: 'Light it up', desc: 'Connect the battery to the lamp with wire.', mats: { [WIRE]: 420 }, tools: ['spark'],
+    setup() { sFill(0, 120, W - 1, H - 1, STONE); sFill(20, 100, 24, 119, BATTERY); sFill(200, 60, 206, 64, LAMP); sFill(90, 30, 96, 119, WALL); sFill(150, 0, 156, 95, WALL); sFill(196, 65, 210, 66, WALL); },
+    check(c) { const lit = litLamps(); return { p: lit ? 1 : 0, hold: 30, label: lit ? 'The lamp is on' : 'The lamp is off' }; } },
+  { id: 'garden', name: 'Green thumb', desc: 'Grow three flowers.', mats: { [SEED]: 30, [WATER]: 1500, [WET_SAND]: 400, [DIRT]: 400 },
+    setup() { sFill(0, 120, W - 1, H - 1, STONE); sFill(0, 115, W - 1, 119, SAND); },
+    check(c) { const f = countAll()[FLOWER]; return { p: f / 3, label: Math.min(3, f) + ' / 3 flowers' }; } },
+  { id: 'glass', name: 'Glassblower', desc: 'Turn the sand into glass.', mats: { [LAVA]: 900, [FIRE]: 400, [THERMITE]: 60 },
+    setup() { sFill(0, 120, W - 1, H - 1, STONE); sCup(60, 70, 180, 119, STONE, 3); sFill(63, 95, 177, 116, SAND); },
+    check(c) { const g = countAll()[GLASS]; return { p: g / 300, label: g + ' / 300 glass' }; } },
+  { id: 'obsidian', name: 'Obsidian forge', desc: 'Make obsidian from lava and water.', mats: { [LAVA]: 1000, [WATER]: 1200 },
+    setup() { sFill(0, 120, W - 1, H - 1, STONE); sCup(70, 80, 170, 119, STONE, 2); },
+    check(c) { const o = countAll()[OBSIDIAN]; return { p: o / 150, label: o + ' / 150 obsidian' }; } },
+  { id: 'steam', name: 'Steam power', desc: 'Fill the dome at the top with steam.', mats: { [WATER]: 1500, [LAVA]: 600, [FIRE]: 300 }, zones: [[85, 6, 155, 30]],
+    setup() { sFill(0, 120, W - 1, H - 1, STONE); sRect(83, 4, 157, 32, GLASS, 2); sFill(91, 31, 149, 32, EMPTY); },
+    check(c) { const s = zoneCount(this.zones[0], STEAM); return { p: s / 150, label: s + ' / 150 steam in the dome' }; } },
+  { id: 'freeze', name: 'Freeze the lake', desc: 'Turn most of the lake to ice.', mats: { [SNOW]: 600, [ICE]: 300, [CRYO]: 500 }, zones: [[40, 85, 200, 119]],
+    setup() { sFill(0, 120, W - 1, H - 1, STONE); sFill(30, 85, 38, 119, STONE); sFill(202, 85, 210, 119, STONE); sFill(39, 95, 201, 119, WATER); },
+    init(c) { c.w0 = zoneCount(this.zones[0], WATER); },
+    check(c) { const ice = zoneCount(this.zones[0], ICE); const f = ice / c.w0; return { p: f / 0.75, label: Math.round(f * 100) + '% frozen (need 75%)' }; } },
+  { id: 'acid', name: 'Acid bath', desc: 'Dissolve the metal block. The glass tank is acid-proof.', mats: { [ACID]: 2500 },
+    setup() { sFill(0, 120, W - 1, H - 1, STONE); sCup(70, 60, 170, 119, GLASS, 3); sFill(100, 95, 140, 116, METAL); },
+    init(c) { c.m0 = countAll()[METAL]; },
+    check(c) { const m = countAll()[METAL]; const g = 1 - m / c.m0; return { p: g / 0.9, label: Math.round(g * 100) + '% dissolved (need 90%)' }; } },
+  { id: 'chain', name: 'Chain reaction', desc: 'Set off 40 explosions in one go.', mats: { [GUNPOWDER]: 2500, [FIRE]: 6 },
+    setup() { sFill(0, 120, W - 1, H - 1, WALL); for (let k = 0; k < 6; k++) sFill(30 + k * 32, 100 - k * 8, 46 + k * 32, 102 - k * 8, STONE); },
+    init(c) { c.e0 = STATS.explosions; },
+    check(c) { const e = STATS.explosions - c.e0; return { p: e / 40, label: e + ' / 40 explosions' }; } },
+  { id: 'oilspill', name: 'Oil spill', desc: 'Get rid of all the oil but keep at least 35% of the water.', mats: { [FIRE]: 30, [SAND]: 300 },
+    setup() { sFill(0, 120, W - 1, H - 1, STONE); sCup(50, 70, 190, 119, STONE, 2); sFill(52, 96, 188, 117, WATER); sFill(52, 88, 188, 95, OIL); },
+    init(c) { c.w0 = countAll()[WATER]; },
+    check(c) { const n = countAll(); if (n[WATER] / c.w0 < 0.35) return { fail: 'Too much water boiled away.' }; return { p: n[OIL] === 0 ? 1 : 0.95 * (1 - n[OIL] / 1100), label: n[OIL] + ' oil left · ' + Math.round(n[WATER] / c.w0 * 100) + '% water' }; } },
+  { id: 'vault', name: 'Into the vault', desc: 'Melt a hole in the metal roof of the vault with thermite.', mats: { [THERMITE]: 160, [FIRE]: 10 }, zones: [[95, 70, 145, 119]],
+    setup() { sFill(0, 120, W - 1, H - 1, WALL); sRect(95, 70, 145, 119, METAL, 6); sFill(110, 105, 130, 113, FLOWER); },
+    init(c) { c.roof = []; for (let y = 70; y <= 75; y++) for (let x = 95; x <= 145; x++) c.roof.push(y * W + x); },
+    check(c) { let n = 0; for (const i of c.roof) if (mat[i] !== METAL) n++; const g = n / c.roof.length; return { p: g / 0.15, label: Math.round(g * 100) + '% of the roof melted (need 15%)' }; } },
+  { id: 'saltcircuit', name: 'Live water', desc: 'There is no wire. Make the pool carry power to the lamp.', mats: { [SALT]: 300 },
+    setup() { sFill(0, 120, W - 1, H - 1, STONE); sCup(60, 80, 180, 119, GLASS, 2); sFill(62, 92, 178, 117, WATER); sFill(30, 60, 34, 64, BATTERY); sLine(34, 62, 70, 62, WIRE); sLine(70, 62, 70, 100, WIRE); sLine(170, 100, 170, 50, WIRE); sLine(170, 50, 200, 50, WIRE); sFill(200, 48, 205, 52, LAMP); },
+    check(c) { const lit = litLamps(); return { p: lit ? 1 : 0, hold: 30, label: lit ? 'The lamp is on' : 'The lamp is off' }; } },
+  { id: 'lavadefense', name: 'Lava defense', desc: 'Keep the village safe from the lava for 30 seconds.', mats: { [STONE]: 900, [WATER]: 1500, [SAND]: 1500 },
+    setup() { sFill(0, 120, W - 1, H - 1, STONE); sTri(0, 120, 0, 40, 110, 120, STONE); sFill(0, 17, 30, 18, WALL); for (let x = 2; x < 28; x += 3) sClone(x, 19, LAVA); sFill(0, 20, 26, 36, LAVA); for (let k = 0; k < 4; k++) sHouse(122 + k * 28, 119, 16, 12); },
+    init(c) { c.w0 = countAll()[WOOD]; },
+    check(c) { const n = countAll(); const k = n[WOOD] / c.w0; if (k < 0.93) return { fail: 'The lava reached the village.' }; const t = c.frames / 1800; return { p: t, label: Math.max(0, Math.ceil(30 - c.frames / 60)) + 's to go · ' + Math.round(k * 100) + '% of the village safe' }; } },
+  { id: 'fuse', name: 'Long fuse', desc: 'Lay a fuse through the maze and blow up the TNT.', mats: { [FUSE]: 900, [FIRE]: 4 },
+    setup() { sFill(0, 120, W - 1, H - 1, WALL); sFill(60, 20, 64, 119, WALL); sFill(120, 0, 124, 95, WALL); sFill(180, 20, 184, 119, WALL); sFill(64, 20, 110, 24, WALL); sFill(130, 95, 180, 99, WALL); sFill(205, 105, 225, 119, TNT); },
+    init(c) { c.t0 = countAll()[TNT]; },
+    check(c) { const g = 1 - countAll()[TNT] / c.t0; return { p: g / 0.6, label: g >= 0.6 ? 'Boom!' : g > 0.02 ? Math.round(g * 100) + '% of the TNT gone (need 60%)' : 'TNT still standing' }; } },
+  { id: 'rust', name: 'Rust bucket', desc: 'Rust 120 cells of the metal plate.', mats: { [WATER]: 1500, [SALT_WATER]: 1000, [SALT]: 200 },
+    setup() { sFill(0, 120, W - 1, H - 1, STONE); sCup(50, 80, 190, 119, GLASS, 2); sFill(52, 112, 188, 117, METAL); },
+    check(c) { const r = countAll()[RUST]; return { p: r / 120, label: r + ' / 120 rust' }; } },
+];
+function burningCount() { let n = 0; for (let i = 0; i < N; i++) { const m = mat[i]; if (FLAMMABLE[m] && temp[i] >= IGN[m]) n++; } return n; }
+function litLamps() { let n = 0; for (let i = 0; i < N; i++) if (mat[i] === LAMP && life[i] > 0) n++; return n; }
+
+// ===== Rendering (Canvas 2D, pixel buffer) =====
+const R = {
+  cv: null, ctx: null, wcv: null, wctx: null, img: null, buf: null,
+  gcv: null, gctx: null, gimg: null, gacc: null, GW: 0, GH: 0,
+  zoom: 1, ox: 0, oy: 0, fitMode: true, dpr: 1, cw: 0, ch: 0,
+  heatView: false, glow: 2, shake: 0, shakeOn: true, forceFull: true,
+  bg: null, bgRGB: null,
+};
+const FIREPAL = new Uint32Array(64), FIRERGB = new Uint8Array(64 * 3);
+const HEATPAL = new Uint32Array(256);
+(function buildPals() {
+  const stops = [[0, 90, 10, 10], [0.25, 200, 40, 10], [0.5, 255, 110, 20], [0.75, 255, 190, 50], [1, 255, 250, 200]];
+  for (let k = 0; k < 64; k++) {
+    const t = k / 63; let a = stops[0], b = stops[stops.length - 1];
+    for (let s = 0; s < stops.length - 1; s++) if (t >= stops[s][0] && t <= stops[s + 1][0]) { a = stops[s]; b = stops[s + 1]; break; }
+    const f = (t - a[0]) / Math.max(1e-6, b[0] - a[0]);
+    const r = a[1] + (b[1] - a[1]) * f, g = a[2] + (b[2] - a[2]) * f, bl = a[3] + (b[3] - a[3]) * f;
+    FIREPAL[k] = packRGB(r, g, bl); FIRERGB[k * 3] = r; FIRERGB[k * 3 + 1] = g; FIRERGB[k * 3 + 2] = bl;
+  }
+  const hs = [[0, 30, 60, 255], [0.08, 40, 140, 255], [0.14, 20, 24, 36], [0.25, 140, 20, 30], [0.45, 240, 60, 20], [0.7, 255, 200, 40], [1, 255, 255, 255]];
+  for (let k = 0; k < 256; k++) {
+    const t = k / 255; let a = hs[0], b = hs[hs.length - 1];
+    for (let s = 0; s < hs.length - 1; s++) if (t >= hs[s][0] && t <= hs[s + 1][0]) { a = hs[s]; b = hs[s + 1]; break; }
+    const f = (t - a[0]) / Math.max(1e-6, b[0] - a[0]);
+    HEATPAL[k] = packRGB(a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f, a[3] + (b[3] - a[3]) * f);
+  }
+})();
+const SHIM = new Int8Array(64); for (let k = 0; k < 64; k++) SHIM[k] = Math.round(Math.sin(k / 64 * Math.PI * 2) * 7);
+const TRANSLUCENT = new Float32Array(NMAT);
+TRANSLUCENT[GLASS] = 0.45; TRANSLUCENT[SMOKE] = 0.5; TRANSLUCENT[STEAM] = 0.45; TRANSLUCENT[METHANE] = 0.7; TRANSLUCENT[ICE] = 0.2; TRANSLUCENT[WATER] = 0.12; TRANSLUCENT[SALT_WATER] = 0.12; TRANSLUCENT[CRYO] = 0.25; TRANSLUCENT[ACID] = 0.1;
+
+function rInit(cv) {
+  R.cv = cv; R.ctx = cv.getContext('2d', { alpha: false });
+  R.wcv = document.createElement('canvas'); R.gcv = document.createElement('canvas');
+}
+function rSetWorld() {
+  R.wcv.width = W; R.wcv.height = H; R.wctx = R.wcv.getContext('2d');
+  R.img = R.wctx.createImageData(W, H); R.buf = new Uint32Array(R.img.data.buffer);
+  R.GW = Math.ceil(W / 4); R.GH = Math.ceil(H / 4);
+  R.gcv.width = R.GW; R.gcv.height = R.GH; R.gctx = R.gcv.getContext('2d');
+  R.gimg = R.gctx.createImageData(R.GW, R.GH); R.gacc = new Uint16Array(R.GW * R.GH * 3);
+  R.bg = new Uint32Array(H); R.bgRGB = new Uint8Array(H * 3);
+  for (let y = 0; y < H; y++) {
+    const t = y / H; const r = 14 + t * 10, g = 17 + t * 10, b = 26 + t * 12;
+    R.bg[y] = packRGB(r, g, b); R.bgRGB[y * 3] = r; R.bgRGB[y * 3 + 1] = g; R.bgRGB[y * 3 + 2] = b;
+  }
+  R.forceFull = true; rFit();
+}
+function rResize() {
+  const cv = R.cv; const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  R.dpr = dpr; const w = cv.clientWidth, h = cv.clientHeight;
+  R.cw = w; R.ch = h;
+  cv.width = Math.max(1, Math.round(w * dpr)); cv.height = Math.max(1, Math.round(h * dpr));
+  if (R.fitMode) rFit();
+}
+function rFit() {
+  if (!R.cw || !W) return;
+  const z = Math.min(R.cw / W, R.ch / H);
+  R.zoom = z; R.ox = (R.cw - W * z) / 2; R.oy = (R.ch - H * z) / 2; R.fitMode = true;
+}
+function rZoomAt(px, py, f) {
+  const z0 = R.zoom; let z = z0 * f; const zf = Math.min(R.cw / W, R.ch / H);
+  z = Math.max(zf, Math.min(zf * 8, z));
+  const wx = (px - R.ox) / z0, wy = (py - R.oy) / z0;
+  R.zoom = z; R.ox = px - wx * z; R.oy = py - wy * z; R.fitMode = Math.abs(z - zf) < 1e-3; rClamp();
+  if (R.fitMode) rFit();
+}
+function rClamp() {
+  const ww = W * R.zoom, hh = H * R.zoom;
+  if (ww <= R.cw) R.ox = (R.cw - ww) / 2; else R.ox = Math.min(0, Math.max(R.cw - ww, R.ox));
+  if (hh <= R.ch) R.oy = (R.ch - hh) / 2; else R.oy = Math.min(0, Math.max(R.ch - hh, R.oy));
+}
+function rScreenToWorld(px, py) { return [(px - R.ox) / R.zoom, (py - R.oy) / R.zoom]; }
+
+function hotTint(r, g, b, t) {
+  const f = Math.min(1, (t - 480) / 1000);
+  const hr = 255, hg = 80 + 175 * f * f, hb = 20 + 200 * f * f * f;
+  const a = Math.min(0.92, f * 1.3);
+  return [r + (hr - r) * a, g + (hg - g) * a, b + (hb - b) * a];
+}
+
+function rDrawChunks() {
+  const buf = R.buf, full = R.forceFull, heat = R.heatView, gacc = R.gacc, GW = R.GW, doGlow = R.glow > 0;
+  let drawn = 0;
+  for (let cy = 0; cy < CHN; cy++) for (let cx = 0; cx < CW; cx++) {
+    const c = cy * CW + cx;
+    if (!full && !dirty[c]) continue;
+    dirty[c] = 0; drawn++;
+    const x0 = cx << CSH, y0 = cy << CSH, x1 = Math.min(W, x0 + CS), y1 = Math.min(H, y0 + CS);
+    if (doGlow) for (let gy = y0 >> 2; gy < (y1 + 3) >> 2; gy++) for (let gx = x0 >> 2; gx < (x1 + 3) >> 2; gx++) { const g = (gy * GW + gx) * 3; gacc[g] = 0; gacc[g + 1] = 0; gacc[g + 2] = 0; }
+    for (let y = y0; y < y1; y++) {
+      let i = y * W + x0;
+      const bgc = R.bg[y], bgr = R.bgRGB[y * 3], bgg = R.bgRGB[y * 3 + 1], bgb = R.bgRGB[y * 3 + 2];
+      const grow = (y >> 2) * GW;
+      for (let x = x0; x < x1; x++, i++) {
+        const m = mat[i];
+        if (heat) {
+          const t = temp[i]; let k = ((t + 200) / 2800 * 255) | 0; if (k < 0) k = 0; else if (k > 255) k = 255;
+          let col = HEATPAL[k];
+          if (m !== EMPTY) { const p = (m * 8 + (seed[i] & 7)) * 3; const hr = col & 255, hg = (col >> 8) & 255, hb = (col >> 16) & 255; col = packRGB(hr * 0.75 + PALRGB[p] * 0.25, hg * 0.75 + PALRGB[p + 1] * 0.25, hb * 0.75 + PALRGB[p + 2] * 0.25); }
+          else if (t > AMB - 2 && t < AMB + 2) col = bgc;
+          buf[i] = col; continue;
+        }
+        if (m === EMPTY) { buf[i] = bgc; continue; }
+        let r, g, b, emit = 0;
+        if (m === FIRE) {
+          let k = (life[i] * 1.9) | 0; k = k > 63 ? 63 : k; k = (k + (seed[i] & 7) - 3); k = k < 0 ? 0 : k > 63 ? 63 : k;
+          r = FIRERGB[k * 3]; g = FIRERGB[k * 3 + 1]; b = FIRERGB[k * 3 + 2]; emit = 1;
+          const a = Math.min(1, 0.35 + k / 50); r = bgr + (r - bgr) * a; g = bgg + (g - bgg) * a; b = bgb + (b - bgb) * a;
+        } else {
+          const p = (m * 8 + (seed[i] & 7)) * 3; r = PALRGB[p]; g = PALRGB[p + 1]; b = PALRGB[p + 2];
+          const e = elec[i];
+          if (m === LAMP && life[i] > 0) { const f = Math.min(1, life[i] / 20); r = 120 + 135 * f; g = 110 + 140 * f; b = 50 + 120 * f; emit = 2; }
+          else if (e === 3) { r = 225; g = 245; b = 255; emit = 3; }
+          else if (e === 2) { r = (r + 160) * 0.5 + 40; g = (g + 220) * 0.5 + 20; b = (b + 255) * 0.5; emit = 3; }
+          else if (m === CLONE && life[i] > 0) { const q = ((life[i] - 1) * 8) * 3; r = (r + PALRGB[q]) * 0.5; g = (g + PALRGB[q + 1]) * 0.5; b = (b + PALRGB[q + 2]) * 0.5; }
+          else if (m === WATER || m === SALT_WATER) { const s = SHIM[(x * 3 + y * 5 + (frame >> 1) + (seed[i] & 15)) & 63]; r += s * 0.5; g += s; b += s; }
+          else if (m === FUSE && life[i] > 0) { r = 255; g = 200; b = 90; emit = 1; }
+          else if (m === THERMITE && life[i] > 0) { r = 255; g = 245; b = 220; emit = 1; }
+          if (GLOW[m]) emit = 1;
+          const t = temp[i];
+          if (t > 480 && !GLOW[m] && m !== FIRE) { const h = hotTint(r, g, b, t); r = h[0]; g = h[1]; b = h[2]; if (t > 650) emit = 1; }
+          else if (t < -30 && m !== CRYO && m !== ICE && m !== SNOW) { const f = Math.min(0.5, (-30 - t) / 200); r += (200 - r) * f; g += (235 - g) * f; b += (255 - b) * f; }
+          const tr = TRANSLUCENT[m];
+          if (tr > 0) { r = r + (bgr - r) * tr; g = g + (bgg - g) * tr; b = b + (bgb - b) * tr; }
+        }
+        buf[i] = packRGB(r, g, b);
+        if (emit && doGlow) { const gi = (grow + (x >> 2)) * 3; const s = emit === 3 ? 1.2 : emit === 2 ? 1.6 : 1; gacc[gi] += r * s; gacc[gi + 1] += g * s; gacc[gi + 2] += b * s; }
+      }
+    }
+    if (doGlow) {
+      const gd = R.gimg.data;
+      for (let gy = y0 >> 2; gy < (y1 + 3) >> 2; gy++) for (let gx = x0 >> 2; gx < (x1 + 3) >> 2; gx++) {
+        const g = gy * GW + gx, a = g * 3, o = g * 4;
+        let rr = gacc[a] / 9, gg = gacc[a + 1] / 9, bb = gacc[a + 2] / 9;
+        gd[o] = rr > 255 ? 255 : rr; gd[o + 1] = gg > 255 ? 255 : gg; gd[o + 2] = bb > 255 ? 255 : bb; gd[o + 3] = 255;
+      }
+    }
+  }
+  R.forceFull = false;
+  if (drawn) { R.wctx.putImageData(R.img, 0, 0); if (doGlow) R.gctx.putImageData(R.gimg, 0, 0); }
+  return drawn;
+}
+
+function rCompose(overlay) {
+  const ctx = R.ctx, d = R.dpr;
+  ctx.setTransform(d, 0, 0, d, 0, 0);
+  ctx.fillStyle = '#080a0f'; ctx.fillRect(0, 0, R.cw, R.ch);
+  let sx = 0, sy = 0;
+  if (R.shake > 0.3 && R.shakeOn) { sx = (Math.random() - 0.5) * R.shake * 2; sy = (Math.random() - 0.5) * R.shake * 2; }
+  R.shake *= 0.86; if (R.shake < 0.3) R.shake = 0;
+  const ox = R.ox + sx, oy = R.oy + sy, ww = W * R.zoom, hh = H * R.zoom;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(R.wcv, ox, oy, ww, hh);
+  if (R.glow > 0 && !R.heatView) {
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.imageSmoothingEnabled = true;
+    if (R.glow > 1) { ctx.filter = 'blur(' + Math.max(2, R.zoom * 3).toFixed(1) + 'px)'; ctx.globalAlpha = 0.9; ctx.drawImage(R.gcv, ox, oy, ww, hh); ctx.filter = 'none'; }
+    ctx.globalAlpha = R.glow > 1 ? 0.35 : 0.5; ctx.drawImage(R.gcv, ox, oy, ww, hh);
+    ctx.restore();
+  }
+  ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1; ctx.strokeRect(ox - 0.5, oy - 0.5, ww + 1, hh + 1);
+  if (overlay) overlay(ctx, ox, oy);
+}
+
+// ===== Sound (synthesised with WebAudio, no files) =====
+const Snd = {
+  ctx: null, master: null, vol: 0.6, noiseBuf: null, last: {},
+  init() {
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    this.ctx = new AC(); this.master = this.ctx.createGain(); this.master.gain.value = this.vol; this.master.connect(this.ctx.destination);
+    const len = this.ctx.sampleRate * 1.5; this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = this.noiseBuf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  },
+  setVol(v) { this.vol = v; if (this.master) this.master.gain.value = v; },
+  ok(key, gap) { if (!this.ctx || this.vol <= 0) return false; const t = this.ctx.currentTime; if (this.last[key] && t - this.last[key] < gap) return false; this.last[key] = t; return true; },
+  noise(dur, freq, q, gain, type, attack) {
+    const c = this.ctx, t = c.currentTime;
+    const src = c.createBufferSource(); src.buffer = this.noiseBuf; src.playbackRate.value = 0.6 + Math.random() * 0.6;
+    const f = c.createBiquadFilter(); f.type = type || 'lowpass'; f.frequency.value = freq; f.Q.value = q || 0.7;
+    const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + (attack || 0.005)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f); f.connect(g); g.connect(this.master); src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.05);
+    return f;
+  },
+  boom(r) {
+    if (!this.ok('boom', 0.06)) return;
+    const s = Math.min(1, r / 22);
+    const f = this.noise(0.4 + s * 1.4, 300 + s * 500, 0.8, 0.25 + s * 0.6);
+    f.frequency.exponentialRampToValueAtTime(60, this.ctx.currentTime + 0.4 + s * 1.2);
+    const c = this.ctx, t = c.currentTime, o = c.createOscillator(), g = c.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(70 + 40 * (1 - s), t); o.frequency.exponentialRampToValueAtTime(30, t + 0.5 + s);
+    g.gain.setValueAtTime(0.4 * (0.4 + s), t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.6 + s);
+    o.connect(g); g.connect(this.master); o.start(t); o.stop(t + 0.7 + s);
+  },
+  zap() {
+    if (!this.ok('zap', 0.12)) return;
+    const c = this.ctx, t = c.currentTime, o = c.createOscillator(), g = c.createGain();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(900 + Math.random() * 600, t); o.frequency.exponentialRampToValueAtTime(200, t + 0.08);
+    g.gain.setValueAtTime(0.06, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+    o.connect(g); g.connect(this.master); o.start(t); o.stop(t + 0.1);
+  },
+  sizzle(n) { if (n < 3 || !this.ok('sizzle', 0.15)) return; this.noise(0.25, 4000, 1.5, Math.min(0.12, 0.02 + n * 0.002), 'highpass', 0.02); },
+  crackle(n) { if (n < 8 || !this.ok('crackle', 0.05 + 0.4 / Math.sqrt(n))) return; this.noise(0.04 + Math.random() * 0.05, 1500 + Math.random() * 2500, 2, Math.min(0.08, 0.01 + n * 0.0002), 'bandpass', 0.002); },
+  click() { if (!this.ok('click', 0.03)) return; const c = this.ctx, t = c.currentTime, o = c.createOscillator(), g = c.createGain(); o.type = 'triangle'; o.frequency.value = 660; g.gain.setValueAtTime(0.05, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05); o.connect(g); g.connect(this.master); o.start(t); o.stop(t + 0.06); },
+  chime() {
+    if (!this.ok('chime', 0.3)) return; const c = this.ctx, t = c.currentTime;
+    [523, 659, 784, 1047].forEach((f, k) => { const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t + k * 0.07); g.gain.exponentialRampToValueAtTime(0.08, t + k * 0.07 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + k * 0.07 + 0.5); o.connect(g); g.connect(this.master); o.start(t + k * 0.07); o.stop(t + k * 0.07 + 0.55); });
+  },
+  pour(kind) { if (!this.ok('pour', 0.09)) return; this.noise(0.08, kind === 1 ? 900 : 2500, 1, 0.025, kind === 1 ? 'lowpass' : 'bandpass', 0.01); },
+};
+
+// ===== Saving, loading, undo =====
+const SAVE_MAGIC = 'SPS1';
+function rleEncode(arr, out) { // arr of u16 values -> pushes [count,value] pairs
+  let i = 0; const n = arr.length;
+  while (i < n) { const v = arr[i]; let c = 1; while (i + c < n && arr[i + c] === v && c < 65535) c++; out.push(c, v); i += c; }
+}
+function serializeWorld() {
+  const out = [];
+  const t16 = new Uint16Array(N), l16 = new Uint16Array(N), m16 = new Uint16Array(N);
+  for (let i = 0; i < N; i++) {
+    m16[i] = mat[i];
+    let t = Math.round(temp[i]); if (t < -32000) t = -32000; else if (t > 32000) t = 32000; t16[i] = t + 32768;
+    l16[i] = life[i] + 32768;
+  }
+  rleEncode(m16, out); const a = out.length; rleEncode(t16, out); const b = out.length; rleEncode(l16, out);
+  const body = new Uint16Array(out);
+  const header = JSON.stringify({ v: 1, w: W, h: H, border, a, b, n: body.length });
+  return { header, body };
+}
+function u16ToB64(u16) {
+  const bytes = new Uint8Array(u16.buffer, u16.byteOffset, u16.byteLength); let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+function b64ToU16(b64) { const s = atob(b64); const bytes = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) bytes[i] = s.charCodeAt(i); return new Uint16Array(bytes.buffer); }
+function worldToString() { const { header, body } = serializeWorld(); return SAVE_MAGIC + header + '\n' + u16ToB64(body); }
+function decodeRLE(body, from, to, n, target, offset) {
+  let p = 0;
+  for (let k = from; k < to; k += 2) { const c = body[k], v = body[k + 1] - offset; for (let q = 0; q < c && p < n; q++) target[p++] = v; }
+}
+function worldFromString(str, onSize) {
+  if (!str.startsWith(SAVE_MAGIC)) throw new Error('Not a Sand Physics Sandbox save');
+  const nl = str.indexOf('\n'); const hd = JSON.parse(str.slice(SAVE_MAGIC.length, nl)); const body = b64ToU16(str.slice(nl + 1));
+  if (onSize) onSize(hd.w, hd.h); else createWorld(hd.w, hd.h);
+  border = hd.border || 0;
+  const m = new Int32Array(N), t = new Int32Array(N), l = new Int32Array(N);
+  decodeRLE(body, 0, hd.a, N, m, 0); decodeRLE(body, hd.a, hd.b, N, t, 32768); decodeRLE(body, hd.b, body.length, N, l, 32768);
+  for (let i = 0; i < N; i++) { const mm = m[i]; mat[i] = mm < NMAT ? mm : 0; temp[i] = t[i]; life[i] = l[i]; vx[i] = 0; vy[i] = 0; elec[i] = 0; lock[i] = 0; }
+  eHeads = []; eTail1 = []; eTail2 = []; wakeAll();
+}
+async function gzipString(s) {
+  if (typeof CompressionStream === 'undefined') return new Blob([s]);
+  const cs = new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'));
+  return await new Response(cs).blob();
+}
+async function gunzipBlob(blob) {
+  const head = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
+  if (head[0] === 0x1f && head[1] === 0x8b && typeof DecompressionStream !== 'undefined') {
+    const ds = blob.stream().pipeThrough(new DecompressionStream('gzip'));
+    return await new Response(ds).text();
+  }
+  return await blob.text();
+}
+
+const SLOTS = 12;
+function slotKey(n) { return 'sps_slot_' + n; }
+function slotMeta(n) { try { const s = localStorage.getItem(slotKey(n) + '_meta'); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
+function saveSlot(n, name, thumb) {
+  const data = worldToString();
+  try {
+    localStorage.setItem(slotKey(n), data);
+    localStorage.setItem(slotKey(n) + '_meta', JSON.stringify({ name, date: Date.now(), thumb, w: W, h: H, size: data.length }));
+    return true;
+  } catch (e) { return false; }
+}
+function loadSlot(n, onSize) { const s = localStorage.getItem(slotKey(n)); if (!s) return false; worldFromString(s, onSize); return true; }
+function deleteSlot(n) { localStorage.removeItem(slotKey(n)); localStorage.removeItem(slotKey(n) + '_meta'); }
+
+// Undo: whole-world snapshots before each stroke
+const UNDO = { stack: [], max: 8 };
+function pushUndo() {
+  UNDO.max = N > 600000 ? 4 : N > 300000 ? 6 : 10;
+  UNDO.stack.push({ w: W, h: H, mat: mat.slice(), temp: temp.slice(), life: life.slice(), lock: lock.slice() });
+  while (UNDO.stack.length > UNDO.max) UNDO.stack.shift();
+}
+function popUndo() {
+  const s = UNDO.stack.pop(); if (!s) return false;
+  if (s.w !== W || s.h !== H) return false;
+  mat.set(s.mat); temp.set(s.temp); life.set(s.life); lock.set(s.lock); vx.fill(0); vy.fill(0); elec.fill(0);
+  eHeads = []; eTail1 = []; eTail2 = []; wakeAll(); return true;
+}
+
+// ===== Interface: settings, panels, modals, achievements =====
+const $ = id => document.getElementById(id);
+function el(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+const store = {
+  get(k, d) { try { const s = localStorage.getItem(k); return s == null ? d : JSON.parse(s); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
+};
+
+const ICON = {
+  play: '<path d="M7 4l13 8-13 8z"/>', pause: '<path d="M8 5v14M16 5v14"/>', step: '<path d="M5 5l9 7-9 7zM18 5v14"/>',
+  undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-4"/>', trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+  thermo: '<path d="M14 14.8V4a2 2 0 10-4 0v10.8a4 4 0 104 0z"/>', scene: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/>',
+  flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>', disk: '<path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/>',
+  star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 114 2c-1 .7-1.5 1.2-1.5 2.5M12 17h.01"/>',
+  brush: '<path d="M15 4l5 5L9 20H4v-5z"/><path d="M13 6l5 5"/>', line: '<path d="M5 19L19 5"/><circle cx="5" cy="19" r="1.6"/><circle cx="19" cy="5" r="1.6"/>',
+  rect: '<rect x="4" y="6" width="16" height="12" rx="1"/>', circle: '<circle cx="12" cy="12" r="8"/>',
+  eraser: '<path d="M8 20h12M5 15l9-9 5 5-9 9H8z"/>', pick: '<path d="M14 4l6 6-2 2-6-6zM13 9l-8 8v3h3l8-8"/>',
+  heat: '<path d="M12 3c1 4 6 6 6 11a6 6 0 01-12 0c0-3 2-4 2-7 2 1 3 3 3 5 1-3 1-6 1-9z"/>',
+  cool: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9 4l3 2 3-2M9 20l3-2 3 2"/>',
+  push: '<path d="M3 8h11a3 3 0 10-3-3M3 12h15a3 3 0 11-3 3M3 16h7"/>',
+  boom: '<path d="M12 2l2 6 6-3-3 6 5 2-6 2 3 6-6-3-1 6-2-6-6 3 3-6-5-2 6-2-3-6 6 3z"/>',
+  spark: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>', fit: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+};
+function svg(n) { return '<svg viewBox="0 0 24 24">' + ICON[n] + '</svg>'; }
+
+// ---- settings ----
+const IS_TOUCH = typeof matchMedia !== 'undefined' && matchMedia('(pointer:coarse)').matches;
+const LOWEND = (navigator.hardwareConcurrency || 4) <= 4 || (navigator.deviceMemory && navigator.deviceMemory <= 4) || /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) || IS_TOUCH;
+const WORLD_SIZES = [[400, 225, 'Small'], [600, 338, 'Medium'], [800, 450, 'Large'], [1200, 675, 'Huge'], [1600, 900, 'Giant']];
+const SET = Object.assign({ size: LOWEND ? 1 : 2, quality: 'auto', glow: true, shake: true, particles: true, volume: 0.5, showFps: false, perf: 'balanced', border: 0, wheel: 'brush' }, store.get('sps_settings', {}));
+function saveSettings() { store.set('sps_settings', SET); }
+const PERF = { ema: 6, autoGlow: LOWEND ? 1 : 2, slow: 0, fps: 0, frames: 0, lastSec: 0, notified: false };
+function applyQuality() {
+  if (!SET.glow) R.glow = 0;
+  else if (SET.quality === 'high') R.glow = 2; else if (SET.quality === 'medium') R.glow = 1; else if (SET.quality === 'low') R.glow = 0;
+  else R.glow = PERF.autoGlow;
+  R.shakeOn = SET.shake; Snd.setVol(SET.volume); R.forceFull = true; UI.needsDraw = true;
+  $('fps').style.display = SET.showFps ? '' : 'none';
+}
+
+// ---- UI state ----
+const TOOLS = [
+  { id: 'brush', name: 'Brush', icon: 'brush', key: 'b', grp: 0, draw: 1 },
+  { id: 'line', name: 'Line', icon: 'line', key: 'l', grp: 0, draw: 1, shape: 1 },
+  { id: 'rect', name: 'Box', icon: 'rect', key: 'r', grp: 0, draw: 1, shape: 1 },
+  { id: 'circle', name: 'Disc', icon: 'circle', key: 'c', grp: 0, draw: 1, shape: 1 },
+  { id: 'erase', name: 'Eraser', icon: 'eraser', key: 'e', grp: 0 },
+  { id: 'pick', name: 'Pick', icon: 'pick', key: 'i', grp: 0 },
+  { id: 'heat', name: 'Heat', icon: 'heat', key: 't', grp: 1, fx: 1 },
+  { id: 'cool', name: 'Cool', icon: 'cool', key: 'y', grp: 1, fx: 1 },
+  { id: 'push', name: 'Push', icon: 'push', key: 'p', grp: 1, fx: 1 },
+  { id: 'explode', name: 'Boom', icon: 'boom', key: 'x', grp: 1, fx: 1 },
+  { id: 'spark', name: 'Spark', icon: 'spark', key: 'k', grp: 1, fx: 1 },
+];
+const TOOL = {}; TOOLS.forEach(t => TOOL[t.id] = t);
+const UI = {
+  tool: 'brush', mat: SAND, size: 8, shape: 'circle', overwrite: false, replaceOnly: false, replaceTarget: -1,
+  cat: 0, recent: store.get('sps_recent', [SAND, WATER, FIRE, WOOD, LAVA, TNT, WIRE, BATTERY, SEED]).filter(m => m > 0 && m < NMAT),
+  paused: false, speed: 1, stepOnce: false, ch: null, sandboxBackup: null, needsDraw: true, modal: false,
+  counts: null, fire: 0, hoverMat: -1,
+};
+function toolAllowed(id) {
+  const t = TOOL[id]; if (!UI.ch || !t.fx) return true;
+  return (UI.ch.def.tools || []).indexOf(id) >= 0;
+}
+function matAllowed(m) { return !UI.ch || UI.ch.budget[m] != null; }
+
+// ---- top bar ----
+function buildTop() {
+  const setB = (id, icon, label) => { $(id).innerHTML = svg(icon) + (label ? '<span class="lbl">' + label + '</span>' : ''); };
+  setB('bStep', 'step'); setB('bUndo', 'undo'); setB('bClear', 'trash'); setB('bHeat', 'thermo', 'Heat view');
+  setB('bPresets', 'scene', 'Scenes'); setB('bChal', 'flag', 'Challenges'); setB('bSaves', 'disk', 'Saves'); setB('bDisc', 'star', 'Discoveries');
+  setB('bSettings', 'gear'); setB('bHelp', 'help');
+  const sp = $('speeds'); sp.innerHTML = '';
+  [0.25, 0.5, 1, 2, 4].forEach(s => { const b = el('button', 'tb spd', (s < 1 ? (s === 0.25 ? '¼' : '½') : s) + '×'); b.title = 'Simulation speed ' + s + 'x'; b.dataset.s = s; b.onclick = () => { UI.speed = s; refreshTop(); Snd.click(); }; sp.append(b); });
+  $('bPlay').onclick = () => { togglePause(); };
+  $('bStep').onclick = () => { UI.paused = true; UI.stepOnce = true; refreshTop(); };
+  $('bUndo').onclick = () => doUndo();
+  $('bClear').onclick = () => doClear();
+  $('bHeat').onclick = () => toggleHeat();
+  $('bPresets').onclick = () => showPresets();
+  $('bChal').onclick = () => showChallenges();
+  $('bSaves').onclick = () => showSaves();
+  $('bDisc').onclick = () => showDisc(0);
+  $('bSettings').onclick = () => showSettings();
+  $('bHelp').onclick = () => showHelp();
+  $('mClose').onclick = () => closeModal();
+  $('modal').addEventListener('pointerdown', e => { if (e.target === $('modal')) closeModal(); });
+  refreshTop();
+}
+function refreshTop() {
+  $('bPlay').innerHTML = svg(UI.paused ? 'play' : 'pause') + '<span class="lbl">' + (UI.paused ? 'Play' : 'Pause') + '</span>';
+  $('bPlay').classList.toggle('on', UI.paused);
+  for (const b of $('speeds').children) b.classList.toggle('on', +b.dataset.s === UI.speed);
+  $('bHeat').classList.toggle('on', R.heatView);
+  $('bClear').title = UI.ch ? 'Restart the challenge' : 'Clear the world';
+}
+function togglePause() { UI.paused = !UI.paused; refreshTop(); }
+function toggleHeat() { R.heatView = !R.heatView; R.forceFull = true; UI.needsDraw = true; refreshTop(); refreshTools(); }
+
+// ---- tool panel ----
+function buildTools() {
+  const t = $('tools'); t.innerHTML = '';
+  const grid = grp => { const g = el('div', 'tgrid'); for (const d of TOOLS) if (d.grp === grp) { const b = el('button', 'tool', svg(d.icon) + '<span>' + d.name + '</span>'); b.title = d.name + ' (' + d.key.toUpperCase() + ')'; b.dataset.t = d.id; b.onclick = () => setTool(d.id); g.append(b); } return g; };
+  t.append(el('div', 'sec', 'Draw'), grid(0), el('div', 'sec', 'Effects'), grid(1));
+  t.append(el('div', 'sec', 'Size'));
+  const sz = el('div', 'size', '<input type="range" min="1" max="60" id="sizeIn"><b id="sizeVal"></b>'); t.append(sz);
+  t.append(el('div', 'sec', 'Shape'));
+  const seg = el('div', 'seg'); [['circle', 'Round'], ['square', 'Square'], ['spray', 'Spray']].forEach(([k, n]) => { const b = el('button', '', n); b.dataset.k = k; b.onclick = () => { UI.shape = k; refreshTools(); }; seg.append(b); }); t.append(seg);
+  t.append(el('div', 'sec', 'Options'));
+  const ck = (id, label, title) => { const l = el('label', 'chk', '<input type="checkbox" id="' + id + '"> ' + label); l.title = title; t.append(l); };
+  ck('optOver', 'Paint over', 'Paint over existing material instead of only filling empty space');
+  ck('optRepl', 'Replace only', 'Only change the material you start the stroke on');
+  ck('optHeat', 'Heat view', 'Show temperatures instead of colors (H)');
+  t.append(el('div', 'sec', 'World'));
+  const st = el('div', '', ''); st.id = 'stats'; st.style.cssText = 'font-size:11px;color:var(--muted);line-height:1.5;padding:0 2px'; t.append(st);
+  const fit = el('button', 'btn', 'Fit view'); fit.style.cssText = 'height:26px;font-size:12px;margin-top:4px'; fit.title = 'Reset zoom (F)'; fit.onclick = () => { rFit(); UI.needsDraw = true; }; t.append(fit);
+  $('sizeIn').oninput = e => { UI.size = +e.target.value; refreshTools(); };
+  $('optOver').onchange = e => { UI.overwrite = e.target.checked; };
+  $('optRepl').onchange = e => { UI.replaceOnly = e.target.checked; };
+  $('optHeat').onchange = () => toggleHeat();
+  refreshTools();
+}
+function setTool(id) {
+  if (!toolAllowed(id)) { toast('Not in this challenge', 'This puzzle only allows the tools that are lit up.'); return; }
+  UI.tool = id; refreshTools(); Snd.click();
+}
+function refreshTools() {
+  for (const b of document.querySelectorAll('.tool')) { b.classList.toggle('on', b.dataset.t === UI.tool); b.classList.toggle('dis', !toolAllowed(b.dataset.t)); }
+  $('sizeIn').value = UI.size; $('sizeVal').textContent = UI.size;
+  for (const b of document.querySelectorAll('.seg button')) b.classList.toggle('on', b.dataset.k === UI.shape);
+  $('optOver').checked = UI.overwrite; $('optRepl').checked = UI.replaceOnly; $('optHeat').checked = R.heatView;
+  UI.needsDraw = true;
+}
+
+// ---- material bar ----
+const ICON_CACHE = {};
+function matIconURL(m) {
+  if (ICON_CACHE[m]) return ICON_CACHE[m];
+  const c = document.createElement('canvas'); c.width = 12; c.height = 12; const x = c.getContext('2d'); const im = x.createImageData(12, 12); const d = new Uint32Array(im.data.buffer);
+  let s = m * 7919 + 13;
+  for (let y = 0; y < 12; y++) for (let k = 0; k < 12; k++) {
+    s = (s * 1103515245 + 12345) & 0x7fffffff; const v = (s >> 8) & 7;
+    let col;
+    if (m === FIRE) { let f = Math.round((1 - y / 12) * 50 + v * 2); f = f < 0 ? 0 : f > 63 ? 63 : f; col = FIREPAL[f]; }
+    else if (m === SPARK) col = v < 3 ? packRGB(255, 255, 255) : v < 6 ? packRGB(200, 235, 255) : packRGB(30, 34, 46);
+    else if (TYPE[m] === TY_GAS && v > 4) col = packRGB(30, 34, 46);
+    else col = PAL[m * 8 + v];
+    d[y * 12 + k] = col;
+  }
+  x.putImageData(im, 0, 0); return (ICON_CACHE[m] = c.toDataURL());
+}
+function catList() {
+  if (UI.ch) return [{ name: 'Allowed', ids: Object.keys(UI.ch.budget).map(Number) }];
+  return CATEGORIES;
+}
+function buildMats() {
+  const cats = catList(); if (UI.cat >= cats.length) UI.cat = 0;
+  const ce = $('cats'); ce.innerHTML = '';
+  cats.forEach((c, k) => { const b = el('button', 'cat' + (k === UI.cat ? ' on' : ''), c.name); b.onclick = () => { UI.cat = k; buildMats(); }; ce.append(b); });
+  const me = $('mats'); me.innerHTML = '';
+  for (const m of cats[UI.cat].ids) {
+    const b = el('button', 'mat', '<canvas></canvas>'); b.dataset.m = m;
+    b.innerHTML = '<img src="' + matIconURL(m) + '" style="width:22px;height:22px;border-radius:5px;image-rendering:pixelated"><span>' + esc(MATS[m].name) + '</span>' + (UI.ch ? '<span class="bud"></span>' : '');
+    b.title = MATS[m].desc || '';
+    b.onclick = () => selectMat(m);
+    b.onmouseenter = () => showDesc(m); b.onmouseleave = () => showDesc(UI.mat);
+    me.append(b);
+  }
+  refreshMats();
+}
+function refreshMats() {
+  for (const b of $('mats').children) {
+    const m = +b.dataset.m; b.classList.toggle('on', m === UI.mat);
+    if (UI.ch) { const v = UI.ch.budget[m]; const s = b.querySelector('.bud'); if (s) s.textContent = v; b.classList.toggle('empty', !(v > 0)); }
+  }
+  const r = $('recent'); r.innerHTML = '';
+  const list = UI.ch ? Object.keys(UI.ch.budget).map(Number) : UI.recent;
+  list.slice(0, 9).forEach((m, k) => { const d = el('button', 'rc', '<img src="' + matIconURL(m) + '" style="width:100%;height:100%;image-rendering:pixelated"><span>' + (k + 1) + '</span>'); d.title = MATS[m].name + ' (' + (k + 1) + ')'; d.onclick = () => selectMat(m); if (m === UI.mat) d.style.borderColor = 'var(--accent)'; r.append(d); });
+  showDesc(UI.mat);
+}
+function showDesc(m) {
+  const d = MATS[m]; if (!d) return;
+  let extra = '';
+  if (UI.ch && UI.ch.budget[m] != null) extra = ' <span style="color:var(--accent2)">' + UI.ch.budget[m] + ' left</span>';
+  $('desc').innerHTML = '<b>' + esc(d.name) + '</b> · ' + esc(d.desc || '') + extra;
+}
+function selectMat(m) {
+  if (!matAllowed(m)) return;
+  UI.mat = m;
+  if (!UI.ch) { UI.recent = [m].concat(UI.recent.filter(x => x !== m)).slice(0, 9); store.set('sps_recent', UI.recent); }
+  if (!TOOL[UI.tool].draw) UI.tool = 'brush';
+  refreshMats(); refreshTools(); Snd.click();
+}
+
+// ---- toasts & banner ----
+function toast(title, sub, cls) {
+  const t = $('toasts'); const d = el('div', 'toast' + (cls ? ' ' + cls : ''), '<b>' + esc(title) + '</b>' + (sub ? '<span>' + esc(sub) + '</span>' : ''));
+  t.append(d); while (t.children.length > 4) t.firstChild.remove();
+  setTimeout(() => { d.style.transition = 'opacity .4s'; d.style.opacity = '0'; setTimeout(() => d.remove(), 450); }, 3600);
+}
+function showBanner(title, text, buttons) {
+  const b = $('banner'); b.innerHTML = ''; const box = el('div', 'mbox', '<h2>' + esc(title) + '</h2><p>' + esc(text) + '</p>');
+  const row = el('div', '', ''); row.style.cssText = 'display:flex;gap:8px;justify-content:center;flex-wrap:wrap';
+  buttons.forEach(([label, fn, pri]) => { const x = el('button', 'btn' + (pri ? ' pri' : ''), esc(label)); x.onclick = fn; row.append(x); });
+  box.append(row); b.append(box); b.style.display = 'flex';
+}
+function hideBanner() { $('banner').style.display = 'none'; }
+
+// ---- modals ----
+function openModal(title, body) { $('mTitle').textContent = title; const b = $('mBody'); b.innerHTML = ''; b.append(body); $('modal').classList.add('show'); UI.modal = true; }
+function closeModal() { $('modal').classList.remove('show'); UI.modal = false; }
+
+function showPresets() {
+  const body = el('div', '');
+  if (UI.ch) body.append(el('p', 'hint', 'Loading a scene leaves the challenge.'));
+  const cards = el('div', 'cards');
+  for (const p of PRESETS) { const c = el('button', 'card', '<b>' + esc(p.name) + '</b><span>' + esc(p.desc) + '</span>'); c.onclick = () => { closeModal(); loadPreset(p.id); }; cards.append(c); }
+  const blank = el('button', 'card', '<b>Empty world</b><span>A blank canvas with a floor.</span>'); blank.onclick = () => { closeModal(); loadPreset('blank'); }; cards.append(blank);
+  body.append(cards);
+  openModal('Scenes', body);
+}
+function showChallenges() {
+  const done = store.get('sps_chal', []);
+  const body = el('div', '');
+  body.append(el('p', 'hint', done.length + ' of ' + CHALLENGES.length + ' solved. Each puzzle gives you a few materials in limited amounts. The scene itself is locked.'));
+  body.lastChild.style.marginBottom = '12px';
+  const cards = el('div', 'cards');
+  CHALLENGES.forEach((c, k) => {
+    const mats = Object.keys(c.mats).map(m => MATS[m].name + ' ' + c.mats[m]).join(', ');
+    const d = el('button', 'card' + (done.indexOf(c.id) >= 0 ? ' done' : ''), '<b>' + (k + 1) + '. ' + esc(c.name) + '</b><span>' + esc(c.desc) + '</span><span style="color:var(--accent2)">' + esc(mats) + (c.tools ? ', ' + c.tools.join(', ') + ' tool' : '') + '</span>');
+    d.onclick = () => startChallenge(k); cards.append(d);
+  });
+  body.append(cards); openModal('Challenges', body);
+}
+function makeThumb(w, h) {
+  const hv = R.heatView; R.heatView = false; R.forceFull = true; rDrawChunks();
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
+  x.fillStyle = '#0e111a'; x.fillRect(0, 0, w, h);
+  const z = Math.min(w / W, h / H); x.imageSmoothingEnabled = true; x.drawImage(R.wcv, (w - W * z) / 2, (h - H * z) / 2, W * z, H * z);
+  R.heatView = hv; R.forceFull = true; UI.needsDraw = true;
+  return c.toDataURL('image/jpeg', 0.72);
+}
+function showSaves() {
+  const body = el('div', '');
+  if (UI.ch) { body.append(el('p', 'hint', 'Saving is for the sandbox. Leave the challenge first.')); openModal('Saves', body); return; }
+  const top = el('div', '', ''); top.style.cssText = 'display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap';
+  top.innerHTML = '<input type="text" id="saveName" maxlength="40" placeholder="Name this world" style="flex:1;min-width:160px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:7px;height:32px;padding:0 10px;font:inherit">';
+  const exp = el('button', 'btn', 'Export file'); exp.onclick = exportWorld;
+  const imp = el('button', 'btn', 'Import file'); imp.onclick = () => $('fileIn').click();
+  top.append(exp, imp); body.append(top);
+  const cards = el('div', 'cards');
+  for (let n = 0; n < SLOTS; n++) {
+    const meta = slotMeta(n);
+    const c = el('div', 'card');
+    if (meta) {
+      c.innerHTML = '<img src="' + meta.thumb + '"><b>' + esc(meta.name) + '</b><span>' + new Date(meta.date).toLocaleString() + ' · ' + meta.w + '×' + meta.h + '</span>';
+    } else c.innerHTML = '<div style="aspect-ratio:16/9;border-radius:6px;background:#0b0e14;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px">Empty slot ' + (n + 1) + '</div><b style="color:var(--muted)">Slot ' + (n + 1) + '</b>';
+    const row = el('div', ''); row.style.cssText = 'display:flex;gap:4px;margin-top:4px';
+    const sv = el('button', 'btn' + (meta ? '' : ' pri'), meta ? 'Overwrite' : 'Save here'); sv.style.cssText = 'height:26px;padding:0 8px;font-size:12px';
+    sv.onclick = () => {
+      const name = ($('saveName').value || '').trim() || (meta && sv.dataset.armed ? meta.name : 'World ' + (n + 1));
+      if (meta && !sv.dataset.armed) { sv.dataset.armed = 1; sv.textContent = 'Tap again'; return; }
+      if (saveSlot(n, name, makeThumb(192, 108))) { toast('Saved', name); unlock('save'); showSaves(); }
+      else toast('Could not save', 'Browser storage is full. Delete a slot or export to a file instead.');
+    };
+    row.append(sv);
+    if (meta) {
+      const ld = el('button', 'btn', 'Load'); ld.style.cssText = sv.style.cssText;
+      ld.onclick = () => { pushUndo(); try { loadSlot(n, (w, h) => setWorldSize(w, h, false)); closeModal(); toast('Loaded', meta.name); afterWorldChange(); } catch (e) { toast('Could not load', String(e.message || e)); } };
+      const dl = el('button', 'btn red', 'Delete'); dl.style.cssText = sv.style.cssText;
+      dl.onclick = () => { if (!dl.dataset.armed) { dl.dataset.armed = 1; dl.textContent = 'Sure?'; return; } deleteSlot(n); showSaves(); };
+      row.append(ld, dl);
+    }
+    c.append(row); cards.append(c);
+  }
+  body.append(cards);
+  body.append(el('p', 'hint', 'Slots live in this browser. Export a file to keep a world safe or share it.'));
+  openModal('Saves', body);
+}
+async function exportWorld() {
+  try {
+    const name = (($('saveName') && $('saveName').value) || 'my-world').trim().replace(/[^\w\- ]+/g, '').replace(/\s+/g, '-') || 'my-world';
+    const blob = await gzipString(worldToString());
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name + '.sandbox'; document.body.append(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    toast('Exported', name + '.sandbox (' + Math.max(1, Math.round(blob.size / 1024)) + ' KB)');
+  } catch (e) { toast('Export failed', String(e.message || e)); }
+}
+async function importWorld(file) {
+  try {
+    const s = await gunzipBlob(file);
+    if (UI.ch) exitChallenge(true);
+    pushUndo(); worldFromString(s, (w, h) => setWorldSize(w, h, false)); closeModal(); toast('Imported', file.name); afterWorldChange();
+  } catch (e) { toast('Import failed', 'That file is not a Sand Physics Sandbox world.'); }
+}
+
+// ---- discoveries & achievements ----
+const ACH = [
+  ['firstPaint', 'First grains', 'Place your first material.'],
+  ['obsidian', 'Volcanic glass', 'Make obsidian.'],
+  ['glass', 'Glassblower', 'Melt sand into glass.'],
+  ['bigBoom', 'Big bang', 'Set off C4.'],
+  ['chain50', 'Chain reaction', 'Set off 50 explosions within three seconds.'],
+  ['lamp', 'Bright idea', 'Light a lamp with electricity.'],
+  ['garden', 'Gardener', 'Grow a flower.'],
+  ['meltMetal', 'Foundry', 'Melt metal into liquid.'],
+  ['thermite', 'Hotter than hot', 'Burn thermite.'],
+  ['rain', 'Weather maker', 'Make it rain.'],
+  ['fire1000', 'Inferno', 'Have 1,000 cells of fire burning at once.'],
+  ['flood', 'Flood', 'Have 50,000 cells of water at once.'],
+  ['cells100k', 'Busy world', 'Have 100,000 cells of material at once.'],
+  ['disc10', 'Curious', 'Find 10 discoveries.'],
+  ['disc20', 'Scientist', 'Find 20 discoveries.'],
+  ['discAll', 'Know-it-all', 'Find every discovery.'],
+  ['chal1', 'Puzzler', 'Solve a challenge.'],
+  ['chal5', 'Problem solver', 'Solve 5 challenges.'],
+  ['chalAll', 'Master builder', 'Solve every challenge.'],
+  ['save', 'Collector', 'Save a world to a slot.'],
+  ['tourist', 'Tourist', 'Load every scene.'],
+  ['giant', 'Big world', 'Play on the Giant world size.'],
+];
+const ACH_GOT = new Set(store.get('sps_ach', []));
+function unlock(id) {
+  if (ACH_GOT.has(id)) return; const a = ACH.find(x => x[0] === id); if (!a) return;
+  ACH_GOT.add(id); store.set('sps_ach', [...ACH_GOT]);
+  toast('Achievement: ' + a[1], a[2], 'ach'); Snd.chime();
+}
+const DISC_ACH = { obsidian: 'obsidian', glass: 'glass', c4: 'bigBoom', lamp: 'lamp', bloom: 'garden', meltmetal: 'meltMetal', thermite: 'thermite', rain: 'rain' };
+function loadDiscoveries() { const got = store.get('sps_disc', []); for (const k of got) if (DISC_ID[k] != null) DISC_FOUND[DISC_ID[k]] = 1; }
+function onDiscover(k) {
+  const d = DISCOVERIES[k];
+  store.set('sps_disc', DISCOVERIES.filter((x, i) => DISC_FOUND[i]).map(x => x[0]));
+  toast('New discovery: ' + d[1], d[2]); Snd.chime();
+  if (DISC_ACH[d[0]]) unlock(DISC_ACH[d[0]]);
+  let n = 0; for (let i = 0; i < DISC_FOUND.length; i++) n += DISC_FOUND[i];
+  if (n >= 10) unlock('disc10'); if (n >= 20) unlock('disc20'); if (n >= DISCOVERIES.length) unlock('discAll');
+}
+function showDisc(tab) {
+  const body = el('div', '');
+  const tabs = el('div', 'tabs'); ['Discoveries', 'Achievements'].forEach((n, k) => { const b = el('button', k === tab ? 'on' : '', n); b.onclick = () => showDisc(k); tabs.append(b); }); body.append(tabs);
+  const list = el('div', 'list');
+  if (tab === 0) {
+    let n = 0; for (let i = 0; i < DISC_FOUND.length; i++) n += DISC_FOUND[i];
+    body.append(el('p', 'hint', n + ' of ' + DISCOVERIES.length + ' reactions found. Undiscovered ones show a hint.')); body.lastChild.style.marginBottom = '10px';
+    DISCOVERIES.forEach((d, i) => { const got = DISC_FOUND[i]; list.append(el('div', 'row' + (got ? '' : ' lockd'), '<span class="ic">' + (got ? '✓' : '?') + '</span><div><b>' + (got ? esc(d[1]) : '???') + '</b><span>' + esc(d[2]) + '</span></div>')); });
+  } else {
+    body.append(el('p', 'hint', ACH_GOT.size + ' of ' + ACH.length + ' unlocked.')); body.lastChild.style.marginBottom = '10px';
+    ACH.forEach(a => { const got = ACH_GOT.has(a[0]); list.append(el('div', 'row' + (got ? '' : ' lockd'), '<span class="ic">' + (got ? '★' : '☆') + '</span><div><b>' + esc(a[1]) + '</b><span>' + esc(a[2]) + '</span></div>')); });
+  }
+  body.append(list); openModal('Discoveries & achievements', body);
+}
+
+// ---- settings ----
+function showSettings() {
+  const body = el('div', ''); const g = el('div', 'set');
+  const sel = (label, key, opts, onch) => {
+    g.append(el('label', '', label)); const s = el('select', '');
+    opts.forEach(([v, n]) => { const o = el('option', '', esc(n)); o.value = v; if (String(SET[key]) === String(v)) o.selected = true; s.append(o); });
+    s.onchange = () => { const v = s.value; SET[key] = /^-?\d+(\.\d+)?$/.test(v) ? +v : v === 'true' ? true : v === 'false' ? false : v; saveSettings(); if (onch) onch(); applyQuality(); };
+    g.append(s);
+  };
+  sel('World size', 'size', WORLD_SIZES.map((s, k) => [k, s[2] + ' (' + s[0] + '×' + s[1] + ')']), () => { if (UI.ch) { toast('World size', 'Applies when you leave the challenge.'); return; } const s = WORLD_SIZES[SET.size]; setWorldSize(s[0], s[1], true); afterWorldChange(); if (SET.size === 4) unlock('giant'); toast('World resized', s[0] + ' × ' + s[1] + ' cells. Bigger worlds need a faster computer.'); });
+  sel('Graphics quality', 'quality', [['auto', 'Auto (adjusts to your computer)'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low (fastest)']], () => { PERF.autoGlow = LOWEND ? 1 : 2; });
+  sel('Glow', 'glow', [[true, 'On'], [false, 'Off']]);
+  sel('Screen shake', 'shake', [[true, 'On'], [false, 'Off']]);
+  sel('Explosion particles', 'particles', [[true, 'On'], [false, 'Off']]);
+  sel('Frame rate', 'perf', [['balanced', 'Smooth (up to 60 fps)'], ['saver', 'Battery saver (30 fps)']]);
+  sel('World edges', 'border', [[0, 'Closed walls'], [1, 'Open top and floor'], [2, 'Wrap around']], () => { if (!UI.ch) { border = SET.border; wakeAll(); } });
+  sel('Mouse wheel', 'wheel', [['brush', 'Changes brush size (Ctrl zooms)'], ['zoom', 'Zooms (Ctrl changes size)']]);
+  sel('FPS counter', 'showFps', [[false, 'Hidden'], [true, 'Shown']]);
+  g.append(el('label', '', 'Volume'));
+  const v = el('input', ''); v.type = 'range'; v.min = 0; v.max = 1; v.step = 0.05; v.value = SET.volume; v.oninput = () => { SET.volume = +v.value; Snd.init(); applyQuality(); saveSettings(); }; v.onchange = () => Snd.chime(); g.append(v);
+  body.append(g);
+  body.append(el('p', 'hint', 'Detected ' + (LOWEND ? 'a lighter device, so lighter defaults are on.' : 'a desktop-class device.') + ' Auto quality lowers the glow if frames take too long. Settings are saved in this browser.'));
+  const rs = el('button', 'btn red', 'Reset progress'); rs.style.marginTop = '12px';
+  rs.onclick = () => { if (!rs.dataset.armed) { rs.dataset.armed = 1; rs.textContent = 'Tap again to erase discoveries, achievements and solved challenges'; return; } ['sps_disc', 'sps_ach', 'sps_chal', 'sps_presets'].forEach(k => localStorage.removeItem(k)); DISC_FOUND.fill(0); ACH_GOT.clear(); toast('Progress reset', 'Discoveries, achievements and challenges start fresh.'); closeModal(); };
+  body.append(rs);
+  openModal('Settings', body);
+}
+function showHelp() {
+  const rows = [
+    ['Left click / drag', 'Paint with the selected material and tool'], ['Right click / drag', 'Erase'], ['Mouse wheel', 'Brush size (hold Ctrl to zoom)'],
+    ['Middle drag, Alt + drag', 'Move around when zoomed in'], ['Space', 'Pause or play'], ['.', 'Step one frame'], ['1 to 9', 'Recent materials'],
+    ['[ and ]', 'Smaller or bigger brush'], ['B L R C E I', 'Brush, line, box, disc, eraser, pick'], ['T Y P X K', 'Heat, cool, push, boom, spark'],
+    ['H', 'Heat view'], ['F', 'Fit the whole world on screen'], ['+ and -', 'Zoom'], ['Ctrl + Z', 'Undo the last stroke'], ['Ctrl + S', 'Open saves'],
+    ['Touch', 'One finger paints, two fingers pinch to zoom and pan'],
+  ];
+  const body = el('div', '', '<table class="help">' + rows.map(r => '<tr><td>' + esc(r[0]) + '</td><td>' + esc(r[1]) + '</td></tr>').join('') + '</table>' +
+    '<p class="hint">Tips: lava plus water makes obsidian. Wire carries power from batteries to lamps and explosives. Seeds sprout on wet sand. C4 ignores fire, so spark it. Push sends loose material flying in the direction you drag. Paint over lets you draw on top of things; Replace only swaps just the material you start on.</p>');
+  openModal('How to play', body);
+}
+
+// ---- challenge HUD ----
+function buildHud() {
+  const box = $('chal'); const c = UI.ch;
+  if (!c) { box.style.display = 'none'; return; }
+  box.style.display = 'block';
+  box.innerHTML = '<h3>' + svg('flag').replace('<svg', '<svg style="width:16px;height:16px;fill:none;stroke:var(--accent);stroke-width:2"') + 'Challenge ' + (c.idx + 1) + ': ' + esc(c.def.name) + '<span style="flex:1"></span><button class="btn" id="chMin" style="height:22px;padding:0 8px;font-size:11px">' + (c.min ? 'Show' : 'Hide') + '</button></h3>' +
+    (c.min ? '' : '<p>' + esc(c.def.desc) + '</p>') + '<div class="bar"><i id="chBar"></i></div><div class="lab"><span id="chLab"></span><span id="chHold"></span></div>' +
+    (c.min ? '' : '<div class="btns"><button class="btn" id="chRe">Restart</button><button class="btn red" id="chEx">Back to sandbox</button></div>');
+  $('chMin').onclick = () => { c.min = !c.min; buildHud(); };
+  if (!c.min) { $('chRe').onclick = () => startChallenge(c.idx); $('chEx').onclick = () => exitChallenge(); }
+  updateHud();
+}
+function updateHud() {
+  const c = UI.ch; if (!c || !$('chBar')) return;
+  $('chBar').style.width = Math.round(c.p * 100) + '%';
+  $('chLab').textContent = c.label || 'Get started';
+  $('chHold').textContent = c.p >= 1 && c.needHold > 0 && c.state === 'play' ? 'Hold it…' : '';
+}
+
+// ===== Tools, input, challenges and the main loop =====
+const P = { down: false, btn: 0, tool: 'brush', sx: 0, sy: 0, wx: 0, wy: 0, lwx: 0, lwy: 0, x0: 0, y0: 0, inside: false, pointers: new Map(), pinch: null, pan: null, hold: 0, pdx: 0, pdy: 0, placed: 0, lastPour: 0, hoverT: 0 };
+const PARTS = [];
+
+// ---- painting helpers ----
+function canPaint(i, m) {
+  if (lock[i]) return false;
+  const c = mat[i];
+  if (c === m && m !== CLONE) return false;
+  if (UI.replaceOnly && UI.replaceTarget > 0) return c === UI.replaceTarget;
+  if (UI.overwrite) return true;
+  if (c === EMPTY) return true;
+  const tc = TYPE[c], tm = TYPE[m];
+  return (tc === TY_GAS || tc === TY_ENERGY) && tm !== TY_GAS && tm !== TY_ENERGY;
+}
+function putCell(i, x, y, m) {
+  if (UI.ch) { const b = UI.ch.budget[m]; if (!(b > 0)) return false; UI.ch.budget[m] = b - 1; UI.ch.bDirty = true; }
+  placeCell(i, m); wakeXY(x, y); STATS.placed++; P.placed++;
+  return true;
+}
+function eraseCell(i, x, y) {
+  const m = mat[i];
+  if (lock[i] || m === EMPTY) return false;
+  if (UI.replaceOnly && UI.replaceTarget > 0 && m !== UI.replaceTarget) return false;
+  if (UI.ch && UI.ch.budget[m] != null && UI.ch.budget[m] < UI.ch.max[m]) { UI.ch.budget[m]++; UI.ch.bDirty = true; }
+  eraseXY(i, x, y); temp[i] = AMB; return true;
+}
+// Calls fn(x, y, i) for each in-bounds cell of the brush centred on world point (cx, cy)
+function footprint(cx, cy, size, shape, fn) {
+  const ix = Math.floor(cx), iy = Math.floor(cy);
+  if (size <= 1) { if (ix >= 0 && iy >= 0 && ix < W && iy < H) fn(ix, iy, iy * W + ix); return; }
+  if (shape === 'square') {
+    const a = Math.floor((size - 1) / 2), b = Math.ceil((size - 1) / 2);
+    for (let y = iy - a; y <= iy + b; y++) { if (y < 0 || y >= H) continue; for (let x = ix - a; x <= ix + b; x++) if (x >= 0 && x < W) fn(x, y, y * W + x); }
+    return;
+  }
+  const r = size / 2, r2 = r * r, n = Math.ceil(r);
+  const spray = shape === 'spray', sp = r <= 3 ? 0.25 : Math.min(0.2, 6 / (r2 * 3.14));
+  for (let dy = -n; dy <= n; dy++) {
+    const y = iy + dy; if (y < 0 || y >= H) continue;
+    for (let dx = -n; dx <= n; dx++) {
+      if (dx * dx + dy * dy > r2) continue;
+      const x = ix + dx; if (x < 0 || x >= W) continue;
+      if (spray && rnd() > sp) continue;
+      fn(x, y, y * W + x);
+    }
+  }
+}
+function brushDab(cx, cy, erase, density) {
+  const m = UI.mat;
+  footprint(cx, cy, UI.size, UI.shape, (x, y, i) => {
+    if (erase) { eraseCell(i, x, y); return; }
+    if (density < 1 && rnd() > density) return;
+    if (canPaint(i, m)) putCell(i, x, y, m);
+  });
+}
+function densityFor(m) { const t = TYPE[m]; return t === TY_SOLID ? 1 : t === TY_GAS || t === TY_ENERGY ? 0.35 : UI.size <= 3 ? 0.8 : 0.5; }
+function strokeSegment(x0, y0, x1, y1, fn) {
+  const d = Math.hypot(x1 - x0, y1 - y0); const stepLen = Math.max(0.7, UI.size * 0.3); const n = Math.max(1, Math.ceil(d / stepLen));
+  for (let s = 1; s <= n; s++) fn(x0 + (x1 - x0) * s / n, y0 + (y1 - y0) * s / n);
+}
+function fxDab(tool, cx, cy) {
+  const shape = UI.shape === 'spray' ? 'circle' : UI.shape;
+  if (tool === 'heat' || tool === 'cool') {
+    const dT = tool === 'heat' ? 32 : -32;
+    footprint(cx, cy, UI.size, shape, (x, y, i) => { let t = temp[i] + dT * (mat[i] === EMPTY ? 0.7 : 1); if (t > 4000) t = 4000; else if (t < -273) t = -273; temp[i] = t; wakeXY(x, y); });
+  } else if (tool === 'push') {
+    const dx = P.pdx, dy = P.pdy; const len = Math.hypot(dx, dy); if (len < 0.05) return;
+    const k = Math.min(10, len * 0.9) / len; const fx = dx * k, fy = dy * k;
+    footprint(cx, cy, UI.size, shape, (x, y, i) => {
+      const m = mat[i]; if (m === EMPTY || lock[i]) return; const t = TYPE[m]; if (t === TY_SOLID) return;
+      let a = vx[i] + fx, b = vy[i] + fy; a = a > 12 ? 12 : a < -12 ? -12 : a; b = b > 12 ? 12 : b < -12 ? -12 : b;
+      vx[i] = a === 0 ? 0.01 : a; vy[i] = b; wakeXY(x, y);
+    });
+  } else if (tool === 'spark') {
+    let any = 0;
+    footprint(cx, cy, UI.size, shape, (x, y, i) => {
+      const m = mat[i];
+      if (CONDE[m] === 1) { if (elec[i] === 0) { setHead(i); any = 1; } }
+      else if (m === EMPTY) { if (rnd() < 0.12) { placeCell(i, SPARK); wakeXY(x, y); any = 1; } }
+      else if (m === C4) { temp[i] = 2000; wakeXY(x, y); }
+      else if (IGN[m]) { temp[i] += 90; wakeXY(x, y); }
+    });
+    if (any) Snd.zap();
+  } else if (tool === 'explode') {
+    const r = Math.max(3, Math.round(UI.size * 0.55)), p = 4 + UI.size * 0.3;
+    explode(Math.floor(cx), Math.floor(cy), r, p);
+  }
+}
+
+// ---- shapes (line, box, disc) applied on release ----
+function shapeCells(tool, x0, y0, x1, y1, fn) {
+  if (tool === 'line') {
+    const shape = UI.shape === 'spray' ? 'circle' : UI.shape;
+    const d = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.ceil(d));
+    const seen = new Set();
+    for (let s = 0; s <= n; s++) footprint(x0 + (x1 - x0) * s / n, y0 + (y1 - y0) * s / n, UI.size, shape, (x, y, i) => { if (!seen.has(i)) { seen.add(i); fn(x, y, i); } });
+  } else if (tool === 'rect') {
+    const ax = Math.max(0, Math.floor(Math.min(x0, x1))), bx = Math.min(W - 1, Math.floor(Math.max(x0, x1))), ay = Math.max(0, Math.floor(Math.min(y0, y1))), by = Math.min(H - 1, Math.floor(Math.max(y0, y1)));
+    for (let y = by; y >= ay; y--) for (let x = ax; x <= bx; x++) fn(x, y, y * W + x);
+  } else if (tool === 'circle') {
+    const r = Math.max(0.5, Math.hypot(x1 - x0, y1 - y0)), n = Math.ceil(r), cx = Math.floor(x0), cy = Math.floor(y0);
+    for (let dy = n; dy >= -n; dy--) { const y = cy + dy; if (y < 0 || y >= H) continue; for (let dx = -n; dx <= n; dx++) { const x = cx + dx; if (x < 0 || x >= W || dx * dx + dy * dy > r * r) continue; fn(x, y, y * W + x); } }
+  }
+}
+function applyShape() {
+  const erase = P.btn === 2, m = UI.mat;
+  shapeCells(P.tool, P.x0, P.y0, P.wx, P.wy, (x, y, i) => { if (erase) eraseCell(i, x, y); else if (canPaint(i, m)) putCell(i, x, y, m); });
+  if (P.placed) Snd.pour(TYPE[m] === TY_LIQUID ? 1 : 0);
+}
+
+// ---- strokes ----
+function cellAt(wx, wy) { const x = Math.floor(wx), y = Math.floor(wy); return x >= 0 && y >= 0 && x < W && y < H ? y * W + x : -1; }
+function beginStroke(btn) {
+  if (UI.modal) return;
+  let tool = UI.tool;
+  if (tool === 'pick') {
+    const i = cellAt(P.wx, P.wy); if (i >= 0 && mat[i] !== EMPTY) { let m = mat[i]; if (m === CLONE && life[i] > 0 && !UI.ch) m = life[i] - 1; if (matAllowed(m)) { selectMat(m); toast('Picked', MATS[m].name); } }
+    return;
+  }
+  if (btn === 2 && !TOOL[tool].shape) tool = 'erase';
+  if (TOOL[tool].fx && !toolAllowed(tool)) return;
+  pushUndo(); if (UI.ch) UNDO.stack[UNDO.stack.length - 1].budget = Object.assign({}, UI.ch.budget);
+  P.down = true; P.btn = btn; P.tool = tool; P.x0 = P.wx; P.y0 = P.wy; P.lwx = P.wx; P.lwy = P.wy; P.hold = 0; P.placed = 0; P.pdx = 0; P.pdy = 0;
+  const i = cellAt(P.wx, P.wy); UI.replaceTarget = i >= 0 ? mat[i] : -1;
+  if (tool === 'brush') brushDab(P.wx, P.wy, false, 1);
+  else if (tool === 'erase') brushDab(P.wx, P.wy, true, 1);
+  else if (tool === 'explode') fxDab('explode', P.wx, P.wy);
+  else if (TOOL[tool].fx) fxDab(tool, P.wx, P.wy);
+  if (P.placed && !ACH_GOT.has('firstPaint')) unlock('firstPaint');
+  UI.needsDraw = true;
+}
+function heldInput() {
+  if (!P.down) return;
+  const t = P.tool;
+  P.pdx = P.pdx * 0.5 + (P.wx - P.lwx) * 0.5; P.pdy = P.pdy * 0.5 + (P.wy - P.lwy) * 0.5;
+  if (t === 'brush' || t === 'erase') {
+    const erase = t === 'erase', dens = erase ? 1 : densityFor(UI.mat);
+    if (P.wx !== P.lwx || P.wy !== P.lwy) strokeSegment(P.lwx, P.lwy, P.wx, P.wy, (x, y) => brushDab(x, y, erase, dens));
+    else brushDab(P.wx, P.wy, erase, dens);
+    if (P.placed && !erase) { const tp = TYPE[UI.mat]; if (tp === TY_LIQUID || tp === TY_POWDER) Snd.pour(tp === TY_LIQUID ? 1 : 0); }
+  } else if (t === 'explode') {
+    P.hold++; if (P.hold % 12 === 0) fxDab('explode', P.wx, P.wy);
+  } else if (TOOL[t].fx) {
+    if (P.wx !== P.lwx || P.wy !== P.lwy) strokeSegment(P.lwx, P.lwy, P.wx, P.wy, (x, y) => fxDab(t, x, y)); else fxDab(t, P.wx, P.wy);
+  }
+  if (P.placed && !ACH_GOT.has('firstPaint')) unlock('firstPaint');
+  P.lwx = P.wx; P.lwy = P.wy;
+}
+function endStroke(cancel) {
+  if (!P.down) return;
+  if (!cancel && TOOL[P.tool].shape) applyShape();
+  P.down = false; UI.replaceTarget = -1; UI.needsDraw = true;
+  if (UI.ch && UI.ch.bDirty) { UI.ch.bDirty = false; refreshMats(); }
+}
+
+// ---- pointer & keyboard ----
+function setPointer(e) {
+  const r = R.cv.getBoundingClientRect(); P.sx = e.clientX - r.left; P.sy = e.clientY - r.top;
+  const w = rScreenToWorld(P.sx, P.sy); P.wx = w[0]; P.wy = w[1]; UI.needsDraw = true;
+}
+function initInput() {
+  const cv = R.cv;
+  cv.addEventListener('contextmenu', e => e.preventDefault());
+  cv.addEventListener('pointerdown', e => {
+    e.preventDefault(); Snd.init();
+    try { cv.setPointerCapture(e.pointerId); } catch (err) { }
+    const r = cv.getBoundingClientRect();
+    P.pointers.set(e.pointerId, { x: e.clientX - r.left, y: e.clientY - r.top });
+    if (P.pointers.size === 2) {
+      endStroke(true); const [a, b] = [...P.pointers.values()];
+      P.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 }; P.pan = null; return;
+    }
+    if (P.pointers.size > 2) return;
+    setPointer(e); P.inside = true;
+    if (e.button === 1 || (e.button === 0 && e.altKey)) { P.pan = { x: P.sx, y: P.sy, ox: R.ox, oy: R.oy }; return; }
+    beginStroke(e.button === 2 ? 2 : 0);
+  });
+  cv.addEventListener('pointermove', e => {
+    const r = cv.getBoundingClientRect(); const pt = { x: e.clientX - r.left, y: e.clientY - r.top };
+    if (P.pointers.has(e.pointerId)) P.pointers.set(e.pointerId, pt);
+    if (P.pinch && P.pointers.size >= 2) {
+      const [a, b] = [...P.pointers.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y), cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+      R.ox += cx - P.pinch.cx; R.oy += cy - P.pinch.cy; if (P.pinch.d > 10) rZoomAt(cx, cy, d / P.pinch.d); else rClamp();
+      R.fitMode = false; P.pinch.d = d; P.pinch.cx = cx; P.pinch.cy = cy; UI.needsDraw = true; return;
+    }
+    setPointer(e); P.inside = true;
+    if (P.pan) { R.ox = P.pan.ox + (P.sx - P.pan.x); R.oy = P.pan.oy + (P.sy - P.pan.y); R.fitMode = false; rClamp(); const w = rScreenToWorld(P.sx, P.sy); P.wx = w[0]; P.wy = w[1]; }
+  });
+  const up = e => {
+    P.pointers.delete(e.pointerId);
+    if (P.pinch) { if (P.pointers.size < 2) P.pinch = null; return; }
+    if (P.pan) { P.pan = null; return; }
+    if (P.down) { setPointer(e); endStroke(false); }
+  };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', e => { P.pointers.delete(e.pointerId); P.pinch = null; P.pan = null; endStroke(true); });
+  cv.addEventListener('pointerleave', () => { if (!P.down) { P.inside = false; $('hover').style.display = 'none'; UI.needsDraw = true; } });
+  cv.addEventListener('pointerenter', () => { P.inside = true; });
+  cv.addEventListener('wheel', e => {
+    e.preventDefault(); setPointer(e);
+    const zoom = (SET.wheel === 'zoom') !== (e.ctrlKey || e.metaKey);
+    if (zoom) { rZoomAt(P.sx, P.sy, e.deltaY < 0 ? 1.18 : 1 / 1.18); const w = rScreenToWorld(P.sx, P.sy); P.wx = w[0]; P.wy = w[1]; }
+    else { const s = e.deltaY < 0 ? 1 : -1; const st = UI.size < 10 ? 1 : UI.size < 30 ? 2 : 4; UI.size = Math.max(1, Math.min(60, UI.size + s * st)); refreshTools(); }
+    UI.needsDraw = true;
+  }, { passive: false });
+  window.addEventListener('keydown', e => {
+    const tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') { if (e.key === 'Escape') e.target.blur(); return; }
+    if (e.key === 'Escape') { if (UI.modal) closeModal(); else endStroke(true); return; }
+    if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) { e.preventDefault(); doUndo(); return; }
+    if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) { e.preventDefault(); showSaves(); return; }
+    if (e.ctrlKey || e.metaKey || e.altKey || UI.modal) return;
+    const k = e.key;
+    if (k === ' ') { e.preventDefault(); togglePause(); return; }
+    if (k === '.') { UI.paused = true; UI.stepOnce = true; refreshTop(); return; }
+    if (k >= '1' && k <= '9') { const list = UI.ch ? Object.keys(UI.ch.budget).map(Number) : UI.recent; const m = list[+k - 1]; if (m != null) selectMat(m); return; }
+    if (k === '[') { UI.size = Math.max(1, UI.size - (UI.size > 10 ? 2 : 1)); refreshTools(); return; }
+    if (k === ']') { UI.size = Math.min(60, UI.size + (UI.size >= 10 ? 2 : 1)); refreshTools(); return; }
+    if (k === 'h' || k === 'H') { toggleHeat(); return; }
+    if (k === 'f' || k === 'F') { rFit(); UI.needsDraw = true; return; }
+    if (k === '+' || k === '=') { rZoomAt(R.cw / 2, R.ch / 2, 1.25); UI.needsDraw = true; return; }
+    if (k === '-' || k === '_') { rZoomAt(R.cw / 2, R.ch / 2, 0.8); UI.needsDraw = true; return; }
+    const t = TOOLS.find(t => t.key === k.toLowerCase()); if (t) setTool(t.id);
+  });
+  $('fileIn').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (f) importWorld(f); e.target.value = ''; });
+  window.addEventListener('blur', () => endStroke(false));
+}
+
+// ---- actions ----
+function doUndo() {
+  const top = UNDO.stack[UNDO.stack.length - 1];
+  if (!top) { toast('Nothing to undo'); return; }
+  if (popUndo()) { if (UI.ch && top.budget) { UI.ch.budget = top.budget; refreshMats(); } UI.needsDraw = true; }
+  else toast('Nothing to undo', 'The world size changed since then.');
+}
+function doClear() {
+  if (UI.ch) { startChallenge(UI.ch.idx); return; }
+  pushUndo(); clearWorld(); sFill(0, H - 4, W - 1, H - 1, WALL); wakeAll(); UI.needsDraw = true;
+  toast('World cleared', 'Ctrl+Z brings it back.');
+}
+function setWorldSize(w, h, keep) {
+  let old = null;
+  if (keep && N) old = { w: W, h: H, mat, temp, life };
+  createWorld(w, h); rSetWorld();
+  if (old) {
+    for (let y = 0; y < H; y++) { const sy = Math.min(old.h - 1, Math.floor(y * old.h / H)); for (let x = 0; x < W; x++) { const j = sy * old.w + Math.min(old.w - 1, Math.floor(x * old.w / W)); const m = old.mat[j]; if (m) { const i = y * W + x; mat[i] = m; temp[i] = old.temp[j]; life[i] = old.life[j]; } } }
+  }
+  UNDO.stack = []; wakeAll(); UI.needsDraw = true; PARTS.length = 0;
+}
+function afterWorldChange() { border = UI.ch ? 0 : border; R.forceFull = true; rFit(); UI.needsDraw = true; refreshTop(); }
+function loadPreset(id) {
+  if (UI.ch) exitChallenge(true);
+  const s = WORLD_SIZES[SET.size] || WORLD_SIZES[2];
+  if (W !== s[0] || H !== s[1]) setWorldSize(s[0], s[1], false); else pushUndo();
+  clearWorld(); border = SET.border;
+  if (id === 'blank') { sFill(0, H - 4, W - 1, H - 1, WALL); }
+  else {
+    const p = PRESETS.find(p => p.id === id); if (!p) return;
+    p.build(); toast(p.name, p.desc);
+    const seen = new Set(store.get('sps_presets', [])); seen.add(id); store.set('sps_presets', [...seen]);
+    if (PRESETS.every(q => seen.has(q.id))) unlock('tourist');
+  }
+  wakeAll(); UI.paused = false; refreshTop(); rFit(); UI.needsDraw = true;
+}
+
+// ---- challenges ----
+function startChallenge(idx) {
+  closeModal(); hideBanner(); endStroke(true);
+  if (!UI.ch) { try { UI.sandboxBackup = worldToString(); } catch (e) { UI.sandboxBackup = null; } UI.sandboxMat = UI.mat; UI.sandboxTool = UI.tool; }
+  const def = CHALLENGES[idx];
+  setWorldSize(CH_W, CH_H, false); border = 0; clearWorld(); def.setup(); lockScene(); wakeAll();
+  const budget = {}, max = {}; for (const k in def.mats) { budget[+k] = def.mats[k]; max[+k] = def.mats[k]; }
+  UI.ch = { def, idx, frames: 0, budget, max, p: 0, label: '', hold: 0, needHold: 0, state: 'play', min: UI.ch ? UI.ch.min : false };
+  if (def.init) def.init(UI.ch);
+  UI.mat = +Object.keys(budget)[0]; UI.tool = 'brush'; UI.cat = 0; UI.paused = false; UI.speed = 1; UI.overwrite = false; UI.replaceOnly = false;
+  buildMats(); refreshTools(); refreshTop(); buildHud(); rFit();
+}
+function exitChallenge(silent) {
+  UI.ch = null; hideBanner(); buildHud();
+  let ok = false;
+  if (UI.sandboxBackup) { try { worldFromString(UI.sandboxBackup, (w, h) => setWorldSize(w, h, false)); ok = true; } catch (e) { } }
+  if (!ok) { const s = WORLD_SIZES[SET.size] || WORLD_SIZES[2]; setWorldSize(s[0], s[1], false); clearWorld(); PRESETS[0].build(); wakeAll(); }
+  UI.sandboxBackup = null; UNDO.stack = [];
+  if (UI.sandboxMat) UI.mat = UI.sandboxMat; UI.tool = UI.sandboxTool || 'brush'; UI.cat = 0;
+  buildMats(); refreshTools(); refreshTop(); rFit();
+  if (!silent) toast('Back in the sandbox', 'Your world is just as you left it.');
+}
+function chalTick() {
+  const c = UI.ch; if (!c || c.state !== 'play') return;
+  c.frames++;
+  if (c.frames % 15) return;
+  let res; try { res = c.def.check(c); } catch (e) { return; }
+  if (res.fail) { c.state = 'fail'; c.label = res.fail; updateHud(); Snd.boom(4); showBanner('Not this time', res.fail, [['Try again', () => startChallenge(c.idx), true], ['Back to sandbox', () => exitChallenge()]]); return; }
+  c.p = Math.max(0, Math.min(1, res.p || 0)); c.label = res.label || ''; c.needHold = res.hold || 0;
+  if (c.p >= 1) { c.hold += 15; if (c.hold >= c.needHold) winChallenge(); } else c.hold = 0;
+  updateHud();
+}
+function winChallenge() {
+  const c = UI.ch; c.state = 'won'; c.p = 1; updateHud();
+  const done = new Set(store.get('sps_chal', [])); const first = !done.has(c.def.id); done.add(c.def.id); store.set('sps_chal', [...done]);
+  Snd.chime(); unlock('chal1'); if (done.size >= 5) unlock('chal5'); if (done.size >= CHALLENGES.length) unlock('chalAll');
+  const btns = []; if (c.idx + 1 < CHALLENGES.length) btns.push(['Next challenge', () => startChallenge(c.idx + 1), true]);
+  btns.push(['Play again', () => startChallenge(c.idx)], ['Back to sandbox', () => exitChallenge()]);
+  showBanner('Challenge solved!', c.def.name + (first ? ' is done. ' : ' solved again. ') + done.size + ' of ' + CHALLENGES.length + ' solved.', btns);
+}
+
+// ---- effects hooks ----
+HOOK.boom = (r, cx, cy) => {
+  if (SET.shake) R.shake = Math.min(16, R.shake + r * 0.35);
+  Snd.boom(r);
+  if (SET.particles && PARTS.length < 500) {
+    const n = Math.min(40, 6 + r * 2);
+    for (let k = 0; k < n; k++) { const a = Math.random() * 6.283, s = (0.4 + Math.random()) * (1 + r * 0.12); PARTS.push({ x: cx + 0.5, y: cy + 0.5, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 0.6, life: 18 + Math.random() * 30, max: 48, c: Math.random() < 0.5 ? '255,210,120' : Math.random() < 0.5 ? '255,140,40' : '255,250,220' }); }
+  }
+};
+HOOK.discover = k => onDiscover(k);
+
+// ---- per-step bookkeeping ----
+function afterStep() {
+  if (UI.ch) chalTick();
+  if (SIM.steamMade) Snd.sizzle(SIM.steamMade);
+  if (UI.fire > 8) Snd.crackle(UI.fire);
+  if (eHeads.length && Snd.ok('elec', 0.45)) { Snd.last.zap = 0; Snd.zap(); }
+  if ((frame & 31) === 0) {
+    const c = countAll(); UI.counts = c; UI.fire = c[FIRE];
+    const total = N - c[EMPTY];
+    if (!UI.ch) { if (c[FIRE] >= 1000) unlock('fire1000'); if (c[WATER] >= 50000) unlock('flood'); if (total >= 100000) unlock('cells100k'); }
+    const bf = STATS.boomFrames; let n = 0; for (let k = bf.length - 1; k >= 0 && frame - bf[k] <= 180; k--) n++; if (n >= 50) unlock('chain50');
+    $('stats').innerHTML = W + ' × ' + H + ' cells<br>' + total.toLocaleString() + ' filled<br>' + STATS.activeChunks + ' / ' + awake.length + ' areas moving';
+  }
+}
+
+// ---- overlay: brush cursor, shape preview, zones, particles ----
+function hexA(m, a) { const p = (m * 8) * 3; return 'rgba(' + PALRGB[p] + ',' + PALRGB[p + 1] + ',' + PALRGB[p + 2] + ',' + a + ')'; }
+function drawOverlay(ctx, ox, oy) {
+  const z = R.zoom;
+  if (UI.ch && UI.ch.def.zones) {
+    ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = 'rgba(95,212,255,0.75)'; ctx.lineWidth = 1.5;
+    for (const zn of UI.ch.def.zones) { ctx.strokeRect(ox + zn[0] * z, oy + zn[1] * z, (zn[2] - zn[0] + 1) * z, (zn[3] - zn[1] + 1) * z); }
+    ctx.restore();
+  }
+  if (PARTS.length) {
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; const s = Math.max(1.5, z * 0.9);
+    for (const p of PARTS) { ctx.fillStyle = 'rgba(' + p.c + ',' + Math.min(1, p.life / 20).toFixed(2) + ')'; ctx.fillRect(ox + p.x * z - s / 2, oy + p.y * z - s / 2, s, s); }
+    ctx.restore();
+  }
+  if (!P.inside && !P.down) return;
+  if (P.down && TOOL[P.tool].shape) {
+    ctx.save(); const col = P.btn === 2 ? 'rgba(255,100,100,0.35)' : hexA(UI.mat, 0.55);
+    ctx.fillStyle = col; ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 1;
+    const ax = ox + P.x0 * z, ay = oy + P.y0 * z, bx = ox + P.wx * z, by = oy + P.wy * z;
+    if (P.tool === 'line') { ctx.strokeStyle = col; ctx.lineWidth = Math.max(1, UI.size * z); ctx.lineCap = UI.shape === 'square' ? 'square' : 'round'; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); }
+    else if (P.tool === 'rect') { ctx.fillRect(Math.min(ax, bx), Math.min(ay, by), Math.abs(bx - ax), Math.abs(by - ay)); ctx.strokeRect(Math.min(ax, bx), Math.min(ay, by), Math.abs(bx - ax), Math.abs(by - ay)); }
+    else { const r = Math.hypot(bx - ax, by - ay); ctx.beginPath(); ctx.arc(ax, ay, r, 0, 6.283); ctx.fill(); ctx.stroke(); }
+    ctx.restore(); return;
+  }
+  if (UI.tool === 'pick') { const x = ox + P.wx * z, y = oy + P.wy * z; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, 6, 0, 6.283); ctx.moveTo(x - 10, y); ctx.lineTo(x - 3, y); ctx.moveTo(x + 3, y); ctx.lineTo(x + 10, y); ctx.moveTo(x, y - 10); ctx.lineTo(x, y - 3); ctx.moveTo(x, y + 3); ctx.lineTo(x, y + 10); ctx.stroke(); return; }
+  const cx = ox + (Math.floor(P.wx) + 0.5) * z, cy = oy + (Math.floor(P.wy) + 0.5) * z, rr = Math.max(2, UI.size / 2 * z);
+  const fx = TOOL[UI.tool] && TOOL[UI.tool].fx;
+  const col = UI.tool === 'erase' ? '#ff8080' : UI.tool === 'heat' ? '#ffa040' : UI.tool === 'cool' ? '#80d8ff' : UI.tool === 'spark' ? '#e8f6ff' : UI.tool === 'explode' ? '#ff5040' : UI.tool === 'push' ? '#c8b8ff' : '#ffffff';
+  ctx.save(); ctx.lineWidth = 1;
+  const path = () => { ctx.beginPath(); if (UI.shape === 'square' && !(fx && UI.tool !== 'heat' && UI.tool !== 'cool')) ctx.rect(cx - rr, cy - rr, rr * 2, rr * 2); else ctx.arc(cx, cy, rr, 0, 6.283); };
+  path(); ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 3; ctx.stroke();
+  path(); ctx.strokeStyle = col; ctx.lineWidth = 1.2; if (UI.shape === 'spray' && !fx) ctx.setLineDash([3, 3]); ctx.stroke(); ctx.setLineDash([]);
+  if (!fx && UI.tool !== 'erase') { ctx.fillStyle = hexA(UI.mat, 0.9); ctx.fillRect(cx - 1.5, cy - 1.5, 3, 3); }
+  ctx.restore();
+}
+function stepParticles() {
+  for (let k = PARTS.length - 1; k >= 0; k--) { const p = PARTS[k]; p.x += p.vx; p.y += p.vy; p.vy += 0.12; p.vx *= 0.97; p.life--; if (p.life <= 0) PARTS.splice(k, 1); }
+}
+function updateHover() {
+  const hv = $('hover');
+  if (!P.inside || UI.modal) { hv.style.display = 'none'; return; }
+  const i = cellAt(P.wx, P.wy);
+  if (i < 0) { hv.style.display = 'none'; return; }
+  const m = mat[i]; let name = m === EMPTY ? 'Air' : MATS[m].name;
+  if (m === CLONE && life[i] > 0) name += ' (copying ' + MATS[life[i] - 1].name + ')';
+  let s = '<b>' + esc(name) + '</b> · ' + Math.round(temp[i]) + '°C';
+  if (elec[i]) s += ' · powered';
+  if (m === LAMP && life[i] > 0) s += ' · lit';
+  if (lock[i] && UI.ch) s += ' · locked';
+  s += ' <span style="color:var(--muted)">· ' + Math.floor(P.wx) + ', ' + Math.floor(P.wy) + (R.zoom > Math.min(R.cw / W, R.ch / H) * 1.05 ? ' · zoom ' + (R.zoom / Math.min(R.cw / W, R.ch / H)).toFixed(1) + '×' : '') + '</span>';
+  hv.innerHTML = s; hv.style.display = 'block';
+}
+
+// ---- main loop ----
+let lastFrameT = 0, simAcc = 0, autosaveT = 0;
+function loop(t) {
+  requestAnimationFrame(loop);
+  if (SET.perf === 'saver' && t - lastFrameT < 31) return;
+  const dt = t - lastFrameT; lastFrameT = t;
+  const t0 = performance.now();
+  heldInput();
+  let stepped = 0;
+  if (!UI.paused) {
+    simAcc += UI.speed; let n = 0;
+    while (simAcc >= 1 && n < 4) { step(); afterStep(); simAcc -= 1; n++; }
+    if (simAcc > 2) simAcc = 0; stepped = n;
+  }
+  if (UI.stepOnce) { UI.stepOnce = false; step(); afterStep(); stepped = 1; }
+  if (UI.ch && UI.ch.bDirty && (frame & 7) === 0) { UI.ch.bDirty = false; refreshMats(); }
+  if (PARTS.length) { stepParticles(); UI.needsDraw = true; }
+  const drawn = rDrawChunks();
+  if (drawn || UI.needsDraw || R.shake > 0) { rCompose(drawOverlay); UI.needsDraw = false; }
+  if (++P.hoverT % 6 === 0) updateHover();
+  // performance tracking
+  const cost = performance.now() - t0;
+  PERF.ema = PERF.ema * 0.95 + cost * 0.05; PERF.frames++;
+  if (t - PERF.lastSec >= 1000) {
+    PERF.fps = Math.round(PERF.frames * 1000 / (t - PERF.lastSec)); PERF.frames = 0; PERF.lastSec = t;
+    if (SET.showFps) $('fps').textContent = PERF.fps + ' fps · ' + PERF.ema.toFixed(1) + ' ms';
+    if (SET.quality === 'auto' && SET.glow) {
+      if (PERF.ema > 20 && R.glow > 0) { PERF.slow++; if (PERF.slow >= 3) { PERF.autoGlow = Math.max(0, R.glow - 1); PERF.slow = 0; applyQuality(); if (!PERF.notified) { PERF.notified = true; toast('Lowered the glow', 'To keep things smooth. You can change it in Settings.'); } } }
+      else PERF.slow = 0;
+    }
+  }
+  // autosave the sandbox every 60 seconds
+  if (!UI.ch && t - autosaveT > 60000) { autosaveT = t; autosave(); }
+}
+function autosave() {
+  if (UI.ch) return;
+  try { localStorage.setItem('sps_autosave', worldToString()); } catch (e) { try { localStorage.removeItem('sps_autosave'); } catch (e2) { } }
+}
+
+// ---- start up ----
+function init() {
+  rInit($('view'));
+  loadDiscoveries();
+  buildTop(); buildTools();
+  const ro = new ResizeObserver(() => { rResize(); UI.needsDraw = true; R.forceFull = true; }); ro.observe($('stage'));
+  let restored = false;
+  const saved = (() => { try { return localStorage.getItem('sps_autosave'); } catch (e) { return null; } })();
+  if (saved) { try { worldFromString(saved, (w, h) => setWorldSize(w, h, false)); restored = true; } catch (e) { restored = false; } }
+  if (!restored) { const s = WORLD_SIZES[SET.size] || WORLD_SIZES[2]; setWorldSize(s[0], s[1], false); border = SET.border; PRESETS[0].build(); wakeAll(); }
+  UI.mat = UI.recent[0] || SAND;
+  rResize(); rFit();
+  applyQuality(); buildMats(); refreshTools(); refreshTop();
+  initInput();
+  document.addEventListener('visibilitychange', () => { if (document.hidden) autosave(); });
+  window.addEventListener('pagehide', autosave);
+  setTimeout(() => {
+    if (restored) toast('Welcome back', 'Your last world was restored. Scenes has fresh ones.');
+    else toast('Welcome to Sand Physics Sandbox', IS_TOUCH ? 'Pick a material below and drag to paint.' : 'Left click paints, right click erases, the wheel sizes the brush.');
+  }, 300);
+  requestAnimationFrame(t => { lastFrameT = t; PERF.lastSec = t; autosaveT = t; requestAnimationFrame(loop); });
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+
+})();
+</script>
+</body>
+</html>
