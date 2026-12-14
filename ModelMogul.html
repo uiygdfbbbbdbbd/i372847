@@ -592,7 +592,7 @@ function newState(company) {
     v: 1, company: company || 'Mogul AI', day: 1, minute: 8 * 60, money: 1200, speed: 1,
     stage: 1, upgrades: {}, staff: {}, items: {}, carry: [], orders: [],
     pcs: [], bench: null, owned: { wiki: true }, models: [], deployed: null, training: null, trainShare: 0.6,
-    research: {}, rp: 0, plans: { pro: 15, ent: 150, freeMsgs: 25 },
+    research: {}, rp: 0, balV: 2, plans: { pro: 8, ent: 120, freeMsgs: 25 },
     site: { els: [], name: '', theme: 0, published: false },
     users: 0, paidPro: 0, paidEnt: 0, hist: [], today: { rev: 0, elec: 0, rent: 0, wages: 0, other: 0, signups: 0, churn: 0, visitors: 0 },
     ledger: [], rep: 8, rivals: RIVALS.map(r => ({ id: r.id, q: r.base, ver: 1, users: Math.round(2000 + r.base * 200), price: r.price })),
@@ -667,8 +667,10 @@ function predictQuality(P, dsId, tokens) {
   const ds = DATASET[dsId], D = ds.tok;
   let eff = tokens <= D ? tokens : D + Math.min(tokens - D, D * 3) * 0.3;
   const epochs = tokens / D; let over = epochs > 4 ? Math.min(0.25, (epochs - 4) * 0.02) : 0;
-  const s = eff / (20 * P), fill = 1 - Math.exp(-1.6 * s);
-  const q = qCap(P) * fill * (0.55 + 0.45 * ds.q) * resQ() * (1 - over);
+  // An under-trained big model acts like a smaller model that did get enough data, with a small penalty for the wasted size.
+  const s = eff / (20 * P), ratio = Math.min(1, s), Peff = Math.max(0.005, P * Math.pow(ratio, 0.6));
+  const fill = 0.75 + 0.25 * (1 - Math.exp(-1.6 * s)), waste = 0.78 + 0.22 * ratio;
+  const q = qCap(Peff) * fill * waste * (0.55 + 0.45 * ds.q) * resQ() * (1 - over);
   return clamp(q, 0, 99.5);
 }
 function deployedModel() { return S.models.find(m => m.id === S.deployed) || null; }
@@ -685,7 +687,10 @@ function saveGame(slot) {
 }
 function loadMeta(slot) { try { return JSON.parse(localStorage.getItem(SAVE_KEY + slot + '.meta')); } catch (e) { return null; } }
 function loadGame(slot) {
-  try { const d = JSON.parse(localStorage.getItem(SAVE_KEY + slot)); if (!d) return false; S = Object.assign(newState(), d); attachState(); return true; } catch (e) { console.error(e); return false; }
+  try { const d = JSON.parse(localStorage.getItem(SAVE_KEY + slot)); if (!d) return false; const oldBal = (d.balV || 0) < 2; S = Object.assign(newState(), d); attachState();
+    // Saves from before the money rebalance: re-score old models with the new quality formula.
+    if (oldBal) { for (const m of S.models || []) { const nq = Math.round(predictQuality(m.p, m.ds, m.tok || 0) * 10) / 10; if (nq > m.q) m.q = nq; } S.balV = 2; }
+    return true; } catch (e) { console.error(e); return false; }
 }
 function attachState() { S.totalMin = function () { return (this.day - 1) * 1440 + this.minute; }; }
 function latestSlot() { let best = null, t = 0; for (let i = 0; i <= 3; i++) { const m = loadMeta(i); if (m && m.when > t) { t = m.when; best = i; } } return best; }
@@ -1396,21 +1401,29 @@ function processOrders() {
 
 // ---- plan split ----
 function planSplit(Q, plans) {
-  plans = plans || S.plans; const k = Math.pow(Math.max(Q, 1) / 40, 1.3);
+  plans = plans || S.plans; const k = Math.pow(0.25 + Math.max(Q, 0) / 40, 1.3);
   let proB = 1, entB = 1; for (const r of RESEARCH) if (hasRes(r.id)) { if (r.pro) proB += r.pro; if (r.ent) entB += r.ent; }
   const pw = eventActive('pricewar') ? 0.8 : 1;
-  const segs = [{ w: 0.72, wtp: 7 }, { w: 0.23, wtp: 32 }, { w: 0.05, wtp: 320 }];
+  const segs = [{ w: 0.72, wtp: 10 }, { w: 0.23, wtp: 40 }, { w: 0.05, wtp: 400 }];
   const lim = (50 - plans.freeMsgs) / 50 * 0.8;
   let out = { free: 0, pro: 0, ent: 0 };
   for (const s of segs) {
     const wp = s.wtp * k * proB * pw, we = s.wtp * 4 * Math.pow(k, 2.2) * entB * pw;
-    const uf = 0, up = 2.2 * (1 - plans.pro / Math.max(0.01, wp)) - 0.8 + lim, ue = 2.2 * (1 - plans.ent / Math.max(0.01, we)) - 1.7 + lim * 0.8;
+    const uf = 0, up = 2.2 * (1 - plans.pro / Math.max(0.01, wp)) - 1.5 + lim, ue = 2.2 * (1 - plans.ent / Math.max(0.01, we)) - 2.4 + lim * 0.8;
     const ef = 1, ep = Math.exp(clamp(up, -20, 20)), ee = Math.exp(clamp(ue, -20, 20)), t = ef + ep + ee;
     out.free += s.w * ef / t; out.pro += s.w * ep / t; out.ent += s.w * ee / t;
   }
   return out;
 }
-function arpuDay(split, plans) { plans = plans || S.plans; return (split.pro * plans.pro + split.ent * plans.ent) / 30 * (1 - (S.revShare || 0)); }
+function adsPerFree(Q) { return 0.006 * (1 + Math.max(0, Q) / 20); } // $ per free user per day from small ads on the Free tier
+function arpuDay(split, plans, Q) { plans = plans || S.plans; if (Q === undefined) Q = ourQ(); return ((split.pro * plans.pro + split.ent * plans.ent) / 30 + split.free * adsPerFree(Q)) * (1 - (S.revShare || 0)); }
+function bestPrices(Q) { // the Pro and Enterprise prices that earn the most per user, keeping satisfaction in mind
+  const fair = 30 * Math.pow(Math.max(Q, 1) / 40, 1.3); let bp = S.plans.pro, be = S.plans.ent, bv = -1;
+  const val = (pro, ent) => { const pl = { pro, ent, freeMsgs: S.plans.freeMsgs }; const sp = planSplit(Q, pl); const pf = clamp(1 - Math.max(0, pro - fair) / 80, 0.5, 1); return arpuDay(sp, pl, Q) * pf * pf; };
+  for (let pro = 1; pro <= 200; pro += pro < 20 ? 1 : 5) { const v = val(pro, be); if (v > bv) { bv = v; bp = pro; } }
+  bv = -1; for (let ent = Math.max(20, Math.ceil(bp * 5 / 10) * 10); ent <= 3000; ent += ent < 300 ? 10 : 50) { const v = val(bp, ent); if (v > bv) { bv = v; be = ent; } }
+  return { pro: bp, ent: be, day: bv * S.users };
+}
 
 // ---- website scoring ----
 function siteScore(els) {
@@ -1476,7 +1489,7 @@ function simUsers(dtMin) {
   S.today.signups += signups; S.today.churn += churn; S.today.visitors += Sim.visitors * f;
   S.stats.peakUsers = Math.max(S.stats.peakUsers, S.users);
   // revenue
-  Sim.split = planSplit(Q); const rev = online && m ? S.users * arpuDay(Sim.split) * f : 0;
+  Sim.split = planSplit(Q); const rev = online && m ? S.users * arpuDay(Sim.split, S.plans, Q) * f : 0;
   S.paidPro = S.users * Sim.split.pro; S.paidEnt = S.users * Sim.split.ent;
   if (rev > 0) { S.money += rev; S.today.rev += rev; S.stats.earned += rev; }
   // reputation drift
@@ -1797,11 +1810,12 @@ app({
       } else {
         const owned = DATASETS.filter(d => S.owned[d.id]);
         st.ds = st.ds && S.owned[st.ds] ? st.ds : owned[0].id;
-        if (st.si === undefined) st.si = 2; if (st.hours === undefined) st.hours = 4;
+        if (st.hours === undefined) st.hours = 4; if (st.si === undefined) st.si = bestSizeIdx(st.ds, st.hours);
         const P = SIZE_STEPS[st.si], ds = DATASET[st.ds];
         h += `<div class="grid2"><div class="box"><div class="row"><label>Model name</label><input id="trName" value="${esc(st.name || defaultModelName())}" style="width:170px"></div>
           <div class="row"><label>Dataset</label><select id="trDs">${owned.map(d => `<option value="${d.id}" ${d.id === st.ds ? 'selected' : ''}>${d.name} (${fmtNum(d.tok)}B tok)</option>`).join('')}</select></div>
           <div class="row"><label>Model size <b>${fmtParams(P)}</b></label><input type="range" id="trSize" min="0" max="${SIZE_STEPS.length - 1}" value="${st.si}" style="width:180px"></div>
+          <div class="row"><span></span><button class="btn sm" id="trBest">✨ Best size for this time</button></div>
           <div class="row"><label>Training time <b>${fmtHours(st.hours)}</b></label><input type="range" id="trHours" min="1" max="${S.stage >= 4 ? 720 : 240}" value="${st.hours}" style="width:180px"></div>
           <div class="row"><label>Compute for training <b>${Math.round(S.trainShare * 100)}%</b></label><input type="range" id="trShare" min="10" max="100" value="${Math.round(S.trainShare * 100)}" style="width:180px"></div>
           <div class="dim" style="font-size:12px">The rest of your compute serves users. Starving users makes them slow and grumpy.</div></div>
@@ -1826,6 +1840,7 @@ app({
     on('#trShare', 'input', e => { S.trainShare = +e.target.value / 100; e.target.parentElement.querySelector('b').textContent = e.target.value + '%'; rr(); });
     body.onclick = e => {
       const t = e.target;
+      if (t.id === 'trBest') { st.si = bestSizeIdx(st.ds, st.hours); Sfx.ok(); Laptop.render('trainer'); return; }
       if (t.id === 'trStart') { startTraining({ name: (st.name || defaultModelName()).slice(0, 28), ds: st.ds, p: SIZE_STEPS[st.si], hours: st.hours }); st.name = ''; Laptop.render('trainer'); }
       if (t.id === 'trCancel') confirmBox('Cancel training?', 'All progress is lost.', () => { S.training = null; Laptop.render('trainer'); });
       if (t.id === 'trStop') { if (S.training.tok <= 0) return toast('Nothing learned yet.', 'warn'); S.training.hours = S.training.el / 60; finishTraining(); Laptop.render('trainer'); }
@@ -1836,6 +1851,12 @@ app({
     };
   }
 });
+// Picks the model size that gives the best quality for this dataset and training time on the current cluster.
+function bestSizeIdx(dsId, hrs) {
+  const c = cluster(), ds = DATASET[dsId || 'wiki']; if (!c.n) return 2; let bi = 0, bq = -1;
+  for (let i = 0; i < SIZE_STEPS.length; i++) { const P = SIZE_STEPS[i]; if (P * vramPerB() > c.vram + 1e-9) break; const tok = trainRate(P, c) * (c.tb > 0 ? clamp(c.tb / ds.tb, 0.6, 1) : 0.6) * hrs, q = predictQuality(P, ds.id, tok); if (q > bq + 0.05) { bq = q; bi = i; } }
+  return bi;
+}
 function defaultModelName() { return (S.company.split(' ')[0] || 'Mogul') + '-' + (S.models.length + 1) + (S.models.length ? '' : ' mini'); }
 function trainerLive(st) {
   st = st || (Laptop.wins.trainer && Laptop.wins.trainer.state) || {}; if (S.training) return '';
@@ -1845,7 +1866,8 @@ function trainerLive(st) {
   let warn = ''; if (!c.n) warn = 'No machines online.'; else if (!fits) warn = `Needs ${need.toFixed(0)} GB VRAM, you have ${c.vram} GB.`; else if (c.tb < ds.tb) warn = `Needs ${ds.tb} TB storage online, you have ${c.tb} TB.`;
   const best = bestRival().q;
   return `<div class="kv"><div>VRAM needed</div><div class="${fits ? 'good' : 'bad'}">${need.toFixed(1)} / ${c.vram} GB</div><div>Speed</div><div>${rate.toFixed(2)}B tokens/h</div><div>Tokens trained</div><div>${tok.toFixed(1)}B <span class="dim">(ideal for this size ≈ ${fmtNum(ideal)}B; dataset has ${fmtNum(ds.tok)}B)</span></div><div>Power cost (est.)</div><div>${fmtMoney(cost)}</div><div>Predicted quality</div><div class="big ${q > best ? 'good' : q > best - 10 ? 'warn' : ''}">${q.toFixed(1)}</div><div>Best rival</div><div>${best.toFixed(1)}</div></div>
-  ${tok > ds.tok * 4 ? '<div class="warn">Way more passes than the dataset has. The model will start memorizing (overfit).</div>' : tok < ideal * 0.3 ? '<div class="dim">Under-trained: train longer or pick a smaller model.</div>' : ''}
+  ${tok > ds.tok * 4 ? '<div class="warn">Way more passes than the dataset has. The model will start memorizing (overfit).</div>' : tok < ideal * 0.3 ? '<div class="warn">Under-trained: train longer or press ✨ Best size.</div>' : ''}
+  ${fits && c.n && q < 8 ? '<div class="bad">This model will be too weak to earn money. Press ✨ Best size or train longer.</div>' : ''}
   ${warn ? `<div class="bad">${warn}</div>` : ''}<button class="btn pri" id="trStart" style="margin-top:10px;width:100%" ${warn ? 'disabled' : ''}>▶ Start training</button>`;
 }
 
@@ -1879,15 +1901,17 @@ app({
       <div class="box" id="plLive">${plansLive()}</div>`;
     const on = (id, k, lab) => { const e = $(id, body); e.oninput = () => { Pl[k] = +e.value; e.parentElement.querySelector('b') ? 0 : 0; e.previousElementSibling.querySelector('b').textContent = lab(+e.value); $('#plLive', body).innerHTML = plansLive(); }; };
     on('#plFree', 'freeMsgs', v => v); on('#plPro', 'pro', v => fmtMoney(v)); on('#plEnt', 'ent', v => fmtMoney(v));
+    body.onclick = e => { if (e.target.id === 'plBest') { const b = bestPrices(ourQ()); Pl.pro = b.pro; Pl.ent = b.ent; Sfx.cash(); toast(`💳 Prices set: Pro ${fmtMoney(b.pro)}, Enterprise ${fmtMoney(b.ent)}.`, 'good'); Laptop.render('plans'); } };
   }
 });
 function plansLive() {
-  const Q = ourQ(), sp = planSplit(Q), arpu = arpuDay(sp), U = S.users;
+  const Q = ourQ(), sp = planSplit(Q), arpu = arpuDay(sp, S.plans, Q), U = S.users;
   const col = (p, c) => `<div style="flex:${Math.max(0.02, p)};background:${c};height:22px"></div>`;
   return `<b>How your ${fmtNum(U)} users pick plans</b> <span class="dim">(model quality ${Q || '—'})</span>
   <div style="display:flex;border-radius:6px;overflow:hidden;margin:8px 0">${col(sp.free, '#4a5675')}${col(sp.pro, '#35e0b0')}${col(sp.ent, '#7aa8ff')}</div>
-  <div class="kv"><div>Free</div><div>${(sp.free * 100).toFixed(1)}% · ${fmtNum(U * sp.free)} users</div><div>Pro</div><div>${(sp.pro * 100).toFixed(1)}% · ${fmtNum(U * sp.pro)} users · ${fmtMoney(U * sp.pro * S.plans.pro)}/mo</div><div>Enterprise</div><div>${(sp.ent * 100).toFixed(2)}% · ${fmtNum(U * sp.ent)} users · ${fmtMoney(U * sp.ent * S.plans.ent)}/mo</div><div>Revenue per user</div><div>${fmtMoney(arpu * 30, 2)}/mo</div><div>Expected revenue</div><div class="big good">${fmtMoney(U * arpu)}/day</div>${S.revShare ? `<div>Investor share</div><div class="warn">−${Math.round(S.revShare * 100)}%</div>` : ''}</div>
-  <div class="dim" style="margin-top:6px;font-size:12px">Better models make people willing to pay more. Prices far above what your quality is worth hurt satisfaction and reputation.</div>`;
+  <div class="kv"><div>Free</div><div>${(sp.free * 100).toFixed(1)}% · ${fmtNum(U * sp.free)} users</div><div>Pro</div><div>${(sp.pro * 100).toFixed(1)}% · ${fmtNum(U * sp.pro)} users · ${fmtMoney(U * sp.pro * S.plans.pro)}/mo</div><div>Enterprise</div><div>${(sp.ent * 100).toFixed(2)}% · ${fmtNum(U * sp.ent)} users · ${fmtMoney(U * sp.ent * S.plans.ent)}/mo</div><div>Ads on Free</div><div>${fmtMoney(U * sp.free * adsPerFree(Q) * 30)}/mo <span class="dim">(small ads shown to free users)</span></div><div>Revenue per user</div><div>${fmtMoney(arpu * 30, 2)}/mo</div><div>Expected revenue</div><div class="big good">${fmtMoney(U * arpu)}/day</div>${S.revShare ? `<div>Investor share</div><div class="warn">−${Math.round(S.revShare * 100)}%</div>` : ''}</div>
+  ${(() => { const b = bestPrices(Q); const far = Math.abs(b.pro - S.plans.pro) > Math.max(2, b.pro * 0.25) || Math.abs(b.ent - S.plans.ent) > Math.max(30, b.ent * 0.3); return `<div class="row" style="margin-top:8px;align-items:center;gap:10px"><div>💡 Best prices for quality ${Q || '—'}: <b>Pro ${fmtMoney(b.pro)}</b>, <b>Enterprise ${fmtMoney(b.ent)}</b> <span class="dim">(about ${fmtMoney(b.day)}/day now)</span></div><button class="btn sm ${far ? 'pri' : ''}" id="plBest">Use these prices</button></div>`; })()}
+  <div class="dim" style="margin-top:6px;font-size:12px">Better models make people willing to pay more. Prices far above what your quality is worth hurt satisfaction and reputation. Retrain a better model and these numbers jump.</div>`;
 }
 
 // ---- Website builder ----
@@ -2507,7 +2531,7 @@ function boot() {
   S = newState('Demo'); attachState(); S.stage = 3; buildStatic(); S = null;
   $('#loading').classList.add('hidden'); showMenu();
   requestAnimationFrame(frame);
-  window.MM = { get S() { return S; }, set S(v) { S = v; }, W, Sim, Laptop, Tut, UI, PART, BUILD_STEPS, startGameLoaded, newState, attachState, simTick, openBench, closeBench, benchSkip, powerTest, interact, addItem, syncBoxes, syncPCs, setTool, Bench, benchClick, startTraining, finishTraining, dailyRollover, saveGame, loadGame, cluster, buildStatic, worldRender, updateLeds, benchPick, hotScreen() { const h = W.hot.find(x => x.userData.cur); if (!h) return null; const v = h.position.clone().project(W.cam); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight, id: h.userData.hot }; }, benchCurStep, benchPC, Laptop, placeOrder, processOrders, predictQuality, siteScore, planSplit };
+  window.MM = { get S() { return S; }, set S(v) { S = v; }, predictQuality, bestPrices, planSplit, bestSizeIdx, loadGame, saveGame, W, Sim, Laptop, Tut, UI, PART, BUILD_STEPS, startGameLoaded, newState, attachState, simTick, openBench, closeBench, benchSkip, powerTest, interact, addItem, syncBoxes, syncPCs, setTool, Bench, benchClick, startTraining, finishTraining, dailyRollover, saveGame, loadGame, cluster, buildStatic, worldRender, updateLeds, benchPick, hotScreen() { const h = W.hot.find(x => x.userData.cur); if (!h) return null; const v = h.position.clone().project(W.cam); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight, id: h.userData.hot }; }, benchCurStep, benchPC, Laptop, placeOrder, processOrders, predictQuality, siteScore, planSplit };
 }
 boot();
 
