@@ -284,6 +284,9 @@ var AC = {
   titan: { name: 'Titan 420', cls: 5, seats: 420, len: 7.0, span: 7.0, rw: 3, stand: 5, turn: 100, fuel: 7000, tier: 4, engines: 'jet4', hump: 1, desc: 'Double-deck jumbo' },
   mule: { name: 'Mule 12F', cls: 1, seats: 0, cargo: 6, len: 2.6, span: 3.0, rw: 1, stand: 1, turn: 35, fuel: 200, tier: 1, engines: 'prop', desc: 'Small cargo prop' },
   hauler: { name: 'Hauler 40F', cls: 3, seats: 0, cargo: 40, len: 4.4, span: 4.1, rw: 2, stand: 3, turn: 60, fuel: 1500, tier: 2, engines: 'jet', desc: 'Narrow-body freighter' },
+  valley76: { name: 'Valley 76', cls: 2, seats: 76, len: 3.0, span: 3.7, rw: 1, stand: 2, turn: 35, fuel: 320, tier: 1, engines: 'prop', desc: 'Big twin turboprop. Short runways are fine.' },
+  jetset: { name: 'Jetset 12', cls: 1, seats: 12, len: 2.1, span: 2.3, rw: 1, stand: 1, turn: 20, fuel: 150, tier: 1, engines: 'jet', tail: 1, biz: 1, desc: 'Private business jet' },
+  horizon350: { name: 'Horizon 350', cls: 4, seats: 350, len: 6.6, span: 6.4, rw: 3, stand: 4, turn: 85, fuel: 5200, tier: 3, engines: 'jet', desc: 'Stretched long-haul twin' },
   heavy: { name: 'Hauler 110F', cls: 4, seats: 0, cargo: 110, len: 6.2, span: 6.0, rw: 3, stand: 4, turn: 90, fuel: 4600, tier: 3, engines: 'jet', desc: 'Wide-body freighter' }
 };
 var CLS_NAME = ['', 'Small prop', 'Regional jet', 'Narrow-body', 'Wide-body', 'Jumbo'];
@@ -345,6 +348,8 @@ var DEF = {
   dutyfree: { cat: 'term', place: 'fac', name: 'Duty-Free', icon: '🛍️', w: 2, h: 2, cost: 80000, upkeep: 120, tier: 3, shop: 'retail', sale: 64, cap: 8, intl: 1, desc: 'International travellers only, and they spend a lot.' },
   lounge: { cat: 'term', place: 'fac', name: 'Premium Lounge', icon: '🥂', w: 3, h: 2, cost: 120000, upkeep: 200, tier: 2, res: 'lux_lounge', shop: 'lounge', sale: 55, cap: 10, comfort: 10, desc: 'Business and VIP travellers relax here. Some airlines require one.' },
   spa: { cat: 'term', place: 'fac', name: 'Sky Spa', icon: '💆', w: 2, h: 2, cost: 240000, upkeep: 300, tier: 4, res: 'lux_spa', shop: 'lounge', sale: 110, cap: 4, comfort: 8, desc: 'Massages between long-haul flights.' },
+  pharmacy: { cat: 'term', place: 'fac', name: 'Pharmacy', icon: '💊', w: 1, h: 1, cost: 5500, upkeep: 12, tier: 0, shop: 'retail', sale: 12, cap: 3, desc: 'Travel-size essentials and medicine.' },
+  arcade: { cat: 'term', place: 'fac', name: 'Game Arcade', icon: '🕹️', w: 2, h: 1, cost: 16000, upkeep: 30, tier: 1, shop: 'retail', sale: 16, cap: 4, desc: 'Keeps bored kids, and adults, busy before boarding.' },
   atm: { cat: 'term', place: 'fac', name: 'Cash Machine', icon: '🏧', w: 1, h: 1, cost: 2000, upkeep: 2, tier: 0, shop: 'atm', sale: 2, cap: 2, max: 6, desc: 'Small fees from every withdrawal.' },
   // decor
   plant: { cat: 'deco', place: 'fac', name: 'Planter', icon: '🪴', w: 1, h: 1, cost: 300, upkeep: 0.5, tier: 0, comfort: 2, desc: '+comfort' },
@@ -362,6 +367,9 @@ var DEF = {
   rental: { cat: 'land', place: 'bld', name: 'Car Rental', icon: '🔑', w: 3, h: 2, cost: 15000, upkeep: 20, tier: 1, rent: 26, desc: 'Arriving tourists and business travellers rent cars.' },
   hotel: { cat: 'land', place: 'bld', name: 'Airport Hotel', icon: '🏨', w: 4, h: 4, cost: 450000, upkeep: 500, tier: 3, res: 'lux_hotel', rooms: 120, desc: '120 rooms for transfer and late travellers.' },
   solar: { cat: 'land', place: 'bld', name: 'Solar Farm', icon: '☀️', w: 4, h: 4, cost: 60000, upkeep: 10, tier: 1, energy: 0.12, desc: 'Cuts the energy bill 12% (max 3).', max: 3 },
+  wind: { cat: 'land', place: 'bld', name: 'Wind Turbine', icon: '🌬️', w: 2, h: 2, cost: 90000, upkeep: 15, tier: 2, energy: 0.08, desc: 'Cuts the energy bill 8% (max 4).', max: 4 },
+  museum: { cat: 'land', place: 'bld', name: 'Aviation Museum', icon: '🏛️', w: 5, h: 4, cost: 180000, upkeep: 120, tier: 2, max: 1, desc: 'Visitors pay to see classic planes. More stars and busier days bring more visitors.' },
+  obsdeck: { cat: 'land', place: 'bld', name: 'Observation Deck', icon: '🔭', w: 3, h: 3, cost: 30000, upkeep: 20, tier: 1, max: 2, desc: 'Plane spotters pay a small fee to watch. More flights, more visitors.' },
   trees: { cat: 'land', place: 'bld', name: 'Park & Trees', icon: '🌳', w: 3, h: 3, cost: 2000, upkeep: 2, tier: 0, comfort: 1, desc: 'Landscaping. A little prettier.' }
 };
 var BUILD_TABS = [
@@ -422,7 +430,11 @@ var CITIES = [
   { id: 'lunaris', name: 'Lunaris', d: 4, dem: 2400, intl: 1, x: 94, y: 56, tier: 4 },
   { id: 'brightwater', name: 'Brightwater Isles', d: 4, dem: 1800, intl: 1, x: 12, y: 70, tier: 4 },
   { id: 'haldenburg', name: 'Haldenburg', d: 4, dem: 2600, intl: 1, x: 66, y: 12, tier: 4 },
-  { id: 'sundara', name: 'Sundara', d: 4, dem: 2200, intl: 1, x: 90, y: 80, tier: 4 }
+  { id: 'sundara', name: 'Sundara', d: 4, dem: 2200, intl: 1, x: 90, y: 80, tier: 4 },
+  { id: 'harrowgate', name: 'Harrowgate', d: 1, dem: 210, x: 49, y: 50, tier: 1 },
+  { id: 'emberly', name: 'Emberly', d: 2, dem: 680, x: 22, y: 36, tier: 1 },
+  { id: 'cordova', name: 'Cordova Bay', d: 3, dem: 1350, intl: 1, x: 58, y: 82, tier: 3 },
+  { id: 'zephyra', name: 'Zephyra', d: 4, dem: 2300, intl: 1, x: 8, y: 22, tier: 4 }
 ];
 var CITY = {}; CITIES.forEach(function (c) { CITY[c.id] = c; });
 var D_NAME = ['', 'Short hop', 'Medium haul', 'Long haul', 'Ultra long haul'];
@@ -447,7 +459,11 @@ var AIRLINES = [
   { id: 'orbit', name: 'Orbit Airways', code: 'OA', size: 4, fleet: ['aero200', 'horizon'], d: [2, 3], gen: 1.05, col: 0x8e44ad, col2: 0xf1c40f, tier: 3, desc: 'Connecting the whole world through hubs.', req: { rating: 3.4 } },
   { id: 'polar', name: 'Polar Route Air', code: 'PR', size: 3, fleet: ['swift', 'aero200', 'horizon'], d: [2, 3], gen: 1.1, col: 0x9ad7ff, col2: 0x0c2a4a, tier: 2, desc: 'Flies through any blizzard.', req: { deice: 1 } },
   { id: 'falcon', name: 'Royal Falcon', code: 'RF', size: 5, fleet: ['horizon', 'titan'], d: [3, 4], gen: 1.3, col: 0x7a1f2b, col2: 0xe8c25a, tier: 3, desc: 'Five-star luxury. Very demanding.', req: { lounge: 1, rating: 4.0, hangar: 1 } },
-  { id: 'globus', name: 'Globus International', code: 'GI', size: 5, fleet: ['horizon', 'titan'], d: [3, 4], gen: 1.2, col: 0xd32f2f, col2: 0xffffff, tier: 4, desc: 'The biggest airline on the planet.', req: { lounge: 1, rating: 3.8, hangar: 1 } }
+  { id: 'globus', name: 'Globus International', code: 'GI', size: 5, fleet: ['horizon', 'titan'], d: [3, 4], gen: 1.2, col: 0xd32f2f, col2: 0xffffff, tier: 4, desc: 'The biggest airline on the planet.', req: { lounge: 1, rating: 3.8, hangar: 1 } },
+  { id: 'meadow', name: 'Meadowlark Air', code: 'ML', size: 1, fleet: ['ferry', 'skylark'], d: [1], gen: 0.95, col: 0xe85d75, col2: 0x2b2d42, tier: 0, desc: 'Weekend hops to lakes and festivals.' },
+  { id: 'valley', name: 'Valley Link', code: 'VL', size: 2, fleet: ['valley76', 'skylark'], d: [1], gen: 1.0, col: 0x2e7d32, col2: 0xffc107, tier: 1, desc: 'Turboprops linking small towns.' },
+  { id: 'summit', name: 'Summit Private', code: 'SP', size: 1, fleet: ['jetset'], d: [1], gen: 1.7, col: 0x23272f, col2: 0xd4af37, tier: 1, desc: 'Private jets for people in a hurry. Pays premium fees.', req: { rating: 3.0 } },
+  { id: 'aurora', name: 'Aurora Skyways', code: 'AS', size: 4, fleet: ['horizon350', 'horizon'], d: [3, 4], gen: 1.2, col: 0x00897b, col2: 0xb2dfdb, tier: 3, desc: 'A brand-new long-haul fleet.', req: { lounge: 1, rating: 3.6 } }
 ];
 var AIRLINE = {}; AIRLINES.forEach(function (a) { AIRLINE[a.id] = a; });
 
@@ -611,7 +627,15 @@ var ACH = [
   { id: 'loan', name: 'Debt Free', icon: '🏦', desc: 'Pay back a loan.' },
   { id: 'prestige', name: 'Serial Builder', icon: '🔁', desc: 'Sell an airport and start again.' },
   { id: 'prestige3', name: 'Airport Magnate', icon: '👑', desc: 'Sell three airports.' },
-  { id: 'hotel', name: 'Check-in Check-in', icon: '🏨', desc: 'Build the airport hotel.' }
+  { id: 'hotel', name: 'Check-in Check-in', icon: '🏨', desc: 'Build the airport hotel.' },
+  { id: 'bizjet', name: 'Jet Set', icon: '💼', desc: 'A private jet lands.' },
+  { id: 'turboprop', name: 'Props to You', icon: '🌀', desc: 'A Valley 76 turboprop lands.' },
+  { id: 'allac', name: 'Plane Spotter', icon: '📸', desc: 'See every aircraft type land.' },
+  { id: 'museum', name: 'Living History', icon: '🏛️', desc: 'Open the Aviation Museum.' },
+  { id: 'spotters', name: 'Grandstand', icon: '🔭', desc: 'Build an Observation Deck.' },
+  { id: 'wind4', name: 'Breezy', icon: '🌬️', desc: 'Run 4 wind turbines.' },
+  { id: 'green', name: 'Green Airport', icon: '🌱', desc: '3 solar farms and 4 wind turbines.' },
+  { id: 'airshow', name: 'Showtime', icon: '🎪', desc: 'Host an air show.' }
 ];
 
 // ---------- reviews ----------
@@ -2740,6 +2764,7 @@ var Sim = (function () {
     up += tt * DEF.term.upkeep + tx * DEF.taxi.upkeep;
     energy = tt * 1.6 + countType('hangarS') * 40 + countType('hangarL') * 120 + countType('garage') * 30 + countType('hotel') * 150 + countType('train') * 120 + G.cohorts.length * 0.1;
     energy *= 1 - 0.12 * Math.min(3, countType('solar'));
+    energy *= 1 - 0.08 * Math.min(4, countType('wind'));
     if (G.research.done.tech_green) energy *= 0.7;
     energy *= 1 + fxSum('energy');
     var loans = 0; G.loans.forEach(function (l) { loans += l.pay; });
@@ -2754,6 +2779,11 @@ var Sim = (function () {
     // hotel and rental income through the day
     var hotels = countType('hotel');
     if (hotels) { var occ = U.clamp(0.35 + G.rating * 0.1 + (G.today.late + G.today.cancel) * 0.01, 0, 0.98); earn(Math.round(hotels * DEF.hotel.rooms * occ * (110 + G.tier * 25) / 24), 'hotel'); }
+    // museum visitors and plane spotters
+    var prev = G.days.length ? G.days[G.days.length - 1] : null, pd = prev ? prev.pax || 0 : G.today.pax, fl = prev ? (prev.arr || 0) + (prev.dep || 0) : G.today.arr + G.today.dep;
+    if (countType('museum')) { var vis = (200 + pd * 0.02) * U.clamp(G.rating / 3.5, 0.4, 1.4); earn(Math.round(vis * 18 / 24), 'museum'); }
+    var decks = countType('obsdeck');
+    if (decks) { var sp = Math.min(420, 40 + fl * 3) * (decks > 1 ? 1.5 : 1) * (G.weather.kind === 'clear' ? 1.2 : 0.8); earn(Math.round(sp * 4 / 24), 'spotters'); }
     // advertising screens and leases on big airports
     if (G.tier >= 2) earn(Math.round((G.tier * G.tier * 90 + objsOf('fac').length * 2) / 24 * (G.rating / 3)), 'ads');
   }
@@ -2991,6 +3021,8 @@ var Sim = (function () {
     if (G.life.research >= 10) unlock('research10'); if (Object.keys(G.research.done).length >= Object.keys(RES).length) unlock('researchall');
     if (S.staffCount() >= 100) unlock('staff100');
     if (countType('hotel')) unlock('hotel');
+    if (countType('museum')) unlock('museum'); if (countType('obsdeck')) unlock('spotters');
+    if (countType('wind') >= 4) { unlock('wind4'); if (countType('solar') >= 3) unlock('green'); }
     if (G.prestige >= 1) unlock('prestige'); if (G.prestige >= 3) unlock('prestige3');
   }
   S.checkAch = checkAch;
@@ -2999,6 +3031,9 @@ var Sim = (function () {
     if (ac.engines !== 'prop') unlock('jet');
     if (ac.cls === 4) unlock('wide'); if (ac.cls === 5) unlock('jumbo');
     if (f.intl) unlock('intl'); if (f.cargo) unlock('cargo');
+    if (ac.biz) unlock('bizjet'); if (f.ac === 'valley76') unlock('turboprop');
+    G.life.seen = G.life.seen || {}; G.life.seen[f.ac] = 1;
+    if (Object.keys(AC).every(function (k) { return G.life.seen[k]; })) unlock('allac');
   });
 
   // ---------- day roll and reports ----------
@@ -3265,6 +3300,42 @@ var Events = (function () {
         { t: 'Say sorry', desc: '-0.1 stars for a day.', fn: function () { fx('lostpress', 1440, { rating: -0.1, name: 'Lost bag headlines', icon: '📰' }); } }
       ] };
     } }
+    ,
+    { id: 'airshow', w: function () { return G.tier >= 1 && RT.runways.length ? 0.45 : 0; }, min: 5, choice: function () {
+      var cost = 12000 + 10000 * G.tier, gain = Math.round((22000 + 16000 * G.tier) * U.clamp(G.rating / 3.5, 0.5, 1.3));
+      return { title: 'Air show weekend', icon: '🎪', text: 'An aerobatic team wants to perform over your airport. Crowds would pack the terminal.', opts: [
+        { t: 'Host it (' + U.money(cost) + ')', desc: 'Ticket sales of about ' + U.money(gain) + ', +15% shop sales for a day, runways held for 30 minutes.', fn: function () { if (G.money < cost) { log('🎪', 'Not enough money for the air show', ''); return; } spend(cost, 'events'); earn(gain, 'events'); fx('airshow', 1440, { shop: 0.15, name: 'Air show crowds', icon: '🎪' }); (RT.runways || []).forEach(function (rw) { var st = Flights.rwState(rw.id); st.free = Math.max(st.free, now() + 30); }); Sim.unlock('airshow'); log('🎪', 'Air show was a hit', 'Smoke trails, loops and full car parks.', 'good'); } },
+        { t: 'Not this year', desc: 'Nothing changes.', fn: function () { } }
+      ] };
+    } },
+    { id: 'filmcrew', w: function () { return RT.terms.length ? 0.4 : 0; }, min: 4, choice: function () {
+      var pay = 9000 + 7000 * G.tier;
+      return { title: 'Film crew', icon: '🎬', text: 'A studio wants to shoot an airport chase scene in your terminal.', opts: [
+        { t: 'Roll cameras (+' + U.money(pay) + ')', desc: 'Some travellers stay away for a day (-6% passengers).', fn: function () { earn(pay, 'events'); fx('film', 1440, { pax: -0.06, name: 'Film shoot', icon: '🎬' }); log('🎬', 'Lights, camera, boarding pass', 'The film crew paid ' + U.money(pay) + '.', 'good'); } },
+        { t: 'Too busy', desc: 'Nothing changes.', fn: function () { } }
+      ] };
+    } },
+    { id: 'heatwave', w: function () { var c = home().climate; return c === 'desert' || c === 'tropical' ? 0.7 : c === 'arctic' ? 0 : 0.3; }, min: 3, run: function () {
+      fx('heat', 1440 * 2, { energy: 0.25, shop: 0.08, name: 'Heatwave', icon: '🥵' });
+      log('🥵', 'Heatwave', 'Air conditioning runs flat out (+25% energy) but cold drinks sell fast (+8% shop sales) for 2 days.', 'bad');
+    } },
+    { id: 'spotfest', w: function () { return countType('obsdeck') ? 0.7 : 0.15; }, min: 4, run: function () {
+      fx('spotfest', 1440, { rating: 0.08, shop: 0.06, name: 'Spotters convention', icon: '📸' });
+      if (countType('obsdeck')) earn(1500 + 1000 * G.tier, 'spotters');
+      log('📸', 'Plane spotters convention', 'Camera lenses everywhere. +0.08 stars and a little more shopping for a day.', 'good');
+    } },
+    { id: 'charter', w: function () { return G.tier >= 1 && RT.standList.length >= 2 ? 0.55 : 0; }, min: 3, choice: function () {
+      var team = U.pick(['a football club', 'a touring orchestra', 'a school ski trip', 'a basketball team', 'a wedding party']), fee = 5000 + 5000 * G.tier;
+      return { title: 'Charter handling', icon: '🧳', text: 'A charter for ' + team + ' passes through tonight and needs ground handling.', opts: [
+        { t: 'Handle it (+' + U.money(fee) + ')', desc: 'Staff work harder: -0.05 stars for a day if you are short-staffed.', fn: function () { earn(fee, 'events'); if (Sim.staffCount() < 10 + G.tier * 10) fx('charterbusy', 1440, { rating: -0.05, name: 'Stretched staff', icon: '😓' }); log('🧳', 'Charter handled', 'Earned ' + U.money(fee) + '.', 'good'); } },
+        { t: 'Decline', desc: 'Nothing changes.', fn: function () { } }
+      ] };
+    } },
+    { id: 'greenaward', w: function () { return countType('solar') + countType('wind') >= 3 ? 0.35 : 0; }, min: 6, run: function () {
+      var g = 15000 + 10000 * G.tier; earn(g, 'events');
+      fx('green', 1440 * 3, { rating: 0.1, name: 'Green award', icon: '🌱' });
+      log('🌱', 'Green airport award', 'Your solar and wind power won an award: ' + U.money(g) + ' and +0.1 stars for 3 days.', 'good');
+    } }
   ];
   E.LIST = LIST;
 
@@ -3311,7 +3382,7 @@ var Events = (function () {
 var R = (function () {
   var R = { quality: 'medium', ready: false, sel: null, follow: 0, time: 0, roofsOn: true, landMode: false, fps: 60 };
   var renderer, scene, camera, hemi, sun, root, staticGroup, ghostMesh, selRing, groundMesh, groundTex, groundCanvas, groundCtx, farGround;
-  var vcMat, glassMat, roofMat, waterMat, lightPts, navPts, wxPts, bagMesh, shadowMesh, personMesh, carMesh, truckMesh, tugMesh, cartMesh, busMesh, stairMesh, cateringMesh;
+  var vcMat, glassMat, roofMat, waterMat, lightPts, navPts, wxPts, bagMesh, shadowMesh, personMesh, personHead, carMesh, truckMesh, tugMesh, cartMesh, busMesh, stairMesh, cateringMesh;
   var planeMeshes = {}, anim = [], roofMesh = null, worldKey = -1, lastGridSig = '';
   var cam = { tx: 62, ty: 0, tz: 76, yaw: 0.0, pitch: 0.95, dist: 55, ttx: 62, ttz: 76, tdist: 55 };
   var tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpV = new THREE.Vector3(), tmpS = new THREE.Vector3(), tmpC = new THREE.Color(), eul = new THREE.Euler();
@@ -3326,7 +3397,9 @@ var R = (function () {
   function geos() {
     if (GB) return GB;
     GB = { box: new THREE.BoxGeometry(1, 1, 1), cyl: new THREE.CylinderGeometry(0.5, 0.5, 1, 12), cyl6: new THREE.CylinderGeometry(0.5, 0.5, 1, 6),
-      sph: new THREE.SphereGeometry(0.5, 10, 7), cone: new THREE.ConeGeometry(0.5, 1, 8), cone4: new THREE.ConeGeometry(0.5, 1, 4), half: new THREE.CylinderGeometry(0.5, 0.5, 1, 12, 1, false, 0, Math.PI) };
+      sph: new THREE.SphereGeometry(0.5, 10, 7), cone: new THREE.ConeGeometry(0.5, 1, 8), cone4: new THREE.ConeGeometry(0.5, 1, 4), half: new THREE.CylinderGeometry(0.5, 0.5, 1, 12, 1, false, 0, Math.PI),
+      ico: new THREE.IcosahedronGeometry(0.5, 1), ico0: new THREE.IcosahedronGeometry(0.5, 0) };
+    GB.ico._kit = GB.ico0._kit = true;
     return GB;
   }
   function Builder() { this.pos = []; this.nor = []; this.col = []; }
@@ -3335,12 +3408,12 @@ var R = (function () {
     var g = geo._ni || (geo._ni = geo.index ? geo.toNonIndexed() : geo);
     tmpQ.setFromEuler(eul.set(rx || 0, ry || 0, rz || 0, 'YXZ'));
     tmpM.compose(tmpV.set(x, y, z), tmpQ, tmpS.set(sx || 1, sy || 1, sz || 1));
-    var p = g.attributes.position, n = g.attributes.normal; nm3.getNormalMatrix(tmpM);
+    var p = g.attributes.position, n = g.attributes.normal, vc = g.attributes.color; nm3.getNormalMatrix(tmpM);
     tmpC.setHex(color);
     for (var k = 0; k < p.count; k++) {
       bv.fromBufferAttribute(p, k).applyMatrix4(tmpM); this.pos.push(bv.x, bv.y, bv.z);
       bn.fromBufferAttribute(n, k).applyMatrix3(nm3).normalize(); this.nor.push(bn.x, bn.y, bn.z);
-      this.col.push(tmpC.r, tmpC.g, tmpC.b);
+      if (vc) this.col.push(tmpC.r * vc.getX(k), tmpC.g * vc.getY(k), tmpC.b * vc.getZ(k)); else this.col.push(tmpC.r, tmpC.g, tmpC.b);
     }
   };
   Builder.prototype.box = function (x, y, z, sx, sy, sz, c, ry, rx, rz) { this.add(geos().box, x, y + sy / 2, z, c, ry, sx, sy, sz, rx, rz); };
@@ -3394,7 +3467,7 @@ var R = (function () {
     scene = new THREE.Scene();
     scene.background = new THREE.Color(0x9fd0ff);
     scene.fog = new THREE.Fog(0x9fd0ff, 120, 320);
-    camera = new THREE.PerspectiveCamera(45, 1, 0.5, 900);
+    camera = new THREE.PerspectiveCamera(45, 1, 0.5, 1600);
     hemi = new THREE.HemisphereLight(0xe8f4ff, 0x5a7040, 0.85); scene.add(hemi);
     sun = new THREE.DirectionalLight(0xfff2dc, 0.7); sun.position.set(-30, 60, 20); scene.add(sun); scene.add(sun.target);
     root = new THREE.Group(); scene.add(root);
@@ -3410,8 +3483,7 @@ var R = (function () {
     var gg = new THREE.PlaneGeometry(GW, GH); gg.rotateX(-Math.PI / 2); gg.translate(GW / 2, 0, GH / 2);
     groundMesh = new THREE.Mesh(gg, new THREE.MeshLambertMaterial({ map: groundTex }));
     groundMesh.receiveShadow = true; root.add(groundMesh);
-    var fg = new THREE.PlaneGeometry(1400, 1400); fg.rotateX(-Math.PI / 2); fg.translate(GW / 2, -0.05, GH / 2);
-    farGround = new THREE.Mesh(fg, new THREE.MeshLambertMaterial({ color: 0x5f8f48 })); root.add(farGround);
+    initSky();
     initDynamic();
     R.ready = true;
     R.setQuality(R.quality);
@@ -3456,19 +3528,70 @@ var R = (function () {
   var TC = {};
   TC[T_GRASS] = '#6a9a4c'; TC[T_RUNWAY] = '#3b3f45'; TC[T_TAXI] = '#5d6268'; TC[T_APRON] = '#8d9298'; TC[T_TERM] = '#d8d2c4'; TC[T_BLD] = '#7c8a6e'; TC[T_STAND] = '#9197a0'; TC[T_ROAD] = '#45484d'; TC[T_WATER] = '#3d7fb8'; TC[T_ROCK] = '#7d7468';
   function isPaved(t) { return t === T_TAXI || t === T_APRON || t === T_STAND || t === T_RUNWAY; }
+  // per-pixel base layer: grass, asphalt, concrete, floors and shorelines, with cached noise so a redraw stays quick
+  var NZ = null;
+  function noiseFor(P, W, H) {
+    var key = P + '|' + G.home;
+    if (NZ && NZ.key === key) return NZ;
+    var fine = new Uint8Array(W * H), low = new Float32Array(W * H), x, y;
+    for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+      var wx = x / P, wy = y / P, o = y * W + x;
+      fine[o] = Math.random() * 255 | 0;
+      low[o] = vnoise(wx * 0.09, wy * 0.09) * 0.6 + vnoise(wx * 0.37 + 9.1, wy * 0.37 + 4.3) * 0.3 + vnoise(wx * 1.6, wy * 1.6) * 0.1;
+    }
+    NZ = { key: key, fine: fine, low: low };
+    return NZ;
+  }
+  var GRASSC = { temperate: [[86, 132, 60], [122, 158, 74]], tropical: [[70, 146, 66], [112, 168, 70]], arctic: [[206, 216, 226], [228, 234, 242]], desert: [[196, 168, 116], [218, 190, 136]], mountain: [[82, 126, 58], [112, 146, 70]] };
+  function paintBase(ctx, P, W, H) {
+    var N = noiseFor(P, W, H), gc = GRASSC[home().climate] || GRASSC.temperate;
+    if (!N.img) { N.img = ctx.createImageData(W, H); N.sig = new Int16Array(GW * GH).fill(-1); }
+    var img = N.img, D = img.data;
+    var x, y, px, py, i, t, o, r, g, b, n, f, lo;
+    for (y = 0; y < GH; y++) for (x = 0; x < GW; x++) {
+      i = idx(x, y); t = G.ground[i];
+      var own = owned(x, y), th = hash(x * 1.31, y * 2.17), stripe = own ? (((x >> 1) & 1) ? 1.045 : 0.965) : 1;
+      var wN = t === T_WATER ? [inMap(x - 1, y) && G.ground[idx(x - 1, y)] !== T_WATER, inMap(x + 1, y) && G.ground[idx(x + 1, y)] !== T_WATER, inMap(x, y - 1) && G.ground[idx(x, y - 1)] !== T_WATER, inMap(x, y + 1) && G.ground[idx(x, y + 1)] !== T_WATER] : null;
+      var sg = t | (own ? 16 : 0) | (wN ? (wN[0] ? 32 : 0) | (wN[1] ? 64 : 0) | (wN[2] ? 128 : 0) | (wN[3] ? 256 : 0) : 0);
+      if (N.sig[i] === sg) continue; N.sig[i] = sg;
+      for (py = 0; py < P; py++) for (px = 0; px < P; px++) {
+        o = (y * P + py) * W + x * P + px; n = N.fine[o] / 255; lo = N.low[o];
+        if (t === T_GRASS || t === T_BLD) {
+          r = gc[0][0] + (gc[1][0] - gc[0][0]) * lo; g = gc[0][1] + (gc[1][1] - gc[0][1]) * lo; b = gc[0][2] + (gc[1][2] - gc[0][2]) * lo;
+          f = (0.9 + n * 0.2) * stripe; r *= f; g *= f; b *= f;
+          if (n > 0.985 && !own) { r += 70; g += 60; b += 10; } // wild flowers
+          if (t === T_BLD) { r = r * 0.55 + 70; g = g * 0.55 + 72; b = b * 0.55 + 68; }
+        } else if (t === T_RUNWAY || t === T_TAXI || t === T_ROAD) {
+          var base = t === T_RUNWAY ? 54 : t === T_TAXI ? 78 : 64; f = base * (0.86 + n * 0.28) + lo * 10;
+          r = f; g = f + 3; b = f + 7;
+          if (n > 0.992) { r += 40; g += 40; b += 40; } // aggregate sparkle
+        } else if (t === T_APRON || t === T_STAND) {
+          f = 140 + lo * 14 + n * 14; r = f; g = f + 3; b = f + 6;
+          if (px === 0 || py === 0) { r *= 0.8; g *= 0.8; b *= 0.8; } // slab joints
+          if (th > 0.8) { var dx = px / P - 0.3 - th * 0.3, dy = py / P - 0.55 + th * 0.2, dd = dx * dx * 1.6 + dy * dy; if (dd < 0.05) { var k = 1 - dd / 0.05; r -= 40 * k; g -= 38 * k; b -= 34 * k; } } // oil stain
+        } else if (t === T_TERM) {
+          var ch = ((x + y) & 1) ? 1 : 0.94; f = (206 + n * 10) * ch; r = f; g = f - 4; b = f - 14;
+          if (px === 0 || py === 0) { r -= 18; g -= 18; b -= 18; }
+        } else if (t === T_WATER) {
+          var fx = (px + 0.5) / P, fy = (py + 0.5) / P, ed = 2;
+          if (wN[0]) ed = Math.min(ed, fx); if (wN[1]) ed = Math.min(ed, 1 - fx); if (wN[2]) ed = Math.min(ed, fy); if (wN[3]) ed = Math.min(ed, 1 - fy);
+          var dep = clamp(lo * 0.8 + 0.2, 0, 1);
+          r = 44 + 30 * (1 - dep); g = 104 + 34 * (1 - dep); b = 150 + 20 * (1 - dep);
+          if (ed < 0.45) { var sk = 1 - ed / 0.45; var sc = home().climate === 'arctic' ? [210, 214, 220] : [214, 196, 146]; r += (sc[0] - r) * sk * sk; g += (sc[1] - g) * sk * sk; b += (sc[2] - b) * sk * sk; }
+          r += n * 8; g += n * 8; b += n * 6;
+        } else { // rock floor (mostly hidden by the rock mesh)
+          f = 0.85 + n * 0.3; r = 120 * f; g = 112 * f; b = 102 * f;
+        }
+        o *= 4; D[o] = r; D[o + 1] = g; D[o + 2] = b; D[o + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+  }
   function drawGround() {
     var P = cap().px, W = GW * P, H = GH * P, ctx = groundCtx, x, y, i, t;
     if (groundCanvas.width !== W) { groundCanvas.width = W; groundCanvas.height = H; }
     var snow = G.weather && G.weather.snowAcc > 25;
-    for (y = 0; y < GH; y++) for (x = 0; x < GW; x++) {
-      i = idx(x, y); t = G.ground[i];
-      if (t === T_GRASS) { var n = vnoise(x * 0.12, y * 0.12) * 0.75 + hash(x, y) * 0.25; ctx.fillStyle = 'rgb(' + (90 + n * 20 | 0) + ',' + (138 + n * 24 | 0) + ',' + (64 + n * 12 | 0) + ')'; }
-      else if (t === T_WATER) { ctx.fillStyle = (x + y) % 2 ? '#3b7cb4' : '#3f83bc'; }
-      else ctx.fillStyle = TC[t] || '#6a9a4c';
-      ctx.fillRect(x * P, y * P, P, P);
-      if (t === T_APRON || t === T_STAND) { ctx.strokeStyle = 'rgba(0,0,0,0.08)'; ctx.lineWidth = 1; ctx.strokeRect(x * P + 0.5, y * P + 0.5, P - 1, P - 1); }
-      if (t === T_TERM) { ctx.fillStyle = (x + y) % 2 ? '#cfc8b8' : '#ddd6c8'; ctx.fillRect(x * P + 1, y * P + 1, P - 2, P - 2); }
-    }
+    paintBase(ctx, P, W, H);
     // taxi centerlines (yellow) joining neighbours
     ctx.strokeStyle = '#f2c230'; ctx.lineWidth = Math.max(1, P * 0.1); ctx.beginPath();
     for (y = 0; y < GH; y++) for (x = 0; x < GW; x++) {
@@ -3519,7 +3642,7 @@ var R = (function () {
       var st = G.land[cyk * CW + cxk];
       if (st === 1) continue;
       var buy = R.landMode && st === 0 && Sim.canBuyChunk && Sim.canBuyChunk(cxk, cyk);
-      ctx.fillStyle = buy ? 'rgba(255,210,63,0.28)' : 'rgba(18,30,20,' + (st === 2 ? 0.42 : 0.3) + ')';
+      ctx.fillStyle = buy ? 'rgba(255,210,63,0.28)' : 'rgba(18,30,20,' + (st === 2 ? 0.36 : R.landMode ? 0.3 : 0.16) + ')';
       ctx.fillRect(cxk * CHUNK * P, cyk * CHUNK * P, CHUNK * P, CHUNK * P);
       if (R.landMode && st === 0) {
         ctx.strokeStyle = buy ? '#ffd23f' : 'rgba(255,255,255,0.25)'; ctx.lineWidth = 2; ctx.strokeRect(cxk * CHUNK * P + 2, cyk * CHUNK * P + 2, CHUNK * P - 4, CHUNK * P - 4);
@@ -3531,7 +3654,13 @@ var R = (function () {
   }
   function drawRunway(ctx, o, P) {
     var hz = o.rot % 2 === 0, x0 = o.x * P, y0 = o.y * P, w = o.w * P, h = o.h * P;
-    ctx.fillStyle = '#34383d'; ctx.fillRect(x0, y0, w, h);
+    // tyre marks in the touchdown zones
+    ctx.fillStyle = 'rgba(20,20,22,0.22)';
+    for (var sk = 0; sk < 26; sk++) {
+      var a = hash(o.x + sk, o.y) , bpos = hash(sk, o.x * 0.3 + o.y), len = (1.5 + hash(o.y, sk) * 4) * P, end = sk % 2;
+      if (hz) { var sx2 = end ? x0 + w - P * (4 + a * 9) - len : x0 + P * (4 + a * 9); ctx.fillRect(sx2, y0 + h * (0.38 + bpos * 0.24), len, Math.max(1, P * 0.09)); }
+      else { var sy2 = end ? y0 + h - P * (4 + a * 9) - len : y0 + P * (4 + a * 9); ctx.fillRect(x0 + w * (0.38 + bpos * 0.24), sy2, Math.max(1, P * 0.09), len); }
+    }
     ctx.strokeStyle = '#f4f4f4'; ctx.lineWidth = Math.max(1, P * 0.12);
     ctx.strokeRect(x0 + P * 0.15, y0 + P * 0.15, w - P * 0.3, h - P * 0.3);
     ctx.setLineDash([P * 1.4, P * 1.0]); ctx.lineWidth = Math.max(1, P * 0.14); ctx.beginPath();
@@ -3558,7 +3687,6 @@ var R = (function () {
   }
   function drawStand(ctx, o, P) {
     var x0 = o.x * P, y0 = o.y * P, n = o.w * P;
-    ctx.fillStyle = '#9aa0a7'; ctx.fillRect(x0, y0, n, n);
     ctx.strokeStyle = '#e94b3c'; ctx.lineWidth = Math.max(1, P * 0.08); ctx.strokeRect(x0 + 2, y0 + 2, n - 4, n - 4);
     var cx = (o.cx || o.x + o.w / 2) * P, cy = (o.cy || o.y + o.h / 2) * P, hx = o.hx || 0, hy = o.hy === undefined ? -1 : o.hy;
     ctx.strokeStyle = '#f2c230'; ctx.lineWidth = Math.max(1.5, P * 0.12); ctx.beginPath();
@@ -3583,25 +3711,24 @@ var R = (function () {
 
   // ---------- static meshes (rebuilt on grid change) ----------
   function clearGroup(g) {
-    while (g.children.length) { var c = g.children.pop(); if (c.geometry) c.geometry.dispose(); }
+    while (g.children.length) { var c = g.children.pop(); if (c.geometry && !c.geometry._kit) c.geometry.dispose(); }
   }
   function rebuildStatic() {
     clearGroup(staticGroup); anim = []; roofMesh = null;
     var B = new Builder(), GL = new Builder(), RF = new Builder(), k, o, d;
-    // terrain props: rocks and trees around
+    // terrain: rock heightfield, water sheen, forest and the boundary fence
     var x, y, i, t;
-    for (y = 0; y < GH; y++) for (x = 0; x < GW; x++) {
-      t = G.ground[idx(x, y)];
-      if (t === T_ROCK) { var hh = 0.8 + hash(x, y) * 3.2 + (y < 14 ? (14 - y) * 0.35 : 0); B.box(x + 0.5, 0, y + 0.5, 1.02, hh, 1.02, shade(0x7d7468, hash(y, x) * 0.2 - 0.1)); if (hh > 3.5 && home().climate !== 'desert') B.box(x + 0.5, hh, y + 0.5, 0.9, 0.25, 0.9, 0xf2f4f8); }
-    }
-    var tn = 0, tmax = cap().trees;
-    for (y = 0; y < ROAD_Y - 1 && tn < tmax; y += 2) for (x = 0; x < GW && tn < tmax; x += 2) {
-      var hv = hash(x * 3.1, y * 1.7);
-      if (hv > 0.17) continue;
+    buildRocks(B); buildWaterTiles(); buildFence(B);
+    var tl = [], tmax = cap().trees, kitN = treeKit().geos.length, clm = home().climate;
+    for (y = 0; y < ROAD_Y - 1 && tl.length < tmax; y++) for (x = 0; x < GW && tl.length < tmax; x++) {
+      var hv = hash(x * 3.1, y * 1.7), fo = forestN(x, y), pr = (fo > 0.55 ? 0.55 : fo > 0.45 ? 0.16 : 0.04) * (clm === 'desert' ? 0.4 : 1);
+      if (hv > pr) continue;
       i = idx(x, y);
       if (G.ground[i] !== T_GRASS || G.obj[i] || owned(x, y)) continue;
-      tree(B, x + 0.5 + hash(y, x) - 0.5, y + 0.5 + hash(x, x + y) - 0.5, 0.7 + hv * 4); tn++;
+      var kh = hash(y * 0.7, x * 1.3), kind = clm === 'desert' ? (kh < 0.5 ? 0 : 1) : fo > 0.55 ? (kh < 0.6 ? 0 : 1) : (kh < 0.4 ? 1 : kh < 0.7 ? 3 % kitN : 2);
+      tl.push([kind, x + 0.5 + hash(y, x) - 0.5, 0, y + 0.5 + hash(x, x + y) - 0.5, 0.7 + hv * 2.2 + kh * 0.4, kh * 6.28]);
     }
+    treeMeshes(staticGroup, tl);
     // terminals: walls along edges, roof
     var WH = 2.4;
     for (y = 0; y < GH; y++) for (x = 0; x < GW; x++) {
@@ -3618,7 +3745,20 @@ var R = (function () {
         B.box(x + 0.5 + dd[0] * 0.48 + (dd[1] ? 0.48 : 0), 0, y + 0.5 + dd[1] * 0.48 + (dd[0] ? 0.48 : 0), 0.08, WH, 0.08, 0xdfe4ea);
         if (!door) GL.box(wx, 0.25, wz, 1.0, WH - 0.4, 0.05, 0x8fc6e8, ry);
         else B.box(wx, 1.6, wz, 1.0, 0.65, 0.06, 0x3c4b5c, ry);
+        // parapet along the roof edge
+        RF.box(x + 0.5 + dd[0] * 0.46, WH + 0.3, y + 0.5 + dd[1] * 0.46, dd[0] ? 0.1 : 1.0, 0.22, dd[0] ? 1.0 : 0.1, 0x55616e);
+        // landside canopy over the kerb
+        if (dd[1] === 1 && inMap(nx, ny) && !G.obj[idx(nx, ny)]) {
+          RF.box(x + 0.5, WH - 0.45, y + 1.55, 1.02, 0.09, 1.1, 0xe4e8ec);
+          RF.box(x + 0.5, WH - 0.5, y + 2.08, 1.02, 0.14, 0.05, 0x2b6ea5);
+          if (x % 3 === 0) B.box(x + 0.5, 0, y + 2.0, 0.07, WH - 0.45, 0.07, 0xb8c0c8);
+        }
       });
+      if (!edge) {
+        var hv2 = hash(x * 1.7, y * 2.3);
+        if (hv2 > 0.94) { RF.box(x + 0.5, WH + 0.18, y + 0.5, 0.62, 0.34, 0.46, 0xb8bec5); RF.add(geos().cyl, x + 0.35, WH + 0.53, y + 0.5, 0x4a5058, 0, 0.24, 0.03, 0.24); RF.add(geos().cyl, x + 0.65, WH + 0.53, y + 0.5, 0x4a5058, 0, 0.24, 0.03, 0.24); }
+        else if (hv2 < 0.03) { RF.box(x + 0.5, WH + 0.18, y + 0.5, 0.3, 0.6, 0.3, 0x9aa3ad); RF.add(geos().cyl, x + 0.5, WH + 0.85, y + 0.5, 0x7a838c, 0, 0.12, 0.25, 0.12); }
+      }
     }
     // facilities inside terminals
     for (k in G.objs) {
@@ -3636,6 +3776,11 @@ var R = (function () {
       var rb = new Builder(); rb.box(0, 0, 0, 2.2, 0.5, 0.15, 0xf0f0f0); rb.box(0, 0.2, 0.25, 0.15, 0.15, 0.5, 0x888888);
       var mm = rb.mesh(); mm.position.set(r.x + r.w / 2, 3.6, r.y + r.h / 2); staticGroup.add(mm); anim.push({ m: mm, k: 'spin' });
     });
+    objsOf('bld', 'wind').forEach(function (wt) {
+      var rb = new Builder(); rb.add(geos().sph, 0, 0, 0, 0xeceff2, 0, 0.3, 0.3, 0.3);
+      for (var bl = 0; bl < 3; bl++) { var ba = bl * Math.PI * 2 / 3; rb.add(geos().box, 0, Math.cos(ba) * 1.6, Math.sin(ba) * 1.6, 0xf6f8fa, 0, 0.05, 3.2, 0.22, ba, 0); }
+      var mm = rb.mesh(); mm.position.set(wt.x + wt.w / 2 - 0.5, 8.4, wt.y + wt.h / 2); staticGroup.add(mm); anim.push({ m: mm, k: 'rotor', p: hash(wt.x, wt.y) * 6 });
+    });
     buildLights();
   }
   function isDoorTile(x, y) { var f = RT.standList || []; for (var i = 0; i < f.length; i++) if (f[i].door >= 0 && Math.abs(f[i].doorX - 0.5 - x) + Math.abs(f[i].doorY - 0.5 - y) <= 1 && G.ground[idx(x, y)] !== T_TERM) return true; return false; }
@@ -3644,6 +3789,82 @@ var R = (function () {
     B.cyl(x, 0, z, 0.08 * s, 0.5 * s, 0x6b4a2e, true);
     if (hash(z, x) > 0.4) { B.cone(x, 0.35 * s, z, 0.45 * s, 1.1 * s, c); B.cone(x, 0.8 * s, z, 0.33 * s, 0.8 * s, shade(c, 0.1)); }
     else B.sph(x, 0.8 * s, z, 0.45 * s, c, 0.5 * s);
+  }
+
+  function buildRocks(B) {
+    var any = false, x, y;
+    for (y = 0; y < GH && !any; y++) for (x = 0; x < GW; x++) if (G.ground[idx(x, y)] === T_ROCK) { any = true; break; }
+    rockCH = null;
+    if (!any) return;
+    var isR = function (tx, ty) { if (!inMap(tx, ty)) { var cx = clamp(tx, 0, GW - 1), cy = clamp(ty, 0, GH - 1); return G.ground[idx(cx, cy)] === T_ROCK; } return G.ground[idx(tx, ty)] === T_ROCK; };
+    var cnt = function (cx, cy) { return (isR(cx - 1, cy - 1) ? 1 : 0) + (isR(cx, cy - 1) ? 1 : 0) + (isR(cx - 1, cy) ? 1 : 0) + (isR(cx, cy) ? 1 : 0); };
+    var desert = home().climate === 'desert', snowSet = home().climate !== 'desert';
+    var HC = {}, pos = [], col = [], nrm = [], c = new THREE.Color();
+    function cn(cx, cy) { var dx = ch(cx - 1, cy) - ch(cx + 1, cy), dz = ch(cx, cy - 1) - ch(cx, cy + 1), l = Math.hypot(dx, 2, dz); return [dx / l, 2 / l, dz / l]; }
+    // distance (in tiles) from each rock tile to the nearest open ground, so slopes ease out at the edges
+    var DI = new Int16Array(GW * GH), qq = [], qi = 0, nb = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    for (y = 0; y < GH; y++) for (x = 0; x < GW; x++) { var ir = G.ground[idx(x, y)] === T_ROCK; DI[idx(x, y)] = ir ? 99 : 0; if (!ir) qq.push(x, y); }
+    while (qi < qq.length) { var qx = qq[qi++], qy = qq[qi++], dv = DI[idx(qx, qy)] + 1; for (var q2 = 0; q2 < 4; q2++) { var ax = qx + nb[q2][0], ay = qy + nb[q2][1]; if (inMap(ax, ay) && DI[idx(ax, ay)] > dv) { DI[idx(ax, ay)] = dv; qq.push(ax, ay); } } }
+    function cdist(cx, cy) { var m = 99; for (var a = -1; a <= 0; a++) for (var b = -1; b <= 0; b++) { var tx = cx + a, ty = cy + b; if (inMap(tx, ty)) m = Math.min(m, DI[idx(tx, ty)]); } return m; }
+    function ch(cx, cy) {
+      var k = cx + ',' + cy; if (HC[k] !== undefined) return HC[k];
+      var n = cnt(cx, cy), h = n < 4 ? 0.02 : Math.max(0.3, rockH(cx, cy) * sstep(0, 3.2, cdist(cx, cy)));
+      HC[k] = h; return h;
+    }
+    rockCH = ch;
+    function vcol(cx, cy, h) {
+      var n = vnoise(cx * 0.5, cy * 0.5), base = desert ? [0.66, 0.42, 0.28] : [0.47, 0.45, 0.42];
+      c.setRGB(base[0] * (0.82 + n * 0.3), base[1] * (0.82 + n * 0.3), base[2] * (0.82 + n * 0.3));
+      if (h < 0.4 && !desert) c.lerp(tmpC.setRGB(0.36, 0.48, 0.28), 0.5);
+      if (desert) { var band = Math.sin(h * 2.2) * 0.5 + 0.5; c.multiplyScalar(0.9 + band * 0.18); }
+      if (snowSet && h > (home().climate === 'arctic' ? 3.2 : 6.2) + vnoise(cx * 0.7, cy * 0.7) * 1.6) c.setRGB(0.93, 0.95, 0.98);
+      return c;
+    }
+    for (y = 0; y < GH; y++) for (x = 0; x < GW; x++) {
+      if (G.ground[idx(x, y)] !== T_ROCK) continue;
+      // two triangles per tile, split along a jittered centre point for a craggier look
+      var cs = [[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]], hs = cs.map(function (q) { return ch(q[0], q[1]); });
+      var mh = (hs[0] + hs[1] + hs[2] + hs[3]) / 4 + (cnt(x + 1, y + 1) === 4 && cnt(x, y) === 4 ? (hash(x, y) - 0.4) * 0.5 : 0);
+      var mid = [x + 0.5, Math.max(0.03, mh), y + 0.5];
+      var mn = (function () { var dx = (hs[0] + hs[3]) - (hs[1] + hs[2]), dz = (hs[0] + hs[1]) - (hs[2] + hs[3]), l = Math.hypot(dx, 2, dz); return [dx / l, 2 / l, dz / l]; })();
+      for (var e = 0; e < 4; e++) {
+        var a = cs[e], b2 = cs[(e + 1) % 4], ha = hs[e], hb = hs[(e + 1) % 4];
+        pos.push(a[0], ha, a[1], mid[0], mid[1], mid[2], b2[0], hb, b2[1]);
+        var na = cn(a[0], a[1]), nb2 = cn(b2[0], b2[1]); nrm.push(na[0], na[1], na[2], mn[0], mn[1], mn[2], nb2[0], nb2[1], nb2[2]);
+        var ca = vcol(a[0], a[1], ha).clone(), cm = vcol(mid[0], mid[2], mid[1]).clone(), cb = vcol(b2[0], b2[1], hb).clone();
+        col.push(ca.r, ca.g, ca.b, cm.r, cm.g, cm.b, cb.r, cb.g, cb.b);
+      }
+      if (hash(x * 2.3, y * 0.7) > 0.86) B.add(geos().ico0, x + hash(y, x), ch(x, y) * 0.5 + 0.1, y + hash(x, y + 3), desert ? 0x9a6a48 : 0x7a7670, hash(x, y) * 6, 0.5 + hash(y, x) * 0.6, 0.4, 0.5 + hash(x + 1, y) * 0.5);
+    }
+    var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+    var m = new THREE.Mesh(g, vcMat); m.castShadow = m.receiveShadow = R.quality === 'high'; staticGroup.add(m);
+  }
+  var tileWaterMat = null;
+  function buildWaterTiles() {
+    var pos = [], x, y;
+    for (y = 0; y < GH; y++) for (x = 0; x < GW; x++) if (G.ground[idx(x, y)] === T_WATER) pos.push(x, 0.04, y, x, 0.04, y + 1, x + 1, 0.04, y + 1, x, 0.04, y, x + 1, 0.04, y + 1, x + 1, 0.04, y);
+    if (!pos.length) return;
+    if (!tileWaterMat) tileWaterMat = new THREE.MeshPhongMaterial({ color: 0x5aa0d8, specular: 0xcfe8ff, shininess: 120, transparent: true, opacity: 0.38, depthWrite: false });
+    var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+    var m = new THREE.Mesh(g, tileWaterMat); m.renderOrder = 2; staticGroup.add(m);
+  }
+  function buildFence(B) {
+    if (R.quality === 'low') return;
+    var x, y, post = 0x9aa2a8, mesh = 0xb8c0c6;
+    function edge(ax, ay, bx, by, vert) {
+      var L = vert ? by - ay : bx - ax, cx = (ax + bx) / 2, cz = (ay + by) / 2;
+      B.box(cx, 0.55, cz, vert ? 0.03 : L, 0.03, vert ? L : 0.03, post);
+      B.box(cx, 0.05, cz, vert ? 0.02 : L, 0.5, vert ? L : 0.02, mesh);
+      B.box(ax, 0, ay, 0.06, 0.6, 0.06, post);
+    }
+    for (y = 0; y < ROAD_Y; y++) for (x = 0; x < GW; x++) {
+      if (!owned(x, y)) continue;
+      var g0 = G.ground[idx(x, y)];
+      if (!owned(x - 1, y) && x > 0) edge(x, y, x, y + 1, true);
+      if (!owned(x + 1, y) && x < GW - 1) edge(x + 1, y, x + 1, y + 1, true);
+      if (!owned(x, y - 1) && y > 0) edge(x, y, x + 1, y, false);
+      if (!owned(x, y + 1) && y < ROAD_Y - 1 && G.ground[idx(x, y + 1)] !== T_ROAD) edge(x, y + 1, x + 1, y + 1, false);
+    }
   }
   function fc(o) { return { x: o.x + o.w / 2, z: o.y + o.h / 2 }; }
   function buildFac(B, o, d) {
@@ -3671,6 +3892,8 @@ var R = (function () {
         if (d.shop === 'retail') { B.box(x - o.w * 0.3, 0, z - o.h * 0.35, 0.25, 1.2, 0.25, 0xdddddd); B.box(x + o.w * 0.3, 0, z - o.h * 0.35, 0.25, 1.2, 0.25, 0xdddddd); }
         if (t === 'restaurant' || t === 'fastfood') { B.cyl(x - 0.4, 0, z + o.h * 0.35, 0.22, 0.55, 0xd0b48a); B.cyl(x + 0.4, 0, z + o.h * 0.35, 0.22, 0.55, 0xd0b48a); }
         if (t === 'bar') { B.box(x, 0.75, z - 0.1, o.w * 0.8, 0.25, 0.08, 0x47c2ff); }
+        if (t === 'pharmacy') { B.box(x, 1.55, z + 0.07, 0.24, 0.07, 0.02, 0x2fae6c); B.box(x, 1.47, z + 0.07, 0.07, 0.23, 0.02, 0x2fae6c); }
+        if (t === 'arcade') { for (var ar = 0; ar < 3; ar++) { var axx = x - 0.6 + ar * 0.6; B.box(axx, 0, z - 0.25, 0.4, 1.1, 0.35, [0xd94f8a, 0x4f7fd6, 0xf2c230][ar]); B.box(axx, 0.6, z - 0.07, 0.32, 0.3, 0.02, 0x101820); B.box(axx, 0.62, z - 0.06, 0.26, 0.24, 0.01, [0x7dffb0, 0xff7ad9, 0x7ad9ff][ar]); } }
         if (t === 'dutyfree') { for (var q = 0; q < 4; q++) B.box(x - 0.6 + q * 0.4, 0, z - 0.6, 0.3, 1.0 + q * 0.1, 0.3, [0xd94f8a, 0xf2c230, 0x4f7fd6, 0x2fae6c][q]); }
       }
     }
@@ -3686,18 +3909,43 @@ var R = (function () {
     var c = fc(o), x = c.x, z = c.z, w = o.w, h = o.h, t = o.type, lvl = o.lvl || 1;
     if (t === 'tower') {
       var th = 6 + lvl * 1.6;
-      B.box(x, 0, z, w * 0.9, 1.2, h * 0.9, 0xd8dde3); B.cyl(x, 1.2, z, 0.45, th, 0xe8ecf0); B.cyl(x, 1.2 + th, z, 0.75, 0.35, 0x5a6672);
-      GL.add(geos().cyl6, x, 1.55 + th + 0.55, z, 0x6ec0ff, 0, 1.7, 1.1, 1.7);
-      B.cyl(x, 2.65 + th, z, 0.85, 0.15, 0x3a4652); B.cyl(x, 2.8 + th, z, 0.04, 1.2, 0xcccccc); B.sph(x, 4.0 + th, z, 0.09, 0xff3030);
+      B.box(x, 0, z, w * 0.9, 1.4, h * 0.9, 0xd8dde3); GL.box(x, 0.35, z + h * 0.45 + 0.01, w * 0.8, 0.7, 0.03, 0x8fc6e8); GL.box(x, 0.35, z - h * 0.45 - 0.01, w * 0.8, 0.7, 0.03, 0x8fc6e8);
+      B.box(x, 1.4, z, w * 0.92, 0.1, h * 0.92, 0x9aa3ad);
+      B.add(geos().cyl, x, 1.4 + th / 2, z, 0xe8ecf0, 0, 1.05, th, 1.05);
+      for (var rg = 1; rg < th; rg += 2) B.add(geos().cyl, x, 1.4 + rg, z, 0xc5ccd4, 0, 1.1, 0.08, 1.1);
+      B.box(x + 0.5, 1.4, z, 0.14, th, 0.3, 0xd0d6dc);
+      B.add(geos().cyl, x, 1.4 + th + 0.15, z, 0x5a6672, 0, 1.9, 0.3, 1.9);
+      B.add(geos().cyl, x, 1.4 + th + 0.33, z, 0xb8c0c8, 0, 2.2, 0.06, 2.2);
+      GL.add(geos().cyl6, x, 1.4 + th + 0.9, z, 0x6ec0ff, 0, 1.9, 1.1, 1.9);
+      for (var mu = 0; mu < 6; mu++) { var ma = mu / 6 * Math.PI * 2 + Math.PI / 6; B.box(x + Math.cos(ma) * 0.86, 1.4 + th + 0.3, z + Math.sin(ma) * 0.86, 0.05, 1.15, 0.05, 0x3a4652); }
+      B.add(geos().cyl, x, 1.4 + th + 1.5, z, 0x3a4652, 0, 2.1, 0.16, 2.1);
+      B.cyl(x, 1.4 + th + 1.58, z, 0.04, 1.2, 0xcccccc); B.box(x + 0.5, 1.4 + th + 1.58, z, 0.06, 0.5, 0.06, 0xcccccc); B.sph(x, 2.8 + th + 1.58 - 1.4 + 0.0, z, 0.09, 0xff3030);
+      B.add(geos().sph, x - 0.4, 1.4 + th + 1.9, z + 0.3, 0xf0f0f0, 0, 0.35, 0.35, 0.35);
     } else if (t === 'radar') { B.box(x, 0, z, w * 0.7, 0.4, h * 0.7, 0x9aa3ad); B.cyl(x, 0.4, z, 0.25, 3.0, 0xd8dde3); }
-    else if (t === 'fuel') { for (var i = 0; i < 3; i++) B.cyl(o.x + 0.6 + i * 0.95, 0, o.y + 1.0, 0.45, 1.4, 0xf2f2f2); B.box(x, 0, o.y + h - 0.8, w * 0.9, 0.5, 0.8, 0xd9534f); B.box(x, 0, z, w * 0.95, 0.08, h * 0.95, 0x7a7f86); }
+    else if (t === 'fuel') {
+      B.box(x, 0, z, w * 0.95, 0.08, h * 0.95, 0x7a7f86);
+      for (var i = 0; i < 3; i++) { var fx2 = o.x + 0.6 + i * 0.95, fz2 = o.y + 1.0; B.box(fx2, 0.08, fz2, 0.95, 0.12, 0.95, 0x9aa1a8); B.cyl(fx2, 0.2, fz2, 0.45, 1.3, 0xf2f2f2); B.sph(fx2, 1.5, fz2, 0.45, 0xe6e8ea, 0.14); B.box(fx2, 0.85, fz2, 0.92, 0.1, 0.92, 0xd9534f); B.box(fx2 + 0.44, 0.2, fz2, 0.03, 1.3, 0.12, 0x666c72); }
+      B.add(geos().cyl, x, 0.35, o.y + 1.65, 0x8a9096, 0, 0.1, w * 0.85, 0.1, 0, Math.PI / 2);
+      B.box(x, 0.08, o.y + h - 0.8, w * 0.9, 0.5, 0.8, 0xd9534f); B.box(x, 0.58, o.y + h - 0.8, w * 0.92, 0.06, 0.9, 0xeeeeee);
+      for (var pmp = 0; pmp < 3; pmp++) B.box(o.x + 0.6 + pmp * 0.95, 0.08, o.y + h - 0.25, 0.2, 0.55, 0.15, 0x2fae6c);
+    }
     else if (t === 'hangarS' || t === 'hangarL') {
       var hh = t === 'hangarL' ? 4.2 : 3.0;
       B.box(x, 0, z, w * 0.98, hh * 0.6, h * 0.98, 0xb9c2cc);
-      B.add(geos().half, x, hh * 0.6, z, 0x8f9aa6, 0, w * 0.98, h * 0.98, hh * 0.8, Math.PI / 2, 0);
+      B.add(geos().half, x, hh * 0.6, z, 0x8f9aa6, Math.PI / 2, hh * 0.8, h * 0.98, w * 0.98, 0, Math.PI / 2);
       B.box(x, 0, o.y + 0.02, w * 0.8, hh * 0.55, 0.06, 0x556270);
+      for (var dp = 0; dp < 6; dp++) B.box(x - w * 0.4 + (dp + 0.5) * w * 0.8 / 6, 0, o.y + 0.0, 0.04, hh * 0.55, 0.08, 0x3e4955);
+      B.box(x, hh * 0.55, o.y + 0.02, w * 0.84, 0.12, 0.1, 0xd9534f);
+      [-1, 1].forEach(function (sd) { GL.box(x + sd * w * 0.49, hh * 0.35, z, 0.03, 0.25, h * 0.8, 0x8fc6e8, 0); });
+      for (var rb2 = 1; rb2 < 5; rb2++) B.add(geos().half, x, hh * 0.6, o.y + rb2 * h / 5, 0x7d8894, Math.PI / 2, hh * 0.84, 0.08, w * 1.0, 0, Math.PI / 2);
+      B.add(geos().half, x, hh * 0.6, o.y + 0.03, 0x6a7682, Math.PI / 2, hh * 0.8, 0.05, w * 0.98, 0, Math.PI / 2);
     }
-    else if (t === 'cargo') { B.box(x, 0, z, w * 0.95, 2.4, h * 0.95, 0xd8a040); B.box(x, 0, o.y + 0.02, w * 0.7, 1.8, 0.06, 0x6a4a18); for (var j = 0; j < 4; j++) B.box(o.x + 0.8 + j * 1.2, 2.4, z, 1.0, 0.7, 1.6, [0x2b6ea5, 0xd9534f, 0x2fae6c, 0xf2c230][j]); }
+    else if (t === 'cargo') {
+      B.box(x, 0, z, w * 0.95, 2.4, h * 0.95, 0xd8a040); B.box(x, 2.4, z, w * 0.97, 0.15, h * 0.97, 0x9a7428);
+      for (var dk = 0; dk < 4; dk++) { var dx2 = o.x + 0.8 + dk * (w - 1.6) / 3; B.box(dx2, 0, o.y + 0.0, 0.9, 1.4, 0.06, 0x6a4a18); B.box(dx2, 1.45, o.y - 0.05, 1.1, 0.06, 0.25, 0xd9dde2); }
+      GL.box(x, 1.7, o.y + 0.01, w * 0.85, 0.35, 0.03, 0x8fc6e8);
+      for (var ac2 = 0; ac2 < 3; ac2++) B.box(o.x + w - 1.0, 2.55, o.y + 0.8 + ac2 * 0.9, 0.7, 0.35, 0.6, 0xb8bec5);
+    }
     else if (t === 'fire') { B.box(x, 0, z, w * 0.95, 1.8, h * 0.95, 0xc73a2e); B.box(x, 0, o.y + 0.02, w * 0.7, 1.3, 0.06, 0xeeeeee); B.box(x, 1.8, z, w * 0.4, 0.8, h * 0.4, 0xc73a2e); }
     else if (t === 'deice') { B.box(o.x + 0.3, 0, z, 0.3, 3.2, 0.3, 0xffcf40); B.box(o.x + w - 0.3, 0, z, 0.3, 3.2, 0.3, 0xffcf40); B.box(x, 3.0, z, w * 0.95, 0.25, 0.3, 0xffcf40); }
     else if (t === 'snow') { B.box(x, 0, z, w * 0.95, 1.8, h * 0.95, 0x5a7fa0); B.box(x, 0, o.y + h + 0.0, 1.2, 0.6, 0.6, 0xff8a1a); }
@@ -3708,6 +3956,39 @@ var R = (function () {
     else if (t === 'rental') { B.box(x, 0, z - 0.3, w * 0.6, 1.4, h * 0.5, 0xf2c230); B.box(x, 1.4, z - 0.3, w * 0.7, 0.12, h * 0.6, 0x333333); }
     else if (t === 'hotel') { B.box(x, 0, z, w * 0.9, 8, h * 0.6, 0xe9e1d2); for (var fl = 1; fl < 8; fl++) GL.box(x, fl, z + h * 0.3 + 0.01, w * 0.85, 0.45, 0.03, 0x8fc6e8); B.box(x, 8, z, w * 0.5, 0.8, 0.3, 0xd9534f); }
     else if (t === 'solar') { for (var r = 0; r < 3; r++) for (var cc = 0; cc < 3; cc++) B.box(o.x + 0.7 + cc * 1.3, 0.3, o.y + 0.8 + r * 1.2, 1.1, 0.06, 0.8, 0x1f3a6a, 0, -0.5); }
+    else if (t === 'wind') {
+      B.box(x, 0, z, 1.4, 0.3, 1.4, 0x9aa1a8);
+      B.add(geos().cyl, x, 4.3, z, 0xf2f4f6, 0, 0.42, 8.0, 0.42); B.add(geos().cone, x, 0.3 + 0.6, z, 0xf2f4f6, 0, 0.7, 1.2, 0.7);
+      B.box(x, 8.2, z, 0.9, 0.42, 0.42, 0xeceff2);
+    }
+    else if (t === 'museum') {
+      var mh = 2.6;
+      B.box(x, 0, z, w * 0.94, 0.15, h * 0.94, 0xc9c1b0);
+      B.box(x, 0.15, z - h * 0.08, w * 0.9, mh, h * 0.72, 0xe9e1d2);
+      GL.box(x, 0.4, z + h * 0.28 + 0.02, w * 0.6, mh - 0.6, 0.05, 0x8fc6e8);
+      for (var col = 0; col < 6; col++) B.cyl(x - w * 0.4 + col * w * 0.16, 0.15, z + h * 0.33, 0.12, mh, 0xf6f1e6);
+      B.box(x, 0.15 + mh, z + h * 0.05, w * 0.92, 0.2, h * 0.84, 0xb8ae98);
+      B.add(geos().half, x, 0.35 + mh, z - h * 0.1, 0x8aa0a8, Math.PI / 2, 1.6, w * 0.7, h * 0.5, 0, Math.PI / 2);
+      B.box(x, 1.7, z + h * 0.39, w * 0.4, 0.35, 0.05, 0x7a1f2b);
+      // classic biplane on a plinth in front
+      var bx = x + w * 0.28, bz = z + h * 0.36, by = 0.55;
+      B.box(bx, 0, bz, 0.7, 0.5, 0.5, 0x9a9488);
+      B.add(geos().cyl, bx, by + 0.3, bz, 0xd9534f, 0, 0.22, 1.1, 0.22, 0, Math.PI / 2);
+      B.box(bx + 0.1, by + 0.18, bz, 0.32, 0.04, 1.5, 0xf2c230); B.box(bx + 0.1, by + 0.55, bz, 0.32, 0.04, 1.5, 0xf2c230);
+      [-0.5, 0.5].forEach(function (zz) { B.box(bx + 0.1, by + 0.2, bz + zz, 0.03, 0.36, 0.03, 0x5a3a12); });
+      B.box(bx - 0.45, by + 0.3, bz, 0.18, 0.03, 0.55, 0xf2c230); B.box(bx - 0.48, by + 0.3, bz, 0.14, 0.3, 0.03, 0xd9534f);
+      B.box(bx + 0.58, by + 0.3, bz, 0.02, 0.05, 0.5, 0x333333);
+    }
+    else if (t === 'obsdeck') {
+      B.box(x, 0, z, w * 0.9, 0.12, h * 0.9, 0xb8c0c8);
+      [-1, 1].forEach(function (sx2) { [-1, 1].forEach(function (sz2) { B.box(x + sx2 * w * 0.36, 0.12, z + sz2 * h * 0.36, 0.18, 2.2, 0.18, 0x8a939c); }); });
+      B.box(x, 2.3, z, w * 0.92, 0.14, h * 0.92, 0xdfe4ea);
+      for (var st2 = 0; st2 < 7; st2++) B.box(x + w * 0.38, 0.12 + st2 * 0.31, z - h * 0.42 + st2 * 0.25, 0.4, 0.06, 0.28, 0x8a939c);
+      GL.box(x, 2.44, z - h * 0.45, w * 0.9, 0.6, 0.04, 0x8fc6e8); GL.box(x - w * 0.45, 2.44, z, 0.04, 0.6, h * 0.9, 0x8fc6e8, 0);
+      B.box(x, 3.0, z - h * 0.45, w * 0.92, 0.05, 0.08, 0x55616e);
+      for (var sc2 = 0; sc2 < 3; sc2++) { B.box(x - 0.8 + sc2 * 0.8, 2.44, z - h * 0.3, 0.06, 0.42, 0.06, 0x333333); B.add(geos().cyl, x - 0.8 + sc2 * 0.8, 2.9, z - h * 0.3 - 0.05, 0x2b2f33, 0, 0.1, 0.28, 0.1, Math.PI / 2 - 0.3); }
+      B.box(x, 2.44, z + h * 0.2, w * 0.6, 0.25, 0.3, 0x6b4a2e);
+    }
     else if (t === 'trees') { tree(B, x - 0.8, z - 0.6, 1.4); tree(B, x + 0.7, z - 0.2, 1.7); tree(B, x - 0.1, z + 0.8, 1.2); B.box(x, 0, z, 0.6, 0.35, 0.3, 0x8a5a3a); }
     else if (d.park) { B.box(o.x + 0.3, 0, o.y + 0.3, 0.12, 1.4, 0.12, 0x888888); B.box(o.x + 0.3, 1.2, o.y + 0.3, 0.6, 0.6, 0.05, 0x2b6ea5); }
     else B.box(x, 0, z, w * 0.9, 1.5, h * 0.9, 0xaaaaaa);
@@ -3753,74 +4034,227 @@ var R = (function () {
   }
 
   // ---------- planes ----------
-  function planeGeo(ac) {
-    var body = new Builder(), liv = new Builder();
-    var L = ac.len, S = ac.span, wide = ac.cls >= 4, r = L * (wide ? 0.072 : ac.cls === 1 ? 0.065 : 0.06), fy = r + (ac.cls === 1 ? 0.25 : 0.32) + (wide ? 0.15 : 0);
-    var PZ = Math.PI / 2;
-    // fuselage along +x
-    body.add(geos().cyl, 0, fy, 0, 0xffffff, 0, r * 2, L * 0.72, r * 2, 0, PZ);
-    body.add(geos().sph, L * 0.36, fy, 0, 0xffffff, 0, r * 3.2, r * 2, r * 2);
-    body.add(geos().cone, -L * 0.42, fy + r * 0.25, 0, 0xffffff, 0, r * 1.7, L * 0.16, r * 1.7, 0, PZ);
-    if (ac.hump) body.add(geos().sph, L * 0.24, fy + r * 0.7, 0, 0xffffff, 0, L * 0.34, r * 1.4, r * 1.5);
-    // windows and cockpit
-    body.box(0.02, fy + r * 0.15, 0, L * 0.6, r * 0.28, r * 2.04, 0x2a3a4a);
-    body.box(L * 0.43, fy + r * 0.25, 0, r * 0.9, r * 0.45, r * 1.5, 0x1a2430);
-    // belly stripe (livery)
-    liv.add(geos().cyl, 0, fy - r * 0.15, 0, 0xffffff, 0, r * 2.06, L * 0.7, r * 2.06, 0, PZ);
-    body.add(geos().cyl, 0, fy + r * 0.25, 0, 0xffffff, 0, r * 2.1, L * 0.7, r * 2.1, 0, PZ);
-    // wings (swept)
-    var sweep = ac.engines === 'prop' ? 0.05 : 0.38, wx = ac.engines === 'prop' ? L * 0.06 : -L * 0.02, wy = ac.engines === 'prop' ? fy + r * 0.7 : fy - r * 0.45;
-    [-1, 1].forEach(function (sd) {
-      body.box(wx - sd * 0 - Math.sin(sweep) * S * 0.24, wy, sd * S * 0.25, L * 0.16, r * 0.22, S * 0.48, 0xe8ecf0, sd * sweep);
-      liv.box(wx - Math.sin(sweep) * S * 0.48 - L * 0.01, wy + r * 0.25, sd * S * 0.49, L * 0.05, r * 0.6, r * 0.1, 0xffffff, 0);
-      // stabilisers
-      body.box(-L * 0.43, fy + r * 0.3, sd * S * 0.09, L * 0.08, r * 0.15, S * 0.17, 0xe8ecf0, sd * 0.35);
-      // engines
-      var ex = wx - Math.sin(sweep) * S * 0.12 + L * 0.05, ez = sd * S * 0.16;
-      if (ac.engines === 'prop') {
-        body.add(geos().cyl, ex + L * 0.02, wy - r * 0.05, ez, 0xd8dde3, 0, r * 0.9, L * 0.16, r * 0.9, 0, PZ);
-        body.box(ex + L * 0.11, wy - r * 0.05, ez, 0.03, S * 0.12, S * 0.12, 0x333333);
-      } else {
-        var count = ac.engines === 'jet4' ? 2 : 1;
-        for (var e = 0; e < count; e++) {
-          var ez2 = sd * S * (count === 2 ? 0.14 + e * 0.15 : 0.17), ex2 = wx - Math.sin(sweep) * Math.abs(ez2) * 1.0 + L * 0.06;
-          body.add(geos().cyl, ex2, wy - r * 0.55, ez2, 0xc8cdd3, 0, r * 0.85, L * 0.13, r * 0.85, 0, PZ);
-          liv.add(geos().cyl, ex2 + L * 0.06, wy - r * 0.55, ez2, 0xffffff, 0, r * 0.9, L * 0.03, r * 0.9, 0, PZ);
-        }
+  // ---- aircraft models ----
+  // fuselage tube: sections [x, radius, yOffset, ySquash], belly darker via vertex colours
+  function tubeGeo(sec, seg, belly) {
+    var pos = [], col = [], nor = [], n = sec.length, cb = new THREE.Color(belly || 0xffffff), cw = new THREE.Color(0xffffff);
+    function slope(i) { var a = sec[Math.max(0, i - 1)], b = sec[Math.min(n - 1, i + 1)]; var dx = a[0] - b[0]; return dx ? (a[1] - b[1]) / dx : 0; }
+    function vtx(i, a) {
+      var s = sec[i], ca = Math.cos(a), sa = Math.sin(a), sq = s[3] || 1, sl = slope(i);
+      var nx = -sl, ny = sa / sq, nz = ca, l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+      if (i === 0 || i === n - 1) { nx = i === 0 ? 0.6 : -0.6; }
+      var c = sa < -0.25 ? cb : cw;
+      return [s[0], s[2] + sa * s[1] * sq, ca * s[1], nx / l, ny / l, nz / l, c];
+    }
+    for (var i = 0; i < n - 1; i++) for (var k = 0; k < seg; k++) {
+      var a0 = k / seg * Math.PI * 2, a1 = (k + 1) / seg * Math.PI * 2;
+      var p00 = vtx(i, a0), p01 = vtx(i, a1), p10 = vtx(i + 1, a0), p11 = vtx(i + 1, a1);
+      [p00, p11, p10, p00, p01, p11].forEach(function (q) { pos.push(q[0], q[1], q[2]); nor.push(q[3], q[4], q[5]); col.push(q[6].r, q[6].g, q[6].b); });
+    }
+    var g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    return g;
+  }
+  // a tapered slab (wing, stabiliser, fin): root at (0,0,0) running toward +z, leading edge at +x
+  function slabGeo(rootC, tipC, span, sweep, thick, tipThick, dihedral, vertical) {
+    var h = thick / 2, ht = (tipThick || thick * 0.6) / 2, dy = dihedral || 0;
+    var v = [
+      [rootC * 0.5, h, 0], [-rootC * 0.5, h * 0.4, 0], [-rootC * 0.5, -h * 0.4, 0], [rootC * 0.5, -h, 0],
+      [-sweep + tipC * 0.5, dy + ht, span], [-sweep - tipC * 0.5, dy + ht * 0.4, span], [-sweep - tipC * 0.5, dy - ht * 0.4, span], [-sweep + tipC * 0.5, dy - ht, span]
+    ];
+    if (vertical) v = v.map(function (p) { return [p[0], p[2], p[1]]; });
+    var f = [[0, 4, 5], [0, 5, 1], [3, 2, 6], [3, 6, 7], [0, 3, 7], [0, 7, 4], [1, 5, 6], [1, 6, 2], [4, 7, 6], [4, 6, 5], [0, 1, 2], [0, 2, 3]];
+    var pos = [];
+    f.forEach(function (t) { t.forEach(function (i) { pos.push(v[i][0], v[i][1], v[i][2]); }); });
+    var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+    // fix winding so normals face out (check against centroid)
+    var p = g.attributes.position, nn = g.attributes.normal, cx = 0, cy = 0, cz = 0;
+    v.forEach(function (q) { cx += q[0] / 8; cy += q[1] / 8; cz += q[2] / 8; });
+    for (var t = 0; t < p.count; t += 3) {
+      var mx = (p.getX(t) + p.getX(t + 1) + p.getX(t + 2)) / 3 - cx, my = (p.getY(t) + p.getY(t + 1) + p.getY(t + 2)) / 3 - cy, mz = (p.getZ(t) + p.getZ(t + 1) + p.getZ(t + 2)) / 3 - cz;
+      if (mx * nn.getX(t) + my * nn.getY(t) + mz * nn.getZ(t) < 0) {
+        for (var j = 0; j < 3; j++) nn.setXYZ(t + j, -nn.getX(t + j), -nn.getY(t + j), -nn.getZ(t + j));
+        var x1 = p.getX(t + 1), y1 = p.getY(t + 1), z1 = p.getZ(t + 1); p.setXYZ(t + 1, p.getX(t + 2), p.getY(t + 2), p.getZ(t + 2)); p.setXYZ(t + 2, x1, y1, z1);
+        var a1 = nn.getX(t + 1), b1 = nn.getY(t + 1), c1 = nn.getZ(t + 1); nn.setXYZ(t + 1, nn.getX(t + 2), nn.getY(t + 2), nn.getZ(t + 2)); nn.setXYZ(t + 2, a1, b1, c1);
       }
+    }
+    return g;
+  }
+  function planeGeo(ac) {
+    var body = new Builder(), liv = new Builder(), liv2 = new Builder(), gear = new Builder();
+    var L = ac.len, S = ac.span, wide = ac.cls >= 4, prop = ac.engines === 'prop', cargo = !ac.seats;
+    var r = L * (wide ? 0.072 : ac.cls === 1 ? 0.065 : 0.06), fy = r + (ac.cls === 1 ? 0.25 : 0.32) + (wide ? 0.15 : 0);
+    var PZ = Math.PI / 2, nx = L * 0.5, tx = -L * 0.5;
+    var BELLY = 0xd9dee4, METAL = 0xc5ccd4, DARK = 0x1b2530, GLASS = 0x1e2c3a;
+    // fuselage: rounded nose, straight cabin, upswept tail cone
+    var up = r * (prop ? 0.55 : 0.75);
+    var sec = [
+      [nx, r * 0.05, -r * 0.18, 1], [nx - r * 0.25, r * 0.45, -r * 0.12, 1], [nx - r * 0.6, r * 0.75, -r * 0.05, 1], [nx - r * 1.1, r * 0.93, 0, 1], [nx - r * 1.8, r, 0, 1],
+      [tx + L * 0.34, r, 0, 1], [tx + L * 0.2, r * 0.82, up * 0.3, 0.95], [tx + L * 0.1, r * 0.52, up * 0.7, 0.85], [tx + L * 0.02, r * 0.22, up, 0.8], [tx, r * 0.06, up * 1.05, 0.8]
+    ];
+    var segs = 14, fus = tubeGeo(sec, segs, BELLY);
+    body.add(fus, 0, fy, 0, 0xffffff);
+    if (ac.hump) { // upper deck
+      var hs = [[nx - r * 0.5, r * 0.1, r * 0.35, 1], [nx - r * 1.0, r * 0.55, r * 0.45, 0.8], [nx - r * 1.8, r * 0.72, r * 0.5, 0.75], [nx - L * 0.36, r * 0.72, r * 0.5, 0.75], [nx - L * 0.46, r * 0.1, r * 0.25, 0.7]];
+      body.add(tubeGeo(hs, 10), 0, fy, 0, 0xffffff);
+      for (var hw = 0; hw < 9; hw++) [-1, 1].forEach(function (sd) { body.box(nx - r * 1.6 - hw * L * 0.028, fy + r * 0.62, sd * r * 0.69, r * 0.12, r * 0.13, r * 0.06, GLASS); });
+    }
+    // cockpit windscreen: a dark wedge band on the nose
+    var cwx = nx - r * 0.75;
+    body.box(cwx + r * 0.02, fy + r * 0.4, 0, r * 0.42, r * 0.2, r * 0.62, GLASS, 0, 0, -0.55);
+    [-1, 1].forEach(function (sd) { body.box(cwx - r * 0.12, fy + r * 0.3, sd * r * 0.55, r * 0.42, r * 0.2, r * 0.3, GLASS, sd * -0.75, 0, -0.2); });
+    // passenger windows
+    if (!cargo) {
+      var wStart = nx - r * 2.3, wEnd = tx + L * 0.3, nW = Math.max(6, Math.min(26, Math.round(ac.seats / (wide ? 10 : 6))));
+      for (var w = 0; w < nW; w++) {
+        var wxp = wStart - (wStart - wEnd) * (w / (nW - 1));
+        [-1, 1].forEach(function (sd) { body.box(wxp, fy + r * 0.12, sd * r * 0.985, r * 0.13, r * 0.16, r * 0.05, GLASS); });
+      }
+      // doors (outlined)
+      [nx - r * 1.9, tx + L * 0.27].forEach(function (dx) { body.box(dx, fy - r * 0.45, -r * 0.99, r * 0.34, r * 0.95, r * 0.04, 0xb8c0c8); });
+    } else {
+      // big cargo door outline
+      body.box(nx - r * 2.8, fy - r * 0.2, -r * 0.99, r * 1.6, r * 1.0, r * 0.04, 0xb8c0c8);
+    }
+    // livery: cheatline (col) both sides + tail cone, accent (col2) thin line + belly
+    [-1, 1].forEach(function (sd) {
+      liv.box((nx - r * 1.4 + tx + L * 0.3) / 2, fy - r * 0.18, sd * r * 0.975, (nx - r * 1.4) - (tx + L * 0.3), r * 0.2, r * 0.06, 0xffffff);
+      liv2.box((nx - r * 1.4 + tx + L * 0.3) / 2, fy - r * 0.32, sd * r * 0.93, (nx - r * 1.4) - (tx + L * 0.3), r * 0.07, r * 0.06, 0xffffff);
     });
-    if (ac.tail) body.add(geos().cyl, -L * 0.34, fy + r * 0.6, r * 1.2, 0xc8cdd3, 0, r * 0.7, L * 0.1, r * 0.7, 0, PZ);
-    // fin (livery)
-    liv.box(-L * 0.4, fy + r * 0.6, 0, L * 0.16, L * (wide ? 0.17 : 0.2), r * 0.2, 0xffffff, 0, 0, 0.45);
-    // gear
-    body.cyl(L * 0.3, 0, 0, r * 0.18, fy - r * 0.9, 0x333333); body.cyl(-L * 0.05, 0, S * 0.08, r * 0.25, fy - r * 0.6, 0x333333); body.cyl(-L * 0.05, 0, -S * 0.08, r * 0.25, fy - r * 0.6, 0x333333);
-    return { body: body.geo(), liv: liv.geo() };
+    liv.add(tubeGeo(sec.slice(5, 10).map(function (s) { return [s[0], s[1] * 1.012, s[2], s[3]]; }), segs), 0, fy, 0, 0xffffff);
+    // wings
+    var sweep = prop ? 0.03 : 0.33, highWing = prop, rootC = L * (prop ? 0.16 : wide ? 0.21 : 0.2), tipC = rootC * (prop ? 0.6 : 0.3);
+    var wxr = prop ? L * 0.07 : L * 0.04, wyr = highWing ? fy + r * 0.82 : fy - r * 0.55, half = S * 0.5 - r * 0.6, sw = Math.tan(sweep) * half;
+    var wingL = slabGeo(rootC, tipC, half, sw, r * 0.24, r * 0.08, highWing ? -r * 0.05 : half * 0.06);
+    var wingR = wingL.clone(); wingR.scale(1, 1, -1); wingR = wingR.toNonIndexed ? wingR : wingR;
+    // flip normals winding for mirrored copy
+    (function () { var p = wingR.attributes.position, nn = wingR.attributes.normal; for (var t = 0; t < p.count; t += 3) { var x1 = p.getX(t + 1), y1 = p.getY(t + 1), z1 = p.getZ(t + 1); p.setXYZ(t + 1, p.getX(t + 2), p.getY(t + 2), p.getZ(t + 2)); p.setXYZ(t + 2, x1, y1, z1); var a = nn.getX(t + 1), b = nn.getY(t + 1), c = nn.getZ(t + 1); nn.setXYZ(t + 1, nn.getX(t + 2), nn.getY(t + 2), nn.getZ(t + 2)); nn.setXYZ(t + 2, a, b, c); } })();
+    body.add(wingL, wxr, wyr, r * 0.5, 0xeef1f4); body.add(wingR, wxr, wyr, -r * 0.5, 0xeef1f4);
+    // wing root fairing
+    if (!highWing) body.add(geos().sph, wxr - rootC * 0.1, fy - r * 0.62, 0, BELLY, 0, rootC * 1.4, r * 0.7, r * 1.7);
+    else body.box(wxr, fy + r * 0.7, 0, rootC * 0.9, r * 0.25, r * 1.4, 0xeef1f4);
+    // winglets (col2) / tip lights
+    [-1, 1].forEach(function (sd) {
+      var tx2 = wxr - sw, tz = sd * (half + r * 0.5), ty = wyr + (highWing ? -r * 0.05 : half * 0.06);
+      if (!prop) liv2.add(slabGeo(tipC * 1.0, tipC * 0.45, r * 1.5, tipC * 0.4, r * 0.08, r * 0.05, 0, true), tx2, ty, tz, 0xffffff);
+    });
+    // horizontal stabiliser + fin
+    var stC = L * 0.1, stHalf = S * (wide ? 0.17 : 0.19), stx = tx + L * 0.09, sty = ac.tail ? fy + up + r * 0.15 + L * 0.17 : fy + up * 0.85;
+    var stL = slabGeo(stC, stC * 0.45, stHalf, Math.tan(0.5) * stHalf, r * 0.12, r * 0.05, stHalf * 0.05);
+    var stR = stL.clone(); stR.scale(1, 1, -1);
+    (function () { var p = stR.attributes.position, nn = stR.attributes.normal; for (var t = 0; t < p.count; t += 3) { var x1 = p.getX(t + 1), y1 = p.getY(t + 1), z1 = p.getZ(t + 1); p.setXYZ(t + 1, p.getX(t + 2), p.getY(t + 2), p.getZ(t + 2)); p.setXYZ(t + 2, x1, y1, z1); var a = nn.getX(t + 1), b = nn.getY(t + 1), c = nn.getZ(t + 1); nn.setXYZ(t + 1, nn.getX(t + 2), nn.getY(t + 2), nn.getZ(t + 2)); nn.setXYZ(t + 2, a, b, c); } })();
+    var finH = L * (wide ? 0.17 : ac.tail ? 0.19 : 0.2), finC = L * 0.15;
+    var fin = slabGeo(finC, finC * 0.45, finH, Math.tan(0.62) * finH, r * 0.14, r * 0.06, 0, true);
+    liv.add(fin, tx + L * 0.12, fy + up * 0.75, 0, 0xffffff);
+    // fin accent stripe (col2)
+    liv2.add(slabGeo(finC * 0.32, finC * 0.22, finH * 0.5, Math.tan(0.62) * finH * 0.5, r * 0.15, r * 0.1, 0, true), tx + L * 0.12 - Math.tan(0.62) * finH * 0.42, fy + up * 0.75 + finH * 0.42, 0, 0xffffff);
+    if (ac.tail) { liv.add(stL, stx - Math.tan(0.62) * finH * 0.9, fy + up * 0.75 + finH * 0.95, 0, 0xffffff); liv.add(stR, stx - Math.tan(0.62) * finH * 0.9, fy + up * 0.75 + finH * 0.95, 0, 0xffffff); }
+    else { body.add(stL, stx, sty, r * 0.15, 0xeef1f4); body.add(stR, stx, sty, -r * 0.15, 0xeef1f4); }
+    // engines
+    function nacelle(ex, ey, ez, er, el, pylonUp) {
+      body.add(geos().cyl, ex, ey, ez, METAL, 0, er * 2, el, er * 2, 0, PZ);
+      body.add(geos().cone, ex - el * 0.62, ey, ez, 0x8a929c, 0, er * 1.5, el * 0.26, er * 1.5, 0, PZ);
+      liv.add(geos().cyl, ex + el * 0.47, ey, ez, 0xffffff, 0, er * 2.08, el * 0.1, er * 2.08, 0, PZ);
+      body.add(geos().cyl, ex + el * 0.52, ey, ez, 0x14181c, 0, er * 1.6, el * 0.02, er * 1.6, 0, PZ);
+      body.add(geos().cone, ex + el * 0.5, ey, ez, 0xb0b6bd, 0, er * 0.6, el * 0.12, er * 0.6, 0, -PZ);
+      if (pylonUp) body.box(ex - el * 0.1, ey + er * 0.6, ez, el * 0.75, er * 0.9, er * 0.28, METAL, 0, 0, 0.08);
+    }
+    if (prop) {
+      [-1, 1].forEach(function (sd) {
+        var ez = sd * S * 0.17, ex = wxr + rootC * 0.25 - Math.tan(sweep) * S * 0.17, ey = wyr - r * 0.12, er = r * 0.42, el = L * 0.2;
+        body.add(geos().cyl, ex, ey, ez, 0xeef1f4, 0, er * 2, el, er * 2.2, 0, PZ);
+        body.add(geos().cone, ex - el * 0.62, ey, ez, 0xeef1f4, 0, er * 1.6, el * 0.3, er * 1.6, 0, PZ);
+        liv.add(geos().cone, ex + el * 0.58, ey, ez, 0xffffff, 0, er * 1.3, el * 0.22, er * 1.3, 0, -PZ);
+        var pr = S * 0.085;
+        for (var b = 0; b < 4; b++) { var ba = b * Math.PI / 2 + 0.4; body.add(geos().box, ex + el * 0.6, ey + Math.cos(ba) * pr * 0.5, ez + Math.sin(ba) * pr * 0.5, 0x2b2f33, 0, 0.012, pr, S * 0.016, ba, 0); }
+        liv2.add(geos().cyl, ex + el * 0.52, ey, ez, 0xffffff, 0, er * 2.1, el * 0.06, er * 2.1, 0, PZ);
+      });
+    } else if (ac.tail) {
+      [-1, 1].forEach(function (sd) { nacelle(tx + L * 0.3, fy + r * 0.45, sd * r * 1.55, r * 0.5, L * 0.16, false); body.box(tx + L * 0.3, fy + r * 0.35, sd * r * 1.1, L * 0.1, r * 0.18, r * 0.9, METAL); });
+    } else {
+      var count = ac.engines === 'jet4' ? 2 : 1;
+      [-1, 1].forEach(function (sd) {
+        for (var e = 0; e < count; e++) {
+          var f = count === 2 ? 0.3 + e * 0.32 : 0.36, ez = sd * (r * 0.5 + half * f), ex = wxr - sw * f + rootC * 0.45, er = r * (wide ? 0.55 : 0.5) * (count === 2 ? 0.85 : 1), el = L * (wide ? 0.13 : 0.15);
+          nacelle(ex, wyr - er * 1.15 + half * 0.06 * f, ez, er, el, true);
+        }
+      });
+    }
+    // landing gear (separate mesh, only drawn near the ground)
+    var TYRE = 0x1d1f22, STRUT = 0x9aa2aa, gh = fy - r * 0.9;
+    var wheel = function (x, z, rr, wdt) { gear.add(geos().cyl, x, rr, z, TYRE, 0, rr * 2, wdt, rr * 2, PZ, 0); gear.add(geos().cyl, x, rr, z + (z >= 0 ? 0.002 : -0.002), 0x7d858e, 0, rr * 1.1, wdt * 1.04, rr * 1.1, PZ, 0); };
+    var nr = r * 0.16, mr = r * (wide ? 0.2 : 0.22);
+    gear.cyl(nx - r * 1.8, nr, 0, r * 0.05, gh, STRUT); wheel(nx - r * 1.8, r * 0.09, nr, r * 0.1); wheel(nx - r * 1.8, -r * 0.09, nr, r * 0.1);
+    var mx = wxr - rootC * 0.35, mzs = wide ? [r * 0.55, r * 1.1] : [r * 0.75];
+    mzs.forEach(function (mz) {
+      [-1, 1].forEach(function (sd) {
+        gear.cyl(mx, mr, sd * mz, r * 0.07, gh, STRUT);
+        [-1, 1].forEach(function (fb) { if (!wide && ac.cls <= 2 && fb > 0) return; var ox = wide || ac.cls > 2 ? fb * mr * 1.1 : 0; wheel(mx + ox, sd * mz + r * 0.11, mr, r * 0.14); wheel(mx + ox, sd * mz - r * 0.11, mr, r * 0.14); });
+      });
+    });
+    return { body: body.geo(), liv: liv.geo(), liv2: liv2.geo(), gear: gear.geo() };
   }
   function initDynamic() {
     Object.keys(AC).forEach(function (id) {
       var g = planeGeo(AC[id]);
-      planeMeshes[id] = { body: im(g.body, MAXPL), liv: im(g.liv, MAXPL) };
+      planeMeshes[id] = { body: im(g.body, MAXPL), liv: im(g.liv, MAXPL), liv2: im(g.liv2, MAXPL), gear: im(g.gear, MAXPL) };
       planeMeshes[id].body.castShadow = true;
     });
     var sg = new THREE.CircleGeometry(0.5, 16); sg.rotateX(-Math.PI / 2);
     shadowMesh = im(sg, MAXPL * 3, new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25, depthWrite: false }));
-    // people: body + head, white so instance colour shows
-    var pb = new Builder(); pb.cyl(0, 0, 0, 0.11, 0.32, 0x333a44); pb.cyl(0, 0.32, 0, 0.13, 0.32, 0xffffff); pb.sph(0, 0.75, 0, 0.1, 0xf0c8a0);
+    // people: legs, shirt (tinted by instance colour), arms, head and hair
+    var pb = new Builder(), SKIN = 0xf0c8a0, HAIR = 0x3a2a1e, PANTS = 0x2c3440;
+    pb.box(0, 0, 0.045, 0.07, 0.34, 0.075, PANTS); pb.box(0, 0, -0.045, 0.07, 0.34, 0.075, PANTS);
+    pb.add(geos().cyl, 0, 0.5, 0, 0xffffff, 0, 0.2, 0.34, 0.24); pb.box(0, 0.33, 0, 0.13, 0.06, 0.2, PANTS);
+    pb.box(0, 0.36, 0.14, 0.06, 0.28, 0.06, 0xffffff, 0, 0.12); pb.box(0, 0.36, -0.14, 0.06, 0.28, 0.06, 0xffffff, 0, -0.12);
     personMesh = im(pb.geo(), cap().pax + 200);
-    var cb = new Builder(); cb.box(0, 0.08, 0, 0.9, 0.32, 0.42, 0xffffff); cb.box(-0.05, 0.38, 0, 0.5, 0.22, 0.38, 0xffffff); cb.box(0.08, 0.4, 0, 0.2, 0.16, 0.39, 0x22303c);
+    var hb = new Builder(); hb.sph(0, 0.76, 0, 0.085, SKIN, 0.095); hb.sph(-0.012, 0.8, 0, 0.088, HAIR, 0.07);
+    personHead = im(hb.geo(), cap().pax + 200);
+    var TY = 0x1b1d20, HUB = 0x9aa1a8, GL = 0x22303c;
+    function wheels(B, xs, zs, rr, w) { xs.forEach(function (x) { zs.forEach(function (z) { B.add(geos().cyl, x, rr, z, TY, 0, rr * 2, w, rr * 2, Math.PI / 2, 0); B.add(geos().cyl, x, rr, z + (z > 0 ? 0.004 : -0.004), HUB, 0, rr * 1.1, w, rr * 1.1, Math.PI / 2, 0); }); }); }
+    // car: lower body, rounded cabin, glass all round, lights, wheels
+    var cb = new Builder();
+    cb.box(0, 0.08, 0, 0.92, 0.2, 0.42, 0xffffff); cb.box(0.36, 0.08, 0, 0.18, 0.16, 0.4, 0xffffff, 0, 0, -0.25);
+    cb.box(-0.06, 0.27, 0, 0.5, 0.17, 0.38, 0xffffff); cb.box(-0.06, 0.29, 0, 0.52, 0.11, 0.39, GL);
+    cb.box(0.2, 0.27, 0, 0.12, 0.13, 0.36, GL, 0, 0, -0.6); cb.box(-0.32, 0.27, 0, 0.1, 0.13, 0.36, GL, 0, 0, 0.6);
+    cb.box(0.46, 0.15, 0.13, 0.02, 0.05, 0.1, 0xfff6d0); cb.box(0.46, 0.15, -0.13, 0.02, 0.05, 0.1, 0xfff6d0);
+    cb.box(-0.46, 0.15, 0.14, 0.02, 0.05, 0.08, 0xc0202a); cb.box(-0.46, 0.15, -0.14, 0.02, 0.05, 0.08, 0xc0202a);
+    wheels(cb, [0.27, -0.27], [0.2, -0.2], 0.09, 0.07);
     carMesh = im(cb.geo(), 520);
-    var tb = new Builder(); tb.box(0.5, 0.05, 0, 0.45, 0.55, 0.45, 0xffffff); tb.box(0.25, 0.45, 0, 0.12, 0.16, 0.44, 0x22303c); tb.cyl(-0.2, 0.15, 0, 0.26, 0.0, 0xffffff);
-    tb.add(geos().cyl, -0.25, 0.42, 0, 0xffffff, 0, 0.6, 1.0, 0.6, 0, Math.PI / 2); tb.box(0, 0.05, 0, 1.4, 0.12, 0.42, 0x333333);
+    // fuel truck: cab, tank, ladder, wheels
+    var tb = new Builder(); tb.box(0.52, 0.1, 0, 0.4, 0.48, 0.44, 0xffffff); tb.box(0.6, 0.36, 0, 0.26, 0.16, 0.45, GL); tb.box(0.73, 0.14, 0, 0.02, 0.1, 0.36, 0x555a60);
+    tb.box(-0.1, 0.08, 0, 1.25, 0.1, 0.4, 0x3a3d42);
+    tb.add(geos().cyl, -0.22, 0.42, 0, 0xffffff, 0, 0.62, 0.95, 0.56, 0, Math.PI / 2); tb.add(geos().sph, -0.7, 0.42, 0, 0xffffff, 0, 0.12, 0.62, 0.56); tb.add(geos().sph, 0.26, 0.42, 0, 0xffffff, 0, 0.12, 0.62, 0.56);
+    tb.box(-0.22, 0.39, 0.285, 0.9, 0.06, 0.01, 0xd03030); tb.box(-0.22, 0.73, 0, 0.7, 0.03, 0.12, 0x888f96);
+    wheels(tb, [0.5, -0.35, -0.55], [0.2, -0.2], 0.1, 0.08);
     truckMesh = im(tb.geo(), 40);
-    var ug = new Builder(); ug.box(0, 0.05, 0, 0.6, 0.25, 0.4, 0xffcf40); ug.box(-0.1, 0.3, 0, 0.2, 0.2, 0.3, 0x22303c);
+    // tug: low chassis, cab, beacon, wheels
+    var ug = new Builder(); ug.box(0, 0.06, 0, 0.62, 0.2, 0.42, 0xffcf40); ug.box(-0.12, 0.26, 0, 0.24, 0.2, 0.3, GL); ug.box(-0.12, 0.46, 0, 0.26, 0.03, 0.32, 0xffcf40);
+    ug.box(0.3, 0.1, 0, 0.06, 0.06, 0.3, 0x333333); ug.cyl(-0.12, 0.49, 0, 0.03, 0.04, 0xff8a00);
+    wheels(ug, [0.18, -0.18], [0.2, -0.2], 0.08, 0.07);
     tugMesh = im(ug.geo(), 120);
-    var kb = new Builder(); kb.box(0, 0.08, 0, 0.42, 0.06, 0.32, 0x666666); kb.box(0, 0.14, 0, 0.36, 0.2, 0.28, 0xffffff);
+    // baggage cart: frame, side rails, canopy, small wheels
+    var kb = new Builder(); kb.box(0, 0.07, 0, 0.42, 0.04, 0.32, 0x5a5f66); kb.box(0, 0.11, 0, 0.38, 0.18, 0.3, 0xffffff);
+    kb.box(0, 0.32, 0, 0.44, 0.03, 0.34, 0x8a939c); [-1, 1].forEach(function (sd) { kb.box(sd * 0.2, 0.11, 0.15, 0.02, 0.22, 0.02, 0x8a939c); kb.box(sd * 0.2, 0.11, -0.15, 0.02, 0.22, 0.02, 0x8a939c); });
+    wheels(kb, [0.13, -0.13], [0.16, -0.16], 0.045, 0.04);
     cartMesh = im(kb.geo(), 300);
-    var bb = new Builder(); bb.box(0, 0.1, 0, 1.6, 0.6, 0.55, 0xffffff); bb.box(0, 0.42, 0.001, 1.5, 0.18, 0.56, 0x22303c);
+    // bus: body, window band, doors, roof AC unit, wheels
+    var bb = new Builder(); bb.box(0, 0.1, 0, 1.6, 0.62, 0.56, 0xffffff); bb.box(0, 0.38, 0, 1.52, 0.22, 0.57, GL); bb.box(0.79, 0.2, 0, 0.03, 0.42, 0.5, GL);
+    bb.box(0.35, 0.1, 0.285, 0.2, 0.48, 0.01, 0x56606a); bb.box(-0.25, 0.1, 0.285, 0.2, 0.48, 0.01, 0x56606a); bb.box(-0.2, 0.72, 0, 0.5, 0.08, 0.36, 0xd6dbe0);
+    bb.box(0.81, 0.15, 0.2, 0.01, 0.05, 0.08, 0xfff6d0); bb.box(0.81, 0.15, -0.2, 0.01, 0.05, 0.08, 0xfff6d0);
+    wheels(bb, [0.55, -0.55], [0.27, -0.27], 0.11, 0.06);
     busMesh = im(bb.geo(), 50);
-    var st = new Builder(); st.box(0, 0.05, 0, 0.8, 0.2, 0.35, 0xffffff); st.box(0.15, 0.25, 0, 0.6, 0.06, 0.3, 0xcccccc, 0, 0, 0.6);
+    // air stairs: truck base, sloped stair with steps, rails
+    var st = new Builder(); st.box(0, 0.05, 0, 0.8, 0.14, 0.36, 0xffffff); st.box(-0.25, 0.19, 0, 0.22, 0.18, 0.34, GL);
+    st.box(0.15, 0.26, 0, 0.62, 0.05, 0.3, 0xcccccc, 0, 0, 0.6); for (var sp = 0; sp < 5; sp++) st.box(-0.08 + sp * 0.1, 0.2 + sp * 0.07, 0, 0.05, 0.02, 0.28, 0x9aa1a8);
+    st.box(0.17, 0.4, 0.15, 0.6, 0.02, 0.02, 0xdddddd, 0, 0, 0.6); st.box(0.17, 0.4, -0.15, 0.6, 0.02, 0.02, 0xdddddd, 0, 0, 0.6);
+    wheels(st, [0.28, -0.28], [0.17, -0.17], 0.06, 0.05);
     stairMesh = im(st.geo(), 60);
-    var ct = new Builder(); ct.box(0, 0.05, 0, 1.0, 0.25, 0.4, 0xffffff); ct.box(-0.1, 0.3, 0, 0.7, 0.55, 0.42, 0xffffff); ct.box(0.4, 0.3, 0, 0.22, 0.3, 0.4, 0x22303c);
+    // catering truck: chassis, scissor lift, box body
+    var ct = new Builder(); ct.box(0, 0.06, 0, 1.0, 0.14, 0.4, 0x3a3d42); ct.box(0.4, 0.1, 0, 0.22, 0.36, 0.4, 0xffffff); ct.box(0.45, 0.3, 0, 0.14, 0.14, 0.41, GL);
+    ct.box(-0.12, 0.2, 0, 0.5, 0.04, 0.05, 0x777d84, 0, 0.3, 0.4); ct.box(-0.12, 0.2, 0, 0.5, 0.04, 0.05, 0x777d84, 0, -0.3, -0.4);
+    ct.box(-0.12, 0.32, 0, 0.72, 0.5, 0.42, 0xffffff); ct.box(-0.12, 0.33, 0.212, 0.7, 0.06, 0.005, 0xd03030);
+    wheels(ct, [0.36, -0.36], [0.19, -0.19], 0.08, 0.06);
     cateringMesh = im(ct.geo(), 40);
     var bg = new THREE.BoxGeometry(0.18, 0.12, 0.13);
     bagMesh = im(bg, 400, new THREE.MeshLambertMaterial({ color: 0xffffff }));
@@ -3844,6 +4278,393 @@ var R = (function () {
     var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
     wxPts = new THREE.Points(g, new THREE.PointsMaterial({ size: 0.18, color: 0xbfd8ff, transparent: true, opacity: 0.7, depthWrite: false }));
     wxPts.frustumCulled = false; wxPts.visible = false; root.add(wxPts);
+  }
+
+  // ================= WORLD: sky, outer terrain, forests, town, river, wind farm =================
+  function sstep(a, b, x) { var t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
+  function fbm(x, z) { return vnoise(x, z) * 0.5 + vnoise(x * 2.03 + 17.1, z * 2.03 + 3.7) * 0.25 + vnoise(x * 4.1 + 5.2, z * 4.1 + 29.3) * 0.125 + vnoise(x * 8.3 + 41.1, z * 8.3 + 11.9) * 0.0625; }
+  function odist(x, z) { var dx = x < 0 ? -x : x > GW ? x - GW : 0, dz = z < 0 ? -z : z > GH ? z - GH : 0; return Math.sqrt(dx * dx + dz * dz); }
+  var WX0 = -320, WZ0 = -320, WX1 = GW + 320, WZ1 = GH + 320;
+  function riverOn() { var hm = home(); return hm.climate !== 'desert' && hm.land !== 'coast' && hm.land !== 'city'; }
+  function riverZ(x) { return GH + 92 + Math.sin(x * 0.018) * 16 + Math.sin(x * 0.051 + 1.3) * 6; }
+  function townF(x, z) { // 0..1 how much (x,z) is inside the town south of the highway
+    var big = home().land === 'city';
+    var x0 = big ? -140 : -60, x1 = big ? GW + 140 : home().land === 'coast' ? GW + 28 : GW + 70, z0 = GH + 6, z1 = big ? GH + 120 : GH + 62;
+    return sstep(0, 10, Math.min(x - x0, x1 - x, z - z0, z1 - z));
+  }
+  // height of an in-map rock corner, shared with the outer terrain so the two meet
+  function rockH(x, z) {
+    var L = home().land;
+    return 1.0 + fbm(x * 0.13 + 3.3, z * 0.13 + 8.1) * 4.6 + (L === 'mountain' && z < 18 ? (18 - z) * 0.55 : 0);
+  }
+  var rockCH = null; // corner height of the in-map rock mesh, set by buildRocks
+  function edgeRock(x, z) {
+    if (!rockCH) return 0;
+    return rockCH(Math.round(clamp(x, 0, GW)), Math.round(clamp(z, 0, GH)));
+  }
+  function outerH(x, z) {
+    var d = odist(x, z); if (x > 0.01 && x < GW - 0.01 && z > 0.01 && z < GH - 0.01) return 0.05;
+    var hm = home(), L = hm.land, cl = hm.climate;
+    var s = sstep(0, 24, d), n = fbm(x * 0.016, z * 0.016);
+    var h = Math.max(-0.2, (n - 0.28) * 14) * s + 0.08;
+    var big = fbm(x * 0.0055 + 11.3, z * 0.0055 + 7.7);
+    h += Math.max(0, big - 0.4) * (L === 'mountain' ? 190 : 120) * sstep(36, 170, d);
+    if (L === 'mountain' || cl === 'arctic') h += Math.max(0, -z - 6) * (L === 'mountain' ? 0.42 : 0.22) * (0.55 + n);
+    if (L === 'rocks' || cl === 'desert') { var m = fbm(x * 0.03 + 70, z * 0.03 + 30); if (m > 0.55) h += Math.min(1, (m - 0.55) * 9) * 9 * s; } // mesas
+    var tf = townF(x, z); h = h * (1 - tf) + 0.15 * tf;
+    // the highway corridor stays flat
+    var rdz = Math.abs(z - (ROAD_Y + GH) / 2); if (rdz < 30) { var rw = 1 - sstep(4, 30, rdz); h = h + (0.1 - h) * rw; }
+    if (L === 'city') { var eh = x - GW - 128 + Math.sin(z * 0.05) * 6; if (eh > 0) h = h - sstep(0, 10, eh) * (h + 5); }
+    if (L === 'coast') { var e = x - GW + 1 - (z > ROAD_Y - 3 ? 34 + Math.max(0, z - GH) * 0.25 : 0) + Math.sin(z * 0.07) * 3; if (e > 0) h = h - sstep(0, 14, e) * (h + 5); }
+    if (riverOn()) { var rd = Math.abs(z - riverZ(x)); if (rd < 16) { var rk = sstep(3, 16, rd); h = h * rk - 2.4 * (1 - rk); } }
+    if (L === 'lake' || cl === 'arctic') { var lk = fbm(x * 0.011 + 90, z * 0.011 + 40); if (lk > 0.6 && d > 20) h = Math.min(h, h - sstep(0.6, 0.68, lk) * (h + 3)); }
+    if (h > -0.02) { var s3 = sstep(0, 3, d); h = -0.02 + (h + 0.02) * s3; } // meet the map ground with no step
+    var er = edgeRock(x, z); if (er > 0) { var k = 1 - sstep(0, 18, d); h = Math.max(h, er * k + h * (1 - k)); }
+    return h;
+  }
+  var WATER_Y = -0.32;
+  // terrain classification shared by texture and props
+  var HG = null; // coarse height grid
+  function hAt(x, z) {
+    if (!HG) return 0;
+    var fx = (x - WX0) / HG.cs, fz = (z - WZ0) / HG.cs, ix = Math.floor(fx), iz = Math.floor(fz);
+    if (ix < 0 || iz < 0 || ix >= HG.nx || iz >= HG.nz) return 0;
+    fx -= ix; fz -= iz; var a = HG.h[iz * (HG.nx + 1) + ix], b = HG.h[iz * (HG.nx + 1) + ix + 1], c = HG.h[(iz + 1) * (HG.nx + 1) + ix], dd = HG.h[(iz + 1) * (HG.nx + 1) + ix + 1];
+    return a + (b - a) * fx + (c - a) * fz + (a - b - c + dd) * fx * fz;
+  }
+  function slopeAt(x, z) { var e = 2; return Math.hypot(hAt(x + e, z) - hAt(x - e, z), hAt(x, z + e) - hAt(x, z - e)) / (2 * e); }
+  function forestN(x, z) { return fbm(x * 0.028 + 50.5, z * 0.028 + 20.2); }
+  function onHighway(x, z) { return z >= ROAD_Y && z < GH; }
+  function townStreet(x, z) { var gx = ((x + 600) % 13), gz = ((z - GH - 6 + 600) % 11); return gx < 1.6 || gz < 1.5; }
+  function fieldCell(x, z) { var fx = Math.floor((x + 1000) / 17), fz = Math.floor((z + 1000) / 12); return { fx: fx, fz: fz, h: hash(fx * 1.7, fz * 2.3), u: ((x + 1000) % 17) / 17, v: ((z + 1000) % 12) / 12 }; }
+  var CLASS_WATER = 1, CLASS_SAND = 2, CLASS_ROCK = 3, CLASS_SNOW = 4, CLASS_FOREST = 5, CLASS_FIELD = 6, CLASS_TOWN = 7, CLASS_ROAD = 8, CLASS_GRASS = 9, CLASS_STREET = 10;
+  function landClass(x, z, h, sl) {
+    var hm = home(), cl = hm.climate, d = odist(x, z);
+    if (d <= 0) return CLASS_GRASS;
+    if (h < WATER_Y + 0.05) return CLASS_WATER;
+    if (onHighway(x, z)) return CLASS_ROAD;
+    if (h < WATER_Y + 0.14 && d > 2 && (hm.land === 'coast' || cl !== 'desert')) return CLASS_SAND;
+    var tf = townF(x, z);
+    if (tf > 0.5) return townStreet(x, z) ? CLASS_STREET : CLASS_TOWN;
+    var snowLine = cl === 'arctic' ? 2 : hm.land === 'mountain' ? 26 : 34;
+    if (cl !== 'desert' && cl !== 'tropical' && h > snowLine + (vnoise(x * 0.2, z * 0.2) - 0.5) * 6) return CLASS_SNOW;
+    if (sl > 0.75 || h > 40) return CLASS_ROCK;
+    if (cl === 'desert') return forestN(x, z) > 0.66 ? CLASS_FOREST : CLASS_GRASS;
+    if (forestN(x, z) > 0.53) return CLASS_FOREST;
+    if (cl !== 'arctic' && d > 8 && h < 9 && sl < 0.25 && vnoise(x * 0.012 + 7, z * 0.012 + 3) > 0.42) return CLASS_FIELD;
+    return CLASS_GRASS;
+  }
+  var PAL = {
+    temperate: { grass: [98, 142, 66], grass2: [126, 156, 74], forest: [54, 92, 46], rock: [122, 116, 108], sand: [206, 190, 140] },
+    tropical: { grass: [78, 152, 72], grass2: [118, 170, 70], forest: [38, 104, 52], rock: [120, 110, 96], sand: [232, 214, 160] },
+    arctic: { grass: [222, 230, 238], grass2: [200, 210, 220], forest: [160, 178, 186], rock: [104, 108, 116], sand: [196, 200, 204] },
+    desert: { grass: [214, 182, 128], grass2: [196, 158, 104], forest: [168, 150, 96], rock: [176, 112, 72], sand: [226, 200, 146] },
+    mountain: { grass: [90, 132, 64], grass2: [116, 146, 72], forest: [44, 82, 44], rock: [116, 112, 108], sand: [200, 186, 140] }
+  };
+  var CROPS = [[206, 182, 98], [118, 156, 62], [136, 104, 72], [156, 184, 92], [222, 202, 64], [96, 136, 58], [184, 160, 88]];
+  function outerColor(x, z, out) {
+    var h = hAt(x, z), sl = slopeAt(x, z), c = landClass(x, z, h, sl), cl = home().climate, P = PAL[cl] || PAL.temperate;
+    var n = vnoise(x * 0.09, z * 0.09), r, g, b, j = (Math.random() - 0.5) * 10;
+    if (c === CLASS_WATER) { var dep = clamp((WATER_Y - h) / 3, 0, 1); r = 70 - dep * 40; g = 110 - dep * 50; b = 120 - dep * 30; }
+    else if (c === CLASS_SAND) { r = P.sand[0]; g = P.sand[1]; b = P.sand[2]; }
+    else if (c === CLASS_ROAD) { var dz = z - ROAD_Y; r = g = b = 64; if (Math.abs(dz - 2) < 0.12 && ((x + 1000) % 3) < 1.6) { r = g = b = 220; } if (dz < 0.35) { r = g = b = 140; } }
+    else if (c === CLASS_STREET) { r = 86; g = 88; b = 92; }
+    else if (c === CLASS_TOWN) { var lot = hash(Math.floor((x + 600) / 13), Math.floor((z + 600) / 11)); r = 118 + lot * 30; g = 146 + lot * 20; b = 84 + lot * 10; if (cl === 'arctic') { r = 214; g = 222; b = 230; } else if (cl === 'desert') { r = 200; g = 178; b = 138; } }
+    else if (c === CLASS_SNOW) { r = 236; g = 240; b = 246; }
+    else if (c === CLASS_ROCK) { var rn = vnoise(x * 0.3, z * 0.3); r = P.rock[0] + rn * 26 - 13; g = P.rock[1] + rn * 22 - 11; b = P.rock[2] + rn * 18 - 9; }
+    else if (c === CLASS_FOREST) { r = P.forest[0] + n * 16; g = P.forest[1] + n * 18; b = P.forest[2] + n * 10; }
+    else if (c === CLASS_FIELD) {
+      var f = fieldCell(x, z), cc = CROPS[Math.floor(f.h * CROPS.length)];
+      r = cc[0]; g = cc[1]; b = cc[2];
+      var rows = Math.floor(((f.h > 0.5 ? x : z) + 1000) / 0.9) % 2; if (rows) { r *= 0.92; g *= 0.92; b *= 0.92; }
+      if (f.u < 0.05 || f.v < 0.06) { r = P.forest[0] + 10; g = P.forest[1] + 14; b = P.forest[2] + 6; } // hedges
+    } else {
+      var k = n; r = P.grass[0] + (P.grass2[0] - P.grass[0]) * k; g = P.grass[1] + (P.grass2[1] - P.grass[1]) * k; b = P.grass[2] + (P.grass2[2] - P.grass[2]) * k;
+      if (sl > 0.45) { var t = Math.min(1, (sl - 0.45) / 0.3); r += (P.rock[0] - r) * t; g += (P.rock[1] - g) * t; b += (P.rock[2] - b) * t; }
+    }
+    out[0] = clamp(r + j, 0, 255); out[1] = clamp(g + j, 0, 255); out[2] = clamp(b + j, 0, 255);
+    return c;
+  }
+  var terrainMesh = null, waterMesh = null, worldGroup = null, worldTex = null, windRotors = null, windData = [], townWinMat = null;
+  var skyMesh = null, skyMat = null, starPts = null, cloudMesh = null, clouds = [];
+  function initSky() {
+    var g = new THREE.SphereGeometry(760, 32, 16);
+    skyMat = new THREE.ShaderMaterial({
+      uniforms: { top: { value: new THREE.Color(0x3d7fd6) }, hor: { value: new THREE.Color(0xbfe0ff) }, bot: { value: new THREE.Color(0x9fb8c8) }, sunDir: { value: new THREE.Vector3(-0.4, 0.6, 0.3).normalize() }, sunCol: { value: new THREE.Color(0xfff0d0) }, sunAmt: { value: 1 } },
+      vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'uniform vec3 top; uniform vec3 hor; uniform vec3 bot; uniform vec3 sunDir; uniform vec3 sunCol; uniform float sunAmt; varying vec3 vP;' +
+        'void main(){ float h = vP.y; vec3 c = h > 0.0 ? mix(hor, top, pow(clamp(h * 1.4, 0.0, 1.0), 0.6)) : mix(hor, bot, clamp(-h * 5.0, 0.0, 1.0));' +
+        'float s = max(dot(normalize(vP), sunDir), 0.0); c += sunCol * sunAmt * (pow(s, 900.0) * 2.5 + pow(s, 24.0) * 0.18);' +
+        'gl_FragColor = vec4(c, 1.0); }',
+      side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false
+    });
+    skyMesh = new THREE.Mesh(g, skyMat); skyMesh.renderOrder = -100; skyMesh.frustumCulled = false; scene.add(skyMesh);
+    // stars
+    var sp = [], i;
+    for (i = 0; i < 900; i++) { var u = Math.random() * 2 - 1, a = Math.random() * Math.PI * 2, y = Math.abs(u); var r = Math.sqrt(1 - y * y); sp.push(Math.cos(a) * r * 700, y * 700 + 20, Math.sin(a) * r * 700); }
+    var sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
+    starPts = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false, fog: false }));
+    starPts.renderOrder = -99; starPts.frustumCulled = false; scene.add(starPts);
+    // clouds: merged puffs
+    var cb = new Builder(), k;
+    for (k = 0; k < 7; k++) { var px = (k - 3) * 2.2 + (hash(k, 3) - 0.5), py = (hash(k, 7) * 1.2) - (Math.abs(k - 3) * 0.35), pz = (hash(k, 11) - 0.5) * 2.4, pr = 2.2 - Math.abs(k - 3) * 0.32 + hash(k, 13) * 0.6; cb.add(geos().ico, px, py, pz, 0xffffff, hash(k, 2) * 3, pr * 2, pr * 1.3, pr * 1.8); }
+    cb.box(0, -1.4, 0, 13, 0.8, 4.2, 0xe9eef4);
+    cloudMesh = new THREE.InstancedMesh(cb.geo(), new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x8090a0, transparent: true, opacity: 0.92, fog: false }), 40);
+    cloudMesh.frustumCulled = false; cloudMesh.count = 0; scene.add(cloudMesh);
+    for (k = 0; k < 40; k++) clouds.push({ x: (Math.random() - 0.5) * 900 + GW / 2, z: (Math.random() - 0.5) * 900 + GH / 2, y: 58 + Math.random() * 34, s: 1.2 + Math.random() * 2.2, r: Math.random() * 3, sy: 0.8 + Math.random() * 0.5 });
+  }
+  var PRISM = null;
+  function prismGeo() { // unit gable roof: x -0.5..0.5 (ridge), z -0.5..0.5, y 0..1
+    if (PRISM) return PRISM;
+    var sh = new THREE.Shape(); sh.moveTo(-0.5, 0); sh.lineTo(0.5, 0); sh.lineTo(0, 1); sh.lineTo(-0.5, 0);
+    var g = new THREE.ExtrudeGeometry(sh, { depth: 1, bevelEnabled: false }); g.translate(0, 0, -0.5); g.rotateY(Math.PI / 2); g.computeVertexNormals();
+    PRISM = g; return g;
+  }
+  function jitterGeo(geo, amt, seed) {
+    var g = geo.index ? geo.toNonIndexed() : geo.clone(), p = g.attributes.position;
+    for (var i = 0; i < p.count; i++) {
+      var x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = Math.round(x * 97) * 3 + Math.round(y * 89) * 7 + Math.round(z * 83) * 13 + seed;
+      var f = 1 + (hash(k * 0.137, k * 0.071) - 0.5) * 2 * amt;
+      p.setXYZ(i, x * f, y * (1 + (hash(k * 0.21, 3.3) - 0.5) * amt), z * f);
+    }
+    g.computeVertexNormals(); return g;
+  }
+  // tree kits: geometry with baked colours; instance colour gives slight tint variation
+  var TREEK = null;
+  function treeKit() {
+    var hiQ = R.quality === 'high';
+    var key = home().climate + (hiQ ? 'h' : 'l');
+    if (TREEK && TREEK.key === key) return TREEK;
+    var cl = home().climate, ico = hiQ ? geos().ico : geos().ico0;
+    var blob = [jitterGeo(ico, 0.22, 1), jitterGeo(ico, 0.25, 5), jitterGeo(ico, 0.2, 9)];
+    var kits = [];
+    function pine(snowy) {
+      var b = new Builder(); b.cyl(0, 0, 0, 0.09, 0.6, 0x5c3f28, true);
+      var cs = [0x2f6a3a, 0x37743f, 0x417e46], snow = 0xf2f6fa;
+      b.cone(0, 0.35, 0, 0.62, 1.1, cs[0]); b.cone(0, 0.85, 0, 0.48, 0.95, cs[1]); b.cone(0, 1.3, 0, 0.32, 0.8, cs[2]);
+      if (snowy) { b.cone(0, 1.01, 0, 0.42, 0.42, snow); b.cone(0, 1.5, 0, 0.27, 0.42, snow); b.cone(0, 1.83, 0, 0.17, 0.3, snow); }
+      return b.geo();
+    }
+    function oak(c1, c2) {
+      var b = new Builder(); b.cyl(0, 0, 0, 0.1, 0.75, 0x6b4a2e, true); b.add(geos().cyl6, 0.12, 0.7, 0, 0x6b4a2e, 0, 0.08, 0.45, 0.08, 0, -0.6);
+      b.add(blob[0], 0, 1.05, 0, c1, 0, 1.25, 1.0, 1.2); b.add(blob[1], 0.34, 1.3, 0.12, c2, 1, 0.85, 0.75, 0.85); b.add(blob[2], -0.3, 1.25, -0.18, shade(c1, 0.08), 2, 0.8, 0.7, 0.8);
+      return b.geo();
+    }
+    function birch() {
+      var b = new Builder(); b.cyl(0, 0, 0, 0.06, 1.0, 0xe8e4dc, true); b.box(0, 0.3, 0.061, 0.03, 0.05, 0.005, 0x333333); b.box(0, 0.62, -0.061, 0.03, 0.05, 0.005, 0x333333);
+      b.add(blob[1], 0, 1.35, 0, 0x8cbf5a, 0, 0.75, 1.15, 0.75); return b.geo();
+    }
+    function bush(c) { var b = new Builder(); b.add(blob[0], 0, 0.22, 0, c, 0, 0.75, 0.5, 0.7); b.add(blob[2], 0.28, 0.18, 0.1, shade(c, 0.1), 1, 0.5, 0.38, 0.5); return b.geo(); }
+    function palm() {
+      var b = new Builder(), i;
+      for (i = 0; i < 6; i++) b.add(geos().cyl6, Math.sin(i * 0.25) * 0.18 * i / 5, i * 0.33 + 0.16, 0, i % 2 ? 0x8a6a44 : 0x7a5a38, 0, 0.13 - i * 0.008, 0.34, 0.13 - i * 0.008);
+      var tx = Math.sin(1.5) * 0.18 * 1.2, ty = 2.1;
+      for (i = 0; i < 7; i++) { var a = i / 7 * Math.PI * 2; b.box(tx + Math.cos(a) * 0.55, ty - 0.12, Math.sin(a) * 0.55, 1.1, 0.04, 0.26, i % 2 ? 0x3f8f3a : 0x4c9a40, -a, 0, 0.35); }
+      b.sph(tx, ty, 0, 0.12, 0x6b4a2e); return b.geo();
+    }
+    function cactus() { var b = new Builder(); b.cyl(0, 0, 0, 0.12, 1.2, 0x5d8a4a); b.cyl(0.22, 0.45, 0, 0.07, 0.45, 0x5d8a4a); b.box(0.12, 0.45, 0, 0.22, 0.1, 0.12, 0x5d8a4a); b.cyl(-0.2, 0.6, 0, 0.06, 0.35, 0x5d8a4a); b.box(-0.1, 0.6, 0, 0.2, 0.09, 0.1, 0x5d8a4a); return b.geo(); }
+    function rock() { var b = new Builder(); b.add(blob[2], 0, 0.15, 0, 0x8a8478, 0, 0.9, 0.55, 0.75); return b.geo(); }
+    if (cl === 'desert') kits = [cactus(), bush(0x8a8a48), rock(), palm()];
+    else if (cl === 'tropical') kits = [palm(), oak(0x3f8f3a, 0x4ea046), bush(0x4c9a40), oak(0x2f7a36, 0x3f8a3a)];
+    else if (cl === 'arctic') kits = [pine(true), pine(true), birch(), bush(0x6a7f72)];
+    else kits = [pine(false), oak(0x4c8a3c, 0x5c9a44), birch(), bush(0x4f8a3e), oak(0x5a8f36, 0x6fa040)];
+    kits.forEach(function (kg) { kg._kit = true; });
+    if (TREEK) TREEK.geos.forEach(function (kg) { kg.dispose(); });
+    TREEK = { key: key, geos: kits }; R.dirty = true;
+    return TREEK;
+  }
+  function treeMeshes(group, list, max) { // list: [kind, x, y, z, scale, rot]
+    var kit = treeKit(), per = kit.geos.map(function () { return []; });
+    list.forEach(function (t) { per[t[0] % kit.geos.length].push(t); });
+    per.forEach(function (arr, ki) {
+      if (!arr.length) return;
+      var m = new THREE.InstancedMesh(kit.geos[ki], vcMat, arr.length);
+      for (var i = 0; i < arr.length; i++) {
+        var t = arr[i]; setInst(m, i, t[1], t[2], t[3], t[5], t[4]); m.setColorAt(i, tmpC.setRGB(0.86 + hash(i, ki) * 0.14, 0.88 + hash(ki, i) * 0.12, 0.86 + hash(i + 3, ki) * 0.14));
+      }
+      m.instanceMatrix.needsUpdate = true; m.frustumCulled = false; m.castShadow = R.quality === 'high'; group.add(m);
+    });
+  }
+  function buildWorld() {
+    if (worldGroup) { root.remove(worldGroup); worldGroup.traverse(function (o) { if (o.geometry && !o.geometry._kit) o.geometry.dispose(); if (o.material && o.material.map) { o.material.map.dispose(); if (o.material.emissiveMap) o.material.emissiveMap.dispose(); } }); }
+    worldGroup = new THREE.Group(); root.add(worldGroup);
+    var q = R.quality, cs = q === 'low' ? 8 : 4, nx = (WX1 - WX0) / cs, nz = (WZ1 - WZ0) / cs, i, j, x, z;
+    HG = { cs: cs, nx: nx, nz: nz, h: new Float32Array((nx + 1) * (nz + 1)) };
+    for (j = 0; j <= nz; j++) for (i = 0; i <= nx; i++) HG.h[j * (nx + 1) + i] = outerH(WX0 + i * cs, WZ0 + j * cs);
+    // mesh
+    var tg = new THREE.PlaneGeometry(WX1 - WX0, WZ1 - WZ0, nx, nz); tg.rotateX(-Math.PI / 2); tg.translate((WX0 + WX1) / 2, 0, (WZ0 + WZ1) / 2);
+    var p = tg.attributes.position;
+    for (i = 0; i < p.count; i++) { x = p.getX(i); z = p.getZ(i); var ix = Math.round((x - WX0) / cs), iz = Math.round((z - WZ0) / cs); p.setY(i, HG.h[iz * (nx + 1) + ix]); }
+    // drop the cells under the airport grid; the grid has its own ground and rock meshes
+    var ia = tg.index.array, keep = [];
+    function inG(v) { var vx = p.getX(v), vz = p.getZ(v); return vx >= -0.01 && vx <= GW + 0.01 && vz >= -0.01 && vz <= GH + 0.01; }
+    for (i = 0; i < ia.length; i += 3) if (!(inG(ia[i]) && inG(ia[i + 1]) && inG(ia[i + 2]))) keep.push(ia[i], ia[i + 1], ia[i + 2]);
+    tg.setIndex(keep);
+    tg.computeVertexNormals();
+    // texture
+    var TS = q === 'high' ? 2048 : q === 'medium' ? 1024 : 512, cv = document.createElement('canvas'); cv.width = TS; cv.height = TS;
+    var cx = cv.getContext('2d'), img = cx.createImageData(TS, TS), D = img.data, col = [0, 0, 0];
+    for (j = 0; j < TS; j++) for (i = 0; i < TS; i++) {
+      x = WX0 + (i + 0.5) / TS * (WX1 - WX0); z = WZ0 + (j + 0.5) / TS * (WZ1 - WZ0);
+      outerColor(x, z, col); var o = (j * TS + i) * 4; D[o] = col[0]; D[o + 1] = col[1]; D[o + 2] = col[2]; D[o + 3] = 255;
+    }
+    cx.putImageData(img, 0, 0);
+    worldTex = new THREE.CanvasTexture(cv); worldTex.anisotropy = 1;
+    terrainMesh = new THREE.Mesh(tg, new THREE.MeshLambertMaterial({ map: worldTex }));
+    terrainMesh.receiveShadow = q === 'high'; worldGroup.add(terrainMesh);
+    // water: four slabs around the map (the map has its own water tiles)
+    var wm = new THREE.MeshPhongMaterial({ color: home().climate === 'arctic' ? 0x5d8fb0 : 0x2f78a8, specular: 0x9fc8e8, shininess: 90, transparent: true, opacity: 0.82, depthWrite: false });
+    [[WX0, WZ0, WX1, 0], [WX0, GH, WX1, WZ1], [WX0, 0, 0, GH], [GW, 0, WX1, GH]].forEach(function (r) {
+      var g = new THREE.PlaneGeometry(r[2] - r[0], r[3] - r[1]); g.rotateX(-Math.PI / 2); g.translate((r[0] + r[2]) / 2, WATER_Y, (r[1] + r[3]) / 2);
+      var m = new THREE.Mesh(g, wm); m.renderOrder = 2; worldGroup.add(m);
+    });
+    // forest, scattered trees, bushes
+    var caps = { low: 1100, medium: 3200, high: 6500 }, cap2 = caps[q] || 3200, trees = [], step = q === 'low' ? 3.4 : 2.4, kitN = treeKit().geos.length, cl = home().climate, rng = 0;
+    for (z = WZ0 + 6; z < WZ1 - 6 && trees.length < cap2; z += step) for (x = WX0 + 6; x < WX1 - 6 && trees.length < cap2; x += step) {
+      var jx = x + (hash(x, z) - 0.5) * step, jz = z + (hash(z, x) - 0.5) * step, d = odist(jx, jz);
+      if (d < 3 || d > 250) continue;
+      var h = hAt(jx, jz), sl = slopeAt(jx, jz), c = landClass(jx, jz, h, sl), pr;
+      pr = c === CLASS_FOREST ? 0.8 : c === CLASS_GRASS ? 0.05 : c === CLASS_FIELD ? 0.004 : c === CLASS_TOWN ? 0.05 : c === CLASS_ROCK ? 0.04 : c === CLASS_SNOW ? 0.02 : 0;
+      if (cl === 'desert') pr *= 0.35;
+      if (d > 150) pr *= 0.6;
+      if (hash(jx * 1.3, jz * 0.7) > pr) continue;
+      var kind, hv = hash(jx * 0.31, jz * 0.57);
+      if (cl === 'desert') kind = c === CLASS_ROCK ? 2 : hv < 0.45 ? 0 : hv < 0.85 ? 1 : 3;
+      else if (c === CLASS_FOREST) kind = hv < (cl === 'tropical' ? 0.3 : 0.55) ? 0 : hv < 0.8 ? 1 : hv < 0.9 ? 2 : 3;
+      else kind = hv < 0.3 ? 1 : hv < 0.55 ? 3 : hv < 0.7 ? 2 : hv < 0.85 ? (kitN > 4 ? 4 : 0) : 0;
+      var s = 1.1 + hash(jz, jx * 2.1) * 1.4; if (c === CLASS_FOREST) s *= 1.15;
+      trees.push([kind, jx, h - 0.08, jz, s, hv * 6.28]); rng++;
+    }
+    treeMeshes(worldGroup, trees);
+    buildTown();
+    buildWind();
+    worldKey = home().id + '|' + q;
+  }
+  function buildTown() {
+    var q = R.quality, big = home().land === 'city', cl = home().climate;
+    var nh = { low: 90, medium: 220, high: 420 }[q] * (big ? 1.5 : 1), nt = big ? { low: 44, medium: 96, high: 170 }[q] : { low: 10, medium: 24, high: 44 }[q];
+    // houses: walls + roof as two instanced meshes
+    var wb = new Builder(); wb.box(0, 0, 0, 1, 1, 1, 0xffffff); wb.box(0.2, 0.3, 0.505, 0.22, 0.28, 0.02, 0x3a4a5c); wb.box(-0.22, 0.3, 0.505, 0.22, 0.28, 0.02, 0x3a4a5c); wb.box(0, 0, 0.505, 0.18, 0.5, 0.02, 0x5c3a28);
+    wb.box(0.25, 0.3, -0.505, 0.22, 0.28, 0.02, 0x3a4a5c); wb.box(-0.25, 0.3, -0.505, 0.22, 0.28, 0.02, 0x3a4a5c);
+    var rg = prismGeo();
+    var rb = new Builder(); rb.add(rg, 0, 1.0, 0, 0xffffff, 0, 1.08, 0.7, 1.16); rb.box(0.25, 1.1, 0.15, 0.12, 0.55, 0.12, 0x8a5a48);
+    var walls = new THREE.InstancedMesh(wb.geo(), vcMat, Math.ceil(nh)), roofs = new THREE.InstancedMesh(rb.geo(), vcMat, Math.ceil(nh));
+    var WALLC = cl === 'desert' ? [0xe8d6b0, 0xd8bf94, 0xf0e2c4, 0xc8a878] : cl === 'tropical' ? [0xf4f0e6, 0xffd8a8, 0xa8e0d8, 0xf8c8c8, 0xfff2b0] : [0xf2eee6, 0xe6dccb, 0xd8e2ea, 0xf0e0c8, 0xd6c8b8, 0xc8d6c0];
+    var ROOFC = cl === 'desert' ? [0xb8865a, 0xc89a6a] : cl === 'arctic' ? [0xf0f4f8, 0xe6ecf2, 0x8a3a30] : [0x9a3f32, 0x7a3a30, 0x4a5058, 0x6a4a3a, 0x3f4f5f, 0xa85a3a];
+    var n = 0, tries = 0, x, z, h;
+    var tx0 = big ? GW - 30 : GW + 22, tx1 = big ? GW + 120 : GW + 130, tz0 = big ? GH + 8 : GH + 26, tz1 = big ? GH + 84 : GH + 100;
+    function inDown(px, pz) { return px > tx0 && px < tx1 && pz > tz0 && pz < tz1; }
+    var x0 = big ? -140 : -60, x1 = big ? GW + 140 : GW + 70, z0 = GH + 7, z1 = big ? GH + 120 : GH + 62;
+    while (n < nh && tries < nh * 12) {
+      tries++;
+      x = x0 + hash(tries * 1.31, 7.7) * (x1 - x0); z = z0 + hash(tries * 0.73, 3.1) * (z1 - z0);
+      if (townF(x, z) < 0.6 || townStreet(x, z) || hAt(x, z) < WATER_Y + 0.4 || inDown(x, z)) continue;
+      // snap houses to the street grid, facing the street
+      var gx = ((x + 600) % 13), gz = ((z - GH - 6 + 600) % 11);
+      if (gx < 2.4 || gx > 11.8 || gz < 2.3 || gz > 9.9) continue;
+      var face = gz < 5.5 ? Math.PI : 0;
+      h = hAt(x, z);
+      var sx = 1.5 + hash(x, z) * 1.2, sy = 1.0 + hash(z, x) * 0.7, sz = 1.4 + hash(x * 2, z) * 0.8;
+      tmpQ.setFromEuler(eul.set(0, face, 0)); tmpM.compose(tmpV.set(x, h, z), tmpQ, tmpS.set(sx, sy, sz));
+      walls.setMatrixAt(n, tmpM); walls.setColorAt(n, tmpC.setHex(WALLC[(tries * 7) % WALLC.length]));
+      tmpM.compose(tmpV.set(x, h + (sy - 1) * 1, z), tmpQ, tmpS.set(sx * 1.06, 1, sz * 1.06));
+      roofs.setMatrixAt(n, tmpM); roofs.setColorAt(n, tmpC.setHex(ROOFC[(tries * 3) % ROOFC.length]));
+      n++;
+    }
+    walls.count = roofs.count = n; walls.frustumCulled = roofs.frustumCulled = false; worldGroup.add(walls); worldGroup.add(roofs);
+    // towers with a window texture that lights up at night
+    var wc = document.createElement('canvas'); wc.width = wc.height = 128; var g = wc.getContext('2d');
+    var ec = document.createElement('canvas'); ec.width = ec.height = 128; var e = ec.getContext('2d');
+    g.fillStyle = '#c8ccd2'; g.fillRect(0, 0, 128, 128); e.fillStyle = '#000'; e.fillRect(0, 0, 128, 128);
+    for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++) {
+      g.fillStyle = (r + c) % 3 ? '#3b5068' : '#4a6582'; g.fillRect(c * 16 + 3, r * 16 + 4, 10, 9);
+      if (Math.random() < 0.42) { e.fillStyle = Math.random() < 0.7 ? '#ffd890' : '#bfe0ff'; e.fillRect(c * 16 + 3, r * 16 + 4, 10, 9); }
+    }
+    var wtex = new THREE.CanvasTexture(wc), etex = new THREE.CanvasTexture(ec);
+    wtex.wrapS = wtex.wrapT = etex.wrapS = etex.wrapT = THREE.RepeatWrapping;
+    townWinMat = new THREE.MeshLambertMaterial({ map: wtex, emissiveMap: etex, emissive: 0xffffff, emissiveIntensity: 0 });
+    var TV = [[4, 10, 4], [5, 16, 4], [6, 24, 5], [3.5, 7, 3.5]];
+    var usedPlot = {};
+    TV.forEach(function (v, vi) {
+      var bg = new THREE.BoxGeometry(v[0], v[1], v[2]); bg.translate(0, v[1] / 2, 0);
+      var uv = bg.attributes.uv, nrm = bg.attributes.normal;
+      for (var k = 0; k < uv.count; k++) { var ny = Math.abs(nrm.getY(k)) > 0.5, nxs = Math.abs(nrm.getX(k)) > 0.5; uv.setXY(k, uv.getX(k) * (ny ? 0 : (nxs ? v[2] : v[0]) / 8), uv.getY(k) * (ny ? 0 : v[1] / 8)); }
+      var cnt = Math.ceil(nt / TV.length), m = new THREE.InstancedMesh(bg, townWinMat, cnt), k2 = 0, tr = 0;
+      while (k2 < cnt && tr < cnt * 30) {
+        tr++; var px = tx0 + hash(tr * 1.7 + vi * 31, 5.5) * (tx1 - tx0), pz = tz0 + hash(tr * 0.9 + vi * 17, 9.1) * (tz1 - tz0);
+        if (townF(px, pz) > 0.5) { // snap into a city block, two plots per block
+          var bxI = Math.floor((px + 600) / 13), bzI = Math.floor((pz - GH - 6 + 600) / 11), slot = hash(tr, vi * 3.1) < 0.5 ? 0 : 1, key = bxI + ',' + bzI + ',' + slot;
+          if (usedPlot[key]) continue; usedPlot[key] = 1;
+          px = bxI * 13 - 600 + 7.3 + (slot ? 2.9 : -2.9); pz = bzI * 11 + GH + 6 - 600 + 5.75;
+          if (v[0] > 5.2) { if (usedPlot[bxI + ',' + bzI + ',' + (1 - slot)]) { continue; } usedPlot[bxI + ',' + bzI + ',' + (1 - slot)] = 1; px = bxI * 13 - 600 + 7.3; }
+        }
+        var hh = hAt(px, pz); if (hh < WATER_Y + 0.3 || slopeAt(px, pz) > 0.3 || (riverOn() && Math.abs(pz - riverZ(px)) < 10)) continue;
+        var dc = Math.hypot(px - (tx0 + tx1) / 2, pz - (tz0 + tz1) / 2) / ((tx1 - tx0) / 2), sc = clamp(1.25 - dc * 0.6, 0.45, 1.25);
+        tmpQ.setFromEuler(eul.set(0, Math.round(hash(tr, vi) * 3) * Math.PI / 2, 0)); tmpM.compose(tmpV.set(px, hh - 0.1, pz), tmpQ, tmpS.set(1, sc, 1));
+        m.setMatrixAt(k2, tmpM); m.setColorAt(k2, tmpC.setHex([0xffffff, 0xbcd2ee, 0xf2dcc0, 0xcfe4dc, 0xd2d2e2, 0xe8eef8][(k2 + vi * 2) % 6])); k2++;
+      }
+      m.count = k2; m.frustumCulled = false; worldGroup.add(m);
+    });
+    // farm barns and silos among the fields
+    if (cl !== 'arctic' && cl !== 'desert') {
+      var bw = new Builder(); bw.box(0, 0, 0, 3, 1.6, 2, 0xa8382c); bw.add(rg, 0, 1.6, 0, 0x5a5a5a, 0, 3.2, 1.1, 2.2); bw.box(0, 0, 1.01, 1.2, 1.2, 0.02, 0xf0f0f0); bw.cyl(2.3, 0, 0, 0.55, 3.2, 0xc8ccd0); bw.sph(2.3, 3.2, 0, 0.55, 0xa8acb0, 0.3);
+      var barn = new THREE.InstancedMesh(bw.geo(), vcMat, 40), bn = 0;
+      for (var t = 0; t < 400 && bn < 40; t++) {
+        var bx = WX0 + 40 + hash(t, 1.1) * (WX1 - WX0 - 80), bz = WZ0 + 40 + hash(1.3, t) * (WZ1 - WZ0 - 80), bh = hAt(bx, bz);
+        if (odist(bx, bz) < 20 || landClass(bx, bz, bh, slopeAt(bx, bz)) !== CLASS_FIELD) continue;
+        var f = fieldCell(bx, bz); if (f.u > 0.3 || f.v > 0.3) continue;
+        setInst(barn, bn, bx, bh, bz, hash(t, 9) * 6.28, 1); barn.setColorAt(bn, tmpC.setHex(0xffffff)); bn++;
+      }
+      barn.count = bn; barn.frustumCulled = false; worldGroup.add(barn);
+    }
+  }
+  function buildWind() {
+    windData = []; windRotors = null;
+    if (home().land === 'city') return;
+    var nW = { low: 5, medium: 9, high: 14 }[R.quality], tb = new Builder();
+    tb.add(new THREE.CylinderGeometry(0.22, 0.42, 14, 10), 0, 7, 0, 0xf2f4f6); tb.box(0.3, 13.8, 0, 1.6, 0.7, 0.7, 0xe8ecf0);
+    var bb = new Builder(); bb.sph(0, 0, 0, 0.35, 0xf4f6f8);
+    for (var b = 0; b < 3; b++) { var a = b / 3 * Math.PI * 2; bb.add(geos().box, 0, Math.cos(a) * 3.3, Math.sin(a) * 3.3, 0xf4f6f8, 0, 0.12, 6.4, 0.45, a, 0); }
+    var towers = new THREE.InstancedMesh(tb.geo(), vcMat, nW); windRotors = new THREE.InstancedMesh(bb.geo(), vcMat, nW);
+    var n = 0;
+    for (var t = 0; t < 900 && n < nW; t++) {
+      var x = WX0 + 30 + hash(t * 2.3, 4.4) * (WX1 - WX0 - 60), z = WZ0 + 30 + hash(5.5, t * 1.9) * (WZ1 - WZ0 - 60), d = odist(x, z);
+      if (d < 55 || d > 220) continue;
+      var h = hAt(x, z), sl = slopeAt(x, z), c = landClass(x, z, h, sl);
+      if (h < 4 || sl > 0.35 || c === CLASS_TOWN || c === CLASS_STREET || c === CLASS_WATER || c === CLASS_FOREST) continue;
+      if (windData.some(function (w) { return Math.hypot(w.x - x, w.z - z) < 14; })) continue;
+      setInst(towers, n, x, h - 0.2, z, 0, 1); towers.setColorAt(n, tmpC.setHex(0xffffff));
+      windData.push({ x: x + 1.15, y: h + 13.95, z: z, ph: hash(t, 1) * 6.28, sp: 0.8 + hash(1, t) * 0.5 }); n++;
+    }
+    towers.count = n; windRotors.count = n; towers.frustumCulled = windRotors.frustumCulled = false;
+    for (var k = 0; k < n; k++) windRotors.setColorAt(k, tmpC.setHex(0xffffff));
+    worldGroup.add(towers); worldGroup.add(windRotors);
+  }
+  function updateWorld(dt, dayF, gloom) {
+    var key = home().id + '|' + R.quality;
+    if (worldKey !== key) buildWorld();
+    if (windRotors) {
+      var spd = R.speed === 0 ? 0 : 1 + gloom;
+      windData.forEach(function (w, i) { w.ph += dt * w.sp * spd; setInst(windRotors, i, w.x, w.y, w.z, 0, 1, 1, w.ph, 0); });
+      windRotors.instanceMatrix.needsUpdate = true;
+    }
+    if (townWinMat) townWinMat.emissiveIntensity = clamp((1 - dayF) * 1.15 - 0.05, 0, 1);
+    // clouds
+    if (cloudMesh) {
+      var wk = G.weather.kind, want = wk === 'clear' ? 9 : wk === 'cloudy' ? 30 : wk === 'fog' ? 14 : 36;
+      want = Math.round(want * (R.quality === 'low' ? 0.5 : R.quality === 'medium' ? 0.8 : 1));
+      var drift = (R.speed === 0 ? 0.2 : 1) * dt * 2.2, n = 0;
+      for (var i = 0; i < clouds.length && n < want; i++) {
+        var c = clouds[i]; c.x += drift; if (c.x > cam.tx + 460) c.x -= 920;
+        var dz = c.z - cam.tz; if (dz > 460) c.z -= 920; else if (dz < -460) c.z += 920;
+        var dx = c.x - cam.tx; if (dx < -460) c.x += 920;
+        setInst(cloudMesh, n, c.x, c.y, c.z, c.r, c.s, c.s * c.sy); n++;
+      }
+      cloudMesh.count = n; cloudMesh.instanceMatrix.needsUpdate = true;
+      var cb = 0.35 + 0.65 * dayF, grey = gloom;
+      cloudMesh.material.color.setRGB(cb * (1 - grey * 0.45), cb * (1 - grey * 0.42), cb * (1 - grey * 0.35));
+      cloudMesh.material.emissive.setRGB(0.25 * dayF, 0.27 * dayF, 0.3 * dayF);
+    }
   }
 
   // ---------- camera ----------
@@ -3991,9 +4812,21 @@ var R = (function () {
     skyTmp.copy(SKY_NIGHT).lerp(SKY_DAY, dayF).lerp(SKY_DUSK, duskF * 0.45).lerp(SKY_GREY, gloom * dayF);
     if (flash > 0) { flash -= dt; skyTmp.lerp(new THREE.Color(0xffffff), Math.max(0, flash) * 2); }
     if (wk === 'storm' && Math.random() < dt * 0.25) { flash = 0.35; if (typeof Snd !== 'undefined') Snd.thunder(); }
-    scene.background.copy(skyTmp); scene.fog.color.copy(skyTmp);
-    var fogFar = wk === 'fog' ? 70 + cam.dist * 0.6 : 260 + cam.dist * 1.2;
-    scene.fog.near = wk === 'fog' ? 10 : 120 + cam.dist * 0.4; scene.fog.far = fogFar;
+    var horC = skyTmp.clone().lerp(new THREE.Color(0xffffff), 0.28 * dayF * (1 - gloom * 0.6));
+    scene.background.copy(horC); scene.fog.color.copy(horC);
+    var fogFar = wk === 'fog' ? 70 + cam.dist * 0.6 : (R.quality === 'low' ? 300 : 420) + cam.dist * 1.5;
+    scene.fog.near = wk === 'fog' ? 10 : 140 + cam.dist * 0.5; scene.fog.far = fogFar;
+    if (skyMesh) {
+      skyMesh.position.copy(camera.position); starPts.position.copy(camera.position);
+      skyMat.uniforms.hor.value.copy(horC);
+      skyMat.uniforms.top.value.copy(skyTmp).multiplyScalar(0.62 + 0.1 * gloom).lerp(new THREE.Color(0x1a4fb0), 0.25 * dayF * (1 - gloom));
+      skyMat.uniforms.bot.value.copy(horC).multiplyScalar(0.85);
+      var sunE = clamp(dayF * 0.75 + 0.06, 0.04, 0.8); skyMat.uniforms.sunDir.value.set(-0.45, sunE, 0.35).normalize();
+      skyMat.uniforms.sunCol.value.setHex(duskF > 0.35 ? 0xffb070 : 0xfff2d8);
+      skyMat.uniforms.sunAmt.value = dayF * (1 - gloom * 0.95);
+      starPts.material.opacity = clamp((0.85 - dayF * 1.6) * (1 - gloom * 1.4), 0, 0.95);
+    }
+    updateWorld(dt, dayF, gloom);
     hemi.intensity = (0.42 + 0.48 * dayF) * (1 - gloom * 0.35) + (flash > 0 ? 0.8 : 0); sun.intensity = (0.14 + 0.62 * dayF) * (1 - gloom * 0.7);
     sun.color.setHex(duskF > 0.35 ? 0xffc490 : dayF < 0.3 ? 0xa9bfe8 : 0xfff2dc);
     hemi.color.setHex(0x9db4e0).lerp(HEMI_DAY, dayF);
@@ -4003,7 +4836,7 @@ var R = (function () {
     if (lightPts) lightPts.material.opacity = clamp(night * 1.2 + (wk === 'fog' ? 0.5 : 0), 0, 1);
     // roofs: hide when zoomed in
     if (roofMesh) { var rs = G.settings.roofs || 'auto'; roofMesh.visible = rs === 'on' || (rs === 'auto' && cam.dist > 48); }
-    anim.forEach(function (a) { if (a.k === 'spin') a.m.rotation.y += dt * 1.5; });
+    anim.forEach(function (a) { if (a.k === 'spin') a.m.rotation.y += dt * 1.5; else if (a.k === 'rotor') a.m.rotation.x += dt * (G.weather.kind === 'storm' ? 2.6 : 1.3); });
     updatePlanes(dt, night);
     updateVehicles(dt);
     updatePeople();
@@ -4015,8 +4848,8 @@ var R = (function () {
   };
   var prevHd = {};
   function updatePlanes(dt, night) {
-    var counts = {}, si = 0, np = 0, posA = navPts.geometry.attributes.position.array, colA = navPts.geometry.attributes.color.array, blink = (R.time % 1.2) < 0.12;
-    Object.keys(planeMeshes).forEach(function (k) { counts[k] = 0; });
+    var counts = {}, gearN = {}, si = 0, np = 0, posA = navPts.geometry.attributes.position.array, colA = navPts.geometry.attributes.color.array, blink = (R.time % 1.2) < 0.12;
+    Object.keys(planeMeshes).forEach(function (k) { counts[k] = 0; gearN[k] = 0; });
     var maxShow = Math.round(MAXPL * (G.settings.planeCap || 1));
     G.flights.forEach(function (f) {
       if (!visible(f)) return;
@@ -4030,7 +4863,10 @@ var R = (function () {
       setInst(pm.body, i, f.x, (f.z || 0), f.y, -f.hd, 1, 1, bank, pitch);
       pm.liv.setMatrixAt(i, tmpM);
       pm.liv.setColorAt(i, tmpC.setHex(al ? al.col : 0x3b8ff0));
-      pm.body.setColorAt(i, tmpC.setHex(al && al.col2 && al.col2 !== 0xffffff && (f.id % 3 === 0) ? shade(al.col2, 0.6) : 0xffffff));
+      pm.body.setColorAt(i, tmpC.setHex(al && al.body ? al.body : 0xffffff));
+      pm.liv2.setMatrixAt(i, tmpM);
+      pm.liv2.setColorAt(i, tmpC.setHex(al ? (al.col2 && al.col2 !== 0xffffff ? al.col2 : shade(al.col, 0.55)) : 0x1d3f8a));
+      if ((f.z || 0) < 1.5) { var gi2 = gearN[f.ac]++; pm.gear.setMatrixAt(gi2, tmpM); }
       // shadow
       if (si < MAXPL * 3) { var sz = ac.span * 0.75 / (1 + (f.z || 0) * 0.05); setInst(shadowMesh, si, f.x + (f.z || 0) * 0.35, 0.03, f.y + (f.z || 0) * 0.2, -f.hd, sz, 1); shadowMesh.setColorAt(si, tmpC.setHex(0xffffff)); si++; }
       // nav lights: wingtips + strobe
@@ -4045,8 +4881,9 @@ var R = (function () {
       }
     });
     Object.keys(planeMeshes).forEach(function (k) {
-      var pm = planeMeshes[k]; pm.body.count = counts[k]; pm.liv.count = counts[k];
-      if (counts[k]) { pm.body.instanceMatrix.needsUpdate = true; pm.liv.instanceMatrix.needsUpdate = true; pm.liv.instanceColor.needsUpdate = true; pm.body.instanceColor.needsUpdate = true; }
+      var pm = planeMeshes[k]; pm.body.count = counts[k]; pm.liv.count = counts[k]; pm.liv2.count = counts[k]; pm.gear.count = gearN[k];
+      if (counts[k]) { pm.body.instanceMatrix.needsUpdate = true; pm.liv.instanceMatrix.needsUpdate = true; pm.liv.instanceColor.needsUpdate = true; pm.body.instanceColor.needsUpdate = true; pm.liv2.instanceMatrix.needsUpdate = true; pm.liv2.instanceColor.needsUpdate = true; }
+      if (gearN[k]) pm.gear.instanceMatrix.needsUpdate = true;
     });
     shadowMesh.count = si; shadowMesh.instanceMatrix.needsUpdate = true;
     navPts.geometry.setDrawRange(0, np); navPts.geometry.attributes.position.needsUpdate = true; navPts.geometry.attributes.color.needsUpdate = true;
@@ -4132,7 +4969,7 @@ var R = (function () {
           var ox = (hash(c.id, j) - 0.5) * 0.7, oz = (hash(j, c.id) - 0.5) * 0.7;
           var bob = moving ? Math.abs(Math.sin(R.time * 9 + c.id + j)) * 0.05 : 0;
           var sc = c.ty === 'family' && j > 0 ? 0.7 : 1;
-          setInst(personMesh, n, c.x + ox, bob, c.y + oz, moving ? -dir + Math.PI / 2 : c.id, sc);
+          setInst(personMesh, n, c.x + ox, bob, c.y + oz, moving ? -dir + Math.PI / 2 : c.id, sc); personHead.setMatrixAt(n, tmpM);
           personMesh.setColorAt(n, tmpC.setHex(cols[(c.id + j) % cols.length])); n++;
         }
       }
@@ -4144,9 +4981,10 @@ var R = (function () {
         if (d.staff && !(RT.staffed && RT.staffed[o.id])) continue;
         if (d.shop && !(RT.shopStaffed && RT.shopStaffed[o.id])) continue;
         var fx = o.x + o.w / 2 - (o.sx - (o.x + o.w / 2)) * 0.6, fz = o.y + o.h / 2 - (o.sy - (o.y + o.h / 2)) * 0.6;
-        setInst(personMesh, n, fx, 0, fz, 0, 1); personMesh.setColorAt(n, tmpC.setHex(d.staff === 'security' ? 0x1a2a50 : d.staff ? 0x2b6ea5 : 0xffffff)); n++;
+        setInst(personMesh, n, fx, 0, fz, 0, 1); personHead.setMatrixAt(n, tmpM); personMesh.setColorAt(n, tmpC.setHex(d.staff === 'security' ? 0x1a2a50 : d.staff ? 0x2b6ea5 : 0xffffff)); n++;
       }
     }
+    personHead.count = n; personHead.instanceMatrix.needsUpdate = true;
     personMesh.count = n; personMesh.instanceMatrix.needsUpdate = true; personMesh.instanceColor.needsUpdate = true;
   }
   var BAGC = [0x222222, 0x8a1f1f, 0x1f4a8a, 0x3a6a3a, 0x6a4a2a, 0xd8a040, 0x5a2a6a];
@@ -5119,7 +5957,7 @@ var UI = (function () {
 
   // ======================= FINANCES =======================
   T.finances = 'Finances';
-  var INC_NAME = { landing: 'Landing fees', gate: 'Gate fees', pax: 'Passenger fees', fuel: 'Fuel sales', shops: 'Shops & food', fac: 'Shops & services', ads: 'Advertising', events: 'Events', parking: 'Parking', cargo: 'Cargo', maint: 'Maintenance', rental: 'Car rental', hotel: 'Hotel', loan: 'Loans taken', sales: 'Sales', event: 'Events', offline: 'While away', bonus: 'Bonuses', atm: 'Cash machines' };
+  var INC_NAME = { landing: 'Landing fees', gate: 'Gate fees', pax: 'Passenger fees', fuel: 'Fuel sales', shops: 'Shops & food', fac: 'Shops & services', ads: 'Advertising', events: 'Events', parking: 'Parking', cargo: 'Cargo', maint: 'Maintenance', rental: 'Car rental', hotel: 'Hotel', museum: 'Museum tickets', spotters: 'Spotter fees', loan: 'Loans taken', sales: 'Sales', event: 'Events', offline: 'While away', bonus: 'Bonuses', atm: 'Cash machines' };
   var COST_NAME = { build: 'Construction', wages: 'Wages', upkeep: 'Upkeep', energy: 'Energy', research: 'Research', marketing: 'Marketing', routes: 'Routes', land: 'Land', loans: 'Loan payments', training: 'Training', events: 'Events', fines: 'Fines', refunds: 'Refunds' };
   function breakdown(obj, names, cls) {
     var keys = Object.keys(obj).filter(function (k) { return obj[k]; }).sort(function (a, b) { return obj[b] - obj[a]; });
@@ -5290,7 +6128,7 @@ var UI = (function () {
     h += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0">' + btn('⬇️ Export file', 'export', 'sm') + btn('⬆️ Import file', 'import', 'sm') + btn('📋 Copy save text', 'copysave', 'sm') + btn('📥 Paste save text', 'pastesave', 'sm') + '</div>';
     h += '<input type="file" id="impf" accept=".txt,.json,.save" style="display:none">';
     h += sec('Danger zone') + btn('🗑️ Start a new game', 'reset', 'sm red');
-    h += sec('Keyboard') + '<div class="keys">' + [['Space', 'Pause'], ['1 2 3 4', 'Speed ×1 ×2 ×4'], ['W A S D / arrows', 'Move camera'], ['Q E', 'Rotate'], ['+ −', 'Zoom'], ['R', 'Rotate the item you are placing'], ['X', 'Bulldoze'], ['Esc', 'Cancel / close'], ['D', 'Departures board'], ['F', 'Follow selected plane']].concat(Ui.NAV.map(function (n) { return [n[3], n[2]]; })).map(function (k) { return '<span><kbd>' + k[0] + '</kbd> ' + k[1] + '</span>'; }).join('') + '</div>';
+    h += sec('Keyboard') + '<div class="keys">' + [['Space', 'Pause'], ['1 2 3 4', 'Speed ×1 ×2 ×4'], ['W A S D / arrows', 'Move camera'], ['Q E', 'Rotate'], ['+ −', 'Zoom'], ['R', 'Rotate the item you are placing'], ['X', 'Bulldoze'], ['Esc', 'Cancel / close'], ['D', 'Departures board'], ['F', 'Follow selected plane'], ['V', 'Spotter cam']].concat(Ui.NAV.map(function (n) { return [n[3], n[2]]; })).map(function (k) { return '<span><kbd>' + k[0] + '</kbd> ' + k[1] + '</span>'; }).join('') + '</div>';
     h += '<div class="dim" style="font-size:11px;margin-top:8px">Airport Tycoon · an original game. Mouse: left-drag moves, right-drag rotates, wheel zooms. Click planes and buildings to inspect them.</div>';
     return h;
   };
@@ -5655,6 +6493,12 @@ var Main = (function () {
       if (kl === 'f' && UIx.inspect && UIx.inspect.kind === 'flight') { UIx.ACTS.ifollow(); return; }
       if (kl === 'd' && !keys.w && !keys.a && !keys.s && e.shiftKey) { UIx.toggleBoard(); return; }
       if (kl === 'c' || k === 'Home') { R.resetCam(); return; }
+      if (kl === 'v') { // spotter cam: follow the next plane landing or taking off
+        var air = G.flights.filter(function (f) { return ['approach', 'final', 'roll', 'takeoff', 'depart', 'lineup'].indexOf(f.state) >= 0; });
+        if (!air.length) { UIx.toast('No planes landing or taking off right now'); return; }
+        var cur = air.findIndex(function (f) { return f.id === R.follow; }), nf = air[(cur + 1) % air.length];
+        R.followFlight(nf.id); UIx.toast('📸 Spotter cam: ' + nf.code + ' (' + AC[nf.ac].name + '). Press V for the next plane.'); return;
+      }
       // movement keys first (WASD), then panels by letter
       if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd', 'q', 'e', '+', '=', '-', '_'].indexOf(kl) >= 0) {
         if (!keys[kl]) keyTap[kl] = performance.now();
