@@ -1,5 +1,5 @@
 {
   "name": "Brickyard Studio",
-  "description": "Build your own 3D games in the browser. Place and shape parts, sculpt terrain, script them in Lua, then press Play to run around, drive and test. Starts from templates like an obstacle course, racing track, tycoon, physics playground and island. Saves in your browser or to a file.",
+  "description": "Build your own 3D games in the browser. Place and shape parts, sculpt terrain, add fire, smoke, sparkles, rain and snow, script it all in Lua, then press Play to run, climb, drive and test. Starts from 8 templates including an obstacle course, racing track, tycoon, physics playground with bowling, island, village and winter peak. Saves in your browser or to a file.",
   "image": "BrickyardStudio.png"
 }
