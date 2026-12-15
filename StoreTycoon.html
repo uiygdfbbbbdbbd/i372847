@@ -280,7 +280,9 @@ var CATS = {
   toys:     { n: 'Toys', ic: '🧸', col: 0xff6b6b, unlock: 'r_toys' },
   electronics: { n: 'Electronics', ic: '🎧', col: 0x5a5f7a, unlock: 'r_electro' },
   clothing: { n: 'Clothing', ic: '👕', col: 0x7a6cf0, unlock: 'r_fashion' },
-  garden:   { n: 'Garden', ic: '🌱', col: 0x3f9e52, unlock: 'r_garden' }
+  garden:   { n: 'Garden', ic: '🌱', col: 0x3f9e52, unlock: 'r_garden' },
+  deli:     { n: 'Deli & Hot Food', ic: '🥪', col: 0xe0703a, unlock: 'r_deli' },
+  books:    { n: 'Books & Magazines', ic: '📚', col: 0x4a6ad0, unlock: 'r_books' }
 };
 var CAT_IDS = Object.keys(CATS);
 
@@ -394,7 +396,21 @@ var PROD = {};
     ['charcoal', 'BBQ Charcoal', '🔥', 'garden', 6, 12, 0, 0.3, [1.1, 2.1, 0.7, 0.2]],
     ['tools', 'Hand Tools', '🛠️', 'garden', 9, 18, 0, 0.15, [1.5, 1.2, 0.9, 0.5]],
     ['pumpkin', 'Pumpkins', '🎃', 'garden', 2, 5, 10, 0.3, [0.1, 0.1, 3.2, 0.3]],
-    ['xmastree', 'Holiday Tree', '🎄', 'garden', 25, 49, 14, 0.12, [0, 0, 0.3, 3.5]]
+    ['xmastree', 'Holiday Tree', '🎄', 'garden', 25, 49, 14, 0.12, [0, 0, 0.3, 3.5]],
+    // deli & hot food (made fresh, spoils fast)
+    ['sandwich', 'Club Sandwich', '🥪', 'deli', 2.2, 4.9, 2, 0.75, S0],
+    ['hotdog', 'Hot Dog', '🌭', 'deli', 0.9, 2.6, 1, 0.65, [1, 1.4, 1, 0.8]],
+    ['pizzaslice', 'Pizza Slice', '🍕', 'deli', 1.1, 3.2, 1, 0.7, S0],
+    ['salad', 'Salad Bowl', '🥗', 'deli', 2.0, 4.6, 2, 0.45, [1.2, 1.5, 0.9, 0.6]],
+    ['soup', 'Hot Soup', '🍲', 'deli', 1.4, 3.8, 2, 0.4, [1, 0.4, 1.4, 2.0]],
+    ['chicken', 'Rotisserie Chicken', '🍗', 'deli', 4.0, 8.9, 1, 0.35, S0],
+    // books & magazines
+    ['magazine', 'Magazine', '📰', 'books', 1.4, 3.9, 0, 0.6, S0],
+    ['novel', 'Paperback Novel', '📖', 'books', 5, 11.9, 0, 0.35, [1, 1.5, 1, 1.3]],
+    ['cookbook', 'Cookbook', '📘', 'books', 8, 17.5, 0, 0.18, [1, 0.8, 1.1, 1.6]],
+    ['comics', 'Comic Book', '📕', 'books', 1.8, 4.5, 0, 0.45, S0],
+    ['puzzlebook', 'Puzzle Book', '📓', 'books', 1.3, 3.5, 0, 0.4, [1, 1.2, 1, 1.2]],
+    ['kidsbook', 'Picture Book', '📗', 'books', 3, 6.9, 0, 0.3, [1, 1, 1, 1.7]]
   ];
   raw.forEach(function (r, i) {
     var p = { id: r[0], n: r[1], ic: r[2], cat: r[3], cost: Math.round(r[4] * 140) / 100, price: Math.round(r[5] * 140) / 100 - 0.01, life: r[6], dem: r[7], sea: r[8], idx: i };
@@ -424,7 +440,7 @@ var TIERS = [
 var FIX = {
   shelf:    { n: 'Shelf', ic: '🗄️', w: 2, d: 1, cost: 120, slots: 4, cap: 16, cats: ['snacks', 'household', 'health', 'pet', 'toys'], ds: 'Holds snacks, household goods and more.', grp: 'shelves' },
   tallshelf:{ n: 'Tall Shelf', ic: '🏛️', w: 2, d: 1, cost: 420, slots: 6, cap: 22, cats: ['snacks', 'household', 'health', 'pet', 'toys'], tier: 2, ds: 'Twice the stock of a shelf in the same floor space.', grp: 'shelves' },
-  endcap:   { n: 'Promo Endcap', ic: '⭐', w: 1, d: 1, cost: 95, slots: 1, cap: 14, cats: ['snacks', 'household', 'health', 'pet', 'toys', 'bakery', 'electronics', 'clothing', 'garden'], ds: 'Shoppers walking by grab extras on impulse.', impulse: 0.22, grp: 'shelves' },
+  endcap:   { n: 'Promo Endcap', ic: '⭐', w: 1, d: 1, cost: 95, slots: 1, cap: 14, cats: ['snacks', 'household', 'health', 'pet', 'toys', 'bakery', 'electronics', 'clothing', 'garden', 'books'], ds: 'Shoppers walking by grab extras on impulse.', impulse: 0.22, grp: 'shelves' },
   cooler:   { n: 'Drink Cooler', ic: '🧊', w: 2, d: 1, cost: 260, slots: 4, cap: 14, cats: ['drinks', 'dairy'], ds: 'Keeps drinks and dairy cold.', grp: 'shelves', cold: true },
   bigcooler:{ n: 'Walk-by Cooler Wall', ic: '❄️', w: 3, d: 1, cost: 900, slots: 7, cap: 18, cats: ['drinks', 'dairy'], tier: 3, ds: 'A long glass-door cooler wall.', grp: 'shelves', cold: true },
   freezer:  { n: 'Freezer Chest', ic: '🧊', w: 2, d: 1, cost: 340, slots: 3, cap: 14, cats: ['frozen'], req: 'r_frozen', ds: 'For ice cream and frozen meals.', grp: 'shelves', cold: true },
@@ -433,16 +449,21 @@ var FIX = {
   electro:  { n: 'Electronics Display', ic: '🎧', w: 2, d: 1, cost: 700, slots: 3, cap: 7, cats: ['electronics'], req: 'r_electro', ds: 'High value, small stock. Thieves love it.', grp: 'shelves' },
   clothes:  { n: 'Clothing Rack', ic: '👕', w: 2, d: 1, cost: 450, slots: 3, cap: 10, cats: ['clothing'], req: 'r_fashion', ds: 'Hang shirts, jeans and more.', grp: 'shelves' },
   gardenst: { n: 'Garden Display', ic: '🌱', w: 2, d: 2, cost: 520, slots: 4, cap: 12, cats: ['garden'], req: 'r_garden', ds: 'Seeds, soil, flowers and grills gear.', grp: 'shelves' },
+  deli:     { n: 'Deli Counter', ic: '🥪', w: 2, d: 1, cost: 520, slots: 3, cap: 12, cats: ['deli'], req: 'r_deli', ds: 'Sandwiches, pizza and hot food under heat lamps. Big lunch sales, but it spoils in a day or two.', grp: 'shelves' },
+  bookrack: { n: 'Book Rack', ic: '📚', w: 2, d: 1, cost: 380, slots: 4, cap: 14, cats: ['books'], req: 'r_books', ds: 'Magazines, novels and comics. Books never spoil.', grp: 'shelves' },
   checkout: { n: 'Checkout Counter', ic: '🧾', w: 2, d: 1, cost: 300, ds: 'A cashier rings up shoppers here.', grp: 'checkout', isCheck: true },
   selfcheck:{ n: 'Self-Checkout', ic: '🖥️', w: 1, d: 1, cost: 1100, req: 'r_selfcheck', ds: 'Shoppers scan their own items. No cashier needed.', grp: 'checkout', isCheck: true, self: true },
   baskets:  { n: 'Basket Stand', ic: '🧺', w: 1, d: 1, cost: 45, ds: 'Shoppers with a basket buy about 1 more item.', grp: 'service', listBonus: 1 },
   carts:    { n: 'Cart Corral', ic: '🛒', w: 1, d: 1, cost: 180, tier: 2, ds: 'Shoppers with a cart buy about 2 more items.', grp: 'service', listBonus: 2 },
   atm:      { n: 'ATM', ic: '🏧', w: 1, d: 1, cost: 850, tier: 2, ds: 'Shoppers carry 15% bigger budgets.', grp: 'service', budget: 0.15 },
   coffee:   { n: 'Coffee Kiosk', ic: '☕', w: 1, d: 1, cost: 1400, tier: 2, ds: 'Sells coffee to about 1 in 8 shoppers and cheers them up.', grp: 'service', coffee: true, appeal: 4 },
+  claw:     { n: 'Claw Machine', ic: '🕹️', w: 1, d: 1, cost: 900, req: 'r_funzone', ds: 'About 1 in 12 shoppers play for $2.80. Students and families love it.', grp: 'service', appeal: 2, kiosk: { ch: 0.08, amt: 2.8, cost: 0.6, mood: 4, types: { student: 2, family: 1.8 } } },
+  kidride:  { n: 'Kiddie Ride', ic: '🎠', w: 1, d: 1, cost: 1300, tier: 2, req: 'r_funzone', ds: 'Families stop for a coin ride. Kids leave smiling.', grp: 'service', appeal: 3, kiosk: { ch: 0.05, amt: 2.8, cost: 0.2, mood: 6, types: { family: 3.5, senior: 0.6 } } },
   gate:     { n: 'Security Gate', ic: '🚨', w: 1, d: 1, cost: 750, req: 'r_cameras', ds: 'Catches more shoplifters. Works best near the door.', grp: 'service', security: 0.35 },
   bin:      { n: 'Trash Bin', ic: '🗑️', w: 1, d: 1, cost: 40, ds: 'Less litter on the floor.', grp: 'decor', clean: 0.12 },
   sign:     { n: 'Aisle Sign', ic: '🪧', w: 1, d: 1, cost: 70, ds: 'Shoppers find things faster.', grp: 'decor', appeal: 3, nav: 1 },
   plant:    { n: 'Potted Plant', ic: '🪴', w: 1, d: 1, cost: 55, ds: 'Makes the store nicer.', grp: 'decor', appeal: 2 },
+  samples:  { n: 'Free Samples Table', ic: '🧀', w: 1, d: 1, cost: 220, ds: 'Free tastes cheer up shoppers who walk past.', grp: 'decor', appeal: 3, impulse: 0.1, taste: 6 },
   bench:    { n: 'Bench', ic: '🪑', w: 1, d: 1, cost: 90, ds: 'Tired shoppers rest and wait longer in line.', grp: 'decor', appeal: 2, patience: 0.04 },
   display:  { n: 'Seasonal Display', ic: '🎁', w: 2, d: 2, cost: 650, tier: 2, ds: 'A big themed display. Boosts mood and impulse buys.', grp: 'decor', appeal: 8, impulse: 0.08 },
   fountain: { n: 'Mini Fountain', ic: '⛲', w: 2, d: 2, cost: 2400, tier: 4, ds: 'A showpiece for big stores.', grp: 'decor', appeal: 16 }
@@ -456,6 +477,7 @@ var ROLES = {
   cleaner: { n: 'Cleaner', ic: '🧹', wage: 38, col: 0x5cc04a, ds: 'Cleans up litter and spills.' },
   security:{ n: 'Security', ic: '🛡️', wage: 60, col: 0x333a48, ds: 'Stops shoplifters.', tier: 2 },
   service: { n: 'Customer Service', ic: '💁', wage: 50, col: 0xe85a9a, ds: 'Helps shoppers find things. Raises satisfaction.', tier: 2 },
+  greeter: { n: 'Greeter', ic: '👋', wage: 34, col: 0xf2d23a, ds: 'Welcomes shoppers at the door. Happier shoppers and fewer shoplifters.', tier: 2 },
   manager: { n: 'Store Manager', ic: '👔', wage: 140, col: 0x6b4fd6, ds: 'Runs the store on their own: restocks, hires and sets prices by your rules.' }
 };
 var ROLE_IDS = Object.keys(ROLES);
@@ -473,12 +495,12 @@ function bulkDisc(units) { return units >= 500 ? 0.12 : units >= 200 ? 0.08 : un
 // ---------- customers ----------
 // m: price they expect (x suggested), s: price sensitivity, bud: budget $, items: list size, pat: patience (game min)
 var CTYPES = {
-  student: { n: 'Student', ic: '🎒', m: 0.92, s: 1.4, bud: [8, 25], items: [1, 4], pat: 22, cats: { snacks: 3, drinks: 3, frozen: 1.5, electronics: 1.2, clothing: 1, bakery: 1 }, hours: [0.4, 1, 1.5], col: [0x4f8ef7, 0xf7b84f, 0x8f5cf7] },
-  family:  { n: 'Family', ic: '👨‍👩‍👧', m: 1.0, s: 1.0, bud: [30, 90], items: [4, 9], pat: 30, cats: { dairy: 2.5, produce: 2.5, bakery: 2, household: 2, snacks: 1.5, toys: 2, frozen: 2, pet: 1.2, clothing: 1 }, hours: [0.6, 1, 1.4], col: [0xe85a5a, 0x5ac0e8, 0x7bd65a] },
-  senior:  { n: 'Senior', ic: '👵', m: 0.95, s: 1.25, bud: [15, 45], items: [2, 6], pat: 40, cats: { dairy: 2, produce: 2.5, bakery: 2, health: 2.5, household: 1.5, garden: 1.5, pet: 1.2 }, hours: [1.5, 1, 0.4], col: [0xb0a090, 0x9aa7c7, 0xc79aa7] },
-  office:  { n: 'Office Worker', ic: '💼', m: 1.08, s: 0.7, bud: [12, 40], items: [1, 4], pat: 14, cats: { drinks: 3, bakery: 2, snacks: 2, health: 1, electronics: 1.3, produce: 1 }, hours: [1.3, 0.8, 1.3], col: [0x3a4a6a, 0x4a4a4a, 0x6a5a4a] },
-  bargain: { n: 'Bargain Hunter', ic: '🏷️', m: 0.82, s: 2.0, bud: [15, 50], items: [3, 8], pat: 34, cats: { household: 2, snacks: 1.5, frozen: 1.5, pet: 1.5, dairy: 1.5, produce: 1.2, clothing: 1.2 }, hours: [1, 1, 0.8], col: [0x6ab04c, 0xc0a040, 0x8a6a4a] },
-  big:     { n: 'Big Spender', ic: '💎', m: 1.3, s: 0.4, bud: [70, 260], items: [3, 8], pat: 18, cats: { electronics: 3, clothing: 2.5, bakery: 1.5, garden: 1.5, toys: 1.5, drinks: 1, health: 1.5 }, hours: [0.6, 1, 1.4], col: [0x111111, 0xd4af37, 0xffffff] }
+  student: { n: 'Student', ic: '🎒', m: 0.92, s: 1.4, bud: [8, 25], items: [1, 4], pat: 22, cats: { snacks: 3, drinks: 3, frozen: 1.5, electronics: 1.2, clothing: 1, bakery: 1, deli: 2.2, books: 1.2 }, hours: [0.4, 1, 1.5], col: [0x4f8ef7, 0xf7b84f, 0x8f5cf7] },
+  family:  { n: 'Family', ic: '👨‍👩‍👧', m: 1.0, s: 1.0, bud: [30, 90], items: [4, 9], pat: 30, cats: { dairy: 2.5, produce: 2.5, bakery: 2, household: 2, snacks: 1.5, toys: 2, frozen: 2, pet: 1.2, clothing: 1, deli: 1.2, books: 1 }, hours: [0.6, 1, 1.4], col: [0xe85a5a, 0x5ac0e8, 0x7bd65a] },
+  senior:  { n: 'Senior', ic: '👵', m: 0.95, s: 1.25, bud: [15, 45], items: [2, 6], pat: 40, cats: { dairy: 2, produce: 2.5, bakery: 2, health: 2.5, household: 1.5, garden: 1.5, pet: 1.2, books: 2.2, deli: 1 }, hours: [1.5, 1, 0.4], col: [0xb0a090, 0x9aa7c7, 0xc79aa7] },
+  office:  { n: 'Office Worker', ic: '💼', m: 1.08, s: 0.7, bud: [12, 40], items: [1, 4], pat: 14, cats: { drinks: 3, bakery: 2, snacks: 2, health: 1, electronics: 1.3, produce: 1, deli: 3, books: 1 }, hours: [1.3, 0.8, 1.3], col: [0x3a4a6a, 0x4a4a4a, 0x6a5a4a] },
+  bargain: { n: 'Bargain Hunter', ic: '🏷️', m: 0.82, s: 2.0, bud: [15, 50], items: [3, 8], pat: 34, cats: { household: 2, snacks: 1.5, frozen: 1.5, pet: 1.5, dairy: 1.5, produce: 1.2, clothing: 1.2, deli: 0.8 }, hours: [1, 1, 0.8], col: [0x6ab04c, 0xc0a040, 0x8a6a4a] },
+  big:     { n: 'Big Spender', ic: '💎', m: 1.3, s: 0.4, bud: [70, 260], items: [3, 8], pat: 18, cats: { electronics: 3, clothing: 2.5, bakery: 1.5, garden: 1.5, toys: 1.5, drinks: 1, health: 1.5, books: 1.3, deli: 1 }, hours: [0.6, 1, 1.4], col: [0x111111, 0xd4af37, 0xffffff] }
 };
 var CTYPE_IDS = Object.keys(CTYPES);
 
@@ -526,6 +548,7 @@ var MKT = [
   { id: 'flyers', n: 'Flyers', ic: '📰', cost: 120, scope: 'store', days: 2, traffic: 0.18, ds: 'Hand out flyers around the block.' },
   { id: 'social', n: 'Social Media Ads', ic: '📱', cost: 900, scope: 'chain', days: 3, traffic: 0.15, types: { student: 1.8, office: 1.4 }, req: 'r_social', ds: 'Reaches students and office workers.' },
   { id: 'weekend', n: 'Weekend Sale', ic: '🏷️', cost: 300, scope: 'store', days: 0, traffic: 0.4, types: { bargain: 2.2, family: 1.3 }, ds: 'Next Saturday and Sunday: 10% off everything and lots of bargain hunters.', weekend: true },
+  { id: 'coupons', n: 'Coupon Mailer', ic: '✂️', cost: 650, scope: 'city', days: 2, traffic: 0.24, types: { family: 1.5, senior: 1.6, bargain: 1.9 }, ds: 'Coupons in every mailbox in one city. Families, seniors and bargain hunters come in.' },
   { id: 'radio', n: 'Radio Spot', ic: '📻', cost: 2200, scope: 'city', days: 3, traffic: 0.35, types: { senior: 1.5, family: 1.3 }, req: 'r_radio', ds: 'Every store in one city gets busier.' },
   { id: 'grand', n: 'Grand Opening Event', ic: '🎉', cost: 1000, scope: 'store', days: 2, traffic: 1.0, once: true, ds: 'Balloons and free samples. Once per store.' },
   { id: 'billboard', n: 'Billboard', ic: '🪧', cost: 5000, scope: 'city', days: 7, traffic: 0.22, req: 'r_radio', ds: 'A week of extra shoppers across a city.' },
@@ -570,6 +593,7 @@ var RESEARCH = [
   { id: 'r_social', br: 'mkt', n: 'Social Media', ic: '📱', cost: 2000, rp: 2, hrs: 5, pre: ['r_flyers'], ds: 'Unlocks social media ads.' },
   { id: 'r_radio', br: 'mkt', n: 'Radio & Billboards', ic: '📻', cost: 5000, rp: 3, hrs: 8, pre: ['r_flyers'], tier: 2, ds: 'Unlocks radio spots and billboards.' },
   { id: 'r_loyalty', br: 'mkt', n: 'Loyalty Card', ic: '💳', cost: 10000, rp: 4, hrs: 10, pre: ['r_social'], ds: 'Unlocks a loyalty card program: more regulars and happier shoppers.' },
+  { id: 'r_funzone', br: 'mkt', n: 'Fun Zone', ic: '🕹️', cost: 3500, rp: 2, hrs: 6, pre: ['r_flyers'], ds: 'Unlocks claw machines and kiddie rides that earn coin money.' },
   { id: 'r_tv', br: 'mkt', n: 'TV Advertising', ic: '📺', cost: 30000, rp: 6, hrs: 14, pre: ['r_radio'], tier: 3, ds: 'Unlocks TV commercials.' },
   { id: 'r_brand', br: 'mkt', n: 'Brand Recognition', ic: '🏷️', cost: 50000, rp: 8, hrs: 16, pre: ['r_loyalty', 'r_tv'], ds: '10% more shoppers at every store.' },
   { id: 'r_influencer', br: 'mkt', n: 'Influencer Network', ic: '🤳', cost: 80000, rp: 10, hrs: 18, pre: ['r_brand'], ds: 'Unlocks influencer deals and viral products happen more often.' },
@@ -583,6 +607,8 @@ var RESEARCH = [
   { id: 'r_electro', br: 'prod', n: 'Electronics', ic: '🎧', cost: 20000, rp: 5, hrs: 12, pre: ['r_toys'], tier: 3, ds: 'Sell gadgets with big price tags.' },
   { id: 'r_fashion', br: 'prod', n: 'Fashion', ic: '👕', cost: 35000, rp: 6, hrs: 14, pre: ['r_pet'], tier: 4, ds: 'Sell clothing on racks.' },
   { id: 'r_garden', br: 'prod', n: 'Garden Center', ic: '🌱', cost: 50000, rp: 7, hrs: 14, pre: ['r_fashion'], tier: 4, ds: 'Sell garden gear and seasonal plants.' },
+  { id: 'r_deli', br: 'prod', n: 'Deli & Hot Food', ic: '🥪', cost: 2800, rp: 2, hrs: 6, pre: ['r_bakery'], tier: 2, ds: 'Sell sandwiches, pizza and hot food. Unlocks the deli counter. Office workers love it.' },
+  { id: 'r_books', br: 'prod', n: 'Books & Magazines', ic: '📚', cost: 4500, rp: 2, hrs: 7, pre: ['r_fresh'], tier: 2, ds: 'Sell books and magazines from a book rack. They never spoil.' },
   { id: 'r_brandown', br: 'prod', n: 'Store Brand', ic: '⭐', cost: 40000, rp: 7, hrs: 16, pre: ['r_health', 'r_frozen'], tier: 3, ds: 'Your own label: snacks, drinks, dairy and household cost 15% less to buy.' },
   { id: 'r_seasonal', br: 'prod', n: 'Seasonal Buying', ic: '🍂', cost: 15000, rp: 4, hrs: 10, pre: ['r_bakery'], ds: 'Seasonal favorites sell 25% better in their season.' },
   { id: 'r_premium', br: 'prod', n: 'Premium Lines', ic: '💎', cost: 120000, rp: 12, hrs: 20, pre: ['r_brandown', 'r_electro'], ds: 'Shoppers accept 6% higher prices everywhere.' }
@@ -666,7 +692,19 @@ var ACHS = [
   ['a_prestige3', '♾️', 'Serial Founder', 'Sell your chain 3 times.', function (S) { return S.prestiges >= 3; }, 8],
   ['a_month', '🗓️', 'First Month', 'Finish a full month.', function (S) { return S.days >= DAYS_PER_MONTH; }, 2],
   ['a_year', '🎆', 'Anniversary', 'Finish a full year.', function (S) { return S.days >= DAYS_PER_MONTH * 12; }, 6],
-  ['a_categories', '🛍️', 'Everything Store', 'Sell all 13 categories at one store.', function (S) { return S.maxCats >= 13; }, 6],
+  ['a_categories', '🛍️', 'Everything Store', 'Sell every product category at one store.', function (S) { return S.maxCats >= CAT_IDS.length; }, 6],
+  ['a_deli', '🥪', 'Lunch Rush', 'Sell 2,000 deli items.', function (S) { return (S.catSold.deli || 0) >= 2000; }, 3],
+  ['a_books', '📚', 'Bookworm', 'Sell 1,000 books and magazines.', function (S) { return (S.catSold.books || 0) >= 1000; }, 3],
+  ['a_toys', '🧸', 'Toy Box', 'Sell 2,000 toys.', function (S) { return (S.catSold.toys || 0) >= 2000; }, 3],
+  ['a_frozen', '🍦', 'Brain Freeze', 'Sell 5,000 frozen items.', function (S) { return (S.catSold.frozen || 0) >= 5000; }, 3],
+  ['a_pets', '🐶', 'Pet Pal', 'Sell 2,000 pet supplies.', function (S) { return (S.catSold.pet || 0) >= 2000; }, 3],
+  ['a_fashion', '👟', 'Trendsetter', 'Sell 1,000 clothing items.', function (S) { return (S.catSold.clothing || 0) >= 1000; }, 4],
+  ['a_garden', '🌻', 'Green Thumb', 'Sell 1,000 garden items.', function (S) { return (S.catSold.garden || 0) >= 1000; }, 4],
+  ['a_coffee', '☕', 'Caffeinated', 'Sell 1,000 coffees.', function (S) { return (S.coffee || 0) >= 1000; }, 3],
+  ['a_kiosk', '🕹️', 'Arcade Champ', 'Get 500 plays on claw machines and kiddie rides.', function (S) { return (S.kiosk || 0) >= 500; }, 3],
+  ['a_greeter', '👋', 'Warm Welcome', 'Greeters welcome 1,000 shoppers.', function (S) { return (S.greeted || 0) >= 1000; }, 3],
+  ['a_shoppers250k', '🌍', 'Town Favorite', 'Serve 250,000 shoppers.', function (S) { return S.shoppers >= 250000; }, 6],
+  ['a_net100m', '🏰', 'Retail Royalty', 'Reach $100,000,000 net worth.', function (S) { return S.netWorth >= 1e8; }, 10],
   ['a_zerospoil', '🧊', 'Fresh Keeper', 'Run a day with fresh food and no spoilage.', function (S) { return S.freshNoSpoil >= 1; }, 2],
   ['a_bundle', '🎁', 'Deal Maker', 'Sell 500 bundle deals.', function (S) { return S.bundles >= 500; }, 3],
   ['a_event', '🎲', 'Tough Calls', 'Make 10 choices in business events.', function (S) { return S.choices >= 10; }, 2],
@@ -684,7 +722,10 @@ var TIPS = [
   'Retail Points come from achievements and good days. Research needs them.',
   'A store manager lets a store run on its own while you look elsewhere.',
   'Warehouses buy in bulk and ship to your stores for less.',
-  'Weekends are busier. Seasons change what sells best.'
+  'Weekends are busier. Seasons change what sells best.',
+  'A deli counter is a lunch magnet for office workers, but hot food only lasts a day or two.',
+  'A greeter at the door cheers shoppers up and scares off some shoplifters.',
+  'Claw machines and kiddie rides earn coin money with no stock to buy.'
 ];
 
 // ---- 03_state.js
@@ -729,7 +770,7 @@ function defaultSettings() {
 function newStats() {
   return { sales: 0, itemsSold: 0, orders: 0, built: 0, hired: 0, bestDay: 0, maxTier: 1, stores: 1, cities: 1, warehouses: 0, catSold: {}, shoppers: 0,
     noStockStreak: 0, bestSat: 0, bestRating: 0, staffNow: 1, managers: 0, researched: 0, campaigns: 0, caught: 0, netWorth: 0, prestiges: 0,
-    days: 0, maxCats: 0, freshNoSpoil: 0, bundles: 0, choices: 0, bestMonth: 0 };
+    days: 0, maxCats: 0, freshNoSpoil: 0, bundles: 0, choices: 0, bestMonth: 0, coffee: 0, kiosk: 0, greeted: 0 };
 }
 function gid() { return G.nextId++; }
 
@@ -826,7 +867,7 @@ function makeStore(city, dist, tier, starter) {
 }
 function newDayLedger() {
   return { sales: 0, items: 0, shoppers: 0, lost: 0, stockCost: 0, wages: 0, rent: 0, mkt: 0, other: 0, spoil: 0, theft: 0, caught: 0,
-    invest: 0, wanted: 0, missed: 0, priceNo: 0, priceAsk: 0, waitSum: 0, waitN: 0, satSum: 0, satN: 0, prod: {}, cat: {}, bundles: 0, coffee: 0 };
+    invest: 0, wanted: 0, missed: 0, priceNo: 0, priceAsk: 0, waitSum: 0, waitN: 0, satSum: 0, satN: 0, prod: {}, cat: {}, bundles: 0, coffee: 0, kiosk: 0 };
 }
 function addFix(S, type, x, z, rot, noAssign) {
   var f = { id: gid(), type: type, x: x, z: z, rot: rot || 0 };
@@ -1164,13 +1205,14 @@ var Sim = (function () {
     S.fix.forEach(function (f) { if (f.slots) f.slots.forEach(function (s, i) { if (s.pid) (rt.pidFix[s.pid] = rt.pidFix[s.pid] || []).push({ f: f, i: i }); }); });
     rt.distinct = Object.keys(rt.pidFix).length;
     rt.cats = {}; for (var p in rt.pidFix) rt.cats[PROD[p].cat] = 1;
-    rt.appeal = 0; rt.nav = 0; rt.listBonus = 0; rt.budget = 0; rt.coffee = 0; rt.security = 0; rt.clean = 0; rt.patience = 0; rt.endcaps = [];
+    rt.appeal = 0; rt.nav = 0; rt.listBonus = 0; rt.budget = 0; rt.coffee = 0; rt.security = 0; rt.clean = 0; rt.patience = 0; rt.endcaps = []; rt.kiosks = [];
     S.fix.forEach(function (f) {
       var d = FIX[f.type];
       rt.appeal += d.appeal || 0; rt.nav += d.nav || 0; rt.budget += d.budget || 0; rt.coffee += d.coffee ? 1 : 0;
       rt.security += d.security || 0; rt.clean += d.clean || 0; rt.patience += d.patience || 0;
       if (d.listBonus) rt.listBonus = Math.max(rt.listBonus, d.listBonus);
       if (d.impulse) rt.endcaps.push(f);
+      if (d.kiosk) rt.kiosks.push(d.kiosk);
     });
   };
 
@@ -1405,7 +1447,7 @@ var Sim = (function () {
       if (Math.abs(c[0] - sh.x) + Math.abs(c[1] - sh.z) > 2.2) continue;
       sh.checked[f.id] = 1;
       var d = FIX[f.type];
-      if (!f.slots) { sh.mood += 2; continue; }
+      if (!f.slots) { sh.mood += d.taste || 2; if (d.taste) Bus.emit('mood', S, sh, 'happy'); continue; }
       if (Math.random() > d.impulse * (0.5 + sh.mood / 100) * 1.6) continue;
       var s = f.slots[0];
       if (s.pid && s.q > 0 && sh.spent + priceOf(s.pid, S) <= sh.budget && (sh.thief || willBuy(S, sh, s.pid))) { takeFromSlot(S, f, 0, 1); addToCart(S, sh, s.pid, 1); }
@@ -1454,7 +1496,10 @@ var Sim = (function () {
       var cat = PROD[c.pid].cat; L.cat[cat] = (L.cat[cat] || 0) + v;
       G.stats.catSold[cat] = (G.stats.catSold[cat] || 0) + c.q;
     });
-    if (rt.coffee && Math.random() < 0.13) { tot += 3.5; L.coffee++; sh.mood += 5; L.stockCost += 0.8; G.money -= 0.8; }
+    if (rt.coffee && Math.random() < 0.13) { tot += 3.5; L.coffee++; G.stats.coffee = (G.stats.coffee || 0) + 1; sh.mood += 5; L.stockCost += 0.8; G.money -= 0.8; }
+    if (rt.kiosks && rt.kiosks.length) rt.kiosks.forEach(function (k) {
+      if (Math.random() < k.ch * (k.types[sh.type] || 1)) { tot += k.amt; L.kiosk = (L.kiosk || 0) + 1; G.stats.kiosk = (G.stats.kiosk || 0) + 1; sh.mood += k.mood; L.stockCost += k.cost; G.money -= k.cost; }
+    });
     if (self && Math.random() < 0.04 * FX.theftMul) { var lostv = tot * 0.15; tot -= lostv; L.theft += lostv; }
     if (sh.bundle) { L.bundles += sh.bundle; G.stats.bundles += sh.bundle; }
     G.money += tot; L.sales += tot; L.items += items;
@@ -1658,6 +1703,11 @@ var Sim = (function () {
             var m = S.mess[bi]; m.c = 1; a.task = { mess: m };
             goTo(S, a, U.clamp(Math.round(m.x), 0, rt.grid.W - 1), U.clamp(Math.round(m.z), 0, rt.grid.D - 1), m.x, m.z); a.st = 'toClean';
           } else wander(S, rt, a, 3);
+        } else if (role === 'greeter') {
+          var gd = Grid.doorTiles(S), gdim = Grid.dims(S), gx = gd[0][0] + (a.s.id % 2 ? -1 : 2), gz = gdim.D - 2;
+          if (Grid.walk(rt.grid, gx, gz)) { goTo(S, a, gx, gz); a.st = 'wander'; a.t = U.rr(5, 9); a.greet = 1; }
+          else if (Grid.walk(rt.grid, gd[0][0], gdim.D - 2)) { goTo(S, a, gd[0][0], gdim.D - 2); a.st = 'wander'; a.t = U.rr(5, 9); a.greet = 1; }
+          else wander(S, rt, a, 3);
         } else wander(S, rt, a, role === 'security' ? 1.5 : 3);
         break;
       }
@@ -1740,6 +1790,16 @@ var Sim = (function () {
         }
         break;
       default: a.st = 'idle';
+    }
+    // greeters welcome shoppers coming through the door
+    if (s.role === 'greeter' && Math.random() < dtm * 1.5) {
+      for (var gi = 0; gi < rt.sh.length; gi++) {
+        var gs = rt.sh[gi];
+        if (gs.greeted || gs.st === 'outside' || Math.abs(gs.x - a.x) + Math.abs(gs.z - a.z) > 3) continue;
+        gs.greeted = 1; gs.mood += 5 * FX.friendly * (1 + 0.04 * s.lvl); G.stats.greeted = (G.stats.greeted || 0) + 1;
+        if (gs.thief && Math.random() < 0.25) gs.thief = false;
+        gs.bub = null; gainXp(s, 0.3); Bus.emit('mood', S, gs, 'greet'); break;
+      }
     }
     // service staff cheer nearby shoppers
     if (s.role === 'service' && Math.random() < dtm * 0.8) {
@@ -2308,6 +2368,32 @@ var Events = (function () {
         { t: 'Do the photo op', ds: 'Huge crowd for a day and a reputation boost.', fn: function () { G.money -= 1500; S.today.mkt += 1500; addFx({ kind: 'traffic', store: S.id, mult: 2.2, hrs: 24 }); S.rating = Math.min(5, S.rating + 0.2); } },
         { t: 'Let them shop quietly', ds: 'A small bump in shoppers.', fn: function () { addFx({ kind: 'traffic', store: S.id, mult: 1.2, hrs: 12 }); } }
       ] };
+    } },
+    { id: 'farmers', w: function () { return catCarried('produce') || catCarried('bakery') ? 0.6 : 0; }, make: function () { return { ic: '🧺', title: 'Farmers market weekend', text: 'A farmers market nearby has everyone thinking about fresh food. Produce and bakery sell much better for a day.', kind: 'good', apply: function () { addFx({ kind: 'cat', key: 'produce', mult: 1.8, hrs: 24 }); addFx({ kind: 'cat', key: 'bakery', mult: 1.6, hrs: 24 }); } }; } },
+    { id: 'school', w: function () { return season() === 2 ? 1.1 : 0.35; }, make: function () { return { ic: '🎒', title: 'Back to school', text: 'School is back. Students are out in force for a day, and they want snacks, drinks and something to read.', kind: 'good', apply: function () { addFx({ kind: 'ctype', key: 'student', mult: 2.4, hrs: 24 }); addFx({ kind: 'cat', key: 'snacks', mult: 1.4, hrs: 24 }); addFx({ kind: 'cat', key: 'books', mult: 1.6, hrs: 24 }); } }; } },
+    { id: 'gamenight', w: function () { return 0.7; }, make: function () { return { ic: '🏈', title: 'Big game tonight', text: 'The big game is on tonight. Snacks, drinks and hot food fly off the shelves this evening.', kind: 'good', apply: function () { addFx({ kind: 'cat', key: 'snacks', mult: 2.0, hrs: 12 }); addFx({ kind: 'cat', key: 'drinks', mult: 1.8, hrs: 12 }); addFx({ kind: 'cat', key: 'deli', mult: 2.0, hrs: 12 }); } }; } },
+    { id: 'parade', w: function () { return 0.5; }, make: function () { var S = pickStore(); return { ic: '🎺', title: 'Street parade', text: 'A parade is marching past ' + S.name + '. Lots of people stop in for a few hours.', kind: 'good', apply: function () { addFx({ kind: 'traffic', store: S.id, mult: 1.6, hrs: 6 }); } }; } },
+    { id: 'holiday', w: function () { return season() === 3 ? 1.0 : 0; }, make: function () { return { ic: '🎄', title: 'Holiday shopping rush', text: 'Holiday shoppers are everywhere. More customers for a day, and toys and books are hot.', kind: 'good', apply: function () { addFx({ kind: 'traffic', mult: 1.3, hrs: 24 }); addFx({ kind: 'cat', key: 'toys', mult: 1.8, hrs: 24 }); addFx({ kind: 'cat', key: 'books', mult: 1.5, hrs: 24 }); } }; } },
+    { id: 'pipe', w: function () { return G.day > 3 ? 0.45 : 0; }, make: function () {
+      var S = pickStore(), fee = Math.round(Math.max(250, 120 * S.tier) / 10) * 10;
+      return { ic: '🚰', title: 'Burst water pipe', text: 'A pipe burst at ' + S.name + ' and water is spreading across the floor.', kind: 'choice', opts: [
+        { t: 'Call a plumber', ds: 'Costs ' + U.money(fee) + '. Fixed right away.', fn: function () { G.money -= fee; S.today.other += fee; } },
+        { t: 'Mop it up ourselves', ds: 'Free, but puddles everywhere and fewer shoppers for a few hours.', fn: function () { var d = Grid.dims(S); for (var i = 0; i < 10 && S.mess.length < 40; i++) S.mess.push({ x: U.rr(0.5, d.W - 1.5), z: U.rr(0.5, d.D - 1.5), k: 1 }); S.cleanl = Math.max(30, S.cleanl - 20); addFx({ kind: 'traffic', store: S.id, mult: 0.85, hrs: 6 }); } }
+      ] };
+    } },
+    { id: 'blogger', w: function () { return G.day > 3 ? 0.5 : 0; }, make: function () {
+      var S = pickStore(), c = 300;
+      return { ic: '🍽️', title: 'Food blogger visit', text: 'A popular food blogger is coming to ' + S.name + ' and asks for a free tasting.', kind: 'choice', opts: [
+        { t: 'Host a tasting', ds: 'Costs ' + U.money(c) + '. Rating up and food sells better for a day.', fn: function () { G.money -= c; S.today.mkt += c; S.rating = Math.min(5, S.rating + 0.2); addFx({ kind: 'cat', key: 'deli', mult: 1.7, hrs: 24 }); addFx({ kind: 'cat', key: 'bakery', mult: 1.5, hrs: 24 }); addFx({ kind: 'traffic', store: S.id, mult: 1.15, hrs: 24 }); } },
+        { t: 'Skip it', ds: 'Nothing happens.', fn: function () { } }
+      ] };
+    } },
+    { id: 'schooltrip', w: function () { return G.stores.some(function (S) { return S.tier >= 2; }) ? 0.4 : 0; }, make: function () {
+      var S = pickStore();
+      return { ic: '🧑‍🏫', title: 'School field trip', text: 'A teacher asks if a class can tour ' + S.name + ' to learn how a store works.', kind: 'choice', opts: [
+        { t: 'Give them a tour', ds: 'Staff lose some energy today, but families hear about it: more families for 2 days and +1 Retail Point.', fn: function () { S.staff.forEach(function (s) { s.energy = Math.max(0.3, s.energy - 0.2); }); addFx({ kind: 'ctype', key: 'family', mult: 1.6, hrs: 48 }); G.rp += 1; } },
+        { t: 'Too busy today', ds: 'Nothing happens.', fn: function () { } }
+      ] };
     } }
   ];
   E.roll = function () {
@@ -2536,13 +2622,13 @@ var R = (function () {
   var R = { quality: 'medium', ready: false, sel: null, time: 0, trucks: [] };
   var renderer, scene, camera, hemi, sun, root, worldGroup, fixGroup, wallGroup, ghostGroup, selBox, stockGroup;
   var walls = [], winMats = [], lampMats = [], signMat = null, builtKey = '', worldKey = '';
-  var bLegs, bTorso, bHead, bHair, sLegs, sTorso, sHead, sHat, cartMesh, basketMesh, boxMesh, prodMesh, messMesh, carMesh, truckMesh, moodPts, cartFill;
-  var MAXP = 360, MAXS = 70, MAXPROD = 9000, MAXCAR = 40;
+  var sHat, cartMesh, basketMesh, boxMesh, messMesh, moodPts, cartFill;
+  var MAXP = 360, MAXS = 70, MAXPROD = 9000, MAXCAR = 80;
   var cam = { tx: 6, ty: 0, tz: 6, yaw: 0.5, pitch: 0.85, dist: 26, ttx: 6, tty: 0, ttz: 6, tdist: 26 };
   var tmpM = new THREE.Matrix4(), tmpM2 = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpQ2 = new THREE.Quaternion(), tmpV = new THREE.Vector3(), tmpS = new THREE.Vector3(), tmpC = new THREE.Color();
   var UP = new THREE.Vector3(0, 1, 0), XAX = new THREE.Vector3(1, 0, 0), Q0 = new THREE.Quaternion();
   var raycaster = new THREE.Raycaster(), ndc = new THREE.Vector2(), groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-  var vcMat = null, vcGlow = null, glassMat = null, waterMat = null, cars = [], parked = [];
+  var vcMat = null, vcGlow = null, glassMat = null, waterMat = null, cars = [], parked = [], streetCars = [];
   var clamp = U.clamp, lerp = U.lerp;
   var SKIN = [0xf2d0b0, 0xe0b08a, 0xc68c60, 0x8d5a3c, 0x5e3a24, 0xf5dcc4];
 
@@ -2561,33 +2647,51 @@ var R = (function () {
     return (Math.round(r) << 16) | (Math.round(g) << 8) | Math.round(b);
   }
   R.shade = shade;
+  function rngOf(seed) { var a = seed >>> 0; return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
   // ---------- merged vertex-coloured geometry ----------
   var GB = null;
   function geos() {
     if (GB) return GB;
     GB = { box: new THREE.BoxGeometry(1, 1, 1), cyl: new THREE.CylinderGeometry(0.5, 0.5, 1, 12), cyl6: new THREE.CylinderGeometry(0.5, 0.5, 1, 6),
-      sph: new THREE.SphereGeometry(0.5, 10, 7), cone: new THREE.ConeGeometry(0.5, 1, 10), tor: new THREE.TorusGeometry(0.5, 0.06, 6, 20) };
+      sph: new THREE.SphereGeometry(0.5, 10, 7), cone: new THREE.ConeGeometry(0.5, 1, 10), tor: new THREE.TorusGeometry(0.5, 0.06, 6, 20),
+      dod: new THREE.DodecahedronGeometry(0.5, 0), cone8: new THREE.ConeGeometry(0.5, 1, 8), sphLo: new THREE.SphereGeometry(0.5, 7, 5), torLo: new THREE.TorusGeometry(0.5, 0.06, 4, 10), roof: roofGeo() };
     return GB;
   }
-  function Builder() { this.pos = []; this.nor = []; this.col = []; }
+  function roofGeo() { // triangular prism, ridge along x, base 1x1 at y=0, apex y=1
+    var v = [0.5, 0, -0.5, 0.5, 1, 0, 0.5, 0, 0.5, -0.5, 0, -0.5, -0.5, 0, 0.5, -0.5, 1, 0,
+      -0.5, 0, 0.5, 0.5, 0, 0.5, 0.5, 1, 0, -0.5, 0, 0.5, 0.5, 1, 0, -0.5, 1, 0,
+      0.5, 0, -0.5, -0.5, 0, -0.5, -0.5, 1, 0, 0.5, 0, -0.5, -0.5, 1, 0, 0.5, 1, 0];
+    var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); return g;
+  }
+  function Builder(us, vs) { this.pos = []; this.nor = []; this.col = []; this.uv = []; this.us = us || 0.5; this.vs = vs || this.us; }
   var nm3 = new THREE.Matrix3(), bv = new THREE.Vector3(), bn = new THREE.Vector3(), eul = new THREE.Euler();
   Builder.prototype.add = function (geo, x, y, z, color, ry, sx, sy, sz, rx, rz) {
     var g = geo._ni || (geo._ni = geo.index ? geo.toNonIndexed() : geo);
     tmpQ.setFromEuler(eul.set(rx || 0, ry || 0, rz || 0));
     tmpM.compose(tmpV.set(x, y, z), tmpQ, tmpS.set(sx || 1, sy || 1, sz || 1));
     var p = g.attributes.position, n = g.attributes.normal; nm3.getNormalMatrix(tmpM);
-    tmpC.setHex(color);
+    tmpC.setHex(color === undefined ? 0xffffff : color);
+    var us = this.us, vs = this.vs;
     for (var k = 0; k < p.count; k++) {
       bv.fromBufferAttribute(p, k).applyMatrix4(tmpM); this.pos.push(bv.x, bv.y, bv.z);
       bn.fromBufferAttribute(n, k).applyMatrix3(nm3).normalize(); this.nor.push(bn.x, bn.y, bn.z);
       this.col.push(tmpC.r, tmpC.g, tmpC.b);
+      var ax = Math.abs(bn.x), ay = Math.abs(bn.y), az = Math.abs(bn.z);
+      if (ay >= ax && ay >= az) this.uv.push(bv.x * us, bv.z * us);
+      else if (ax >= az) this.uv.push(bv.z * us, bv.y * vs);
+      else this.uv.push(bv.x * us, bv.y * vs);
     }
   };
   Builder.prototype.box = function (x, y, z, sx, sy, sz, c, ry, rx) { this.add(geos().box, x, y + sy / 2, z, c, ry, sx, sy, sz, rx); };
   Builder.prototype.cyl = function (x, y, z, r, h, c, seg6) { this.add(seg6 ? geos().cyl6 : geos().cyl, x, y + h / 2, z, c, 0, r * 2, h, r * 2); };
   Builder.prototype.sph = function (x, y, z, r, c, sy) { this.add(geos().sph, x, y, z, c, 0, r * 2, (sy || r) * 2, r * 2); };
   Builder.prototype.cone = function (x, y, z, r, h, c) { this.add(geos().cone, x, y + h / 2, z, c, 0, r * 2, h, r * 2); };
+  Builder.prototype.dod = function (x, y, z, r, c, sy, ry) { this.add(geos().dod, x, y, z, c, ry || 0, r * 2, (sy || r) * 2, r * 2); };
+  Builder.prototype.roof = function (x, y, z, sx, sy, sz, c, ry) { this.add(geos().roof, x, y, z, c, ry || 0, sx, sy, sz); };
+  Builder.prototype.cyl6 = function (x, y, z, r, h, c) { this.add(geos().cyl6, x, y + h / 2, z, c, 0, r * 2, h, r * 2); };
+  Builder.prototype.cone8 = function (x, y, z, r, h, c) { this.add(geos().cone8, x, y + h / 2, z, c, 0, r * 2, h, r * 2); };
+  Builder.prototype.sphL = function (x, y, z, r, c, sy) { this.add(geos().sphLo, x, y, z, c, 0, r * 2, (sy || r) * 2, r * 2); };
   Builder.prototype.tor = function (x, y, z, r, c) { this.add(geos().tor, x, y, z, c, 0, r * 2, r * 2, r * 2, Math.PI / 2); };
   Builder.prototype.empty = function () { return this.pos.length === 0; };
   Builder.prototype.mesh = function (mat) {
@@ -2595,6 +2699,7 @@ var R = (function () {
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
     g.computeBoundingSphere();
     var m = new THREE.Mesh(g, mat || vcMat);
     m.castShadow = R.quality === 'high'; m.receiveShadow = R.quality === 'high';
@@ -2605,39 +2710,92 @@ var R = (function () {
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
     return g;
   };
 
   // ---------- textures ----------
   var texCache = {};
+  function speck(g, w, h, n, a, sz) { for (var i = 0; i < n; i++) { g.fillStyle = 'rgba(' + (Math.random() < 0.5 ? '255,255,255' : '0,0,0') + ',' + a + ')'; var s = sz || 2; g.fillRect(Math.random() * w, Math.random() * h, s, s); } }
+  function blot(g, w, h, n, cols, r0, r1) {
+    for (var i = 0; i < n; i++) {
+      var x = Math.random() * w, y = Math.random() * h, r = r0 + Math.random() * (r1 - r0);
+      g.fillStyle = cols[i % cols.length];
+      for (var ox = -1; ox <= 1; ox++) for (var oy = -1; oy <= 1; oy++) { g.beginPath(); g.arc(x + ox * w, y + oy * h, r, 0, 7); g.fill(); }
+    }
+  }
   function floorTex(kind, tint) {
     var key = kind + (tint || '');
     if (texCache[key]) return texCache[key];
-    var t = canvasTex(128, 128, function (g, w, h) {
-      var i, j;
+    var t = canvasTex(256, 256, function (g, w, h) {
+      var i, j, x, y;
       if (kind === 'vinyl') {
         var a = tint || '#eef0f2';
-        for (i = 0; i < 4; i++) for (j = 0; j < 4; j++) { g.fillStyle = (i + j) % 2 ? a : '#ffffff'; g.fillRect(i * 32, j * 32, 32, 32); }
-        g.strokeStyle = 'rgba(0,0,0,0.06)'; for (i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(i * 32, 0); g.lineTo(i * 32, h); g.stroke(); g.beginPath(); g.moveTo(0, i * 32); g.lineTo(w, i * 32); g.stroke(); }
+        for (i = 0; i < 4; i++) for (j = 0; j < 4; j++) { g.fillStyle = (i + j) % 2 ? a : '#fbfbfa'; g.fillRect(i * 64, j * 64, 64, 64); }
+        speck(g, w, h, 1400, 0.05, 2);
+        g.strokeStyle = 'rgba(0,0,0,0.09)'; g.lineWidth = 1.5;
+        for (i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64, h); g.stroke(); g.beginPath(); g.moveTo(0, i * 64); g.lineTo(w, i * 64); g.stroke(); }
+        g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(0, 0, w, 6);
       } else if (kind === 'concrete') {
         g.fillStyle = '#a7abb0'; g.fillRect(0, 0, w, h);
-        for (i = 0; i < 500; i++) { g.fillStyle = 'rgba(' + (Math.random() < 0.5 ? '255,255,255' : '0,0,0') + ',0.06)'; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
-        g.strokeStyle = 'rgba(0,0,0,0.15)'; g.strokeRect(0, 0, w, h);
+        blot(g, w, h, 30, ['rgba(0,0,0,0.04)', 'rgba(255,255,255,0.05)'], 10, 40);
+        speck(g, w, h, 1600, 0.07, 2);
+        g.strokeStyle = 'rgba(0,0,0,0.18)'; g.lineWidth = 2; g.strokeRect(0, 0, w, h);
       } else if (kind === 'asphalt') {
-        g.fillStyle = '#4a4d53'; g.fillRect(0, 0, w, h);
-        for (i = 0; i < 500; i++) { g.fillStyle = 'rgba(255,255,255,0.05)'; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+        g.fillStyle = '#45484e'; g.fillRect(0, 0, w, h);
+        blot(g, w, h, 24, ['rgba(0,0,0,0.08)', 'rgba(255,255,255,0.035)'], 12, 46);
+        speck(g, w, h, 2600, 0.07, 2);
+        g.strokeStyle = 'rgba(20,20,20,0.35)'; g.lineWidth = 1.2;
+        for (i = 0; i < 3; i++) { g.beginPath(); x = Math.random() * w; y = Math.random() * h; g.moveTo(x, y); for (j = 0; j < 6; j++) { x += (Math.random() - 0.5) * 40; y += (Math.random() - 0.5) * 40; g.lineTo(x, y); } g.stroke(); }
       } else if (kind === 'sidewalk') {
-        g.fillStyle = '#c4c0b8'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(0,0,0,0.18)'; g.lineWidth = 2; g.strokeRect(0, 0, w, h);
+        g.fillStyle = '#c9c5bd'; g.fillRect(0, 0, w, h);
+        speck(g, w, h, 1500, 0.06, 2);
+        g.strokeStyle = 'rgba(0,0,0,0.22)'; g.lineWidth = 3; g.strokeRect(0, 0, w, h); g.beginPath(); g.moveTo(w / 2, 0); g.lineTo(w / 2, h); g.stroke(); g.beginPath(); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.stroke();
       } else if (kind === 'grass') {
-        g.fillStyle = '#5ea546'; g.fillRect(0, 0, w, h);
-        for (i = 0; i < 700; i++) { g.fillStyle = Math.random() < 0.5 ? 'rgba(40,90,30,0.35)' : 'rgba(150,210,90,0.3)'; g.fillRect(Math.random() * w, Math.random() * h, 1.5, 3); }
+        g.fillStyle = '#5a9e44'; g.fillRect(0, 0, w, h);
+        blot(g, w, h, 40, ['rgba(70,130,40,0.35)', 'rgba(120,175,70,0.3)', 'rgba(60,110,40,0.3)'], 14, 50);
+        for (i = 0; i < 3500; i++) { g.fillStyle = ['rgba(40,90,30,0.4)', 'rgba(150,210,90,0.35)', 'rgba(90,150,50,0.4)'][i % 3]; g.fillRect(Math.random() * w, Math.random() * h, 1.5, 3.5); }
       } else if (kind === 'wood') {
         g.fillStyle = '#b98a5a'; g.fillRect(0, 0, w, h);
-        for (i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#c29262' : '#ad7f52'; g.fillRect(0, i * 16 + 1, w, 14); }
+        for (i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#c29262' : '#ad7f52'; g.fillRect(0, i * 32 + 1, w, 30); }
+        speck(g, w, h, 600, 0.05, 2);
+      } else if (kind === 'brick') { // grey-scale so vertex colour tints it
+        g.fillStyle = '#9a9a9a'; g.fillRect(0, 0, w, h);
+        for (j = 0; j < 8; j++) for (i = -1; i < 4; i++) {
+          var v = 205 + Math.floor(Math.random() * 50); g.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')';
+          g.fillRect(i * 64 + (j % 2) * 32 + 3, j * 32 + 3, 58, 26);
+        }
+        speck(g, w, h, 1500, 0.06, 2);
+      } else if (kind === 'siding') {
+        g.fillStyle = '#f2f2f2'; g.fillRect(0, 0, w, h);
+        for (j = 0; j < 8; j++) { var grd = g.createLinearGradient(0, j * 32, 0, j * 32 + 32); grd.addColorStop(0, '#ffffff'); grd.addColorStop(0.85, '#dedede'); grd.addColorStop(1, '#a8a8a8'); g.fillStyle = grd; g.fillRect(0, j * 32, w, 32); }
+        speck(g, w, h, 500, 0.04, 2);
+      } else if (kind === 'stucco') {
+        g.fillStyle = '#eeeeee'; g.fillRect(0, 0, w, h);
+        blot(g, w, h, 30, ['rgba(0,0,0,0.035)', 'rgba(255,255,255,0.06)'], 10, 36);
+        speck(g, w, h, 3000, 0.06, 2);
+      } else if (kind === 'roof') { // shingles
+        g.fillStyle = '#8a8a8a'; g.fillRect(0, 0, w, h);
+        for (j = 0; j < 10; j++) for (i = -1; i < 9; i++) { var v2 = 170 + Math.floor(Math.random() * 70); g.fillStyle = 'rgb(' + v2 + ',' + v2 + ',' + v2 + ')'; g.fillRect(i * 32 + (j % 2) * 16 + 1, j * 26 + 1, 30, 23); }
+      } else if (kind === 'gravel') {
+        g.fillStyle = '#8f8f8a'; g.fillRect(0, 0, w, h); speck(g, w, h, 5000, 0.12, 3);
+      } else if (kind === 'facade') { // one bay: window with frame on wall (grey-scale)
+        g.fillStyle = '#ececec'; g.fillRect(0, 0, w, h); speck(g, w, h, 900, 0.05, 2);
+        g.fillStyle = '#c8c8c8'; g.fillRect(40, 56, 176, 140);
+        var gr2 = g.createLinearGradient(0, 64, 0, 188); gr2.addColorStop(0, '#5a6a7e'); gr2.addColorStop(1, '#2c3644');
+        g.fillStyle = gr2; g.fillRect(48, 64, 160, 124);
+        g.fillStyle = 'rgba(255,255,255,0.22)'; g.beginPath(); g.moveTo(60, 64); g.lineTo(110, 64); g.lineTo(70, 188); g.lineTo(48, 188); g.fill();
+        g.fillStyle = '#c8c8c8'; g.fillRect(124, 64, 8, 124); g.fillRect(36, 196, 184, 10);
       }
     }, true);
     texCache[key] = t;
     return t;
+  }
+  var texMats = {};
+  function texMat(kind) { // vertex-coloured, world-UV textured material (shared)
+    if (texMats[kind]) return texMats[kind];
+    var m = new THREE.MeshLambertMaterial({ vertexColors: true, map: floorTex(kind) });
+    texMats[kind] = m; return m;
   }
   function textTex(txt, bg, fg, w, h) {
     return canvasTex(w || 512, h || 128, function (g, W, H) {
@@ -2664,8 +2822,9 @@ var R = (function () {
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     scene = new THREE.Scene();
     scene.background = new THREE.Color(0x9fd0ff);
-    scene.fog = new THREE.Fog(0x9fd0ff, 90, 230);
-    camera = new THREE.PerspectiveCamera(40, 1, 0.5, 600);
+    scene.fog = new THREE.Fog(0xcfe6f6, 150, 470);
+    camera = new THREE.PerspectiveCamera(40, 1, 0.5, 1400);
+    initSky();
     R.camera = camera;
     hemi = new THREE.HemisphereLight(0xf6f8ff, 0x6a6458, 0.95); scene.add(hemi);
     sun = new THREE.DirectionalLight(0xfff2dc, 0.7); sun.position.set(-30, 60, 20); scene.add(sun); scene.add(sun.target);
@@ -2687,6 +2846,40 @@ var R = (function () {
     R.rebuild(true);
     R.resetCam(true);
   };
+  // ---------- sky dome, sun, stars, clouds ----------
+  var sky = null, skyU = null, cloudGrp = null;
+  function initSky() {
+    skyU = { top: { value: new THREE.Color(0x3d7fd6) }, hor: { value: new THREE.Color(0xcfe6f6) }, gnd: { value: new THREE.Color(0x7d8f6a) },
+      sunDir: { value: new THREE.Vector3(-0.4, 0.6, 0.3).normalize() }, sunCol: { value: new THREE.Color(0xfff2c8) }, night: { value: 0 } };
+    sky = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 16), new THREE.ShaderMaterial({
+      uniforms: skyU, side: THREE.BackSide, depthWrite: false, fog: false,
+      vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+      fragmentShader: [
+        'uniform vec3 top; uniform vec3 hor; uniform vec3 gnd; uniform vec3 sunDir; uniform vec3 sunCol; uniform float night; varying vec3 vD;',
+        'float h3(vec3 p){ p = fract(p*0.3183099+0.1); p *= 17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }',
+        'void main(){ vec3 d = normalize(vD); float h = d.y;',
+        ' vec3 c = h > 0.0 ? mix(hor, top, pow(clamp(h,0.0,1.0), 0.55)) : mix(hor, gnd, clamp(-h*6.0,0.0,1.0));',
+        ' float sd = max(dot(d, normalize(sunDir)), 0.0);',
+        ' c += sunCol * (pow(sd, 900.0) * 2.5 + pow(sd, 28.0) * 0.35) * (1.0 - night);',
+        ' if (night > 0.01 && h > 0.05) { vec3 q = floor(d * 380.0); float s = h3(q); c += vec3(step(0.9965, s) * night * (0.6 + 0.4 * h3(q + 3.1))); }',
+        ' gl_FragColor = vec4(c, 1.0); }'].join('\n')
+    }));
+    sky.renderOrder = -10; sky.frustumCulled = false; scene.add(sky);
+    // clouds: soft puffy clusters, rebuilt on quality change
+    cloudGrp = new THREE.Group(); scene.add(cloudGrp);
+  }
+  function buildClouds() {
+    while (cloudGrp.children.length) { var o = cloudGrp.children.pop(); o.geometry.dispose(); }
+    if (R.quality === 'low') return;
+    var cb = new Builder(), n = R.quality === 'high' ? 26 : 16, rnd = rngOf(77);
+    for (var i = 0; i < n; i++) {
+      var a = i / n * Math.PI * 2 + rnd() * 0.3, r = 160 + rnd() * 260, cx = Math.cos(a) * r, cz = Math.sin(a) * r, cy = 70 + rnd() * 45, sz = 10 + rnd() * 14;
+      for (var k = 0; k < 6; k++) { var cr = sz * (0.45 + rnd() * 0.45); cb.add(geos().sphLo, cx + (rnd() - 0.5) * sz * 2.4, cy + rnd() * sz * 0.35, cz + (rnd() - 0.5) * sz, k < 3 ? 0xffffff : 0xeef2f8, rnd() * 3, cr * 2, sz * 0.6, cr * 2); }
+    }
+    var m = cb.mesh(cloudMat || (cloudMat = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x9aa6b6, transparent: true, opacity: 0.92, fog: false })));
+    m.castShadow = m.receiveShadow = false; cloudGrp.add(m);
+  }
+  var cloudMat = null;
   function setShadows(on) {
     renderer.shadowMap.enabled = on; sun.castShadow = on;
     if (on) { sun.shadow.mapSize.set(2048, 2048); var sc = sun.shadow.camera; sc.left = -45; sc.right = 45; sc.top = 45; sc.bottom = -45; sc.near = 5; sc.far = 170; sun.shadow.bias = -0.0006; }
@@ -2713,51 +2906,159 @@ var R = (function () {
     m.count = 0; m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.instanceColor.setUsage(THREE.DynamicDrawUsage);
     root.add(m); return m;
   }
+  var MAXB = MAXP + MAXS, body = {}, hairM = [], carBody = [], carDet = [], truckCab, truckDet, sApron, PM = {}, PSHAPE = {};
+  var HIP = 0.56, SHY = 1.02;
+  var mLegL = new THREE.Matrix4().makeTranslation(-0.09, HIP, 0), mLegR = new THREE.Matrix4().makeTranslation(0.09, HIP, 0);
+  var mArmL = new THREE.Matrix4().makeTranslation(-0.235, SHY, 0), mArmR = new THREE.Matrix4().makeTranslation(0.235, SHY, 0);
+  var mRot = new THREE.Matrix4(), mTmp = new THREE.Matrix4(), mBase = new THREE.Matrix4();
+  var agentMats = [];
+  function vcm() { var m = new THREE.MeshLambertMaterial({ vertexColors: true }); agentMats.push(m); return m; }
   function initAgents() {
-    var legG = new THREE.BoxGeometry(0.28, 0.55, 0.2); legG.translate(0, -0.275, 0);
-    var torsoG = new THREE.CylinderGeometry(0.18, 0.21, 0.55, 8); torsoG.translate(0, 0.82, 0);
-    var headG = new THREE.SphereGeometry(0.16, 10, 8); headG.translate(0, 1.25, 0.01);
-    var hairG = new THREE.SphereGeometry(0.17, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.55); hairG.translate(0, 1.28, -0.015);
-    bLegs = im(legG, MAXP); bTorso = im(torsoG, MAXP); bHead = im(headG, MAXP); bHair = im(hairG, MAXP);
-    sLegs = im(legG.clone(), MAXS); sTorso = im(torsoG.clone(), MAXS); sHead = im(headG.clone(), MAXS);
-    var capB = new Builder(); capB.cyl(0, 1.32, 0, 0.17, 0.1, 0xffffff); capB.box(0, 1.33, 0.16, 0.26, 0.03, 0.18, 0xffffff);
-    sHat = im(capB.geo(), MAXS, new THREE.MeshLambertMaterial({ color: 0xffffff }));
-    // shopping cart: wire basket + handle + wheels (local: in front of shopper)
+    // --- people: separate swinging legs and arms, shaded head with a face, several hair styles ---
+    var lg = new Builder(); // pivot at hip, hangs down
+    lg.add(geos().cyl, 0, -0.2, 0, 0xffffff, 0, 0.17, 0.42, 0.18);
+    lg.add(geos().cyl, 0, -0.44, 0, 0xf2f2f2, 0, 0.13, 0.12, 0.14);
+    lg.box(0, -0.56, 0.035, 0.13, 0.08, 0.24, 0x3a3a3a); lg.box(0, -0.565, 0.035, 0.135, 0.02, 0.25, 0x202020);
+    lg.box(0, 0, 0, 0.17, 0.1, 0.19, 0xffffff);
+    var to = new Builder();
+    to.add(geos().cyl, 0, 0.83, 0, 0xffffff, 0, 0.4, 0.46, 0.27);
+    to.add(geos().cyl, 0, 0.64, 0, 0xe8e8e8, 0, 0.36, 0.08, 0.24); // belt line
+    to.sphL(-0.2, 1.0, 0, 0.1, 0xffffff, 0.09); to.sphL(0.2, 1.0, 0, 0.1, 0xffffff, 0.09);
+    to.add(geos().cyl, 0, 1.065, 0, 0xdedede, 0, 0.2, 0.05, 0.16); // collar
+    var ar = new Builder(); // pivot at shoulder
+    ar.add(geos().cyl, 0, -0.17, 0, 0xffffff, 0, 0.095, 0.3, 0.1);
+    ar.add(geos().cyl, 0, -0.38, 0.01, 0xf6f6f6, 0, 0.085, 0.18, 0.09);
+    ar.sphL(0, -0.5, 0.015, 0.055, 0xffffff, 0.06);
+    var hd = new Builder();
+    hd.cyl(0, 1.06, 0, 0.055, 0.12, 0xf0f0f0, true);
+    hd.sph(0, 1.27, 0.005, 0.15, 0xffffff, 0.165);
+    hd.box(-0.055, 1.285, 0.135, 0.04, 0.045, 0.03, 0x1a1a1a); hd.box(0.055, 1.285, 0.135, 0.04, 0.045, 0.03, 0x1a1a1a);
+    hd.box(-0.055, 1.345, 0.13, 0.07, 0.015, 0.02, 0x4a3a30); hd.box(0.055, 1.345, 0.13, 0.07, 0.015, 0.02, 0x4a3a30);
+    hd.box(0, 1.235, 0.15, 0.04, 0.05, 0.05, 0xeeeeee); hd.box(0, 1.195, 0.14, 0.07, 0.018, 0.02, 0xa05050);
+    hd.box(-0.155, 1.25, 0, 0.03, 0.06, 0.05, 0xeeeeee); hd.box(0.155, 1.25, 0, 0.03, 0.06, 0.05, 0xeeeeee);
+    body.leg = { L: im(lg.geo(), MAXB, vcm()), R: im(lg.geo(), MAXB, vcm()) };
+    body.torso = im(to.geo(), MAXB, vcm());
+    body.arm = { L: im(ar.geo(), MAXB, vcm()), R: im(ar.geo(), MAXB, vcm()) };
+    body.head = im(hd.geo(), MAXB, vcm());
+    var cap = new THREE.SphereGeometry(0.162, 12, 6, 0, Math.PI * 2, 0, Math.PI * 0.5);
+    function hairGeo(kind) {
+      var h = new Builder();
+      h.add(geos().sph, 0, 1.285, -0.012, 0xffffff, 0, 0.33, 0.27, 0.34);
+      if (kind === 1) { h.box(0, 1.06, -0.075, 0.3, 0.3, 0.12, 0xf0f0f0); h.box(-0.135, 1.14, 0.0, 0.05, 0.22, 0.16, 0xf0f0f0); h.box(0.135, 1.14, 0.0, 0.05, 0.22, 0.16, 0xf0f0f0); }
+      if (kind === 2) { h.sph(0, 1.43, -0.07, 0.075, 0xf0f0f0); }
+      if (kind === 3) { for (var q = 0; q < 7; q++) { var a = q / 7 * Math.PI * 2; h.dod(Math.cos(a) * 0.1, 1.4 + (q % 2) * 0.02, Math.sin(a) * 0.09 - 0.02, 0.07, 0xffffff); } }
+      if (kind === 4) { h.box(0, 1.37, 0.04, 0.32, 0.08, 0.24, 0xffffff); h.box(0, 1.35, 0.2, 0.26, 0.03, 0.16, 0xe6e6e6); } // cap
+      return h.geo();
+    }
+    for (var hk = 0; hk < 5; hk++) hairM.push(im(hairGeo(hk), MAXB, vcm()));
+    // staff: cap and apron with a name badge
+    var capB = new Builder(); capB.add(geos().sph, 0, 1.33, 0, 0xffffff, 0, 0.34, 0.2, 0.34); capB.box(0, 1.34, 0.17, 0.26, 0.03, 0.18, 0xe0e0e0);
+    sHat = im(capB.geo(), MAXS, vcm());
+    var apB = new Builder(); apB.box(0, 0.6, 0.14, 0.34, 0.46, 0.03, 0xffffff); apB.box(0, 1.0, 0.13, 0.22, 0.06, 0.02, 0xffffff); apB.box(0.09, 0.93, 0.158, 0.08, 0.05, 0.01, 0xfff4c0);
+    sApron = im(apB.geo(), MAXS, vcm());
+    // shopping cart: wire basket, child seat, red handle, caster wheels
     var cb = new Builder();
-    cb.box(0, 0.42, 0.62, 0.5, 0.38, 0.62, 0xb8c2cc); cb.box(0, 0.44, 0.62, 0.44, 0.34, 0.56, 0x8a949e);
-    cb.box(0, 0.72, 0.28, 0.52, 0.04, 0.04, 0xd23a3a); cb.box(-0.2, 0.42, 0.3, 0.03, 0.32, 0.03, 0x9aa4ae); cb.box(0.2, 0.42, 0.3, 0.03, 0.32, 0.03, 0x9aa4ae);
-    cb.box(0, 0.2, 0.62, 0.42, 0.03, 0.5, 0x9aa4ae);
-    [[-0.2, 0.38], [0.2, 0.38], [-0.2, 0.86], [0.2, 0.86]].forEach(function (w) { cb.cyl(w[0], 0, w[1], 0.05, 0.1, 0x222222); });
-    cartMesh = im(cb.geo(), MAXP, new THREE.MeshLambertMaterial({ vertexColors: true }));
-    var cf = new THREE.BoxGeometry(0.4, 0.2, 0.46); cf.translate(0, 0.7, 0.62);
-    cartFill = im(cf, MAXP);
-    var bb = new Builder(); bb.box(0.28, 0.58, 0.08, 0.32, 0.18, 0.22, 0xffffff); bb.box(0.28, 0.76, 0.08, 0.03, 0.12, 0.2, 0x333333);
-    basketMesh = im(bb.geo(), MAXP, new THREE.MeshLambertMaterial({ vertexColors: false }));
-    var bxG = new THREE.BoxGeometry(0.46, 0.34, 0.36); bxG.translate(0, 0.98, 0.32);
-    boxMesh = im(bxG, MAXS);
-    prodMesh = im(new THREE.BoxGeometry(1, 1, 1), MAXPROD);
+    cb.box(0, 0.24, 0.62, 0.48, 0.03, 0.62, 0x9aa4ae);
+    for (var i = 0; i <= 6; i++) { cb.box(-0.24, 0.27, 0.32 + i * 0.1, 0.02, 0.36, 0.02, 0xb8c2cc); cb.box(0.24, 0.27, 0.32 + i * 0.1, 0.02, 0.36, 0.02, 0xb8c2cc); }
+    for (i = 0; i <= 4; i++) { cb.box(-0.24 + i * 0.12, 0.27, 0.93, 0.02, 0.36, 0.02, 0xb8c2cc); cb.box(-0.24 + i * 0.12, 0.27, 0.31, 0.02, 0.36, 0.02, 0xb8c2cc); }
+    cb.box(0, 0.62, 0.62, 0.5, 0.025, 0.64, 0xc8d2dc); cb.box(0, 0.45, 0.62, 0.49, 0.015, 0.62, 0xb8c2cc);
+    cb.box(-0.24, 0.62, 0.62, 0.025, 0.025, 0.64, 0xc8d2dc); cb.box(0.24, 0.62, 0.62, 0.025, 0.025, 0.64, 0xc8d2dc);
+    cb.box(0, 0.5, 0.42, 0.44, 0.12, 0.18, 0xd23a3a); // child seat flap
+    cb.box(0, 0.74, 0.27, 0.52, 0.045, 0.045, 0xd23a3a); cb.box(-0.22, 0.6, 0.29, 0.025, 0.16, 0.025, 0x9aa4ae); cb.box(0.22, 0.6, 0.29, 0.025, 0.16, 0.025, 0x9aa4ae);
+    cb.box(-0.2, 0.06, 0.62, 0.03, 0.03, 0.66, 0x8a949e); cb.box(0.2, 0.06, 0.62, 0.03, 0.03, 0.66, 0x8a949e);
+    cb.box(-0.2, 0.08, 0.35, 0.025, 0.18, 0.025, 0x8a949e); cb.box(0.2, 0.08, 0.35, 0.025, 0.18, 0.025, 0x8a949e);
+    [[-0.2, 0.34], [0.2, 0.34], [-0.2, 0.9], [0.2, 0.9]].forEach(function (w) { cb.add(geos().cyl, w[0], 0.05, w[1], 0x222222, 0, 0.1, 0.05, 0.1, 0, Math.PI / 2); });
+    cartMesh = im(cb.geo(), MAXP, vcm());
+    var cf = new Builder(); // groceries piled in the cart (tinted by the first item)
+    cf.box(-0.1, 0.0, 0.0, 0.18, 0.2, 0.2, 0xffffff); cf.box(0.1, 0.0, 0.08, 0.16, 0.26, 0.16, 0xdedede); cf.box(0.06, 0.0, -0.12, 0.22, 0.14, 0.16, 0xc8c8c8);
+    cf.sph(-0.1, 0.24, 0.12, 0.08, 0xf0f0f0); cf.add(geos().cyl, -0.13, 0.05, -0.12, 0xe0e0e0, 0, 0.12, 0.28, 0.12);
+    var cfg = cf.geo(); cfg.translate(0, 0.45, 0.62);
+    cartFill = im(cfg, MAXP, vcm());
+    var bb = new Builder(); // hand basket with open top and a handle
+    bb.box(0.28, 0.5, 0.08, 0.3, 0.02, 0.2, 0xffffff); bb.box(0.28, 0.5, -0.02, 0.32, 0.16, 0.02, 0xffffff); bb.box(0.28, 0.5, 0.18, 0.32, 0.16, 0.02, 0xffffff);
+    bb.box(0.13, 0.5, 0.08, 0.02, 0.16, 0.2, 0xffffff); bb.box(0.43, 0.5, 0.08, 0.02, 0.16, 0.2, 0xffffff);
+    bb.box(0.28, 0.52, 0.08, 0.26, 0.1, 0.16, 0xf2c060); bb.add(geos().tor, 0.28, 0.68, 0.08, 0x333333, 0, 0.36, 0.36, 0.36);
+    basketMesh = im(bb.geo(), MAXP, vcm());
+    var bxB = new Builder(); bxB.box(0, 0.81, 0.32, 0.46, 0.34, 0.36, 0xffffff); bxB.box(0, 1.15, 0.32, 0.47, 0.005, 0.08, 0xd8c8a0); bxB.box(0, 0.95, 0.501, 0.16, 0.1, 0.004, 0xf4f4f4);
+    boxMesh = im(bxB.geo(), MAXS, vcm());
+    // --- products: a shape per category ---
+    function pg(fn) { var b = new Builder(); fn(b); return b.geo(); }
+    var SH = {
+      box: pg(function (b) { b.box(0, -0.5, 0, 1, 1, 1, 0xffffff); b.box(0, -0.15, 0.501, 0.8, 0.3, 0.004, 0xf6f6f6); }),
+      bag: pg(function (b) { b.box(0, -0.5, 0, 0.94, 0.86, 0.7, 0xffffff, 0, 0); b.sphL(0, -0.05, 0, 0.48, 0xffffff, 0.2); b.box(0, 0.36, 0, 0.8, 0.12, 0.3, 0xd8d8d8); b.sphL(0, -0.12, 0.33, 0.22, 0xfafafa, 0.2); }),
+      bottle: pg(function (b) { b.cyl6(0, -0.5, 0, 0.36, 0.62, 0xd8d8d8); b.cyl6(0, -0.32, 0, 0.37, 0.3, 0xffffff); b.cone8(0, 0.12, 0, 0.36, 0.2, 0xd8d8d8); b.cyl6(0, 0.3, 0, 0.12, 0.12, 0xe0e0e0); b.cyl6(0, 0.4, 0, 0.14, 0.1, 0x3a3a3a); }),
+      carton: pg(function (b) { b.box(0, -0.5, 0, 0.9, 0.72, 0.9, 0xffffff); b.roof(0, 0.22, 0, 0.9, 0.22, 0.9, 0xeeeeee, Math.PI / 2); b.box(0, 0.4, 0, 0.1, 0.1, 0.9, 0xe0e0e0); b.box(0, -0.25, 0.452, 0.7, 0.3, 0.004, 0xbfbfbf); }),
+      jug: pg(function (b) { b.box(-0.08, -0.5, 0, 0.78, 0.8, 0.8, 0xffffff); b.cone8(-0.08, 0.3, 0, 0.38, 0.14, 0xeeeeee); b.cyl6(-0.08, 0.38, 0, 0.12, 0.1, 0x3a3a3a); b.add(geos().torLo, 0.3, 0.0, 0, 0xffffff, 0, 0.5, 0.6, 0.5); }),
+      pile: pg(function (b) { [[-0.24, -0.25, -0.2], [0.24, -0.25, -0.2], [-0.24, -0.25, 0.22], [0.24, -0.25, 0.22], [0, 0.12, 0]].forEach(function (p, k) { b.add(geos().sphLo, p[0], p[1], p[2], k % 2 ? 0xffffff : 0xe4e4e4, k, 0.5, 0.5, 0.5); }); b.box(0.02, 0.32, 0.02, 0.04, 0.12, 0.04, 0x4a3a20); }),
+      loaf: pg(function (b) { b.sphL(0, -0.15, 0, 0.5, 0xffffff, 0.34); for (var q = -1; q <= 1; q++) b.box(q * 0.24, 0.13, 0, 0.06, 0.04, 0.5, 0xe8e0d0, 0, 0.5); }),
+      flat: pg(function (b) { b.box(0, -0.5, 0, 1, 1, 1, 0xffffff); b.box(0, 0.501, 0, 0.7, 0.004, 0.7, 0xf2f2f2); b.box(0, -0.4, 0.501, 0.9, 0.5, 0.004, 0xd0d0d0); }),
+      tube: pg(function (b) { b.cyl6(0, -0.5, 0, 0.32, 0.7, 0xffffff); b.cyl6(0, 0.2, 0, 0.22, 0.12, 0xdddddd); b.cyl6(0, 0.32, 0, 0.26, 0.18, 0x3a3a3a); }),
+      boxwin: pg(function (b) { b.box(0, -0.5, 0, 1, 1, 1, 0xffffff); b.box(0, -0.35, 0.501, 0.72, 0.55, 0.006, 0x2a3440); b.box(0, 0.3, 0.502, 0.9, 0.14, 0.004, 0xf4f4f4); }),
+      shirt: pg(function (b) { b.box(0, -0.5, 0, 0.6, 0.82, 0.62, 0xffffff); b.box(0, 0.02, 0.38, 0.6, 0.26, 0.22, 0xffffff, 0, 0.6); b.box(0, 0.02, -0.38, 0.6, 0.26, 0.22, 0xffffff, 0, -0.6); b.box(0, 0.3, 0, 0.08, 0.2, 0.06, 0x555555); b.add(geos().torLo, 0, 0.32, 0, 0x777777, 0, 0.2, 0.1, 0.8); }),
+      pot: pg(function (b) { b.add(geos().cyl6, 0, -0.25, 0, 0xb86a44, 0, 0.75, 0.5, 0.75); b.cyl6(0, 0.0, 0, 0.4, 0.06, 0x8a4a2a); b.dod(0, 0.22, 0, 0.36, 0x4a9a3e, 0.28); b.dod(0.15, 0.3, 0.1, 0.18, 0xff7aa0, 0.15); }),
+      tub: pg(function (b) { b.add(geos().cyl6, 0, -0.1, 0, 0xffffff, 0, 0.9, 0.8, 0.9); b.cyl6(0, 0.3, 0, 0.47, 0.08, 0xe8e8e8); b.box(0, -0.2, 0.44, 0.5, 0.3, 0.06, 0xd8d8d8); }),
+      book: pg(function (b) { b.box(-0.25, -0.5, 0, 0.42, 1, 1, 0xffffff); b.box(0.22, -0.5, 0, 0.42, 0.9, 1, 0xcfcfcf); b.box(-0.25, 0.3, 0.502, 0.42, 0.08, 0.004, 0xf4e8a0); b.box(0.22, 0.2, 0.502, 0.42, 0.08, 0.004, 0xf4e8a0); })
+    };
+    for (var k2 in SH) PM[k2] = im(SH[k2], 5000, vcm());
+    PSHAPE = { snacks: 'bag', drinks: 'bottle', dairy: 'carton', household: 'jug', produce: 'pile', bakery: 'loaf', frozen: 'flat', health: 'tube', pet: 'bag', toys: 'boxwin', electronics: 'boxwin', clothing: 'shirt', garden: 'pot', deli: 'tub', books: 'book' };
     var sg = new THREE.CircleGeometry(0.26, 10); sg.rotateX(-Math.PI / 2); sg.translate(0, 0.02, 0);
     messMesh = new THREE.InstancedMesh(sg, new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false }), 60);
     for (var k = 0; k < 60; k++) messMesh.setColorAt(k, tmpC.setHex(0xffffff));
     messMesh.count = 0; messMesh.frustumCulled = false; root.add(messMesh);
-    var car = new Builder(); car.box(0, 0.25, 0, 2.2, 0.62, 1.1, 0xffffff); car.box(-0.1, 0.87, 0, 1.2, 0.48, 1.0, 0xffffff);
-    car.box(-0.1, 0.9, 0, 1.22, 0.38, 1.02, 0x2a3440);
-    [[-0.7, 0.55], [0.7, 0.55], [-0.7, -0.55], [0.7, -0.55]].forEach(function (w) { car.add(geos().cyl, w[0], 0.25, w[1], 0x1a1a1a, 0, 0.5, 0.18, 0.5, Math.PI / 2); });
-    carMesh = im(car.geo(), MAXCAR, new THREE.MeshLambertMaterial({ vertexColors: true }));
-    var tr = new Builder(); tr.box(-0.6, 0.35, 0, 3.6, 1.9, 1.5, 0xf4f4f4); tr.box(1.75, 0.35, 0, 1.1, 1.4, 1.45, 0xffffff); tr.box(2.15, 1.05, 0, 0.3, 0.55, 1.3, 0x2a3440);
-    [[-1.7, 0.7], [-0.6, 0.7], [1.7, 0.7], [-1.7, -0.7], [-0.6, -0.7], [1.7, -0.7]].forEach(function (w) { tr.add(geos().cyl, w[0], 0.32, w[1], 0x1a1a1a, 0, 0.6, 0.22, 0.6, Math.PI / 2); });
-    truckMesh = im(tr.geo(), 6, new THREE.MeshLambertMaterial({ vertexColors: true }));
+    // --- vehicles: three car shapes (tinted body + untinted glass, lights, wheels) ---
+    function wheels(d, xs, zz, r) { xs.forEach(function (wx2) { [-1, 1].forEach(function (s) { d.add(geos().cyl, wx2, r, s * zz, 0x1a1a1a, 0, r * 2, 0.2, r * 2, Math.PI / 2); d.add(geos().cyl6, wx2, r, s * (zz + 0.1), 0xb8bcc0, 0, r * 1.1, 0.02, r * 1.1, Math.PI / 2); }); }); }
+    function carShape(t) {
+      var b = new Builder(), d = new Builder();
+      if (t === 0) { // sedan
+        b.box(0, 0.22, 0, 2.3, 0.42, 1.04); b.box(0.75, 0.6, 0, 0.75, 0.06, 1.0, 0xf0f0f0); b.box(-0.15, 0.62, 0, 1.25, 0.42, 0.96); b.box(-0.95, 0.6, 0, 0.45, 0.08, 1.0);
+        d.box(-0.15, 0.66, 0, 1.27, 0.3, 0.98, 0x1e2833); d.box(0.5, 0.62, 0, 0.16, 0.36, 0.9, 0x1e2833, 0, 0, -0.6);
+        d.box(1.16, 0.43, 0.33, 0.03, 0.1, 0.22, 0xfff6d0); d.box(1.16, 0.43, -0.33, 0.03, 0.1, 0.22, 0xfff6d0);
+        d.box(-1.16, 0.45, 0.36, 0.03, 0.1, 0.2, 0xd02020); d.box(-1.16, 0.45, -0.36, 0.03, 0.1, 0.2, 0xd02020);
+        d.box(1.17, 0.18, 0, 0.06, 0.16, 1.06, 0x2a2a2a); d.box(-1.17, 0.18, 0, 0.06, 0.16, 1.06, 0x2a2a2a);
+        wheels(d, [0.72, -0.72], 0.47, 0.3);
+      } else if (t === 1) { // SUV
+        b.box(0, 0.3, 0, 2.45, 0.58, 1.14); b.box(-0.2, 0.88, 0, 1.75, 0.5, 1.08); b.box(0.85, 0.88, 0, 0.4, 0.06, 1.1);
+        d.box(-0.2, 0.92, 0, 1.77, 0.32, 1.1, 0x1e2833); d.box(-0.2, 1.39, 0.4, 1.5, 0.04, 0.05, 0x333333); d.box(-0.2, 1.39, -0.4, 1.5, 0.04, 0.05, 0x333333);
+        d.box(1.235, 0.6, 0.36, 0.03, 0.12, 0.24, 0xfff6d0); d.box(1.235, 0.6, -0.36, 0.03, 0.12, 0.24, 0xfff6d0); d.box(1.235, 0.45, 0, 0.03, 0.18, 0.5, 0x2a2a2a);
+        d.box(-1.235, 0.62, 0.4, 0.03, 0.14, 0.18, 0xd02020); d.box(-1.235, 0.62, -0.4, 0.03, 0.14, 0.18, 0xd02020);
+        d.box(1.24, 0.22, 0, 0.08, 0.18, 1.16, 0x2a2a2a); d.box(-1.24, 0.22, 0, 0.08, 0.18, 1.16, 0x2a2a2a);
+        wheels(d, [0.8, -0.8], 0.52, 0.36);
+      } else { // hatchback / mini van
+        b.box(0, 0.25, 0, 2.1, 0.5, 1.06); b.box(-0.18, 0.75, 0, 1.5, 0.55, 1.02); b.box(0.75, 0.73, 0, 0.6, 0.06, 1.04);
+        d.box(-0.18, 0.82, 0, 1.52, 0.34, 1.04, 0x1e2833); d.box(0.55, 0.8, 0, 0.1, 0.4, 0.96, 0x1e2833, 0, 0, -0.5);
+        d.box(1.06, 0.52, 0.34, 0.03, 0.1, 0.2, 0xfff6d0); d.box(1.06, 0.52, -0.34, 0.03, 0.1, 0.2, 0xfff6d0);
+        d.box(-0.94, 0.7, 0.42, 0.03, 0.2, 0.12, 0xd02020); d.box(-0.94, 0.7, -0.42, 0.03, 0.2, 0.12, 0xd02020);
+        d.box(1.07, 0.2, 0, 0.06, 0.16, 1.08, 0x2a2a2a); d.box(-1.07, 0.2, 0, 0.06, 0.16, 1.08, 0x2a2a2a);
+        wheels(d, [0.66, -0.66], 0.48, 0.3);
+      }
+      carBody.push(im(b.geo(), MAXCAR, vcm())); carDet.push(im(d.geo(), MAXCAR, vcm()));
+    }
+    for (var t = 0; t < 3; t++) carShape(t);
+    // delivery truck: tinted cab, white box trailer with ribs and a stripe
+    var tc = new Builder(), td = new Builder();
+    tc.box(1.8, 0.42, 0, 1.0, 1.4, 1.46, 0xffffff); tc.box(2.42, 0.42, 0, 0.3, 0.75, 1.42, 0xffffff); tc.box(1.8, 1.82, 0, 0.9, 0.3, 1.3, 0xffffff, 0, 0, 0.25);
+    td.box(2.31, 1.14, 0, 0.05, 0.55, 1.28, 0x1e2833); td.box(1.85, 1.14, 0.735, 0.55, 0.45, 0.02, 0x1e2833); td.box(1.85, 1.14, -0.735, 0.55, 0.45, 0.02, 0x1e2833);
+    td.box(2.58, 0.5, 0, 0.04, 0.55, 0.95, 0x2a2a2a); for (var gl2 = 0; gl2 < 4; gl2++) td.box(2.6, 0.55 + gl2 * 0.12, 0, 0.02, 0.03, 0.9, 0x888888);
+    td.box(2.59, 0.62, 0.58, 0.03, 0.14, 0.2, 0xfff6d0); td.box(2.59, 0.62, -0.58, 0.03, 0.14, 0.2, 0xfff6d0); td.box(2.62, 0.25, 0, 0.1, 0.2, 1.5, 0x3a3a3a);
+    td.box(2.2, 1.3, 0.8, 0.05, 0.25, 0.08, 0x2a2a2a); td.box(2.2, 1.3, -0.8, 0.05, 0.25, 0.08, 0x2a2a2a);
+    td.box(-0.6, 0.45, 0, 3.7, 1.85, 1.5, 0xf6f6f6);
+    for (var rb = 0; rb < 9; rb++) { td.box(-2.4 + rb * 0.45, 0.45, 0.755, 0.05, 1.85, 0.02, 0xd8d8d8); td.box(-2.4 + rb * 0.45, 0.45, -0.755, 0.05, 1.85, 0.02, 0xd8d8d8); }
+    td.box(-0.6, 1.0, 0.765, 3.5, 0.35, 0.01, 0x3a8fd6); td.box(-0.6, 1.0, -0.765, 3.5, 0.35, 0.01, 0x3a8fd6);
+    td.box(-0.6, 0.25, 0, 4.2, 0.2, 1.2, 0x2a2a2a); td.box(-2.47, 0.45, 0, 0.04, 1.8, 1.45, 0xd8d8d8);
+    td.box(-2.48, 0.5, 0.6, 0.03, 0.1, 0.12, 0xd02020); td.box(-2.48, 0.5, -0.6, 0.03, 0.1, 0.12, 0xd02020);
+    wheels(td, [-1.95, -1.3, 1.8], 0.66, 0.34);
+    truckCab = im(tc.geo(), 6, vcm()); truckDet = im(td.geo(), 6, vcm());
     // mood bubbles
-    var icons = ['😊', '⏳', '❓', '😠', '💵', '😍', '🏷️', '🛒', '🚨', '💤', '📦', '🧹', '😐', '⭐'];
+    var icons = ['😊', '⏳', '❓', '😠', '💵', '😍', '🏷️', '🛒', '🚨', '💤', '📦', '🧹', '😐', '⭐', '👋', '🎮'];
     R.iconIdx = {}; icons.forEach(function (ic, i) { R.iconIdx[ic] = i; });
     var atlas = canvasTex(64 * icons.length, 64, function (g) {
       g.font = '44px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
       icons.forEach(function (ic, i) { g.fillStyle = 'rgba(255,255,255,0.95)'; g.beginPath(); g.arc(i * 64 + 32, 32, 29, 0, 7); g.fill(); g.fillStyle = '#000'; g.fillText(ic, i * 64 + 32, 35); });
     });
-    var pg = new THREE.BufferGeometry();
-    pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAXP * 3), 3));
-    pg.setAttribute('icon', new THREE.BufferAttribute(new Float32Array(MAXP), 1));
-    moodPts = new THREE.Points(pg, new THREE.ShaderMaterial({
+    var pgm = new THREE.BufferGeometry();
+    pgm.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAXB * 3), 3));
+    pgm.setAttribute('icon', new THREE.BufferAttribute(new Float32Array(MAXB), 1));
+    moodPts = new THREE.Points(pgm, new THREE.ShaderMaterial({
       uniforms: { map: { value: atlas }, n: { value: icons.length }, scale: { value: 640 } },
       vertexShader: 'attribute float icon; varying float vI; uniform float scale; void main(){ vI=icon; vec4 mv=modelViewMatrix*vec4(position,1.0); gl_PointSize=clamp(scale/-mv.z,12.0,38.0); gl_Position=projectionMatrix*mv; }',
       fragmentShader: 'uniform sampler2D map; uniform float n; varying float vI; void main(){ vec2 uv=vec2((vI+gl_PointCoord.x)/n,1.0-gl_PointCoord.y); vec4 c=texture2D(map,uv); if(c.a<0.1) discard; gl_FragColor=c; }',
@@ -2780,7 +3081,9 @@ var R = (function () {
     bakecase: { cols: 3, lv: [0.6], h: 0.18, dep: 0.45 },
     electro: { cols: 3, lv: [0.8], h: 0.22, dep: 0.5 },
     clothes: { cols: 3, lv: [0.55], h: 0.7, dep: 0.5, hang: true },
-    gardenst: { cols: 2, lv: [0.35, 0.75], h: 0.3, dep: 0.8, bins: true }
+    gardenst: { cols: 2, lv: [0.35, 0.75], h: 0.3, dep: 0.8, bins: true },
+    deli: { cols: 3, lv: [0.62], h: 0.18, dep: 0.45 },
+    bookrack: { cols: 2, lv: [0.25, 0.65, 1.05], h: 0.3, dep: 0.4 }
   };
   function buildFix(b, f, g) {
     var d = FIX[f.type], w = d.w * TS, dp = d.d * TS, i;
@@ -2890,6 +3193,54 @@ var R = (function () {
         if (g) g.box(0, 1.92, 0.025, 0.9, 0.24, 0.01, 0xfff4c0);
         break;
       }
+      case 'deli':
+        // steel base, glass sneeze guard, heat lamps and a menu board
+        b.box(0, 0, 0.05, w - 0.1, 0.56, dp * 0.7, 0xb8c0c8); b.box(0, 0, dp * 0.36, w - 0.1, 0.12, 0.02, 0x555a60);
+        b.box(0, 0.56, 0.05, w - 0.06, 0.04, dp * 0.74, 0xe8ecef);
+        b.box(0, 0.6, dp * 0.3, w - 0.14, 0.42, 0.02, 0xcfe8f0, 0, -0.25);
+        for (i = 0; i < 3; i++) { var lx = -w / 2 + w * (i + 0.5) / 3; b.cyl(lx, 1.08, -0.05, 0.02, 0.4, METAL, 1); b.cone(lx, 1.1, -0.05, 0.12, 0.1, 0x333333); if (g) g.box(lx, 1.09, -0.05, 0.16, 0.02, 0.16, 0xffa050); }
+        b.box(0, 0, -dp / 2 + 0.1, w - 0.1, 1.9, 0.06, 0xf4efe6);
+        b.box(0, 1.55, -dp / 2 + 0.14, w - 0.3, 0.38, 0.04, 0x2a2a2a);
+        if (g) { g.box(0, 1.62, -dp / 2 + 0.165, w - 0.5, 0.06, 0.01, 0xffd080); g.box(0, 1.78, -dp / 2 + 0.165, w - 0.5, 0.06, 0.01, 0xffd080); }
+        b.box(0, 1.94, -dp / 2 + 0.12, w - 0.1, 0.18, 0.08, 0xe0703a);
+        break;
+      case 'bookrack':
+        b.box(0, 0, -dp / 2 + 0.1, w - 0.1, 1.4, 0.05, 0x8a5a34);
+        b.box(-w / 2 + 0.06, 0, 0, 0.06, 1.4, dp * 0.7, 0x6e4426); b.box(w / 2 - 0.06, 0, 0, 0.06, 1.4, dp * 0.7, 0x6e4426);
+        SLOT.bookrack.lv.forEach(function (y) { b.box(0, y - 0.04, 0, w - 0.14, 0.04, dp * 0.6, 0x9a6a40, 0, -0.18); b.box(0, y - 0.04, dp * 0.3, w - 0.14, 0.06, 0.02, 0x6e4426); });
+        b.box(0, 1.4, -0.05, w - 0.06, 0.06, dp * 0.74, 0x6e4426);
+        b.box(0, 1.46, -dp / 2 + 0.12, w - 0.3, 0.22, 0.05, 0x4a6ad0);
+        if (g) g.box(0, 1.5, -dp / 2 + 0.15, w - 0.5, 0.12, 0.01, 0xffffff);
+        break;
+      case 'claw': {
+        b.box(0, 0, 0, 0.85, 0.75, 0.8, 0xe03a8a); b.box(0, 0.75, 0, 0.88, 0.05, 0.84, 0xffd54f);
+        [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (c) { b.box(c[0] * 0.4, 0.8, c[1] * 0.38, 0.05, 0.75, 0.05, 0xffd54f); });
+        b.box(0, 0.8, 0, 0.78, 0.02, 0.74, 0xbfe6f5);
+        var toy = [0xffd54f, 0x3aa7f2, 0x5cc04a, 0xf07ab4, 0xff8a3a, 0xffffff];
+        for (i = 0; i < 9; i++) b.sphL(-0.25 + (i % 3) * 0.25, 0.88 + (i % 2) * 0.05, -0.25 + Math.floor(i / 3) * 0.22, 0.1, toy[i % 6]);
+        b.box(0, 1.55, 0, 0.88, 0.24, 0.84, 0xe03a8a); b.cyl(0.1, 1.3, 0.05, 0.015, 0.25, METAL, 1); b.cone(0.1, 1.2, 0.05, 0.07, 0.1, METAL);
+        b.box(0.2, 0.75, 0.42, 0.3, 0.08, 0.1, 0x222222); b.cyl(0.12, 0.83, 0.42, 0.02, 0.12, 0x333333, 1); b.sphL(0.12, 0.97, 0.42, 0.04, 0xff3030);
+        if (g) { g.box(0, 1.6, 0.43, 0.6, 0.12, 0.01, 0xfff07a); g.box(-0.2, 0.6, 0.41, 0.2, 0.12, 0.01, 0x50ff90); }
+        break;
+      }
+      case 'kidride': {
+        b.cyl(0, 0, 0, 0.6, 0.15, 0x3a8fd6); b.cyl(0, 0.15, 0, 0.55, 0.04, 0xffd54f);
+        // a little rocket ship
+        b.cyl(0, 0.35, 0, 0.26, 0.7, 0xf2f2f2); b.cone(0, 1.05, 0, 0.26, 0.4, 0xe24a4a);
+        b.box(0, 0.19, 0, 0.12, 0.2, 0.12, 0x666666);
+        [0, 2.1, 4.2].forEach(function (a) { b.box(Math.cos(a) * 0.28, 0.32, Math.sin(a) * 0.28, 0.06, 0.32, 0.26, 0xe24a4a, -a); });
+        b.sphL(0, 0.82, 0.24, 0.1, 0x7ad0ff); b.box(0, 0.62, 0.2, 0.36, 0.06, 0.2, 0x333333);
+        b.box(-0.45, 0.15, 0.35, 0.22, 0.55, 0.18, 0x3a8fd6); if (g) g.box(-0.45, 0.6, 0.445, 0.14, 0.08, 0.01, 0xfff07a);
+        break;
+      }
+      case 'samples':
+        b.box(0, 0.7, 0, 0.9, 0.05, 0.62, 0xf6f2ea); b.box(0, 0, 0.3, 0.9, 0.7, 0.02, 0xd23a3a);
+        [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (c) { b.box(c[0] * 0.4, 0, c[1] * 0.26, 0.04, 0.7, 0.04, 0x555555); });
+        b.cyl(-0.2, 0.75, 0, 0.17, 0.02, 0xffffff); for (i = 0; i < 5; i++) b.box(-0.28 + (i % 3) * 0.08, 0.77, -0.05 + (i > 2 ? 0.1 : 0), 0.05, 0.03, 0.05, 0xf2c84a);
+        b.cyl(0.2, 0.75, -0.05, 0.12, 0.02, 0xffffff); b.sphL(0.2, 0.8, -0.05, 0.05, 0xd06030); b.sphL(0.25, 0.8, 0.0, 0.05, 0xd06030);
+        b.cyl(0.25, 0.75, 0.18, 0.05, 0.14, 0xe0e0e0, 1);
+        b.box(0, 0.4, 0.315, 0.4, 0.16, 0.01, 0xffffff);
+        break;
       case 'fountain':
         b.cyl(0, 0, 0, 1.25, 0.45, 0xd8d2c8); b.cyl(0, 0.45, 0, 0.16, 0.8, 0xd8d2c8); b.cyl(0, 1.2, 0, 0.5, 0.1, 0xd8d2c8); b.sph(0, 1.45, 0, 0.12, 0xd8d2c8);
         break;
@@ -2903,7 +3254,7 @@ var R = (function () {
   function clearGroup(g) {
     for (var i = g.children.length - 1; i >= 0; i--) {
       var o = g.children[i]; g.remove(o);
-      o.traverse(function (n) { if (n.geometry && !n.geometry._keep) n.geometry.dispose(); if (n.material && n.material._own) { if (n.material.map) n.material.map.dispose(); n.material.dispose(); } });
+      o.traverse(function (n) { if (n.geometry && !n.geometry._keep) n.geometry.dispose(); if (n.material && n.material._own) { if (n.material.map && !n.material.map._keep) n.material.map.dispose(); n.material.dispose(); } });
     }
   }
   function keyOf(S) {
@@ -2954,21 +3305,57 @@ var R = (function () {
       var nx = src.nor[i], ny = src.nor[i + 1], nz = src.nor[i + 2];
       dst.nor.push(nx * c + nz * s, ny, -nx * s + nz * c);
       dst.col.push(src.col[i], src.col[i + 1], src.col[i + 2]);
+      var ui = i / 3 * 2; dst.uv.push(src.uv[ui], src.uv[ui + 1]);
     }
   }
 
-  // ---------- world: floor, walls, stockroom, parking, street ----------
+  // ---------- world: floor, walls, stockroom, parking, town around it ----------
+  var SHOP_NAMES = [['BAKERY', '#c0763a'], ['PHARMACY', '#2f9e6a'], ['CAFÉ', '#6b4a32'], ['BOOKS', '#3a5aa8'], ['HARDWARE', '#d0702a'], ['PIZZA', '#c83a3a'],
+    ['LAUNDRY', '#3a8fd6'], ['BANK', '#2a3a5a'], ['FLORIST', '#c0508a'], ['GYM', '#222222'], ['SALON', '#9a5ac0'], ['DINER', '#d23a3a'], ['SUSHI', '#3a3a3a'], ['TOYS', '#e0a020'], ['OPTICIAN', '#2a6ab0'], ['DELI', '#5a8a3a']];
+  var signAtlas = null, winGlowTex = null;
+  function getSignAtlas() {
+    if (signAtlas) return signAtlas;
+    signAtlas = canvasTex(512, 64 * SHOP_NAMES.length, function (g, w, h) {
+      SHOP_NAMES.forEach(function (sn, i) {
+        var y = i * 64; g.fillStyle = sn[1]; g.fillRect(0, y, w, 64);
+        g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(0, y, w, 6); g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(0, y + 58, w, 6);
+        g.fillStyle = '#fff'; g.font = 'bold 38px "Segoe UI",system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(sn[0], w / 2, y + 33);
+      });
+    });
+    return signAtlas;
+  }
+  function getWinGlow() { // 8x8 bays of lit / dark windows lined up with the facade texture
+    if (winGlowTex) return winGlowTex;
+    winGlowTex = canvasTex(512, 512, function (g) {
+      g.fillStyle = '#000'; g.fillRect(0, 0, 512, 512);
+      for (var i = 0; i < 8; i++) for (var j = 0; j < 8; j++) {
+        if (Math.random() < 0.42) continue;
+        g.fillStyle = ['#ffd27a', '#fff0c0', '#ffe2a0', '#cfe0ff'][(i * 3 + j) % 4];
+        g.fillRect(i * 64 + 12, j * 64 + 16, 40, 31);
+      }
+    }, true);
+    winGlowTex._keep = true;
+    return winGlowTex;
+  }
   function buildWorld(S) {
     clearGroup(worldGroup); clearGroup(wallGroup);
-    walls = []; winMats = []; lampMats = []; cars = [];
-    var T = TIERS[S.tier], W = T.w * TS, D = T.d * TS, det = R.quality !== 'low';
+    walls = []; winMats = []; lampMats = []; cars = []; streetCars = [];
+    var T = TIERS[S.tier], W = T.w * TS, D = T.d * TS, det = R.quality !== 'low', hi = R.quality === 'high';
+    var rnd = rngOf(1000 + S.id * 31 + S.tier * 7);
     var SR = 2.2 * TS; // stockroom depth behind back wall
     var LOT = (S.tier >= 3 ? 7 : 5) * TS; // parking lot depth
     var PZ = D + LOT; // sidewalk starts here
-    // ground
-    var gt = floorTex('grass'); gt.repeat.set(30, 30);
-    var ground = new THREE.Mesh(new THREE.PlaneGeometry(300, 300), new THREE.MeshLambertMaterial({ map: gt }));
-    ground.rotation.x = -Math.PI / 2; ground.position.set(W / 2, -0.04, D / 2); ground.receiveShadow = true; worldGroup.add(ground);
+    var RZ0 = PZ + 2.5 * TS, RZ1 = PZ + 7 * TS, OZ = RZ1 + 2.5 * TS; // main road and far sidewalk
+    var SW = 2.4, RW = 6.5;
+    var XC1 = -6 * TS - SW, XC0 = XC1 - RW;            // left cross street
+    var XR0 = W + 6 * TS + 46, XR1 = XR0 + RW;          // right cross street
+    var ZB1 = -SR - 3 * TS - SW, ZB0 = ZB1 - RW;        // back road
+    var FAR = 420;
+    // ----- ground -----
+    var gt = floorTex('grass').clone(); gt.needsUpdate = true; gt.repeat.set(FAR * 2 / 9, FAR * 2 / 9);
+    var gmat = new THREE.MeshLambertMaterial({ map: gt }); gmat._own = true;
+    var ground = new THREE.Mesh(new THREE.PlaneGeometry(FAR * 2.6, FAR * 2.6), gmat);
+    ground.rotation.x = -Math.PI / 2; ground.position.set(W / 2, -0.05, D / 2); ground.receiveShadow = true; worldGroup.add(ground);
     function plane(x0, z0, x1, z1, tex, rep, y, col) {
       var mat;
       if (tex) { var t = tex.clone(); t.needsUpdate = true; t.repeat.set((x1 - x0) / TS * rep, (z1 - z0) / TS * rep); mat = new THREE.MeshLambertMaterial({ map: t }); }
@@ -2978,49 +3365,345 @@ var R = (function () {
       m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, y || 0, (z0 + z1) / 2); m.receiveShadow = true; worldGroup.add(m);
     }
     var tints = [null, '#f6e7cf', '#e1ecf3', '#e5f2e6', '#ece6f6', '#f6ece0'];
-    plane(0, 0, W, D, floorTex('vinyl', tints[S.tier]), 0.5, 0.005);
-    plane(-0.5, -SR, W + 0.5, 0, floorTex('concrete'), 0.5, 0.004);
-    // lot: asphalt with parking lines, side drive to the loading dock
-    plane(-6 * TS, D, W + 6 * TS, PZ, floorTex('asphalt'), 0.5, -0.02);
-    plane(W + 0.2, -SR - 3 * TS, W + 6 * TS, D, floorTex('asphalt'), 0.5, -0.021);
-    plane(-6 * TS, PZ, W + 30, PZ + 2.5 * TS, floorTex('sidewalk'), 1, -0.012);
-    plane(-60, PZ + 2.5 * TS, W + 60, PZ + 7 * TS, floorTex('asphalt'), 0.5, -0.015);
-    var lb = new Builder();
-    for (var x = -60; x < W + 60; x += 4) lb.box(x, 0, PZ + 4.75 * TS, 2, 0.01, 0.14, 0xf0e070);
-    // parking bays
+    plane(0, 0, W, D, floorTex('vinyl', tints[S.tier]), 0.25, 0.005);
+    plane(-0.5, -SR, W + 0.5, 0, floorTex('concrete'), 0.25, 0.004);
+    // builders, one per material
+    var asB = new Builder(1 / 7), swB = new Builder(1 / 3), lb = new Builder(), plain = new Builder(), glow = new Builder();
+    var facB = new Builder(1 / 4, 1 / 3.2), brickB = new Builder(1 / 1.7, 1 / 1.7), stuB = new Builder(1 / 4), sideB = new Builder(1 / 2.2), roofB = new Builder(1 / 2.4), grvB = new Builder(1 / 4);
+    var winB = new Builder(1 / 32, 1 / 25.6), signQ = { pos: [], uv: [], nor: [] }, houseGlow = new Builder();
+    function flat(b, x0, z0, x1, z1, y, c) { if (x1 <= x0 || z1 <= z0) return; b.box((x0 + x1) / 2, y - 0.04, (z0 + z1) / 2, x1 - x0, 0.04, z1 - z0, c || 0xffffff); }
+    // ----- roads -----
+    flat(asB, -FAR, RZ0, FAR + W, RZ1, -0.012);
+    flat(asB, -FAR, ZB0, FAR + W, ZB1, -0.012);
+    flat(asB, XC0, -FAR, XC1, FAR, -0.011);
+    flat(asB, XR0, -FAR, XR1, FAR, -0.011);
+    // store lot + side drive to the dock (down to the back road)
+    flat(asB, -6 * TS, D, W + 6 * TS, PZ, -0.018);
+    flat(asB, W + 0.2, ZB1, W + 6 * TS, D, -0.017);
+    // sidewalks (raised, with curbs) on both sides of every road
+    function walkX(z0, z1) { [[-FAR, XC0], [XC1, XR0], [XR1, FAR + W]].forEach(function (r) { flat(swB, r[0], z0, r[1], z1, 0.07); }); }
+    function walkZ(x0, x1) { [[-FAR, ZB0], [ZB1, RZ0], [RZ1, FAR]].forEach(function (r) { flat(swB, x0, r[0], x1, r[1], 0.07); }); }
+    walkX(PZ, RZ0); walkX(RZ1, OZ); walkX(ZB1, ZB1 + SW); walkX(ZB0 - SW, ZB0);
+    walkZ(XC0 - SW, XC0); walkZ(XC1, XC1 + SW); walkZ(XR0 - SW, XR0); walkZ(XR1, XR1 + SW);
+    // the dock drive cuts through the back sidewalk
+    flat(asB, W + 0.2, ZB1, W + 6 * TS, ZB1 + SW, 0.072);
+    // road markings: dashed centre lines, crosswalks, stop lines, parking bays
+    var x, z, i, k;
+    for (x = -FAR; x < FAR + W; x += 4) {
+      if (x > XC0 - 1 && x < XC1 + 1 || x > XR0 - 1 && x < XR1 + 1) continue;
+      lb.box(x, -0.01, (RZ0 + RZ1) / 2, 2, 0.012, 0.14, 0xf0d050); lb.box(x, -0.01, (ZB0 + ZB1) / 2, 2, 0.012, 0.14, 0xf0d050);
+    }
+    for (z = -FAR; z < FAR; z += 4) {
+      if (z > ZB0 - 1 && z < ZB1 + 1 || z > RZ0 - 1 && z < RZ1 + 1) continue;
+      lb.box((XC0 + XC1) / 2, -0.01, z, 0.14, 0.012, 2, 0xf0d050); lb.box((XR0 + XR1) / 2, -0.01, z, 0.14, 0.012, 2, 0xf0d050);
+    }
+    function zebraX(xc, z0, z1) { for (var q = z0 + 0.3; q < z1 - 0.2; q += 0.75) lb.box(xc, -0.01, q, 2.2, 0.012, 0.42, 0xf4f4f4); }
+    function zebraZ(zc, x0, x1) { for (var q = x0 + 0.3; q < x1 - 0.2; q += 0.75) lb.box(q, -0.01, zc, 0.42, 0.012, 2.2, 0xf4f4f4); }
+    [[XC0, XC1], [XR0, XR1]].forEach(function (xr) {
+      zebraX(xr[0] - 1.4, RZ0, RZ1); zebraX(xr[1] + 1.4, RZ0, RZ1); zebraX(xr[0] - 1.4, ZB0, ZB1); zebraX(xr[1] + 1.4, ZB0, ZB1);
+      zebraZ(RZ0 - 1.4, xr[0], xr[1]); zebraZ(RZ1 + 1.4, xr[0], xr[1]); zebraZ(ZB1 + 1.4, xr[0], xr[1]); zebraZ(ZB0 - 1.4, xr[0], xr[1]);
+    });
+    zebraX(W / 2 - 4, RZ0, RZ1); // mid-block crossing in front of the store
     R.bays = [];
     var bayW = 1.35 * TS, rows = S.tier >= 3 ? 2 : 1;
     for (var r = 0; r < rows; r++) {
       var bz = D + (r === 0 ? 2.1 : 4.8) * TS;
       for (var bx = -5 * TS; bx < W + 5 * TS - bayW; bx += bayW) {
         if (bx + bayW > W / 2 - 2.4 * TS && bx < W / 2 + 2.4 * TS) continue; // walkway to the door
-        lb.box(bx, 0, bz, 0.08, 0.01, 2.3, 0xffffff);
+        lb.box(bx, -0.016, bz, 0.08, 0.012, 2.3, 0xffffff);
         R.bays.push([bx + bayW / 2, bz]);
       }
     }
-    // zebra walkway
-    for (var zz = D + 0.4; zz < PZ - 0.3; zz += 0.6) lb.box(W / 2, 0, zz, 2.6 * TS, 0.012, 0.3, 0xf4f4f4);
-    lb.box(W / 2, 0, PZ, 300, 0.14, 0.2, 0x9a9a92); // curb
-    worldGroup.add(lb.mesh());
-    // walls
+    for (var zz = D + 0.4; zz < PZ - 0.3; zz += 0.6) lb.box(W / 2, -0.016, zz, 2.6 * TS, 0.012, 0.3, 0xf4f4f4);
+    // accessible bays + arrows painted blue near the door
+    lb.box(W / 2 - 3 * TS, -0.015, D + 2.1 * TS, 1.6, 0.012, 1.6, 0x2f6fd0);
+    // curbs
+    function curbX(zc, x0, x1) { plain.box((x0 + x1) / 2, -0.02, zc, x1 - x0, 0.11, 0.16, 0x9a9a92); }
+    function curbZ(xc, z0, z1) { plain.box(xc, -0.02, (z0 + z1) / 2, 0.16, 0.11, z1 - z0, 0x9a9a92); }
+    [[-FAR, XC0], [XC1, XR0], [XR1, FAR + W]].forEach(function (rr) { curbX(RZ0, rr[0], rr[1]); curbX(RZ1, rr[0], rr[1]); curbX(ZB1, rr[0], rr[1]); curbX(ZB0, rr[0], rr[1]); });
+    [[-FAR, ZB0], [ZB1, RZ0], [RZ1, FAR]].forEach(function (rr) { curbZ(XC0, rr[0], rr[1]); curbZ(XC1, rr[0], rr[1]); curbZ(XR0, rr[0], rr[1]); curbZ(XR1, rr[0], rr[1]); });
+    plain.box(W / 2, -0.02, PZ, W + 12 * TS, 0.11, 0.16, 0x9a9a92); // lot edge curb
+
+    // ----- vegetation helpers -----
+    var LEAF = [0x3e8a3a, 0x4f9c3e, 0x5aa648, 0x377a36, 0x6aae4a, 0x2f6e34];
+    var treeN = 0, treeMax = hi ? 480 : det ? 280 : 110;
+    function tree(x, z, s, kind) {
+      if (treeN++ > treeMax) return;
+      s = s || 1;
+      if (kind === 'pine') {
+        plain.cyl(x, 0, z, 0.13 * s, 0.9 * s, 0x5a3e26, true);
+        for (var q = 0; q < 3; q++) plain.add(geos().cone8, x, (0.7 + q * 0.75) * s + 0.75 * s, z, q % 2 ? 0x2f6e3a : 0x3a7e44, rnd() * 3, (1.9 - q * 0.45) * s, 1.5 * s, (1.9 - q * 0.45) * s);
+        return;
+      }
+      plain.cyl(x, 0, z, 0.14 * s, 1.7 * s, 0x6a4a2a, true);
+      var c0 = LEAF[(rnd() * LEAF.length) | 0];
+      plain.dod(x, 2.35 * s, z, 1.05 * s, c0, 0.9 * s, rnd() * 3);
+      if (!det || (!hi && Math.abs(x - W / 2) + Math.abs(z - D / 2) > 110)) return;
+      for (var q2 = 0; q2 < 3; q2++) { var a = rnd() * 6.3; plain.dod(x + Math.cos(a) * 0.6 * s, (2.0 + rnd() * 0.7) * s, z + Math.sin(a) * 0.6 * s, (0.6 + rnd() * 0.25) * s, shade(c0, (rnd() - 0.5) * 0.25), (0.55 + rnd() * 0.2) * s, rnd() * 3); }
+    }
+    function bush(x, z, s) { s = s || 1; var c0 = LEAF[(rnd() * LEAF.length) | 0]; plain.dod(x, 0.35 * s, z, 0.5 * s, c0, 0.38 * s, rnd() * 3); if (det) plain.dod(x + 0.35 * s, 0.3 * s, z + 0.1, 0.36 * s, shade(c0, 0.1), 0.3 * s, rnd() * 3); }
+    function hedge(x0, z0, x1, z1) { var c0 = 0x3a7e3a; plain.box((x0 + x1) / 2, 0, (z0 + z1) / 2, Math.max(0.5, x1 - x0), 0.85, Math.max(0.5, z1 - z0), c0); plain.box((x0 + x1) / 2, 0.85, (z0 + z1) / 2, Math.max(0.5, x1 - x0) - 0.1, 0.12, Math.max(0.5, z1 - z0) - 0.1, 0x4a9a44); }
+    function flowers(x0, z0, x1, z1) {
+      plain.box((x0 + x1) / 2, 0, (z0 + z1) / 2, x1 - x0, 0.25, z1 - z0, 0x6a4a32);
+      if (!det) return;
+      var fc = [0xff5a7a, 0xffd84a, 0xffffff, 0xb07aff, 0xff8a3a];
+      for (var q = 0; q < Math.min(14, (x1 - x0) * (z1 - z0) * (hi ? 2 : 1.2)); q++) plain.dod(x0 + 0.15 + rnd() * (x1 - x0 - 0.3), 0.32, z0 + 0.15 + rnd() * (z1 - z0 - 0.3), 0.11, fc[q % fc.length]);
+    }
+    function fence(x0, z0, x1, z1, col) {
+      col = col || 0xf4f4f0; var horiz = Math.abs(z1 - z0) < Math.abs(x1 - x0), len = horiz ? x1 - x0 : z1 - z0;
+      if (horiz) { plain.box((x0 + x1) / 2, 0.55, z0, len, 0.08, 0.05, col); plain.box((x0 + x1) / 2, 0.25, z0, len, 0.08, 0.05, col); }
+      else { plain.box(x0, 0.55, (z0 + z1) / 2, 0.05, 0.08, len, col); plain.box(x0, 0.25, (z0 + z1) / 2, 0.05, 0.08, len, col); }
+      if (!det) return;
+      for (var q = 0; q <= len; q += hi ? 0.45 : 0.9) { if (horiz) plain.box(x0 + q, 0, z0, 0.08, 0.85, 0.05, col); else plain.box(x0, 0, z0 + q, 0.05, 0.85, 0.08, col); }
+    }
+    function lamp(x, z, ang) {
+      plain.cyl(x, 0, z, 0.07, 4.2, 0x3a3d42, true); plain.cyl(x, 0, z, 0.14, 0.4, 0x3a3d42, true);
+      var dx = Math.sin(ang) * 0.7, dz = Math.cos(ang) * 0.7;
+      plain.box(x + dx / 2, 4.1, z + dz / 2, Math.abs(dx) + 0.1, 0.07, Math.abs(dz) + 0.1, 0x3a3d42);
+      plain.box(x + dx, 3.95, z + dz, 0.45, 0.14, 0.45, 0x2a2d32);
+      glow.box(x + dx, 3.87, z + dz, 0.34, 0.06, 0.34, 0xfff2c0);
+    }
+    function hydrant(x, z) { plain.cyl(x, 0.07, z, 0.12, 0.5, 0xd8322a); plain.sph(x, 0.6, z, 0.12, 0xd8322a); plain.add(geos().cyl, x, 0.38, z, 0xb02a22, 0, 0.12, 0.38, 0.12, 0, Math.PI / 2); }
+    function bin(x, z) { plain.cyl(x, 0.07, z, 0.24, 0.8, 0x3a5a3a); plain.cyl(x, 0.85, z, 0.26, 0.06, 0x2a3a2a); }
+    function benchAt(x, z, ry) {
+      var b2 = new Builder(); b2.box(0, 0.42, 0, 1.6, 0.07, 0.45, 0xb98a5a); b2.box(0, 0.5, -0.22, 1.6, 0.42, 0.06, 0xa07448);
+      b2.box(-0.7, 0.07, 0, 0.08, 0.38, 0.45, 0x333333); b2.box(0.7, 0.07, 0, 0.08, 0.38, 0.45, 0x333333);
+      bakeInto(plain, b2, x, z, ry || 0);
+    }
+    function trafficLight(x, z, ang) {
+      plain.cyl(x, 0.07, z, 0.08, 3.4, 0x2a2d32);
+      var dx = Math.sin(ang), dz = Math.cos(ang);
+      plain.box(x + dx * 1.2, 3.35, z + dz * 1.2, Math.abs(dx) * 2.4 + 0.1, 0.1, Math.abs(dz) * 2.4 + 0.1, 0x2a2d32);
+      plain.box(x + dx * 2.2, 2.65, z + dz * 2.2, 0.36, 0.95, 0.36, 0x1e2024);
+      var lc = [0xff3a2a, 0xffc020, 0x30e070];
+      var on = Math.abs((x * 7 + z * 3) | 0) % 2 ? 0 : 2;
+      for (var q = 0; q < 3; q++) glow.box(x + dx * 2.2, 3.3 - q * 0.29, z + dz * 2.2, 0.2, 0.2, 0.2, q === on ? lc[q] : 0x2a2a2a);
+    }
+    // ----- buildings -----
+    var BCOL = [0xc87a5a, 0xd8b890, 0xa8b8c8, 0xe8d8b8, 0xb8c8a8, 0xd0a0a0, 0xc8c0d8, 0xe0c8a0, 0x9a8a7a];
+    var AWN = [0xd23a3a, 0x2f8f5a, 0x3a6ab0, 0xe0a020, 0x8a4ab0, 0x2a2a2a];
+    var nameI = (S.id * 5 + S.tier) % SHOP_NAMES.length;
+    function signQuad(cx, cy, zf, w, h, dir, idx) {
+      var v0 = 1 - (idx + 1) / SHOP_NAMES.length, v1 = 1 - idx / SHOP_NAMES.length;
+      var x0 = cx - w / 2 * dir, x1 = cx + w / 2 * dir; // front faces dir*z: keep text readable
+      var P = [x0, cy - h / 2, zf, x1, cy - h / 2, zf, x1, cy + h / 2, zf, x0, cy - h / 2, zf, x1, cy + h / 2, zf, x0, cy + h / 2, zf];
+      var UV = [0, v0, 1, v0, 1, v1, 0, v0, 1, v1, 0, v1];
+      if (dir < 0) { // keep counter-clockwise winding seen from -z
+        P = [x0, cy - h / 2, zf, x1, cy - h / 2, zf, x1, cy + h / 2, zf, x0, cy - h / 2, zf, x1, cy + h / 2, zf, x0, cy + h / 2, zf];
+      }
+      for (var q = 0; q < 18; q++) signQ.pos.push(P[q]);
+      for (q = 0; q < 12; q++) signQ.uv.push(UV[q]);
+      for (q = 0; q < 6; q++) signQ.nor.push(0, 0, dir);
+    }
+    // a shop row building: front on z = zf facing dir (+1 = +z, -1 = -z)
+    function shop(x0, x1, zf, dir, depth, floors) {
+      var w = x1 - x0, cx = (x0 + x1) / 2, cz = zf - dir * depth / 2, H1 = 3.6, H = H1 + (floors - 1) * 3.2;
+      var col = BCOL[(rnd() * BCOL.length) | 0], col2 = BCOL[(rnd() * BCOL.length) | 0], brick = rnd() < 0.5;
+      (brick ? brickB : stuB).box(cx, 0, cz, w, H1, depth, brick ? 0xb8644a : col);
+      if (floors > 1) facB.box(cx, H1, cz, w, H - H1, depth, brick && rnd() < 0.5 ? 0xb8644a : col2);
+      if (floors > 1 && det) winB.box(cx, H1 + 0.02, cz, w + 0.04, H - H1 - 0.1, depth + 0.04, 0xffffff);
+      grvB.box(cx, H, cz, w - 0.2, 0.04, depth - 0.2, 0x9a9a94);
+      var trim = shade(floors > 1 ? col2 : col, -0.3);
+      plain.box(cx, H, zf - dir * 0.12, w + 0.1, 0.55, 0.24, trim); plain.box(cx, H, zf - dir * (depth - 0.12), w + 0.1, 0.55, 0.24, trim);
+      plain.box(x0 + 0.12, H, cz, 0.24, 0.55, depth, trim); plain.box(x1 - 0.12, H, cz, 0.24, 0.55, depth, trim);
+      plain.box(cx, H1 - 0.18, zf + dir * 0.05, w + 0.06, 0.24, 0.12, trim); // floor band
+      // shopfront: big windows, door, sign and awning
+      var fz = zf + dir * 0.04;
+      plain.box(cx, 0, fz, w - 0.6, 0.5, 0.1, shade(col, -0.35));
+      plain.box(cx, 0.5, fz, w - 0.8, 2.1, 0.06, 0x2c3a4c);
+      for (var m = x0 + 0.4; m <= x1 - 0.3; m += 1.6) plain.box(Math.min(m, x1 - 0.45), 0.5, fz + dir * 0.03, 0.08, 2.1, 0.06, 0xd8dde2);
+      plain.box(cx, 2.6, fz + dir * 0.03, w - 0.7, 0.08, 0.06, 0xd8dde2);
+      plain.box(cx + w * 0.22, 0, fz + dir * 0.05, 1.0, 2.25, 0.06, 0x6a4a32); plain.box(cx + w * 0.22, 0.9, fz + dir * 0.09, 0.06, 0.25, 0.04, 0xd8c070);
+      var nm = nameI++ % SHOP_NAMES.length, sw = Math.min(w - 1.2, 4.6);
+      signQuad(cx, 3.05, zf + dir * 0.09, sw, 0.6, dir, nm);
+      plain.box(cx, 2.73, zf + dir * 0.06, sw + 0.2, 0.66, 0.06, 0x2a2a2a);
+      if (det) { // striped awning sloping down and out
+        var ac = AWN[(rnd() * AWN.length) | 0], nst = Math.max(3, Math.round(w / 0.7));
+        for (var st = 0; st < nst; st++) plain.box(x0 + 0.3 + (st + 0.5) * (w - 0.6) / nst, 2.15, zf + dir * 0.7, (w - 0.6) / nst + 0.01, 0.06, 1.45, st % 2 ? 0xf4f4f0 : ac, 0, dir * 0.32);
+        plain.box(cx, 1.95, zf + dir * 1.38, w - 0.6, 0.22, 0.04, ac);
+      }
+      // roof clutter
+      if (det) {
+        var nac = 1 + ((rnd() * 3) | 0);
+        for (var q = 0; q < nac; q++) { var ax = x0 + 1 + rnd() * (w - 2), az = cz + (rnd() - 0.5) * (depth - 2); plain.box(ax, H, az, 1.1, 0.7, 0.9, 0xb8bcc0); plain.cyl(ax, H + 0.7, az, 0.3, 0.06, 0x555a60); }
+        if (floors >= 3 && rnd() < 0.5) { var tx = x0 + 1.5 + rnd() * (w - 3); plain.cyl(tx, H + 0.55, cz, 0.9, 1.6, 0x8a6a4a); plain.cone(tx, H + 2.15, cz, 1.0, 0.6, 0x5a4a3a); for (var lg = 0; lg < 4; lg++) plain.cyl(tx + (lg % 2 ? 0.6 : -0.6), H, cz + (lg < 2 ? 0.6 : -0.6), 0.05, 0.6, 0x555555); }
+      }
+      // night glow behind the shop window
+      if (det) houseGlow.box(cx, 0.55, zf - dir * 0.06, w - 0.9, 2.0, 0.04, 0xffe0a0);
+    }
+    function house(cx, zf, dir, w, d) {
+      var cz = zf - dir * d / 2, col = [0xf2e6c8, 0xd8e4ee, 0xe8d0c8, 0xdcead0, 0xf0f0f0, 0xe6dcf0, 0xf4dcb0][(rnd() * 7) | 0];
+      var rc = [0x7a3a2a, 0x4a4e58, 0x5a4a3a, 0x3a4a5a, 0x8a5a3a][(rnd() * 5) | 0], two = rnd() < 0.35, Hh = two ? 5.4 : 2.9;
+      plain.box(cx, 0, cz, w + 0.2, 0.35, d + 0.2, 0x9a948a);
+      sideB.box(cx, 0.35, cz, w, Hh - 0.35, d, col);
+      roofB.roof(cx, Hh, cz, w + 0.7, 1.7 + w * 0.05, d + 0.7, rc, Math.PI / 2 * (w > d ? 0 : 1) * 0);
+      plain.box(cx, Hh - 0.08, cz, w + 0.72, 0.12, d + 0.72, shade(rc, -0.2));
+      if (det && rnd() < 0.7) brickB.box(cx + w * 0.28, Hh + 0.3, cz, 0.55, 1.7, 0.55, 0xa8583e);
+      var fz = zf + dir * 0.02;
+      plain.box(cx - w * 0.15, 0.35, fz, 0.95, 2.05, 0.08, [0x8a3a2a, 0x2a4a6a, 0x3a5a3a, 0x6a4a32][(rnd() * 4) | 0]);
+      plain.box(cx - w * 0.15, 0.0, zf + dir * 0.55, 1.6, 0.35, 1.0, 0xb0aaa0);
+      var floorsY = two ? [1.0, 3.6] : [1.0];
+      floorsY.forEach(function (wy, fi) {
+        [cx + w * 0.22, fi ? cx - w * 0.2 : null].forEach(function (wxp) {
+          if (wxp === null) return;
+          plain.box(wxp, wy - 0.06, fz, 1.3, 1.3, 0.06, 0xf8f8f8); plain.box(wxp, wy, fz + dir * 0.02, 1.1, 1.15, 0.06, 0x3a4a5e);
+          plain.box(wxp, wy + 0.53, fz + dir * 0.04, 0.05, 1.1, 0.06, 0xf8f8f8); plain.box(wxp, wy + 0.53, fz + dir * 0.04, 1.1, 0.05, 0.06, 0xf8f8f8);
+          if (det) houseGlow.box(wxp, wy, zf - dir * 0.03, 1.08, 1.12, 0.03, 0xffd890);
+        });
+      });
+      // side windows
+      [-1, 1].forEach(function (sx) { plain.box(cx + sx * (w / 2 + 0.02), 1.0, cz, 0.06, 1.1, 1.1, 0x3a4a5e); plain.box(cx + sx * (w / 2 + 0.01), 0.94, cz, 0.06, 1.24, 1.26, 0xf8f8f8); });
+      // yard: path, fence or hedge, mailbox, trees
+      flat(swB, cx - w * 0.15 - 0.5, Math.min(zf, zf + dir * 3.6), cx - w * 0.15 + 0.5, Math.max(zf, zf + dir * 3.6), 0.02);
+      if (rnd() < 0.5) { fence(cx - w / 2 - 1, zf + dir * 3.5, cx - w * 0.15 - 0.6, zf + dir * 3.5); fence(cx - w * 0.15 + 0.6, zf + dir * 3.5, cx + w / 2 + 1, zf + dir * 3.5); }
+      else { hedge(cx - w / 2 - 1, zf + dir * 3.3, cx - w * 0.15 - 0.7, zf + dir * 3.7); hedge(cx - w * 0.15 + 0.7, zf + dir * 3.3, cx + w / 2 + 1, zf + dir * 3.7); }
+      plain.cyl(cx - w * 0.15 + 0.9, 0, zf + dir * 3.2, 0.04, 1.0, 0x555555); plain.box(cx - w * 0.15 + 0.9, 1.0, zf + dir * 3.2, 0.25, 0.25, 0.45, [0x2a4a8a, 0x8a2a2a, 0x2a2a2a][(rnd() * 3) | 0]);
+      if (rnd() < 0.8) tree(cx + w / 2 + 1.2, zf + dir * 1.6, 0.85 + rnd() * 0.4, rnd() < 0.25 ? 'pine' : 'oak');
+      if (rnd() < 0.6) bush(cx + w * 0.3, zf + dir * 0.9, 0.8);
+      if (rnd() < 0.6) bush(cx - w * 0.38, zf + dir * 0.9, 0.7);
+      if (det && rnd() < 0.5) flowers(cx + w * 0.05, zf + dir * 1.9 - 0.35, cx + w * 0.4, zf + dir * 1.9 + 0.35);
+      // back yard trees and fence
+      if (det) { fence(cx - w / 2 - 1, zf - dir * (d + 6), cx + w / 2 + 1, zf - dir * (d + 6), 0xb89a72); if (rnd() < 0.7) tree(cx + (rnd() - 0.5) * w, zf - dir * (d + 3.5), 1 + rnd() * 0.5, rnd() < 0.3 ? 'pine' : 'oak'); }
+      // driveway with a parked car
+      if (rnd() < 0.55) { var dxw = cx + w / 2 + 2.6; flat(asB, dxw - 1.3, Math.min(zf, zf + dir * 4), dxw + 1.3, Math.max(zf, zf + dir * 4) , 0.02); if (rnd() < 0.7) streetCars.push({ x: dxw, z: zf + dir * 1.2, ang: 0, col: carCol(), t: (rnd() * 3) | 0 }); }
+    }
+    function park(x0, z0, x1, z1) {
+      flat(swB, (x0 + x1) / 2 - 1, z0, (x0 + x1) / 2 + 1, z1, 0.02); flat(swB, x0, (z0 + z1) / 2 - 1, x1, (z0 + z1) / 2 + 1, 0.02);
+      var cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+      plain.cyl(cx, 0, cz, 2.2, 0.45, 0xd8d2c8); plain.cyl(cx, 0.45, cz, 0.18, 0.9, 0xd8d2c8); plain.cyl(cx, 1.3, cz, 0.7, 0.12, 0xd8d2c8);
+      var wt = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 2.0, 0.05, 20), waterMat); wt.position.set(cx, 0.42, cz); worldGroup.add(wt);
+      for (var q = 0; q < 4; q++) benchAt(cx + [3.5, -3.5, 0, 0][q], cz + [0, 0, 3.5, -3.5][q], [-Math.PI / 2, Math.PI / 2, Math.PI, 0][q]);
+      // playground: slide and swings
+      var px = x0 + 4, pz = z0 + 4;
+      flat(asB, px - 2.6, pz - 2.6, px + 2.6, pz + 2.6, 0.02);
+      plain.box(px, 0, pz, 1.2, 1.4, 1.2, 0xf2a33a); plain.box(px, 1.4, pz, 1.4, 0.12, 1.4, 0x3a8fd6);
+      plain.box(px + 1.4, 0.6, pz, 2.4, 0.08, 0.7, 0xd23a3a, 0, -0.5);
+      plain.box(px - 1.2, 0, pz + 1.6, 0.1, 2.2, 0.1, 0x3a5a8a); plain.box(px - 1.2, 0, pz - 0.6, 0.1, 2.2, 0.1, 0x3a5a8a); plain.box(px - 1.2, 2.2, pz + 0.5, 0.12, 0.12, 2.3, 0x3a5a8a);
+      plain.box(px - 1.2, 0.5, pz + 0.9, 0.3, 0.05, 0.4, 0x333333); plain.box(px - 1.2, 0.5, pz + 0.1, 0.3, 0.05, 0.4, 0x333333);
+      for (q = 0; q < 10; q++) { var a = q / 10 * Math.PI * 2; tree(cx + Math.cos(a) * (Math.min(x1 - x0, z1 - z0) / 2 - 2), cz + Math.sin(a) * (Math.min(x1 - x0, z1 - z0) / 2 - 2), 1 + rnd() * 0.5, q % 3 ? 'oak' : 'pine'); }
+      flowers(cx - 4, cz - 4.8, cx + 4, cz - 4.1);
+    }
+    function carCol() { return [0xd03a3a, 0x3a7ad0, 0xf0f0f0, 0x2a2a2a, 0xe0c040, 0x40a060, 0x9a5ac0, 0xff8a3a, 0x8a9aa8, 0x5a2a2a][(rnd() * 10) | 0]; }
+
+    // shop rows facing the main road (store side), left and right of the store's lot
+    function shopRow(xa, xb, zf, dir, depthMax, parkAt) {
+      var xx = xa;
+      while (xx < xb - 6) {
+        var w = Math.min(xb - xx, 7 + rnd() * 6), fl = 1 + ((rnd() * (S.tier >= 3 ? 4 : 3)) | 0);
+        if (parkAt && xx < parkAt[1] && xx + w > parkAt[0]) { park(parkAt[0], dir > 0 ? zf - 24 : zf + 1, parkAt[1], dir > 0 ? zf - 1 : zf + 24); xx = parkAt[1] + 0.5; continue; }
+        shop(xx, xx + w, zf, dir, 9 + rnd() * Math.max(0, depthMax - 9), fl);
+        if (det && rnd() < 0.5) { var gap = 1.2 + rnd() * 1.5; tree(xx + w + gap / 2, zf - dir * 2, 0.8, 'oak'); xx += gap; }
+        xx += w + 0.05;
+      }
+    }
+    shopRow(-FAR * 0.32, XC0 - SW - 0.5, PZ, 1, 14);
+    shopRow(W + 6 * TS + 2, XR0 - SW - 0.5, PZ, 1, 14);
+    shopRow(XR1 + SW + 0.5, W + FAR * 0.35, PZ, 1, 14);
+    // across the main road: shops and a park opposite the store
+    shopRow(-FAR * 0.32, XC0 - SW - 0.5, OZ, -1, 14);
+    shopRow(XC1 + SW + 0.5, XR0 - SW - 0.5, OZ, -1, 14, [W / 2 - 13, W / 2 + 13]);
+    shopRow(XR1 + SW + 0.5, W + FAR * 0.35, OZ, -1, 14);
+    // houses behind the shops across the road and behind the store (across the back road)
+    function houseRow(xa, xb, zf, dir) { for (var hx = xa; hx < xb - 6; hx += 13 + rnd() * 3) house(hx + 4.5, zf, dir, 6.5 + rnd() * 2.5, 6.5 + rnd() * 2); }
+    houseRow(-FAR * 0.3, XC0 - SW - 1, ZB0 - SW - 4, 1);
+    houseRow(XC1 + SW + 1, XR0 - SW - 1, ZB0 - SW - 4, 1);
+    houseRow(XR1 + SW + 1, W + FAR * 0.3, ZB0 - SW - 4, 1);
+    if (det) { // second row facing away, plus woods beyond
+      houseRow(-FAR * 0.25, XC0 - 3, ZB0 - SW - 30, 1);
+      houseRow(XC1 + 3, XR0 - 3, ZB0 - SW - 30, 1);
+      houseRow(XR1 + 3, W + FAR * 0.25, ZB0 - SW - 30, 1);
+      houseRow(-FAR * 0.25, XC0 - 3, OZ + 28, -1);
+      houseRow(XC1 + 3, XR0 - 3, OZ + 28, -1);
+      houseRow(XR1 + 3, W + FAR * 0.25, OZ + 28, -1);
+    }
+    // strip of land between the store and the back road: grass, hedge and trees
+    hedge(-6 * TS + 0.5, ZB1 + SW + 0.3, W - 0.2, ZB1 + SW + 0.9);
+    for (x = -5 * TS; x < W - 1; x += 3.2) tree(x, ZB1 + SW + 2.4, 0.8 + rnd() * 0.3, rnd() < 0.3 ? 'pine' : 'oak');
+    // green islands at the ends of the parking lot
+    [-6 * TS + 1.2, W + 6 * TS - 1.2].forEach(function (ix) {
+      plain.box(ix, -0.02, (D + PZ) / 2, 2.0, 0.14, LOT - 1.2, 0x9a9a92); flat(swB, ix - 0.9, D + 0.7, ix + 0.9, PZ - 0.7, 0.13);
+      plain.box(ix, 0.12, (D + PZ) / 2, 1.7, 0.04, LOT - 1.5, 0x4f9a3e);
+      tree(ix, (D + PZ) / 2, 1.0, 'oak'); bush(ix, D + 1.4, 0.8); bush(ix, PZ - 1.4, 0.8);
+    });
+    // woods and hills far out
+    var nW = hi ? 160 : det ? 90 : 30;
+    for (i = 0; i < nW; i++) {
+      var tx = W / 2 + (rnd() - 0.5) * 420, tz = rnd() < 0.5 ? ZB0 - 50 - rnd() * 110 : OZ + 46 + rnd() * 110;
+      if (rnd() < 0.3) { tz = D / 2 + (rnd() - 0.5) * 300; tx = rnd() < 0.5 ? -FAR * 0.33 - 6 - rnd() * 90 : W + FAR * 0.36 + 6 + rnd() * 90; }
+      if (Math.abs(tz - (RZ0 + RZ1) / 2) < 9 || Math.abs(tz - (ZB0 + ZB1) / 2) < 9 || Math.abs(tx - (XC0 + XC1) / 2) < 9 || Math.abs(tx - (XR0 + XR1) / 2) < 9) continue;
+      tree(tx, tz, 1.2 + rnd() * 0.8, rnd() < 0.45 ? 'pine' : 'oak');
+    }
+    var hill = new Builder();
+    for (i = 0; i < 34; i++) {
+      var ha = i / 34 * Math.PI * 2 + rnd() * 0.15, hr = 280 + rnd() * 70, hx2 = W / 2 + Math.cos(ha) * hr, hz2 = D / 2 + Math.sin(ha) * hr;
+      var hs = 45 + rnd() * 55;
+      hill.add(geos().sph, hx2, 0, hz2, [0x5a8a4a, 0x4a7a46, 0x6a9a58, 0x557e5e][i % 4], rnd() * 3, hs * 2.2, (14 + rnd() * 34) * 2, hs * 1.6);
+    }
+    var hm = hill.mesh(); hm.castShadow = hm.receiveShadow = false; worldGroup.add(hm);
+    // street lamps, hydrants, bins along the roads
+    for (x = -90; x < W + 100; x += 10) {
+      if (Math.abs(x - (XC0 + XC1) / 2) < 6 || Math.abs(x - (XR0 + XR1) / 2) < 6) continue;
+      lamp(x, RZ0 - 0.5, Math.PI); lamp(x + 5, RZ1 + 0.5, 0);
+      if (det) { lamp(x + 2.5, ZB1 + 0.5, Math.PI); }
+      if (det && ((x / 10) | 0) % 3 === 0) { hydrant(x + 2, RZ0 - 0.4); bin(x + 7.5, RZ1 + 0.6); }
+      if (det && ((x / 10) | 0) % 2 === 0 && (x < -8 || x > W + 8)) tree(x + 5, PZ + 1.5, 0.9, 'oak');
+      if (det && ((x / 10) | 0) % 2 === 1) tree(x, OZ - 1.0, 0.9, 'oak');
+    }
+    for (z = -60; z < OZ + 60; z += 10) {
+      if (Math.abs(z - (RZ0 + RZ1) / 2) < 6 || Math.abs(z - (ZB0 + ZB1) / 2) < 6) continue;
+      lamp(XC0 - 0.5, z, -Math.PI / 2); lamp(XR1 + 0.5, z + 5, Math.PI / 2);
+      if (det) { lamp(XC1 + 0.5, z + 5, Math.PI / 2); lamp(XR0 - 0.5, z, -Math.PI / 2); }
+    }
+    // traffic lights at the four crossings
+    [[XC0, XC1], [XR0, XR1]].forEach(function (xr) {
+      [[RZ0, RZ1], [ZB0, ZB1]].forEach(function (zr) {
+        trafficLight(xr[0] - 0.6, zr[1] + 0.6, Math.PI / 2); trafficLight(xr[1] + 0.6, zr[0] - 0.6, -Math.PI / 2);
+      });
+    });
+    // bus stop across from the store
+    var bsx = W / 2 + 15;
+    plain.box(bsx, 0.07, OZ - 0.6, 3.2, 0.08, 1.4, 0x555a60);
+    plain.box(bsx, 2.35, OZ - 0.75, 3.4, 0.1, 1.6, 0x3a3d42);
+    plain.box(bsx - 1.55, 0.07, OZ - 0.75, 0.08, 2.3, 0.08, 0x3a3d42); plain.box(bsx + 1.55, 0.07, OZ - 0.75, 0.08, 2.3, 0.08, 0x3a3d42);
+    plain.box(bsx, 0.6, OZ - 0.08, 3.1, 1.75, 0.04, 0xbfe6f6); plain.box(bsx + 1.56, 0.6, OZ - 0.75, 0.04, 1.6, 1.2, 0xf2a33a);
+    benchAt(bsx, OZ - 0.55, Math.PI);
+    plain.cyl(bsx - 2.4, 0.07, OZ - 1.6, 0.04, 2.6, 0x8a8a8a); plain.box(bsx - 2.4, 2.4, OZ - 1.6, 0.5, 0.5, 0.05, 0x2a6ab0);
+    // parked cars along the back road and the far curb
+    for (x = -60; x < W + 70; x += 5.5 + rnd() * 6) {
+      if (Math.abs(x - (XC0 + XC1) / 2) < 7 || Math.abs(x - (XR0 + XR1) / 2) < 7 || (x > W - 1 && x < W + 10)) continue;
+      if (rnd() < 0.45) streetCars.push({ x: x, z: ZB0 + 1.1, ang: rnd() < 0.5 ? 0 : Math.PI, col: carCol(), t: (rnd() * 3) | 0 });
+    }
+
+    // ----- the store building -----
     var WALL_H = 2.8, wt = 0.18, wallCol = T.wall, trim = T.roof;
     var door = Grid.doorTiles(S), dx0 = door[0][0] * TS, dx1 = (door[1][0] + 1) * TS;
     var bdX = Grid.backDoor(S)[0];
+    var brickMat = texMat('brick');
     function addWall(side, x0, z0, x1, z1, gaps, windows) {
-      var grp = new THREE.Group(), b = new Builder(), horiz = Math.abs(z1 - z0) < 0.01;
+      var grp = new THREE.Group(), b = new Builder(), sk = new Builder(1 / 1.7, 1 / 1.7), horiz = Math.abs(z1 - z0) < 0.01;
       var len = horiz ? x1 - x0 : z1 - z0, segs = [[0, len]];
+      var ox = side === 'l' ? -1 : side === 'r' ? 1 : 0, oz = side === 'f' ? 1 : side === 'b' ? -1 : 0, so = wt / 2 + 0.012, skc = [0, 0xb86448, 0xa8a8a2, 0xc07a52, 0x9a8a80, 0xb86448][S.tier];
       if (gaps) { segs = []; var s0 = 0; gaps.forEach(function (gp) { if (gp[0] > s0) segs.push([s0, gp[0]]); s0 = gp[1]; }); if (s0 < len) segs.push([s0, len]); }
       segs.forEach(function (sg) {
         var a = sg[0], c = sg[1], mid = (a + c) / 2, l = c - a;
         if (horiz) {
-          if (windows) { b.box(x0 + mid, 0, z0, l, 0.6, wt, wallCol); b.box(x0 + mid, 2.2, z0, l, WALL_H - 2.2, wt, wallCol); for (var p = a; p <= c + 0.01; p += 1.5) b.box(x0 + Math.min(p, c - 0.04) + 0.02, 0.6, z0, 0.08, 1.6, wt + 0.02, 0x8a949e); }
-          else b.box(x0 + mid, 0, z0, l, WALL_H, wt, wallCol);
-          b.box(x0 + mid, 0, z0, l + 0.01, 0.16, wt + 0.04, shade(wallCol, -0.25)); b.box(x0 + mid, WALL_H - 0.2, z0, l + 0.01, 0.22, wt + 0.05, trim);
+          if (windows) {
+            b.box(x0 + mid, 0, z0, l, 0.6, wt, wallCol); b.box(x0 + mid, 2.2, z0, l, WALL_H - 2.2, wt, wallCol);
+            for (var p = a; p <= c + 0.01; p += 1.5) b.box(x0 + Math.min(p, c - 0.04) + 0.02, 0.6, z0, 0.08, 1.6, wt + 0.03, 0x6a747e);
+            sk.box(x0 + mid, 0, z0 + oz * so, l, 0.6, 0.02, skc); sk.box(x0 + mid, 2.2, z0 + oz * so, l, WALL_H - 2.2, 0.02, skc);
+            b.box(x0 + mid, 0.56, z0 + oz * 0.12, l, 0.06, 0.12, 0xd8d8d0); // sill
+          } else {
+            b.box(x0 + mid, 0, z0, l, WALL_H, wt, wallCol);
+            sk.box(x0 + mid, 0, z0 + oz * so, l, WALL_H, 0.02, skc);
+          }
+          b.box(x0 + mid, 0, z0, l + 0.01, 0.16, wt + 0.04, shade(wallCol, -0.25)); b.box(x0 + mid, WALL_H - 0.2, z0, l + 0.01, 0.22, wt + 0.07, trim);
         } else {
-          b.box(x0, 0, z0 + mid, wt, WALL_H, l, wallCol); b.box(x0, 0, z0 + mid, wt + 0.04, 0.16, l + 0.01, shade(wallCol, -0.25)); b.box(x0, WALL_H - 0.2, z0 + mid, wt + 0.05, 0.22, l + 0.01, trim);
+          b.box(x0, 0, z0 + mid, wt, WALL_H, l, wallCol); b.box(x0, 0, z0 + mid, wt + 0.04, 0.16, l + 0.01, shade(wallCol, -0.25)); b.box(x0, WALL_H - 0.2, z0 + mid, wt + 0.07, 0.22, l + 0.01, trim);
+          sk.box(x0 + ox * so, 0, z0 + mid, 0.02, WALL_H - 0.2, l, skc);
         }
       });
       grp.add(b.mesh());
+      if (!sk.empty()) grp.add(sk.mesh(brickMat));
       if (windows) {
         var gw = new Builder();
         segs.forEach(function (sg) { gw.box(x0 + (sg[0] + sg[1]) / 2, 0.6, z0, sg[1] - sg[0], 1.6, 0.04, 0xcfefff); });
@@ -3033,68 +3716,72 @@ var R = (function () {
     addWall('b', 0, 0, W, 0, [[bdX * TS + 0.1, (bdX + 1) * TS - 0.1]]);
     addWall('l', 0, 0, 0, D);
     addWall('r', W, 0, W, D);
-    // stockroom outer walls (low) and loading dock door
-    var sb = new Builder();
+    // stockroom outer walls (low, brick outside), loading dock, dumpster
+    var sb = new Builder(), sbk = new Builder(1 / 1.7, 1 / 1.7);
     sb.box(W / 2, 0, -SR, W + 0.3, 2.2, 0.16, 0xd8d4cc); sb.box(-0.08, 0, -SR / 2, 0.16, 2.2, SR, 0xd8d4cc);
     sb.box(W + 0.08, 0, -SR / 2 - 0.8, 0.16, 2.2, SR - 1.6, 0xd8d4cc);
+    sbk.box(W / 2, 0, -SR - 0.09, W + 0.3, 2.2, 0.02, 0xa8a09a); sbk.box(-0.17, 0, -SR / 2, 0.02, 2.2, SR, 0xa8a09a);
     sb.box(W + 0.12, 2.0, -0.85, 0.2, 0.25, 1.6, 0xffd54f);
     sb.box(W + 0.5, 0, -0.85, 0.8, 0.5, 1.8, 0x777777); // dock
-    worldGroup.add(sb.mesh());
-    // entrance: automatic glass doors frame + awning
+    sb.box(W + 0.95, 0.35, -1.8, 0.1, 0.3, 0.3, 0x222222); sb.box(W + 0.95, 0.35, 0.1, 0.1, 0.3, 0.3, 0x222222); // bumpers
+    sb.box(W + 2.2, 0, -SR + 0.8, 1.9, 1.15, 1.1, 0x2f6e44); sb.box(W + 2.2, 1.15, -SR + 0.8, 2.0, 0.08, 1.2, 0x255a36); // dumpster
+    sb.box(-1.0, 0, -SR + 0.9, 1.2, 1.0, 1.0, 0x9aa0a6); sb.cyl(-1.0, 1.0, -SR + 0.9, 0.35, 0.08, 0x555a60); // AC unit
+    worldGroup.add(sb.mesh()); worldGroup.add(sbk.mesh(brickMat));
+    // entrance: automatic glass doors frame + striped canopy + planters
     var en = new Builder();
     en.box((dx0 + dx1) / 2, 2.2, D, dx1 - dx0 + 0.2, 0.6, wt + 0.1, trim);
     en.box(dx0, 0, D, 0.1, 2.2, wt + 0.06, 0x8a949e); en.box(dx1, 0, D, 0.1, 2.2, wt + 0.06, 0x8a949e);
-    for (var s = 0; s < 8; s++) en.box((dx0 + dx1) / 2 - 2 + s * 0.5 + 0.25, 2.5, D + 0.75, 0.5, 0.06, 1.5, s % 2 ? 0xffffff : trim);
+    for (var s = 0; s < 8; s++) en.box((dx0 + dx1) / 2 - 2 + s * 0.5 + 0.25, 2.5, D + 0.75, 0.5, 0.06, 1.5, s % 2 ? 0xffffff : trim, 0, 0.12);
+    en.box((dx0 + dx1) / 2 - 2.05, 0, D + 1.45, 0.08, 2.4, 0.08, 0x8a949e); en.box((dx0 + dx1) / 2 + 2.05, 0, D + 1.45, 0.08, 2.4, 0.08, 0x8a949e);
     en.box((dx0 + dx1) / 2, 0, D + 0.4, dx1 - dx0, 0.02, 0.6, 0x555a60); // mat
+    [dx0 - 1.1, dx1 + 1.1].forEach(function (px2) { en.box(px2, 0, D + 0.55, 0.9, 0.55, 0.9, 0x8a8a84); en.dod(px2, 0.85, D + 0.55, 0.45, 0x3e8a3a, 0.4); if (det) for (var f2 = 0; f2 < 5; f2++) en.dod(px2 + (f2 - 2) * 0.16, 0.62, D + 0.98, 0.08, [0xff5a7a, 0xffd84a, 0xffffff][f2 % 3]); });
+    // wall lamps either side of the entrance
+    [dx0 - 0.3, dx1 + 0.3].forEach(function (lx) { en.box(lx, 2.05, D + 0.15, 0.18, 0.3, 0.18, 0x2a2d32); glow.box(lx, 2.0, D + 0.15, 0.12, 0.06, 0.12, 0xfff2c0); });
+    // bike rack
+    for (var bk = 0; bk < 4; bk++) en.tor(dx1 + 2.2 + bk * 0.45, 0.4, D + 0.9, 0.4, 0x8a949e);
     front.add(en.mesh());
     // facade sign above the door
     signMat = new THREE.MeshBasicMaterial({ map: textTex(S.name, hex(trim), '#ffffff', 512, 128), toneMapped: false }); signMat._own = true;
     var fs = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(W - 0.5, 4.4), 1.1), signMat);
     fs.position.set((dx0 + dx1) / 2, WALL_H + 0.5, D + 0.12); front.add(fs);
+    var fsb = new Builder(); fsb.box((dx0 + dx1) / 2, WALL_H - 0.08, D + 0.06, Math.min(W - 0.5, 4.4) + 0.3, 1.36, 0.1, 0x2a2d32); front.add(fsb.mesh());
     // pylon sign at the lot entrance, bigger for bigger stores
     var py = new Builder(), px = -3.2 * TS, pz = PZ - 0.6, ph = 2.8 + S.tier * 0.6;
-    py.box(px, 0, pz, 0.35, ph, 0.35, 0x555a60);
+    py.box(px - 1.2, 0, pz, 0.3, ph, 0.3, 0x555a60); py.box(px + 1.2, 0, pz, 0.3, ph, 0.3, 0x555a60); py.box(px, 0, pz, 2.9, 0.5, 0.6, 0x8a8a84);
+    if (det) { py.dod(px - 0.8, 0.6, pz, 0.32, 0x3e8a3a); py.dod(px + 0.8, 0.6, pz, 0.32, 0x4a9a44); }
     worldGroup.add(py.mesh());
     var ps = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.0, 0.25), [new THREE.MeshLambertMaterial({ color: 0x333333 }), new THREE.MeshLambertMaterial({ color: 0x333333 }), new THREE.MeshLambertMaterial({ color: trim }), new THREE.MeshLambertMaterial({ color: trim }), signMat, signMat]);
     ps.position.set(px, ph + 0.5, pz); worldGroup.add(ps);
     var tierPlate = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.45), new THREE.MeshBasicMaterial({ map: textTex(T.ic + ' ' + T.n, '#1f2430', '#ffd54f', 256, 48), toneMapped: false }));
     tierPlate.material._own = true; tierPlate.position.set(px, ph - 0.2, pz + 0.14); worldGroup.add(tierPlate);
-    // lamps and trees along the sidewalk, cart return
-    var sl = new Builder(), tl = new Builder(), glow = new Builder();
-    for (var lx = -40; lx < W + 44; lx += 8) {
-      sl.cyl(lx, 0, PZ + 2.2 * TS, 0.06, 3.6, 0x3a3a3a); sl.box(lx, 3.55, PZ + 2.2 * TS - 0.3, 0.12, 0.08, 0.7, 0x3a3a3a);
-      glow.sph(lx, 3.45, PZ + 2.2 * TS - 0.55, 0.16, 0xfff2c0);
-      if (det && (lx / 8 | 0) % 2 === 0) { tl.cyl(lx + 4, 0, PZ + 1.6 * TS, 0.12, 1.4, 0x6a4a2a); tl.sph(lx + 4, 2.1, PZ + 1.6 * TS, 0.95, 0x3e8a3a, 0.85); }
+    // lot light poles and cart return
+    for (x = -4 * TS; x < W + 5 * TS; x += 9) { if (Math.abs(x - W / 2) < 3) continue; lamp(x, D + LOT / 2 + (S.tier >= 3 ? 0.4 : 1.6), 0); }
+    if (S.tier >= 2) { plain.box(W + 2.5 * TS, 0, D + 3 * TS, 1.4, 1.0, 0.06, 0x9aa4ae); plain.box(W + 2.5 * TS, 1.0, D + 3 * TS, 1.6, 0.3, 0.08, 0x3a8fd6); }
+
+    // ----- commit merged meshes -----
+    function put(b, mat, shadow) { if (b.empty()) return null; var m = b.mesh(mat); if (!shadow) { m.castShadow = false; } worldGroup.add(m); return m; }
+    put(asB, texMat('asphalt')); put(swB, texMat('sidewalk')); put(lb, vcMat);
+    put(facB, texMat('facade'), true); put(brickB, brickMat, true); put(stuB, texMat('stucco'), true); put(sideB, texMat('siding'), true); put(roofB, texMat('roof'), true); put(grvB, texMat('gravel'));
+    put(plain, vcMat, true);
+    var gl = put(glow, new THREE.MeshBasicMaterial({ color: 0x777777, vertexColors: true })); if (gl) { gl.material._own = true; lampMats.push(gl.material); }
+    if (signQ.pos.length) {
+      var sg2 = new THREE.BufferGeometry(); sg2.setAttribute('position', new THREE.Float32BufferAttribute(signQ.pos, 3)); sg2.setAttribute('uv', new THREE.Float32BufferAttribute(signQ.uv, 2)); sg2.setAttribute('normal', new THREE.Float32BufferAttribute(signQ.nor, 3));
+      var sm = new THREE.MeshBasicMaterial({ map: getSignAtlas(), side: THREE.DoubleSide, toneMapped: false }); sm._own = true; sm.map._keep = true;
+      var smesh = new THREE.Mesh(sg2, sm); worldGroup.add(smesh); 
     }
-    if (S.tier >= 2) { sl.box(W + 2.5 * TS, 0, D + 3 * TS, 1.4, 1.0, 0.06, 0x9aa4ae); sl.box(W + 2.5 * TS, 1.0, D + 3 * TS, 1.6, 0.3, 0.08, 0x3a8fd6); }
-    worldGroup.add(sl.mesh()); if (!tl.empty()) worldGroup.add(tl.mesh());
-    var gl = glow.mesh(new THREE.MeshBasicMaterial({ color: 0x777777, vertexColors: true })); gl.material._own = true; lampMats.push(gl.material); worldGroup.add(gl);
-    // neighbour buildings
-    var nb = new Builder(), wins = [], cols = [0xc8a888, 0x9ab0c8, 0xd8c8a0, 0xb88a7a, 0xa0b890];
-    for (var side2 = -1; side2 <= 1; side2 += 2) {
-      for (var n = 0; n < 3; n++) {
-        var bw = 7 + ((n * 5 + side2 * 3 + 9) % 4), bh = 5 + ((n * 7 + 11 + side2) % 6) * 1.4, bd = 10;
-        var bx2 = side2 < 0 ? -7 * TS - 3 - n * 11 - bw / 2 : W + 7 * TS + 3 + n * 11 + bw / 2;
-        var bz2 = D - bd / 2 + 1;
-        nb.box(bx2, 0, bz2, bw, bh, bd, cols[(n + (side2 > 0 ? 2 : 0)) % cols.length]);
-        nb.box(bx2, bh, bz2, bw + 0.3, 0.3, bd + 0.3, 0x6a6a6a);
-        wins.push([bx2, bz2 + bd / 2 + 0.02, bw, bh]);
-      }
+    if (!winB.empty()) { var wm = new THREE.MeshBasicMaterial({ map: getWinGlow(), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }); wm._own = true; var wmesh = winB.mesh(wm); wmesh.castShadow = wmesh.receiveShadow = false; worldGroup.add(wmesh); winMats.push(wm); }
+    if (!houseGlow.empty()) { var hm2 = new THREE.MeshBasicMaterial({ color: 0xffd890, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }); hm2._own = true; var hmesh = houseGlow.mesh(hm2); hmesh.castShadow = hmesh.receiveShadow = false; worldGroup.add(hmesh); winMats.push(hm2); }
+    buildClouds();
+    // traffic on all four roads
+    var nCars = hi ? 16 : det ? 11 : 5;
+    for (var c = 0; c < nCars; c++) {
+      var road = c % 4, car = { col: carCol(), t: c % 3, spd: 5 + rnd() * 4, dir: c % 2 ? 1 : -1 };
+      if (road === 0 || road === 2) { car.axis = 'x'; car.p = rnd() * 200 - 80; car.c = road === 0 ? (car.dir > 0 ? RZ0 + 1.6 : RZ1 - 1.6) : (car.dir > 0 ? ZB1 - 1.6 : ZB0 + 1.6); if (road === 2 && car.dir < 0) car.c = ZB0 + 3.0; }
+      else { car.axis = 'z'; car.p = rnd() * 200 - 80; var xc = road === 1 ? (XC0 + XC1) / 2 : (XR0 + XR1) / 2; car.c = xc + (car.dir > 0 ? -1.6 : 1.6); }
+      cars.push(car);
     }
-    worldGroup.add(nb.mesh());
-    if (det) {
-      var wt2 = windowTex();
-      wins.forEach(function (w0) {
-        var t = wt2.clone(); t.needsUpdate = true; t.repeat.set(Math.round(w0[2] / 2), Math.round(w0[3] / 3));
-        var wm = new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
-        wm._own = true; winMats.push(wm);
-        var pl = new THREE.Mesh(new THREE.PlaneGeometry(w0[2] - 1, w0[3] - 1.2), wm); pl.position.set(w0[0], w0[3] / 2 + 0.2, w0[1]); worldGroup.add(pl);
-      });
-    }
-    // traffic on the road
-    for (var c = 0; c < (det ? 7 : 3); c++) cars.push({ x: Math.random() * 140 - 50, lane: c % 2, spd: 5 + Math.random() * 4, col: [0xd03a3a, 0x3a7ad0, 0xf0f0f0, 0x2a2a2a, 0xe0c040, 0x40a060, 0x9a5ac0][c % 7] });
-    R.bounds = { W: W, D: D, PZ: PZ, SR: SR };
-    parked = R.bays.map(function (b, i) { return { b: b, col: [0xd03a3a, 0x3a7ad0, 0xf0f0f0, 0x2a2a2a, 0xe0c040, 0x40a060, 0x9a5ac0, 0xff8a3a][(i * 5) % 8], on: Math.random() < 0.4 }; });
+    R.bounds = { W: W, D: D, PZ: PZ, SR: SR, RZ0: RZ0, RZ1: RZ1 };
+    parked = R.bays.map(function (b, i) { return { b: b, col: carCol(), t: i % 3, on: rnd() < 0.4 }; });
   }
 
   // ---------- stockroom boxes ----------
@@ -3130,7 +3817,7 @@ var R = (function () {
     prodT -= 1;
     if (!force && !R.prodDirty && prodT > 0) return;
     prodT = 12; R.prodDirty = false;
-    var n = 0, per = R.quality === 'low' ? 3 : R.quality === 'medium' ? 5 : 7;
+    var n = 0, per = R.quality === 'low' ? 3 : R.quality === 'medium' ? 5 : 7, pc = {}, lowQ = R.quality === 'low';
     for (var i = 0; i < S.fix.length && n < MAXPROD - 64; i++) {
       var f = S.fix[i], L = SLOT[f.type]; if (!L || !f.slots) continue;
       var d = FIX[f.type], w = d.w * TS, dp = d.d * TS, p = fixWorld(f), ang = f.rot * Math.PI / 2, c = Math.cos(ang), s = Math.sin(ang);
@@ -3154,12 +3841,16 @@ var R = (function () {
             else { lx = x0 + ((j % per) + 0.5) * cw / per; sx = Math.min(0.2, cw / per * 0.8); sy = hgt; sz = L.dep * 0.6; lz = 0.02; }
             var gx = p[0] + lx * c + lz * s, gz = p[1] - lx * s + lz * c;
             tmpM.compose(tmpV.set(gx, ly + sy / 2, gz), tmpQ, tmpS.set(sx, sy, sz));
-            prodMesh.setMatrixAt(n, tmpM); prodMesh.setColorAt(n, tmpC.setHex((j + li) % 2 ? pr.col : shade(pr.col, -0.12))); n++;
+            var shp = (lowQ || L.hang || L.lay) ? 'box' : (PSHAPE[pr.cat] || 'box'), pm = PM[shp], pi2 = pc[shp] || 0;
+            if (pi2 >= 5000) continue;
+            var pcol = (j + li) % 2 ? pr.col : shade(pr.col, -0.12); if (shp === 'pot') pcol = shade(pcol, 0.65);
+            pm.setMatrixAt(pi2, tmpM); pm.setColorAt(pi2, tmpC.setHex(pcol)); pc[shp] = pi2 + 1; n++;
           }
         });
       }
     }
-    prodMesh.count = n; prodMesh.instanceMatrix.needsUpdate = true; prodMesh.instanceColor.needsUpdate = true;
+    for (var key in PM) { PM[key].count = pc[key] || 0; PM[key].instanceMatrix.needsUpdate = true; PM[key].instanceColor.needsUpdate = true; }
+    R.prodCount = n;
   }
 
   // ---------- selection & ghost ----------
@@ -3263,7 +3954,8 @@ var R = (function () {
   };
 
   // ---------- per frame ----------
-  var SKY_DAY = new THREE.Color(0x9fd0ff), SKY_DUSK = new THREE.Color(0xf6a26b), SKY_NIGHT = new THREE.Color(0x101830), skyTmp = new THREE.Color();
+  var SKY_DAY = new THREE.Color(0xcfe6f6), SKY_DUSK = new THREE.Color(0xf6a26b), SKY_NIGHT = new THREE.Color(0x141c34), skyTmp = new THREE.Color();
+  var SKY_DAY_TOP = new THREE.Color(0x3d7fd6), SKY_NIGHT_TOP = new THREE.Color(0x050a1a), GREY = new THREE.Color(0x8a96a4);
   R.update = function (dt) {
     if (!R.ready || !G) return;
     R.time += dt;
@@ -3276,11 +3968,22 @@ var R = (function () {
     if (G.weather === 'rain' || G.weather === 'storm') dayF *= 0.75;
     skyTmp.copy(SKY_NIGHT).lerp(SKY_DAY, dayF).lerp(SKY_DUSK, duskF * 0.5);
     if (G.weather === 'rain' || G.weather === 'storm' || G.weather === 'cloudy') skyTmp.lerp(new THREE.Color(0x8a96a4), 0.35);
-    scene.background.copy(skyTmp); scene.fog.color.copy(skyTmp);
+    var wet = G.weather === 'rain' || G.weather === 'storm' || G.weather === 'cloudy';
+    skyU.top.value.copy(SKY_NIGHT_TOP).lerp(SKY_DAY_TOP, dayF).lerp(SKY_DUSK, duskF * 0.25); if (wet) skyU.top.value.lerp(GREY, 0.55);
+    skyU.hor.value.copy(skyTmp).lerp(SKY_DUSK, duskF * 0.35);
+    skyU.gnd.value.copy(skyU.hor.value).multiplyScalar(0.7);
+    skyU.night.value = 1 - dayF; skyU.sunCol.value.setHex(duskF > 0.35 ? 0xffb070 : 0xfff2c8);
+    var sunA = clamp((h - 6) / 15, 0, 1) * Math.PI; skyU.sunDir.value.set(-Math.cos(sunA) * 0.8, Math.max(0.04, Math.sin(sunA)) * 0.9, 0.35).normalize();
+    if (wet) skyU.sunCol.value.multiplyScalar(0.3);
+    sky.position.copy(camera.position);
+    scene.background.copy(skyTmp); scene.fog.color.copy(skyU.hor.value);
+    if (cloudGrp) { cloudGrp.rotation.y += dt * 0.004; cloudGrp.position.set(cam.tx, 0, cam.tz); if (cloudMat) { cloudMat.emissive.setRGB(0.35 + 0.25 * dayF, 0.38 + 0.25 * dayF, 0.45 + 0.25 * dayF).lerp(SKY_DUSK, duskF * 0.4); cloudMat.color.setScalar(0.25 + 0.75 * dayF); } }
     hemi.intensity = 0.3 + 0.62 * dayF; sun.intensity = 0.05 + 0.65 * dayF;
     sun.color.setHex(duskF > 0.35 ? 0xffc490 : 0xfff2dc);
     var inner = (1 - dayF) * 0.2;
     vcMat.emissive.setRGB(inner, inner * 0.95, inner * 0.85);
+    for (var tk in texMats) texMats[tk].emissive.setRGB(inner * 0.5, inner * 0.5, inner * 0.55);
+    for (var ai = 0; ai < agentMats.length; ai++) agentMats[ai].emissive.setRGB(inner * 1.4, inner * 1.35, inner * 1.25);
     var lit = 1 - dayF * 0.6; vcGlow.color.setRGB(lit, lit, lit);
     lampMats.forEach(function (m) { m.color.setScalar(dayF < 0.5 ? 1.0 : 0.45); });
     winMats.forEach(function (m) { m.opacity = (1 - dayF) * 0.85; });
@@ -3301,29 +4004,40 @@ var R = (function () {
     updateMess(S);
     renderer.render(scene, camera);
   };
+  function putCar(i, t, col) { carBody[t].setMatrixAt(i, tmpM); carBody[t].setColorAt(i, tmpC.setHex(col)); carDet[t].setMatrixAt(i, tmpM); }
   function updateCars(S, dt, b) {
-    var ci = 0, PZ = b.PZ || 20;
+    var cnt = [0, 0, 0], PZ = b.PZ || 20, W = b.W || 20;
+    var x0 = -170, x1 = W + 170, z0 = -170, z1 = PZ + 170;
+    function add(t, col) { if (cnt[t] >= MAXCAR) return; putCar(cnt[t], t, col); cnt[t]++; }
     cars.forEach(function (c) {
-      c.x += c.spd * dt * (c.lane ? 1 : -1);
-      if (c.x > 120) c.x = -80; if (c.x < -80) c.x = 120;
-      tmpQ.setFromAxisAngle(UP, c.lane ? 0 : Math.PI);
-      tmpM.compose(tmpV.set(c.x, 0, PZ + (c.lane ? 3.8 : 5.7) * TS), tmpQ, tmpS.set(1, 1, 1));
-      carMesh.setMatrixAt(ci, tmpM); carMesh.setColorAt(ci, tmpC.setHex(c.col)); ci++;
+      c.p += c.spd * dt * c.dir;
+      var lo = c.axis === 'x' ? x0 : z0, hi = c.axis === 'x' ? x1 : z1;
+      if (c.p > hi) c.p = lo; if (c.p < lo) c.p = hi;
+      var ang = c.axis === 'x' ? (c.dir > 0 ? 0 : Math.PI) : (c.dir > 0 ? -Math.PI / 2 : Math.PI / 2);
+      tmpQ.setFromAxisAngle(UP, ang);
+      if (c.axis === 'x') tmpV.set(c.p, 0, c.c); else tmpV.set(c.c, 0, c.p);
+      tmpM.compose(tmpV, tmpQ, tmpS.set(1, 1, 1)); add(c.t, c.col);
     });
     // parked cars: more shoppers inside, fuller lot
     var rt = S._rt, inside = rt ? rt.sh.length : 0, want = Math.min(parked.length, Math.round(inside * 0.55 + (G.min > OPEN_MIN && G.min < CLOSE_MIN ? 1 : 0)));
     var on = 0; parked.forEach(function (p) { if (p.on) on++; });
     if (on < want && Math.random() < dt * 1.5) { var off = parked.filter(function (p) { return !p.on; }); if (off.length) U.pick(off).on = true; }
     if (on > want && Math.random() < dt * 1.0) { var onl = parked.filter(function (p) { return p.on; }); if (onl.length) U.pick(onl).on = false; }
-    tmpQ.setFromAxisAngle(UP, Math.PI / 2);
-    parked.forEach(function (p) {
-      if (!p.on || ci >= MAXCAR - 6) return;
-      tmpM.compose(tmpV.set(p.b[0], 0, p.b[1]), tmpQ, tmpS.set(0.95, 0.95, 0.95));
-      carMesh.setMatrixAt(ci, tmpM); carMesh.setColorAt(ci, tmpC.setHex(p.col)); ci++;
+    parked.forEach(function (p, i) {
+      if (!p.on) return;
+      tmpQ.setFromAxisAngle(UP, Math.PI / 2 + (i % 2 ? Math.PI : 0));
+      tmpM.compose(tmpV.set(p.b[0], 0, p.b[1]), tmpQ, tmpS.set(0.95, 0.95, 0.95)); add(p.t, p.col);
     });
-    carMesh.count = ci; carMesh.instanceMatrix.needsUpdate = true; carMesh.instanceColor.needsUpdate = true;
+    streetCars.forEach(function (p) {
+      tmpQ.setFromAxisAngle(UP, p.ang || 0);
+      tmpM.compose(tmpV.set(p.x, 0, p.z), tmpQ, tmpS.set(1, 1, 1)); add(p.t, p.col);
+    });
+    for (var t = 0; t < 3; t++) {
+      carBody[t].count = carDet[t].count = cnt[t];
+      carBody[t].instanceMatrix.needsUpdate = carDet[t].instanceMatrix.needsUpdate = true; carBody[t].instanceColor.needsUpdate = true;
+    }
     // delivery trucks: drive up the side lane to the dock, wait, drive away
-    var tn = 0, W = b.W;
+    var tn = 0;
     for (var i = R.trucks.length - 1; i >= 0; i--) {
       var tk = R.trucks[i]; tk.t += dt;
       var z, x = W + 3.2 * TS, ang = Math.PI / 2;
@@ -3334,40 +4048,54 @@ var R = (function () {
       z -= i * 0.2;
       tmpQ.setFromAxisAngle(UP, ang);
       tmpM.compose(tmpV.set(x + i * 0.1, 0, z), tmpQ, tmpS.set(1, 1, 1));
-      truckMesh.setMatrixAt(tn, tmpM); truckMesh.setColorAt(tn, tmpC.setHex(tk.col)); tn++;
+      truckCab.setMatrixAt(tn, tmpM); truckCab.setColorAt(tn, tmpC.setHex(tk.col)); truckDet.setMatrixAt(tn, tmpM); tn++;
     }
-    truckMesh.count = tn; truckMesh.instanceMatrix.needsUpdate = true; truckMesh.instanceColor.needsUpdate = true;
+    truckCab.count = truckDet.count = tn; truckCab.instanceMatrix.needsUpdate = truckDet.instanceMatrix.needsUpdate = true; truckCab.instanceColor.needsUpdate = true;
   }
-  function personMats(x, z, ang, bob, hs, walkT) {
+  // one person: base matrix in tmpM (also used for carried props), limbs swing around hip and shoulder
+  function putBody(i, x, z, ang, bob, hs, walkT, armMode, cols) {
     tmpQ.setFromAxisAngle(UP, ang);
-    tmpM.compose(tmpV.set(wx(x), bob, wx(z)), tmpQ, tmpS.set(hs, hs, hs));
-    var pq = tmpQ2.setFromAxisAngle(XAX, walkT ? Math.sin(walkT) * 0.35 : 0);
-    var q3 = new THREE.Quaternion().copy(tmpQ).multiply(pq);
-    tmpM2.compose(tmpV.set(wx(x), 0.56 * hs + bob, wx(z)), q3, tmpS.set(hs, hs, hs));
+    mBase.compose(tmpV.set(wx(x), bob, wx(z)), tmpQ, tmpS.set(hs, hs, hs));
+    tmpM.copy(mBase);
+    body.torso.setMatrixAt(i, mBase); body.head.setMatrixAt(i, mBase);
+    var sw = walkT ? Math.sin(walkT) * 0.5 : 0;
+    mTmp.multiplyMatrices(mBase, mLegL).multiply(mRot.makeRotationX(sw)); body.leg.L.setMatrixAt(i, mTmp);
+    mTmp.multiplyMatrices(mBase, mLegR).multiply(mRot.makeRotationX(-sw)); body.leg.R.setMatrixAt(i, mTmp);
+    var aL = -sw * 0.8, aR = sw * 0.8;
+    if (armMode === 1) { aL = aR = -1.05; } // pushing a cart
+    else if (armMode === 2) { aL = aR = -1.35; } // carrying a box
+    else if (armMode === 3) { aR = -0.35; } // holding a basket
+    else if (armMode === 4) { aL = -0.2 + Math.sin(walkT || R.time * 6) * 0.15; aR = -0.9 + Math.sin(R.time * 9 + i) * 0.25; } // working
+    mTmp.multiplyMatrices(mBase, mArmL).multiply(mRot.makeRotationX(aL)); body.arm.L.setMatrixAt(i, mTmp);
+    mTmp.multiplyMatrices(mBase, mArmR).multiply(mRot.makeRotationX(aR)); body.arm.R.setMatrixAt(i, mTmp);
+    body.torso.setColorAt(i, tmpC.setHex(cols.top)); body.leg.L.setColorAt(i, tmpC.setHex(cols.legs)); body.leg.R.setColorAt(i, tmpC);
+    body.head.setColorAt(i, tmpC.setHex(cols.skin)); body.arm.L.setColorAt(i, tmpC); body.arm.R.setColorAt(i, tmpC);
   }
+  var hairCnt = [0, 0, 0, 0, 0], bodyCols = { top: 0, legs: 0, skin: 0 };
+  function putHair(kind, col) { var m = hairM[kind]; if (hairCnt[kind] >= MAXB) return; m.setMatrixAt(hairCnt[kind], tmpM); m.setColorAt(hairCnt[kind], tmpC.setHex(col)); hairCnt[kind]++; }
   function updatePeople(S, rt) {
     var n = 0, mn = 0, cn = 0, bn = 0, mp = moodPts.geometry.attributes.position, mi = moodPts.geometry.attributes.icon;
     var cap = Math.min(MAXP, G.settings.maxShoppers || 140), showB = G.settings.bubbles !== false;
+    hairCnt = [0, 0, 0, 0, 0];
     for (var k = 0; k < rt.sh.length && n < cap; k++) {
       var sh = rt.sh[k];
       var moving = sh.st === 'walk' || sh.st === 'enter' || sh.st === 'exit' || sh.st === 'thiefOut' || sh.st === 'outside' || (sh.st === 'queue' && sh.path && sh.pi < sh.path.length);
       var hs = sh.type === 'student' ? 0.95 : sh.type === 'family' && sh.id % 3 === 0 ? 0.75 : 1;
-      var bob = moving ? Math.abs(Math.sin(R.time * 10 + sh.id)) * 0.04 : 0;
-      personMats(sh.x, sh.z, sh.ang || 0, bob, hs, moving ? R.time * 10 + sh.id : 0);
-      bTorso.setMatrixAt(n, tmpM); bHead.setMatrixAt(n, tmpM); bHair.setMatrixAt(n, tmpM); bLegs.setMatrixAt(n, tmpM2);
-      bTorso.setColorAt(n, tmpC.setHex(sh.col)); bLegs.setColorAt(n, tmpC.setHex(sh.type === 'office' ? 0x2a2e36 : sh.type === 'big' ? 0x1a1a1a : 0x3a4a6a));
-      bHead.setColorAt(n, tmpC.setHex(sh.skin)); bHair.setColorAt(n, tmpC.setHex(sh.hair));
+      var wt = moving ? R.time * 9 + sh.id : 0, bob = moving ? Math.abs(Math.sin(wt)) * 0.035 : 0;
+      bodyCols.top = sh.col; bodyCols.legs = sh.type === 'office' ? 0x2a2e36 : sh.type === 'big' ? 0x1a1a1a : sh.type === 'senior' ? 0x6a6050 : [0x3a4a6a, 0x2a3a5a, 0x5a4a3a, 0x3a3a3a][sh.id % 4]; bodyCols.skin = sh.skin;
+      var am = sh.carry === 'cart' ? 1 : sh.carry === 'basket' ? 3 : 0;
+      putBody(n, sh.x, sh.z, sh.ang || 0, bob, hs, wt, am, bodyCols);
+      var hk = sh.type === 'senior' && sh.id % 3 === 0 ? -1 : sh.type === 'student' && sh.id % 3 === 0 ? 4 : sh.id % 4;
+      if (hk >= 0) putHair(hk, hk === 4 ? [0xd23a3a, 0x2a5aa0, 0x222222][sh.id % 3] : sh.hair);
       if (sh.carry === 'cart' && cn < MAXP) {
         cartMesh.setMatrixAt(cn, tmpM); cartMesh.setColorAt(cn, tmpC.setHex(0xffffff));
         var items = 0; sh.cart.forEach(function (c) { items += c.q; });
         var f = clamp(items / 10, 0, 1);
-        tmpS.set(1, Math.max(0.01, f), 1);
-        var fm = new THREE.Matrix4().compose(tmpV.set(wx(sh.x), bob + 0.55 - 0.15 * (1 - f), wx(sh.z)), tmpQ, tmpS);
-        fm.multiply(new THREE.Matrix4().makeTranslation(0, -0.55, 0));
+        var fm = new THREE.Matrix4().copy(tmpM).multiply(new THREE.Matrix4().makeTranslation(0, 0.45, 0.62)).multiply(new THREE.Matrix4().makeScale(1, Math.max(0.01, f), 1)).multiply(new THREE.Matrix4().makeTranslation(0, -0.45, -0.62));
         cartFill.setMatrixAt(cn, fm); cartFill.setColorAt(cn, tmpC.setHex(items ? PROD[sh.cart[0].pid].col : 0xb8c2cc));
         cn++;
       } else if (sh.carry === 'basket' && bn < MAXP) { basketMesh.setMatrixAt(bn, tmpM); basketMesh.setColorAt(bn, tmpC.setHex(0xd23a3a)); bn++; }
-      if (showB && mn < MAXP) {
+      if (showB && mn < MAXB) {
         var e = null;
         if (sh.bub && sh.bub.t > R.time) e = sh.bub.e;
         else if (sh.st === 'exit' && sh.mood < 30) e = '😠';
@@ -3379,29 +4107,32 @@ var R = (function () {
       }
       n++;
     }
-    [bTorso, bHead, bHair, bLegs].forEach(function (m) { m.count = n; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; });
+    R.shopperCount = n;
     cartMesh.count = cartFill.count = cn; cartMesh.instanceMatrix.needsUpdate = cartFill.instanceMatrix.needsUpdate = true; cartFill.instanceColor.needsUpdate = true; cartMesh.instanceColor.needsUpdate = true;
     basketMesh.count = bn; basketMesh.instanceMatrix.needsUpdate = true; basketMesh.instanceColor.needsUpdate = true;
-    // staff
+    // staff: same bodies, plus cap and apron in their role colour
     var sn = 0, xn = 0;
     rt.ag.forEach(function (a, i) {
       if (sn >= MAXS) return;
       var moving = a.path && a.pi < a.path.length && (a.st === 'wander' || a.st === 'toPost' || a.st === 'toStock' || a.st === 'toShelf' || a.st === 'toClean');
       var busy = a.st === 'fill' || a.st === 'clean' || a.st === 'grab';
-      var bob = moving ? Math.abs(Math.sin(R.time * 11 + i)) * 0.04 : (busy ? Math.abs(Math.sin(R.time * 8 + i)) * 0.03 : 0);
-      personMats(a.x, a.z, a.ang || 0, bob, 1, moving ? R.time * 11 + i : 0);
-      sTorso.setMatrixAt(sn, tmpM); sHead.setMatrixAt(sn, tmpM); sHat.setMatrixAt(sn, tmpM); sLegs.setMatrixAt(sn, tmpM2);
-      var rc = ROLES[a.s.role].col;
-      sTorso.setColorAt(sn, tmpC.setHex(rc)); sLegs.setColorAt(sn, tmpC.setHex(0x232a36));
-      sHead.setColorAt(sn, tmpC.setHex(SKIN[a.s.id % SKIN.length])); sHat.setColorAt(sn, tmpC.setHex(a.s.role === 'manager' ? 0x222222 : shade(rc, 0.35)));
+      var wt = moving ? R.time * 10 + i : 0, bob = moving ? Math.abs(Math.sin(wt)) * 0.035 : (busy ? Math.abs(Math.sin(R.time * 8 + i)) * 0.02 : 0);
+      var rc = ROLES[a.s.role] ? ROLES[a.s.role].col : 0x888888;
+      bodyCols.top = a.s.role === 'manager' ? 0xe8e8e8 : shade(rc, 0.15); bodyCols.legs = 0x232a36; bodyCols.skin = SKIN[a.s.id % SKIN.length];
+      putBody(n, a.x, a.z, a.ang || 0, bob, 1, wt, a.carry ? 2 : busy ? 4 : 0, bodyCols);
+      sHat.setMatrixAt(sn, tmpM); sHat.setColorAt(sn, tmpC.setHex(a.s.role === 'manager' ? 0x222222 : shade(rc, -0.15)));
+      sApron.setMatrixAt(sn, tmpM); sApron.setColorAt(sn, tmpC.setHex(a.s.role === 'manager' ? 0x2a3550 : rc));
       if (a.carry && xn < MAXS) { boxMesh.setMatrixAt(xn, tmpM); boxMesh.setColorAt(xn, tmpC.setHex(0xc89a62)); xn++; }
-      if (showB && mn < MAXP) {
-        var e2 = a.st === 'clean' ? '🧹' : a.st === 'fill' ? '📦' : (a.s.energy < 0.35 ? '💤' : null);
+      if (showB && mn < MAXB) {
+        var e2 = a.st === 'clean' ? '🧹' : a.st === 'fill' ? '📦' : (a.st === 'greet' || (a.greet && a.s.role === 'greeter')) ? '👋' : (a.s.energy < 0.35 ? '💤' : null);
         if (e2) { mp.setXYZ(mn, wx(a.x), 1.95, wx(a.z)); mi.setX(mn, R.iconIdx[e2]); mn++; }
       }
-      sn++;
+      sn++; n++;
     });
-    [sTorso, sHead, sHat, sLegs].forEach(function (m) { m.count = sn; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; });
+    R.staffCount = sn;
+    [body.torso, body.head, body.leg.L, body.leg.R, body.arm.L, body.arm.R].forEach(function (m) { m.count = n; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; });
+    hairM.forEach(function (m, k2) { m.count = hairCnt[k2]; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; });
+    [sHat, sApron].forEach(function (m) { m.count = sn; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; });
     boxMesh.count = xn; boxMesh.instanceMatrix.needsUpdate = true; boxMesh.instanceColor.needsUpdate = true;
     mp.needsUpdate = mi.needsUpdate = true; moodPts.geometry.setDrawRange(0, mn);
   }
@@ -3414,9 +4145,17 @@ var R = (function () {
     });
     messMesh.count = n; messMesh.instanceMatrix.needsUpdate = true; if (messMesh.instanceColor) messMesh.instanceColor.needsUpdate = true;
   }
+  R.dbg = function () {
+    var out = {};
+    function tri(o) { var g = o.geometry; if (!g || !g.attributes || !g.attributes.position) return 0; var t = (g.index ? g.index.count : g.attributes.position.count) / 3; return o.isInstancedMesh ? t * o.count : (o.isPoints ? 0 : t); }
+    [['world', worldGroup], ['walls', wallGroup], ['fix', fixGroup], ['stock', stockGroup]].forEach(function (e) { var t = 0; e[1].traverse(function (o) { t += tri(o); }); out[e[0]] = Math.round(t); });
+    var inst = 0, big = []; root.children.forEach(function (o) { if (o.isInstancedMesh) { var t = tri(o); inst += t; big.push(Math.round(t)); } }); out.inst = Math.round(inst); out.instList = big.join(',');
+    var c = 0; cloudGrp.traverse(function (o) { c += tri(o); }); out.clouds = Math.round(c);
+    return out;
+  };
   R.bubble = function (sh, e) { sh.bub = { e: e, t: R.time + 2.2 }; };
   R.snapshot = function () { renderer.render(scene, camera); return renderer.domElement.toDataURL('image/png'); };
-  R.info = function () { return { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, shoppers: bTorso.count, staff: sTorso.count, prods: prodMesh.count }; };
+  R.info = function () { return { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, shoppers: R.shopperCount || 0, staff: R.staffCount || 0, prods: R.prodCount || 0 }; };
   return R;
 })();
 
@@ -3554,6 +4293,7 @@ var UI = (function () {
     if (d.listBonus) { var have = Sim.rt(S).listBonus; return d.listBonus > have ? sales * 0.12 * (d.listBonus - have) * margin : 0; }
     if (d.budget) return sales * 0.05 * margin;
     if (d.coffee) return (ld ? ld.shoppers : 80) / 8 * 2.2 * 0.6;
+    if (d.kiosk) return (ld ? ld.shoppers : 80) * d.kiosk.ch * 1.4 * (d.kiosk.amt - d.kiosk.cost);
     if (d.appeal) { var area = TIERS[S.tier].w * TIERS[S.tier].d; return sales * 0.018 * d.appeal * 40 / area; }
     if (d.clean) return S.cleanl < 80 ? sales * 0.02 : sales * 0.004;
     if (d.security) return Math.max(5, S.today.theft * 0.4 + 6);
@@ -4335,7 +5075,7 @@ var UI = (function () {
       if (p.vis) floatAt(p.x, p.y, '+' + money(tot, 1), tot > 60 ? 'big' : '');
     });
     Bus.on('caught', function (S) { if (S === curStore()) { Snd.play('bad'); Ui.toast('🚨 A shoplifter was caught at ' + esc(S.name) + '.', 'info', true); } });
-    Bus.on('mood', function (S, sh, k) { if (S !== curStore()) return; if (k === 'angry') { R.bubble(sh, '😠'); Snd.play('angry'); } else if (k === 'happy') R.bubble(sh, '😊'); });
+    Bus.on('mood', function (S, sh, k) { if (S !== curStore()) return; if (k === 'angry') { R.bubble(sh, '😠'); Snd.play('angry'); } else if (k === 'happy') R.bubble(sh, '😊'); else if (k === 'greet' && Math.random() < 0.3) R.bubble(sh, '👋'); });
     Bus.on('truck', function (S, kind) { R.truck(S, kind); if (S === curStore()) Snd.play('truck'); });
     Bus.on('restock', function (S) { if (S === curStore()) R.prodDirty = true; });
     Bus.on('layout', function (S) { if (S === curStore()) R.rebuild(); });
