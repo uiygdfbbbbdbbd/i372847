@@ -295,7 +295,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     <div class="panel">
       <div class="gtop"><h2 style="margin:0">Garage</h2><div class="cash" id="gCash">$0</div></div>
     </div>
-    <div class="tabs" id="gTabs"><button data-t="cars" class="on">Cars</button><button data-t="up">Upgrades</button><button data-t="paint">Paint</button><button data-t="rec">Records</button></div>
+    <div class="tabs" id="gTabs"><button data-t="cars" class="on">Cars</button><button data-t="up">Upgrades</button><button data-t="paint">Paint</button><button data-t="con">Contracts</button><button data-t="rec">Records</button></div>
     <div class="panel" id="gBody" style="flex:1"></div>
     <div class="row"><button class="btn" id="gBack">Back</button><button class="btn big" id="gDrive">Drive</button></div>
   </div>
@@ -310,6 +310,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     <p>Pick a <b style="color:var(--cyan)">map</b> and a <b style="color:var(--pink)">car</b> on the title screen. Every car has its own perk (shown in the garage), and some maps change the grip: Glacier Grid is icy. Plazas have <b style="color:var(--cyan)">stunt ramps</b> (cyan on the minimap): hit one fast for BIG AIR cash.</p>
     <p>From heat 2, <b style="color:var(--red,#ff3b5c)">police cruisers</b> chase you on the streets. Ram one hard to wreck it, or lose them with EMP, ghost or a decoy.</p>
     <p>Pick up crates on the road: <b style="color:#4aa8ff">N</b> nitro, <b style="color:var(--lime)">+</b> repair, <b style="color:var(--gold)">E</b> EMP, <b style="color:var(--violet)">G</b> ghost, <b style="color:var(--pink)">D</b> decoy. EMP'd drones fall out of the sky; ram them for a bounty.</p>
+    <p>Every map hides 12 <b style="color:var(--gold)">neon tokens</b> (some float past the ramps, so you need air). Check the <b style="color:var(--cyan)">Contracts</b> tab in the garage for big one-time payouts. Graphics on Low skips extra city detail if your PC runs hot.</p>
     <div class="row"><button class="btn" data-close="how">Got it</button></div>
   </div>
 </div>
@@ -317,7 +318,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 <div id="settings" class="screen dim hidden">
   <div class="panel" style="min-width:300px">
     <h2>Settings</h2>
-    <div class="opt"><span>Graphics</span><select id="sQuality"><option value="high">High (sharp + glow)</option><option value="med">Medium (glow)</option><option value="low">Low (coolest)</option></select></div>
+    <div class="opt"><span>Graphics</span><select id="sQuality"><option value="high">High (sharp + glow)</option><option value="med">Medium (glow)</option><option value="low">Low (coolest, less city detail)</option></select></div>
     <div class="opt"><span>Frame limit</span><select id="sCap"><option value="30">30 fps (coolest)</option><option value="60">60 fps</option><option value="0">Unlimited (hottest)</option></select></div>
     <div class="opt"><span>Weather effects</span><input type="checkbox" id="sRain"></div>
     <div class="opt"><span>City traffic</span><input type="checkbox" id="sTraffic"></div>
@@ -1320,7 +1321,7 @@ const MODES = {
 const MODE_ORDER = ['getaway', 'rush', 'cruise'];
 const DEFAULT_SAVE = {
   bank: 0, up: { engine: 0, tires: 0, nitro: 0, armor: 0, jammer: 0, scanner: 0 },
-  cars: ['volt'], car: 'volt', map: 'core', mapBest: {}, mode: 'getaway', rushBest: {}, paint: 0, best: 0, deliveries: 0, runs: 0, escapes: 0, downed: 0, bestDrift: 0, maxHeat: 0,
+  cars: ['volt'], car: 'volt', map: 'core', mapBest: {}, mode: 'getaway', rushBest: {}, paint: 0, best: 0, deliveries: 0, runs: 0, escapes: 0, downed: 0, bestDrift: 0, maxHeat: 0, tokens: {}, done: {}, stats: { copsWrecked: 0, jumps: 0, bestAir: 0, nearMiss: 0, tokens: 0 },
   settings: { keys: DEFAULT_KEYS(), sens: 1, steerMode: 'stick', quality: 'med', cap: 60, rain: true, traffic: true, music: 0.55, sfx: 0.8, autoGas: true, fps: false }
 };
 function clone(o) { return JSON.parse(JSON.stringify(o)); }
@@ -1356,9 +1357,11 @@ const CARS = {
   dune: { name: 'Dune Rat', desc: 'Caged buggy on monster tyres. Built to take hits.', perk: 'tough', perkTxt: 'Crashes hurt 40% less, spikes wear off fast', price: 8000, accel: 29, max: 43, grip: 9.5, hp: 140, nitro: 100, L: 4.2, W: 2.0, H: 1.6, kind: 'buggy', roof: 2.4 },
   phantom: { name: 'Phantom', desc: 'Stealth prototype. Nitro self-recharges, cloaks last longer.', perk: 'stealth', perkTxt: 'Nitro recharges, Ghost lasts 8s', price: 14000, accel: 30, max: 47, grip: 9.5, hp: 115, nitro: 110, L: 4.6, W: 2.0, H: 0.95, kind: 'stealth' },
   monarch: { name: 'Monarch', desc: 'Wedge-shaped supercar. Fastest thing on four wheels.', perk: 'cash', perkTxt: 'Earns 20% more cash', price: 22000, accel: 35, max: 55, grip: 9.0, hp: 105, nitro: 130, L: 4.8, W: 2.15, H: 0.8, kind: 'super' },
+  rook: { name: 'Rook', desc: 'Lifted neon pickup. Hauls hot cargo for a premium.', perk: 'haul', perkTxt: 'Deliveries pay 25% more', price: 11000, accel: 26, max: 42, grip: 8.8, hp: 160, nitro: 100, L: 5.0, W: 2.15, H: 1.4, kind: 'pickup', roof: 2.25 },
+  comet: { name: 'Comet', desc: 'Rally hatch with a roof light bar. Loves the ramps.', perk: 'air', perkTxt: 'Big air pays double, landings refill nitro', price: 17000, accel: 33, max: 48, grip: 10, hp: 100, nitro: 120, L: 4.1, W: 1.95, H: 1.2, kind: 'rally', roof: 1.95 },
   aether: { name: 'Aether', desc: 'Hover car from the next decade. No wheels, no rules.', perk: 'hover', perkTxt: 'Floats over spike strips, shrugs off EMPs', price: 35000, accel: 33, max: 53, grip: 11, hp: 120, nitro: 140, L: 4.6, W: 2.0, H: 1.0, kind: 'hover', roof: 2.05 }
 };
-const CAR_ORDER = ['volt', 'pip', 'brawler', 'razor', 'kitsune', 'bulwark', 'dune', 'phantom', 'monarch', 'aether'];
+const CAR_ORDER = ['volt', 'pip', 'brawler', 'razor', 'kitsune', 'bulwark', 'dune', 'rook', 'phantom', 'comet', 'monarch', 'aether'];
 const hasPerk = p => !!(car && car.def && car.def.perk === p);
 const UPGRADES = {
   engine: { name: 'Engine', desc: '+6% top speed, +8% acceleration per level' },
@@ -1471,27 +1474,47 @@ function buildTextures() {
     for (let i = 0; i < 6; i++) { g.fillStyle = 'rgba(80,60,160,0.05)'; g.beginPath(); g.ellipse(Math.random() * 256, Math.random() * 256, 30 + Math.random() * 40, 10 + Math.random() * 20, Math.random() * 3, 0, 7); g.fill(); }
     const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; TEX.asphalt = t;
   }
-  // windows atlas: 64m x 64m of facade
-  {
+  // facade textures, one per style: office grid, glass ribbons, curtain wall, apartments (36m of facade each)
+  TEX.win = [];
+  for (let style = 0; style < 4; style++) {
     const S = 512, c = mkCanvas(S, S), g = c.getContext('2d');
-    g.fillStyle = '#06070f'; g.fillRect(0, 0, S, S);
+    g.fillStyle = style === 2 ? '#070b18' : '#06070f'; g.fillRect(0, 0, S, S);
     const cols = 16, rows = 16, cw = S / cols, ch = S / rows;
     const pal = ['#ffd18a', '#ffcf7a', '#8af6ff', '#5ef2ff', '#ff7ad9', '#b9c9ff', '#fff2c4', '#9d7bff'];
+    const lit = (x, y, w, h, a) => { g.fillStyle = pick(pal); g.globalAlpha = a; g.fillRect(x, y, w, h); g.globalAlpha = 0.25; g.fillStyle = '#000'; g.fillRect(x, y + h * 0.55, w, h * 0.45); g.globalAlpha = 1; };
     for (let y = 0; y < rows; y++) {
-      const floorLit = Math.random() < 0.55;
-      for (let x = 0; x < cols; x++) {
-        const lit = floorLit ? Math.random() < 0.6 : Math.random() < 0.12;
-        const px = x * cw + 4, py = y * ch + 6, w = cw - 8, h = ch - 11;
-        if (lit) {
-          g.fillStyle = pick(pal); g.globalAlpha = 0.55 + Math.random() * 0.45; g.fillRect(px, py, w, h);
-          g.globalAlpha = 0.25; g.fillStyle = '#000'; g.fillRect(px, py + h * 0.55, w, h * 0.45);
-          g.globalAlpha = 1;
-        } else { g.fillStyle = '#0d1226'; g.fillRect(px, py, w, h); }
+      const floorLit = Math.random() < 0.55, py = y * ch;
+      if (style === 1) { // continuous glass ribbons
+        g.fillStyle = '#0b1430'; g.fillRect(0, py + 5, S, ch - 10);
+        for (let x = 0; x < cols; x++) if (Math.random() < (floorLit ? 0.7 : 0.15)) lit(x * cw + 1, py + 6, cw - 2, ch - 12, 0.45 + Math.random() * 0.4);
+        g.fillStyle = '#1c2544'; for (let x = 0; x <= cols * 2; x++) g.fillRect(x * cw / 2, py + 5, 1, ch - 10);
+      } else if (style === 2) { // curtain wall: tall narrow panels
+        for (let x = 0; x < cols * 2; x++) {
+          const px = x * cw / 2 + 2, w = cw / 2 - 4;
+          if (Math.random() < (floorLit ? 0.45 : 0.08)) lit(px, py + 2, w, ch - 4, 0.5 + Math.random() * 0.4);
+          else { g.fillStyle = '#0d1a33'; g.fillRect(px, py + 2, w, ch - 4); }
+        }
+        g.fillStyle = '#26304f'; g.fillRect(0, py, S, 2);
+      } else if (style === 3) { // apartments: small windows and balcony rails
+        for (let x = 0; x < cols; x++) {
+          const px = x * cw + 8, w = cw - 16, h = ch - 16;
+          if (Math.random() < (floorLit ? 0.55 : 0.2)) lit(px, py + 5, w, h, 0.6 + Math.random() * 0.4); else { g.fillStyle = '#121527'; g.fillRect(px, py + 5, w, h); }
+        }
+        g.fillStyle = '#2a2f48'; g.fillRect(0, py + ch - 6, S, 3);
+      } else { // office grid
+        for (let x = 0; x < cols; x++) {
+          const px = x * cw + 4, w = cw - 8, h = ch - 11;
+          if (Math.random() < (floorLit ? 0.6 : 0.12)) lit(px, py + 6, w, h, 0.55 + Math.random() * 0.45);
+          else { g.fillStyle = '#0d1226'; g.fillRect(px, py + 6, w, h); }
+        }
+        g.fillStyle = '#181d34'; g.fillRect(0, py + ch - 3, S, 2);
+        g.fillStyle = '#141931'; for (let x = 0; x < cols; x += 4) g.fillRect(x * cw, 0, 3, S);
       }
     }
     g.fillStyle = '#04050a'; g.fillRect(0, 0, 6, 6); // dark corner used for roofs
-    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; TEX.windows = t;
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; TEX.win.push(t);
   }
+  TEX.windows = TEX.win[0];
   // sign atlas
   {
     const names = ['NIGHT OWL', 'RAMEN 24H', 'ZETA CORP', 'HOTEL LUX', 'ARCADE', 'PULSE FM', 'KAIJU BAR', 'DATA MART'];
@@ -1577,7 +1600,7 @@ const MAPS = {
     neon: [0x2ff3ff, 0xff2bd6, 0x8a5cff, 0xff3b7a, 0xffd84a, 0x4affb0, 0xff8a1f, 0x5a8cff], trees: [[0.1, 0.9, 0.7], [0.6, 0.25, 1.0]],
     fog: 0x1a0b30, fogD: 0.0042, sky: [[0, '#020108'], [0.42, '#0d0624'], [0.5, '#3a1352'], [0.53, '#7a1e6a'], [0.56, '#1a0b30'], [1, '#05030a']],
     hemi: [0x6a5cff, 0x1a0b22, 0.75], sun: [0xa4b4ff, 0.45], moon: 0xffd6f6, ground: 0x07060d, road: 0x9a9ab0, win: 0x555566, slab: [0.09, 0.08, 0.13], grass: [0.03, 0.09, 0.06],
-    weather: 'rain', grip: 1, stars: 900
+    facades: [3, 3, 3, 2], weather: 'rain', grip: 1, stars: 900
   },
   bay: {
     name: 'Sakura Bay', desc: 'Low harbor town full of blossom parks. Wide open streets, nowhere to hide.',
@@ -1586,7 +1609,7 @@ const MAPS = {
     neon: [0xff7ad9, 0xffb36b, 0x5ef2ff, 0xff4f9a, 0xfff0f8, 0xb48cff], trees: [[1.0, 0.45, 0.75], [1.0, 0.8, 0.9]],
     fog: 0x2a0c2a, fogD: 0.0036, sky: [[0, '#06020c'], [0.4, '#1c0a2a'], [0.49, '#5a1a52'], [0.53, '#d8587e'], [0.56, '#2a0c2a'], [1, '#08030a']],
     hemi: [0xff7ad9, 0x1a0b22, 0.8], sun: [0xffb0d8, 0.5], moon: 0xffe0f0, ground: 0x04111c, road: 0xa89ab0, win: 0x664455, slab: [0.12, 0.08, 0.12], grass: [0.06, 0.08, 0.06],
-    weather: 'petals', grip: 1, stars: 600
+    facades: [1, 2, 1, 4], weather: 'petals', grip: 1, stars: 600
   },
   rust: {
     name: 'Rust Belt', desc: 'Scorched factory zone at sunset. Squat warehouses, long straights, dust storms.',
@@ -1595,7 +1618,7 @@ const MAPS = {
     neon: [0xff8a1f, 0xffd84a, 0xff3b3b, 0x2ff3ff, 0xffb070], trees: [[0.6, 0.35, 0.1], [0.4, 0.3, 0.1]],
     fog: 0x3a1a0c, fogD: 0.0038, sky: [[0, '#0a0410'], [0.35, '#2a0c1c'], [0.46, '#8a2a1a'], [0.51, '#ff8a3a'], [0.55, '#3a1a0c'], [1, '#0a0503']],
     hemi: [0xffa060, 0x2a1008, 0.85], sun: [0xff8a4a, 0.7], moon: 0xffa050, ground: 0x0d0805, road: 0xb0a090, win: 0x665544, slab: [0.13, 0.09, 0.06], grass: [0.08, 0.06, 0.03],
-    weather: 'dust', grip: 0.92, stars: 200
+    facades: [4, 1, 0, 3], weather: 'dust', grip: 0.92, stars: 200
   },
   glacier: {
     name: 'Glacier Grid', desc: 'Frozen finance district. Packed skyscrapers, snow on the road, icy grip.',
@@ -1604,7 +1627,7 @@ const MAPS = {
     neon: [0x9fe8ff, 0xffffff, 0x4affb0, 0x5a8cff, 0xb48cff], trees: [[0.8, 0.95, 1.0], [0.5, 0.8, 1.0]],
     fog: 0x0e1c30, fogD: 0.005, sky: [[0, '#01040a'], [0.38, '#06142a'], [0.46, '#0f4a4a'], [0.5, '#2affb0'], [0.53, '#163a5a'], [0.57, '#0e1c30'], [1, '#03060a']],
     hemi: [0x9fe8ff, 0x0a1426, 0.85], sun: [0xc8e8ff, 0.55], moon: 0xe0f4ff, ground: 0x10161c, road: 0xc8d4e0, win: 0x8899aa, slab: [0.16, 0.18, 0.22], grass: [0.2, 0.24, 0.28],
-    weather: 'snow', grip: 0.8, stars: 1200
+    facades: [2, 3, 5, 1], weather: 'snow', grip: 0.8, stars: 1200
   },
   jungle: {
     name: 'Overgrowth', desc: 'A city the jungle took back. Ruined towers, green haze, heavy rain.',
@@ -1613,10 +1636,19 @@ const MAPS = {
     neon: [0x7dff6a, 0x4affb0, 0xffd84a, 0xff8a1f, 0x2ff3ff], trees: [[0.15, 0.9, 0.3], [0.4, 1.0, 0.2]],
     fog: 0x0a1a10, fogD: 0.0055, sky: [[0, '#010603'], [0.42, '#04140a'], [0.5, '#0f3a1a'], [0.53, '#3a6a1a'], [0.56, '#0a1a10'], [1, '#020503']],
     hemi: [0x7dff6a, 0x0a1a08, 0.75], sun: [0xc0ffa0, 0.4], moon: 0xe0ffd0, ground: 0x050a05, road: 0x8a9a88, win: 0x445544, slab: [0.06, 0.09, 0.06], grass: [0.03, 0.12, 0.04],
-    weather: 'rain', grip: 0.95, stars: 300
+    facades: [3, 1, 1, 3], weather: 'rain', grip: 0.95, stars: 300
+  },
+  strip: {
+    name: 'Sunset Strip', desc: 'Retro beach boulevard under a giant sunset. Palm-lined streets, pastel towers.',
+    seed: 1986, park: 0.16, plaza: 0.3, base: [8, 18], tall: 0.55, split: [0.35, 0.75], spire: 0, holos: [[5, 5, 0xff7ad9], [2, 3, 0x5ef2ff]],
+    districts: [{ name: 'Ocean Drive', col: 0xff7ad9 }, { name: 'Palm Court', col: 0x5ef2ff }, { name: 'Neon Pier', col: 0xffb36b }, { name: 'Flamingo Row', col: 0xff4f9a }],
+    neon: [0xff7ad9, 0x5ef2ff, 0xffb36b, 0xff4f9a, 0xb48cff, 0x7dffd8], trees: [[0.2, 1.0, 0.7], [0.35, 0.95, 0.5]], palms: true, sunset: true,
+    fog: 0x3a1438, fogD: 0.0034, sky: [[0, '#0a0420'], [0.36, '#2a0c4a'], [0.46, '#8a2a7a'], [0.5, '#ff6a8a'], [0.53, '#ffb36b'], [0.56, '#3a1438'], [1, '#0a0410']],
+    hemi: [0xff9ad9, 0x1a0b30, 0.85], sun: [0xffb0c8, 0.6], moon: 0xffa070, ground: 0x0a0618, road: 0xb0a0c0, win: 0x6a4a7a, slab: [0.16, 0.1, 0.18], grass: [0.06, 0.1, 0.08],
+    facades: [1, 3, 2, 3], weather: 'haze', grip: 1, stars: 500
   }
 };
-const MAP_ORDER = ['core', 'bay', 'rust', 'glacier', 'jungle'];
+const MAP_ORDER = ['core', 'bay', 'rust', 'glacier', 'jungle', 'strip'];
 let MAP = MAPS.core, mapId = '';
 let DISTRICTS = MAP.districts;
 const districtOf = (x, z) => DISTRICTS[(x < SIZE / 2 ? 0 : 1) + (z < SIZE / 2 ? 0 : 2)];
@@ -1691,8 +1723,9 @@ function randomRoadPoint(fromX, fromZ, minD, maxD) {
 function buildCity() {
   const rng = mulberry32(MAP.seed);
   const r = (a, b) => a + rng() * (b - a);
-  const bld = new GeoBuilder(), neon = new GeoBuilder(), props = new GeoBuilder(), signs = new GeoBuilder(), marks = new GeoBuilder(), pools = new GeoBuilder();
+  const bld = { b: [new GeoBuilder(), new GeoBuilder(), new GeoBuilder(), new GeoBuilder()], s: 0, box(...a) { this.b[this.s].box(...a); } }, neon = new GeoBuilder(), props = new GeoBuilder(), signs = new GeoBuilder(), marks = new GeoBuilder(), pools = new GeoBuilder();
   const lampPos = [], lampCol = [], ramps = new GeoBuilder();
+  PROPS = props; DR = mulberry32(MAP.seed + 7); DETAIL = save.settings.quality !== 'low';
   WORLD.ramps = [];
   const cx = SIZE / 2;
   // lots
@@ -1720,10 +1753,13 @@ function buildCity() {
       for (let t = 0; t < 14; t++) {
         const tx = r(x0 + 5, x1 - 5), tz = r(z0 + 5, z1 - 5);
         if (prp && (Math.abs(prp.ax === 'x' ? tz - mz : tx - mx) < 9 || (Math.abs(tx - mx) < 13 && Math.abs(tz - mz) < 13))) continue;
-        props.box(tx, 0.3, tz, 0.5, 2.2, 0.5, [0.12, 0.08, 0.1]);
         const tc = MAP.trees[rng() < 0.5 ? 0 : 1];
-        neon.box(tx, 2.4, tz, 2.6, 1.6, 2.6, [tc[0] * 0.45, tc[1] * 0.45, tc[2] * 0.45]);
-        neon.box(tx, 4.0, tz, 1.6, 1.3, 1.6, [tc[0] * 0.6, tc[1] * 0.6, tc[2] * 0.6]);
+        if (MAP.palms) palmTree(props, neon, tx, tz, tc, 0.9 + rng() * 0.4);
+        else {
+          props.box(tx, 0.3, tz, 0.5, 2.2, 0.5, [0.12, 0.08, 0.1]);
+          neon.box(tx, 2.4, tz, 2.6, 1.6, 2.6, [tc[0] * 0.45, tc[1] * 0.45, tc[2] * 0.45]);
+          neon.box(tx, 4.0, tz, 1.6, 1.3, 1.6, [tc[0] * 0.6, tc[1] * 0.6, tc[2] * 0.6]);
+        }
         L.trees.push({ x: tx, z: tz, r: 1.3 });
       }
       // park paths glow
@@ -1753,11 +1789,26 @@ function buildCity() {
     if (split < MAP.split[0]) parts.push([mx, mz, A, A]);
     else if (split < MAP.split[1]) { const hor = rng() < 0.5, w2 = (A - 3) / 2; if (hor) { parts.push([mx - w2 / 2 - 1.5, mz, w2, A], [mx + w2 / 2 + 1.5, mz, w2, A]); } else { parts.push([mx, mz - w2 / 2 - 1.5, A, w2], [mx, mz + w2 / 2 + 1.5, A, w2]); } }
     else { const q = (A - 3) / 2, o = q / 2 + 1.5; parts.push([mx - o, mz - o, q, q], [mx + o, mz - o, q, q], [mx - o, mz + o, q, q], [mx + o, mz + o, q, q]); }
+    if (parts.length === 4) L.alley = true;
+    for (const sd of [0, 1, 2, 3]) {
+      if (!DETAIL || DR() > (MAP.palms ? 0.5 : 0.35)) continue;
+      const tc = MAP.trees[DR() < 0.5 ? 0 : 1], along = sd < 2, edge = sd === 0 ? z0 + 1.5 : sd === 1 ? z1 - 1.5 : sd === 2 ? x0 + 1.5 : x1 - 1.5;
+      for (let q = 0; q < 4; q++) {
+        const u = (along ? x0 : z0) + 8 + q * (S - 16) / 3, tx = along ? u : edge, tz = along ? edge : u;
+        props.box(tx, 0.1, tz, 1.4, 0.35, 1.4, [0.14, 0.13, 0.17]);
+        if (MAP.palms) palmTree(props, neon, tx, tz, tc, 0.8);
+        else {
+          props.box(tx, 0.3, tz, 0.35, 2.4, 0.35, [0.12, 0.08, 0.1]);
+          neon.box(tx, 2.5, tz, 2.2, 1.4, 2.2, [tc[0] * 0.4, tc[1] * 0.4, tc[2] * 0.4]);
+          neon.box(tx, 3.8, tz, 1.4, 1.0, 1.4, [tc[0] * 0.55, tc[1] * 0.55, tc[2] * 0.55]);
+        }
+        L.trees.push({ x: tx, z: tz, r: 0.55 });
+      }
+    }
     for (const p of parts) {
       const h = r(MAP.base[0], MAP.base[1]) + Math.pow(cen, 1.6) * r(15, 85) * MAP.tall * (rng() < 0.85 ? 1 : 0.3);
       const shrink = r(0, 4);
       bldAdd(L, bld, neon, p[0], p[1], p[2] - shrink, p[3] - shrink, h, rng, signs, h > 26 && rng() < 0.4);
-      if (h < 18) { const n = 1 + Math.floor(rng() * 3); for (let u = 0; u < n; u++) props.box(p[0] + r(-p[2] / 4, p[2] / 4), h, p[1] + r(-p[3] / 4, p[3] / 4), r(2, 4), r(1, 2.2), r(2, 4), [0.16, 0.15, 0.18]); }
     }
   }
   // roads (non-overlapping): full horizontal strips + vertical segments between them
@@ -1801,6 +1852,23 @@ function buildCity() {
     const P = 11, pc = [col[0] * 0.33, col[1] * 0.33, col[2] * 0.33];
     pools.quad([hx - P, 0.04, hz + P], [hx + P, 0.04, hz + P], [hx + P, 0.04, hz - P], [hx - P, 0.04, hz - P], [0, 1, 0], [[0, 0], [1, 0], [1, 1], [0, 1]], pc);
   }
+  // traffic signals on the corner opposite each street light
+  for (let a = 1; a < N; a++) for (let b = 1; b < N; b++) {
+    if ((a + b) % 2 || !DETAIL) continue;
+    const sx = (a + b) % 2 ? -1 : 1, sz = (a * 3 + b) % 2 ? -1 : 1;
+    const px = a * C + sx * (HALF + 1.0), pz = b * C + sz * (HALF + 1.0), dk = [0.1, 0.1, 0.13];
+    props.box(px, 0, pz, 0.3, 6.2, 0.3, dk);
+    props.box(px - sx * 3.2, 5.9, pz, 6.4, 0.22, 0.22, dk);
+    const hx = px - sx * 5.6;
+    props.box(hx, 4.6, pz, 0.5, 1.5, 0.6, dk);
+    const go = (a * 7 + b) % 3 === 0, on = go ? [0.2, 1.6, 0.5] : [1.6, 0.15, 0.2];
+    for (const f of [-1, 1]) neon.box(hx, go ? 4.85 : 5.75, pz + f * 0.31, 0.3, 0.3, 0.04, on);
+  }
+  const edgeC = [0.32, 0.32, 0.4];
+  for (let k = 0; k <= N; k++) for (let j = 0; j < N; j++) {
+    const a = j * C + HALF, b = (j + 1) * C - HALF, line = k * C;
+    for (const o of [-(HALF - 1), HALF - 1]) { flatQ(a + 3, line + o - 0.12, b - 3, line + o + 0.12, 0.028, edgeC); flatQ(line + o - 0.12, a + 3, line + o + 0.12, b - 3, 0.028, edgeC); }
+  }
   // boundary barrier
   const bw = [1.3, 0.15, 0.3], ww = [1.2, 1.2, 1.3];
   for (let t = -HALF; t < SIZE + HALF; t += 4) {
@@ -1816,7 +1884,7 @@ function buildCity() {
     let x, z;
     if (side === 0) { x = t; z = -HALF - off; } else if (side === 1) { x = t; z = SIZE + HALF + off; } else if (side === 2) { x = -HALF - off; z = t; } else { x = SIZE + HALF + off; z = t; }
     const w = r(14, 36), d = r(14, 36), h = r(20, 110);
-    bld.box(x, 0, z, w, h, d, [1, 1, 1], 'facade', rng(), rng());
+    bld.s = Math.floor(rng() * 4); bld.box(x, 0, z, w, h, d, [1, 1, 1], 'facade', rng(), rng());
     if (rng() < 0.5) neon.box(x, h - 0.3, z, w + 0.2, 0.35, d + 0.2, hexRGB(MAP.neon[Math.floor(rng() * MAP.neon.length)], 1.3));
   }
 
@@ -1827,8 +1895,7 @@ function buildCity() {
   cityGroup.add(new THREE.Mesh(marks.build(), new THREE.MeshBasicMaterial({ vertexColors: true })));
   cityGroup.add(new THREE.Mesh(props.build(), new THREE.MeshLambertMaterial({ vertexColors: true })));
   if (WORLD.ramps.length) cityGroup.add(new THREE.Mesh(ramps.build(), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })));
-  const bmat = new THREE.MeshLambertMaterial({ map: TEX.windows, emissive: 0xffffff, emissiveMap: TEX.windows, emissiveIntensity: 0.95, color: MAP.win });
-  cityGroup.add(new THREE.Mesh(bld.build(), bmat));
+  bld.b.forEach((b, k) => { if (b.v) cityGroup.add(new THREE.Mesh(b.build(), new THREE.MeshLambertMaterial({ map: TEX.win[k], emissive: 0xffffff, emissiveMap: TEX.win[k], emissiveIntensity: 0.95, color: MAP.win }))); });
   cityGroup.add(new THREE.Mesh(neon.build(), new THREE.MeshBasicMaterial({ vertexColors: true })));
   const sm = new THREE.Mesh(signs.build(), new THREE.MeshBasicMaterial({ map: TEX.signs }));
   cityGroup.add(sm);
@@ -1847,7 +1914,7 @@ function buildCity() {
   cityGroup.add(new THREE.Points(sg, new THREE.PointsMaterial({ size: 2.2, color: 0xbfc8ff, map: TEX.dot, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, sizeAttenuation: false })));
   // moon
   const moon = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.glow, color: MAP.moon, fog: false, blending: THREE.AdditiveBlending, depthWrite: false }));
-  const sunset = MAP.weather === 'dust'; moon.scale.setScalar(sunset ? 320 : 160); moon.position.set(SIZE / 2 - 700, sunset ? 140 : 420, SIZE / 2 + 650); cityGroup.add(moon);
+  const sunset = MAP.weather === 'dust' || MAP.sunset; moon.scale.setScalar(sunset ? 320 : 160); moon.position.set(SIZE / 2 - 700, sunset ? 140 : 420, SIZE / 2 + 650); cityGroup.add(moon);
   // landmarks
   WORLD.holos = [];
   for (const L of lots) {
@@ -1869,17 +1936,60 @@ function buildCity() {
   scene.fog.color.setHex(MAP.fog); scene.fog.density = MAP.fogD;
   MAXH = 0; for (const L of lots) for (const b of L.boxes) MAXH = Math.max(MAXH, b.h);
 }
+let PROPS = null, DR = Math.random, DETAIL = true;
+function palmTree(props, neon, x, z, tc, k) {
+  const h = 7 * k;
+  props.box(x, 0.2, z, 0.45 * k, h, 0.45 * k, [0.2, 0.13, 0.1]);
+  const f = [tc[0] * 0.5, tc[1] * 0.5, tc[2] * 0.5], f2 = [tc[0] * 0.35, tc[1] * 0.35, tc[2] * 0.35], L = 2.8 * k;
+  neon.box(x, h, z, L * 2, 0.2, 0.9 * k, f); neon.box(x, h, z, 0.9 * k, 0.2, L * 2, f);
+  for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) neon.box(x + dx * L * 1.15, h - 0.6 * k, z + dz * L * 1.15, dx ? 1.2 * k : 0.8 * k, 0.18, dz ? 1.2 * k : 0.8 * k, f2);
+  neon.box(x, h - 0.4 * k, z, 0.7 * k, 0.5 * k, 0.7 * k, [1.2, 0.7, 0.3]);
+}
 function bldAdd(L, bld, neon, x, z, w, d, h, rng, signs, wantSign) {
-  bld.box(x, 0, z, w, h, d, [1, 1, 1], 'facade', rng(), rng());
   L.boxes.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, h });
   const col = MAP.neon[Math.floor(rng() * MAP.neon.length)], cc = hexRGB(col, 1.5);
-  const t = 0.4;
-  neon.box(x, h - t, z - d / 2, w + t, t, t, cc); neon.box(x, h - t, z + d / 2, w + t, t, t, cc);
-  neon.box(x - w / 2, h - t, z, t, t, d + t, cc); neon.box(x + w / 2, h - t, z, t, t, d + t, cc);
-  if (rng() < 0.45) { for (const [sx, sz] of [[-1, -1], [1, 1]]) neon.box(x + sx * w / 2, 0.3, z + sz * d / 2, t, h - 0.6, t, cc); }
-  if (h > 30 && rng() < 0.5) { const band = hexRGB(MAP.neon[Math.floor(rng() * MAP.neon.length)], 1.2); for (let y = 14; y < h - 6; y += 18) { neon.box(x, y, z - d / 2 - 0.05, w + 0.1, 0.25, 0.2, band); neon.box(x, y, z + d / 2 + 0.05, w + 0.1, 0.25, 0.2, band); neon.box(x - w / 2 - 0.05, y, z, 0.2, 0.25, d + 0.1, band); neon.box(x + w / 2 + 0.05, y, z, 0.2, 0.25, d + 0.1, band); } }
+  const t = 0.4, style = rng(), fw = MAP.facades || [1, 1, 1, 1], fr = rng() * (fw[0] + fw[1] + fw[2] + fw[3]);
+  bld.s = fr < fw[0] ? 0 : fr < fw[0] + fw[1] ? 1 : fr < fw[0] + fw[1] + fw[2] ? 2 : 3;
+  if (h > 60 && bld.s === 3) bld.s = 2;
+  // silhouette: plain block, podium + tower, or a stepped skyscraper
+  let tiers = [[1, 0, h]];
+  if (h > 34 && style < 0.5 && Math.min(w, d) > 13) tiers = [[1, 0, h * 0.55], [0.78, h * 0.55, h * 0.82], [0.56, h * 0.82, h]];
+  else if (h > 22 && style < 0.8 && Math.min(w, d) > 10) tiers = [[1, 0, 5.5], [0.86, 5.5, h]];
+  else if (h > 16 && style < 0.92) tiers = [[1, 0, h * 0.7], [0.7, h * 0.7, h]];
+  for (const [k, y0, y1] of tiers) {
+    const tw = w * k, td = d * k, top = y1;
+    bld.box(x, y0, z, tw, y1 - y0, td, [1, 1, 1], 'facade', rng(), rng());
+    neon.box(x, top - t, z - td / 2, tw + t, t, t, cc); neon.box(x, top - t, z + td / 2, tw + t, t, t, cc);
+    neon.box(x - tw / 2, top - t, z, t, t, td + t, cc); neon.box(x + tw / 2, top - t, z, t, t, td + t, cc);
+    if (y0 > 0) PROPS.box(x, y0 - 0.02, z, w * (k + (1 - k) * 0.5) + 0.2, 0.5, d * (k + (1 - k) * 0.5) + 0.2, [0.1, 0.1, 0.14]);
+    if (DETAIL && MAP.weather === 'snow') PROPS.box(x, top, z, tw + 0.3, 0.3, td + 0.3, [0.7, 0.76, 0.86]);
+    if (DETAIL && mapId === 'jungle' && DR() < 0.6) { const vc = [0.08, 0.35 + DR() * 0.2, 0.08]; for (let v = 0; v < 3; v++) { const vx = x + (DR() - 0.5) * tw * 0.8, vh = (y1 - y0) * (0.3 + DR() * 0.6); PROPS.box(vx, top - vh, z - td / 2 - 0.15, 0.8 + DR(), vh, 0.3, vc); PROPS.box(vx, top - vh * 0.8, z + td / 2 + 0.15, 0.8 + DR(), vh * 0.8, 0.3, vc); } }
+  }
+  if (mapId === 'rust' && h < 22 && DR() < 0.4) { const sx = x - w * 0.25, sz = z + d * 0.2, sh = 10 + DR() * 14; PROPS.box(sx, h, sz, 1.8, sh, 1.8, [0.2, 0.13, 0.1]); neon.box(sx, h + sh - 1.2, sz, 2.0, 0.3, 2.0, [1.5, 0.6, 0.15]); neon.box(sx, h + sh * 0.5, sz, 1.95, 0.2, 1.95, [0.9, 0.3, 0.1]); }
+  // street-level shop band with awnings on podium buildings
+  if (tiers.length === 2 && tiers[0][2] === 5.5) {
+    const sc = hexRGB(districtOf(x, z).col, 1.3);
+    neon.box(x, 4.4, z - d / 2 - 0.08, w * 0.96, 0.5, 0.12, sc); neon.box(x, 4.4, z + d / 2 + 0.08, w * 0.96, 0.5, 0.12, sc);
+    neon.box(x - w / 2 - 0.08, 4.4, z, 0.12, 0.5, d * 0.96, sc); neon.box(x + w / 2 + 0.08, 4.4, z, 0.12, 0.5, d * 0.96, sc);
+    const ac = [0.16, 0.12, 0.2];
+    if (DETAIL && DR() < 0.6) { PROPS.box(x, 3.5, z - d / 2 - 0.7, w * 0.8, 0.15, 1.4, ac); PROPS.box(x, 3.5, z + d / 2 + 0.7, w * 0.8, 0.15, 1.4, ac); }
+  }
+  const last = tiers[tiers.length - 1], rw = w * last[0], rd = d * last[0];
+  // rooftop clutter: vents, water tanks, masts and the odd helipad
+  const nAC = DETAIL ? 1 + Math.floor(DR() * 3) : 0;
+  for (let u = 0; u < nAC; u++) { const ux = x + (DR() - 0.5) * rw * 0.6, uz = z + (DR() - 0.5) * rd * 0.6, uw = 1.5 + DR() * 2.5; PROPS.box(ux, h, uz, uw, 0.8 + DR() * 1.2, uw * (0.6 + DR() * 0.6), [0.17, 0.17, 0.2]); }
+  if (DETAIL && h < 30 && DR() < 0.35) { const ux = x + rw * 0.25, uz = z - rd * 0.25; for (const [ox, oz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) PROPS.box(ux + ox * 1.1, h, uz + oz * 1.1, 0.2, 2, 0.2, [0.12, 0.1, 0.1]); PROPS.box(ux, h + 2, uz, 3, 3.2, 3, [0.22, 0.14, 0.1]); PROPS.box(ux, h + 5.2, uz, 2.4, 0.6, 2.4, [0.18, 0.12, 0.09]); }
+  if (DETAIL && h > 30 && DR() < 0.55) { const mh = 6 + DR() * 14; PROPS.box(x + rw * 0.2, h, z + rd * 0.2, 0.35, mh, 0.35, [0.22, 0.22, 0.26]); neon.box(x + rw * 0.2, h + mh, z + rd * 0.2, 0.7, 0.7, 0.7, [1.6, 0.15, 0.2]); }
+  else if (h > 30 && Math.min(rw, rd) > 11 && DR() < 0.35) {
+    const hc = [1.2, 1.2, 1.3], hy = h + 0.05, P = 4.5;
+    neon.box(x, hy, z - P, P * 2, 0.06, 0.35, hc); neon.box(x, hy, z + P, P * 2, 0.06, 0.35, hc); neon.box(x - P, hy, z, 0.35, 0.06, P * 2, hc); neon.box(x + P, hy, z, 0.35, 0.06, P * 2, hc);
+    neon.box(x - 1.3, hy, z, 0.4, 0.06, 3.4, cc); neon.box(x + 1.3, hy, z, 0.4, 0.06, 3.4, cc); neon.box(x, hy, z, 2.6, 0.06, 0.4, cc);
+  }
+  if (rng() < 0.45) { for (const [sx, sz] of [[-1, -1], [1, 1]]) neon.box(x + sx * w / 2, 0.3, z + sz * d / 2, t, tiers[0][2] - 0.6, t, cc); }
+  if (h > 30 && rng() < 0.5) { const band = hexRGB(MAP.neon[Math.floor(rng() * MAP.neon.length)], 1.2), bw = w * tiers[0][0], bd = d * tiers[0][0]; for (let y = 14; y < tiers[0][2] - 6; y += 18) { neon.box(x, y, z - bd / 2 - 0.05, bw + 0.1, 0.25, 0.2, band); neon.box(x, y, z + bd / 2 + 0.05, bw + 0.1, 0.25, 0.2, band); neon.box(x - bw / 2 - 0.05, y, z, 0.2, 0.25, bd + 0.1, band); neon.box(x + bw / 2 + 0.05, y, z, 0.2, 0.25, bd + 0.1, band); } }
   if (wantSign) {
     const k = Math.floor(rng() * 8), v0 = 1 - (k + 1) / 8, v1 = 1 - k / 8;
+    w = rw; d = rd;
     const sw = Math.min(16, w * 0.9), sh = sw / 8 * 1.0, y0 = h + 0.6, y1 = y0 + sh * 1.6;
     const faceZ = rng() < 0.5;
     if (faceZ) {
@@ -1901,12 +2011,12 @@ function skyTex(stops) {
   g.fillStyle = gr; g.fillRect(0, 0, 4, 512);
   return new THREE.CanvasTexture(c);
 }
-function setMap(id) {
+function setMap(id, force) {
   if (!MAPS[id]) id = 'core';
-  if (id === mapId) return false;
+  if (id === mapId && !force) return false;
   mapId = id; MAP = MAPS[id]; DISTRICTS = MAP.districts;
   // throw away the old city
-  const shared = new Set(Object.values(TEX));
+  const shared = new Set(Object.values(TEX).concat(TEX.win || []));
   for (let i = cityGroup.children.length - 1; i >= 0; i--) {
     const o = cityGroup.children[i];
     if (o.geometry) o.geometry.dispose();
@@ -1915,6 +2025,7 @@ function setMap(id) {
   }
   lots.length = 0; WORLD.ramps = []; WORLD.holos = []; WORLD.sky = null; WORLD.blink = null;
   buildCity();
+  if (typeof Tokens !== 'undefined' && Tokens.mesh) Tokens.place();
   if (typeof Rain !== 'undefined' && Rain.mesh) Rain.setStyle(MAP.weather);
   return true;
 }
@@ -2018,6 +2129,7 @@ const WEATHER = {
   rain: { col: 0x6f7fb8, op: 0.45, fall: 55, wind: 0.1, sway: 0, seg: [0.15, 1.4, 0.1], ymax: 60, splash: true },
   snow: { col: 0xe8f4ff, op: 0.75, fall: 6, wind: 0.25, sway: 1.2, seg: [0.14, 0.14, 0.14], ymax: 45 },
   petals: { col: 0xff8ad0, op: 0.8, fall: 4.5, wind: 0.5, sway: 1.8, seg: [0.28, 0.06, 0.16], ymax: 40 },
+  haze: { col: 0xffb0e0, op: 0.35, fall: 0.8, wind: 2.5, sway: 1.5, seg: [0.12, 0.12, 0.12], ymax: 30 },
   dust: { col: 0xffa860, op: 0.28, fall: 1.5, wind: 18, sway: 0.4, seg: [3.2, 0.05, 0.5], ymax: 18 }
 };
 const Rain = {
@@ -2058,7 +2170,8 @@ const GEO = {}, MAT = {};
 function buildShared() {
   GEO.box = new THREE.BoxGeometry(1, 1, 1);
   GEO.wheel = new THREE.CylinderGeometry(0.46, 0.46, 0.34, 16); GEO.wheel.rotateZ(Math.PI / 2);
-  GEO.rim = new THREE.TorusGeometry(0.3, 0.05, 6, 16); GEO.rim.rotateY(Math.PI / 2);
+  GEO.rim = new THREE.TorusGeometry(0.33, 0.045, 6, 18); GEO.rim.rotateY(Math.PI / 2);
+  GEO.hub = new THREE.CylinderGeometry(0.3, 0.3, 0.26, 10); GEO.hub.rotateZ(Math.PI / 2);
   GEO.plane = new THREE.PlaneGeometry(1, 1); GEO.plane.rotateX(-Math.PI / 2);
   GEO.droneBody = new THREE.OctahedronGeometry(1, 0); GEO.droneBody.scale(1.5, 0.55, 1.5);
   GEO.droneRing = new THREE.TorusGeometry(1.55, 0.09, 6, 28); GEO.droneRing.rotateX(Math.PI / 2);
@@ -2081,102 +2194,161 @@ function buildShared() {
   MAT.red = new THREE.MeshBasicMaterial({ color: 0xff1a3a });
   MAT.blue = new THREE.MeshBasicMaterial({ color: 0x2a6bff });
   MAT.dark = new THREE.MeshLambertMaterial({ color: 0x15151c });
+  MAT.trim = new THREE.MeshPhongMaterial({ color: 0x0d0e14, specular: 0x444a66, shininess: 40 });
+  MAT.hub = new THREE.MeshPhongMaterial({ color: 0x5a6070, emissive: 0x101218, specular: 0xffffff, shininess: 80, flatShading: true });
 }
 
 // ---------------- Car mesh ----------------
+// Each body is a side profile (z, y) extruded across the car's width, with
+// wheel arches cut into the sills, a narrower glass cabin and a painted roof.
+const CAR_SHAPES = {
+  coupe: { r: 0.38, out: [[0.5, 0.3], [0.515, 0.55], [0.5, 0.72], [0.42, 0.86], [0.3, 0.93], [0.14, 0.98], [-0.3, 1.02], [-0.45, 0.98], [-0.5, 0.8], [-0.5, 0.3]], cab: [[0.16, 0.96], [-0.02, 1.48], [-0.24, 1.52], [-0.42, 1.0]], cw: 0.78, hl: 0.66, tl: 0.86 },
+  jdm: { r: 0.38, out: [[0.5, 0.28], [0.52, 0.52], [0.5, 0.7], [0.4, 0.86], [0.28, 0.92], [0.13, 0.96], [-0.3, 1.0], [-0.46, 0.97], [-0.5, 0.8], [-0.5, 0.28]], cab: [[0.15, 0.94], [0.0, 1.42], [-0.2, 1.46], [-0.4, 0.98]], cw: 0.78, hl: 0.64, tl: 0.84 },
+  hyper: { r: 0.37, out: [[0.5, 0.28], [0.53, 0.46], [0.46, 0.66], [0.34, 0.88], [0.12, 0.95], [-0.3, 1.0], [-0.47, 0.97], [-0.51, 0.75], [-0.5, 0.28]], cab: [[0.16, 0.92], [0.0, 1.32], [-0.2, 1.34], [-0.4, 0.98]], cw: 0.7, hl: 0.58, tl: 0.84 },
+  super: { r: 0.37, out: [[0.5, 0.26], [0.54, 0.42], [0.4, 0.66], [0.3, 0.86], [0.05, 0.92], [-0.3, 1.0], [-0.5, 1.02], [-0.51, 0.8], [-0.5, 0.26]], cab: [[0.1, 0.9], [-0.06, 1.26], [-0.22, 1.27], [-0.38, 0.98]], cw: 0.68, hl: 0.5, tl: 0.88 },
+  stealth: { r: 0.38, flat: true, out: [[0.5, 0.3], [0.52, 0.6], [0.36, 0.88], [0.1, 0.96], [-0.35, 1.02], [-0.5, 0.98], [-0.5, 0.3]], cab: [[0.12, 0.94], [-0.04, 1.4], [-0.26, 1.42], [-0.42, 1.0]], cw: 0.74, hl: 0.66, tl: 0.86 },
+  muscle: { r: 0.41, out: [[0.5, 0.3], [0.51, 0.88], [0.47, 0.98], [0.2, 1.02], [-0.32, 1.0], [-0.47, 1.02], [-0.51, 0.96], [-0.5, 0.3]], cab: [[0.16, 1.0], [-0.04, 1.5], [-0.26, 1.52], [-0.38, 1.0]], cw: 0.8, hl: 0.74, tl: 0.86 },
+  mini: { r: 0.34, wz: 0.34, out: [[0.5, 0.3], [0.51, 0.72], [0.45, 0.9], [0.32, 1.0], [-0.44, 1.06], [-0.5, 1.0], [-0.5, 0.3]], cab: [[0.32, 0.98], [0.16, 1.82], [-0.4, 1.88], [-0.48, 1.04]], cw: 0.86, hl: 0.72, tl: 0.9 },
+  van: { r: 0.4, out: [[0.5, 0.3], [0.51, 1.0], [0.46, 1.18], [0.34, 1.3], [0.2, 2.12], [0.12, 2.2], [-0.49, 2.22], [-0.51, 2.1], [-0.5, 0.3]], cab: [[0.345, 1.32], [0.215, 2.06], [0.17, 2.06], [0.29, 1.32]], cw: 1.03, hl: 0.82, tl: 1.0, noRoof: true },
+  buggy: { r: 0.62, wz: 0.33, noArch: true, bw: 0.72, out: [[0.46, 0.6], [0.47, 0.85], [0.32, 0.96], [0.1, 1.0], [-0.36, 1.0], [-0.44, 0.9], [-0.44, 0.6]], hl: 0.82, tl: 0.8 },
+  pickup: { r: 0.44, out: [[0.5, 0.34], [0.51, 1.0], [0.46, 1.16], [0.3, 1.24], [-0.12, 1.24], [-0.14, 0.92], [-0.5, 0.92], [-0.5, 0.34]], cab: [[0.28, 1.2], [0.14, 1.98], [-0.1, 2.0], [-0.12, 1.2]], cw: 0.88, hl: 0.92, tl: 1.05 },
+  rally: { r: 0.37, out: [[0.5, 0.3], [0.51, 0.66], [0.46, 0.84], [0.3, 0.94], [-0.44, 1.0], [-0.5, 0.94], [-0.5, 0.3]], cab: [[0.3, 0.92], [0.12, 1.66], [-0.38, 1.7], [-0.47, 1.0]], cw: 0.84, hl: 0.68, tl: 0.88 },
+  sedan: { r: 0.36, out: [[0.5, 0.3], [0.51, 0.62], [0.46, 0.8], [0.26, 0.9], [-0.36, 0.94], [-0.48, 0.9], [-0.5, 0.7], [-0.5, 0.3]], cab: [[0.24, 0.88], [0.08, 1.4], [-0.22, 1.42], [-0.36, 0.92]], cw: 0.84, hl: 0.66, tl: 0.8 },
+  tvan: { r: 0.38, out: [[0.5, 0.3], [0.51, 0.9], [0.44, 1.1], [0.3, 1.22], [0.2, 1.9], [0.1, 1.98], [-0.5, 1.98], [-0.5, 0.3]], cab: [[0.31, 1.22], [0.205, 1.86], [0.15, 1.86], [0.25, 1.22]], cw: 1.03, hl: 0.8, tl: 0.95 },
+  hover: { r: 0.38, noArch: true, out: [[0.5, 0.55], [0.51, 0.72], [0.3, 0.9], [-0.2, 0.98], [-0.5, 0.9], [-0.5, 0.55]], cab: [[0.22, 0.92], [0.06, 1.42], [-0.18, 1.45], [-0.36, 0.96]], cw: 0.62, hl: 0.68, tl: 0.78 }
+};
+const CAR_GEO = {};
+function carShapeGeo(pts, L, w, bevel) {
+  const s = new THREE.Shape();
+  pts.forEach((p, i) => i ? s.lineTo(p[0], p[1]) : s.moveTo(p[0], p[1]));
+  const b = bevel || 0.06;
+  const geo = new THREE.ExtrudeGeometry(s, { depth: Math.max(0.05, w - b * 2), bevelEnabled: true, bevelThickness: b, bevelSize: b * 0.8, bevelSegments: 2, curveSegments: 4 });
+  geo.rotateY(-Math.PI / 2); geo.translate(w / 2 - b, 0, 0);
+  return geo;
+}
+function carGeos(def) {
+  const key = def.kind + '|' + def.L + '|' + def.W;
+  if (CAR_GEO[key]) return CAR_GEO[key];
+  const S = CAR_SHAPES[def.kind] || CAR_SHAPES.coupe, L = def.L, W = def.W;
+  const wz = (S.wz || 0.32) * L, r = S.r, ra = r + 0.08;
+  // body outline: the listed points run front-bottom, over the top, to rear-bottom;
+  // the sill runs back to the front, arching over each wheel.
+  const pts = S.out.map(p => [p[0] * L, p[1]]);
+  const yb = pts[pts.length - 1][1];
+  if (!S.noArch) {
+    const lift = Math.asin(clamp((yb - r) / ra, -1, 1));
+    for (const cz of [-wz, wz]) {
+      const a0 = Math.PI - lift, a1 = lift;
+      for (let i = 0; i <= 8; i++) { const t = a0 + (a1 - a0) * i / 8; pts.push([cz + Math.cos(t) * ra, r + Math.sin(t) * ra]); }
+    }
+  }
+  const bw = W * (S.bw || 0.94);
+  const out = { body: carShapeGeo(pts, L, bw), bw, wz, r };
+  if (S.cab) {
+    out.cab = carShapeGeo(S.cab.map(p => [p[0] * L, p[1]]), L, W * S.cw, 0.05);
+    const a = S.cab[1], b = S.cab[2];
+    out.roof = { z: (a[0] + b[0]) / 2 * L, y: (a[1] + b[1]) / 2 + 0.05, len: Math.hypot((a[0] - b[0]) * L, a[1] - b[1]) + 0.1, pitch: Math.atan2(a[1] - b[1], (a[0] - b[0]) * L), w: W * S.cw * 0.9 };
+  }
+  return (CAR_GEO[key] = out);
+}
 function makeCarMesh(def, paint, holo) {
   const g = new THREE.Group();
-  const L = def.L, W = def.W;
+  const L = def.L, W = def.W, k = def.kind;
+  const S = CAR_SHAPES[k] || CAR_SHAPES.coupe, CG = carGeos(def);
   const pc = new THREE.Color(paint);
   const bodyMat = holo ? new THREE.MeshBasicMaterial({ color: paint, wireframe: true, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false })
-    : new THREE.MeshPhongMaterial({ color: pc.clone().multiplyScalar(0.32), emissive: pc.clone().multiplyScalar(0.06), specular: 0xaaaacc, shininess: 70 });
+    : new THREE.MeshPhongMaterial({ color: pc.clone().multiplyScalar(0.42), emissive: pc.clone().multiplyScalar(0.07), specular: 0xc8d0ff, shininess: 90, flatShading: !!S.flat });
   const neonMat = new THREE.MeshBasicMaterial({ color: pc.clone().multiplyScalar(1.4) });
   const add = (geo, mat, x, y, z, sx, sy, sz) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); g.add(m); return m; };
-  const k = def.kind;
-  const wheelMat = MAT.wheel.clone(), glassMat = holo ? bodyMat : MAT.glass.clone(), headMat = MAT.head.clone(), darkMat = holo ? bodyMat : MAT.wheel;
-  const lift = k === 'buggy' ? 0.25 : k === 'hover' ? 0.3 : 0;
-  const base = 0.45 + lift;
-  const bodyH = k === 'van' ? 1.25 : k === 'mini' ? 0.62 : k === 'super' ? 0.42 : k === 'buggy' ? 0.4 : k === 'hover' ? 0.45 : 0.55;
-  const top = base + bodyH;
+  const wheelMat = MAT.wheel.clone(), glassMat = holo ? bodyMat : MAT.glass.clone(), headMat = MAT.head.clone(), darkMat = holo ? bodyMat : MAT.trim;
+  const bw = CG.bw, hx = bw / 2;
+  g.add(new THREE.Mesh(CG.body, bodyMat));
+  if (CG.cab) {
+    g.add(new THREE.Mesh(CG.cab, glassMat));
+    if (!S.noRoof) { const R = CG.roof; const m = add(GEO.box, bodyMat, 0, R.y, R.z, R.w, 0.07, R.len); m.rotation.x = R.pitch; }
+  }
+  // grille, bumpers, lights
+  const fz = L / 2 + 0.05, rz = -L / 2 - 0.05;
+  add(GEO.box, darkMat, 0, S.hl - 0.2, fz - 0.01, bw * 0.5, 0.18, 0.06);
+  add(GEO.box, darkMat, 0, 0.36, fz - 0.03, bw * 0.92, 0.12, 0.1);
+  add(GEO.box, darkMat, 0, 0.38, rz + 0.03, bw * 0.92, 0.14, 0.1);
+  add(GEO.box, headMat, -bw * 0.34, S.hl, fz, bw * 0.22, 0.09, 0.05); add(GEO.box, headMat, bw * 0.34, S.hl, fz, bw * 0.22, 0.09, 0.05);
+  add(GEO.box, neonMat, 0, S.hl + 0.1, fz - 0.02, bw * 0.4, 0.03, 0.04);
+  const tailMat = MAT.tail.clone();
+  add(GEO.box, tailMat, 0, S.tl, rz, bw * 0.92, 0.08, 0.05);
+  add(GEO.box, tailMat, -bw * 0.4, S.tl - 0.1, rz, bw * 0.14, 0.12, 0.05); add(GEO.box, tailMat, bw * 0.4, S.tl - 0.1, rz, bw * 0.14, 0.12, 0.05);
+  // sill neon between the wheel arches, mirrors
+  const sy = (S.out[S.out.length - 1][1]) + 0.08;
+  for (const sx of [-1, 1]) {
+    add(GEO.box, neonMat, sx * (hx + 0.03), sy, 0, 0.04, 0.05, CG.wz * 2 - CG.r * 2.4);
+    if (CG.cab && k !== 'buggy') add(GEO.box, darkMat, sx * (W * S.cw / 2 + 0.12), S.cab[0][1] + 0.08, S.cab[0][0] * L - 0.15, 0.22, 0.1, 0.14);
+  }
   if (k === 'buggy') {
-    // open tub with a roll cage
-    add(GEO.box, bodyMat, 0, base + bodyH / 2, 0, W * 0.8, bodyH, L * 0.8);
-    add(GEO.box, bodyMat, 0, base + 0.1, L * 0.42, W * 0.7, 0.3, L * 0.18);
     for (const sx of [-1, 1]) {
-      add(GEO.box, neonMat, sx * W * 0.34, top + 0.55, -L * 0.12, 0.09, 1.1, 0.09);
-      add(GEO.box, neonMat, sx * W * 0.34, top + 0.45, L * 0.18, 0.09, 0.9, 0.09);
-      add(GEO.box, neonMat, sx * W * 0.34, top + 1.08, 0.03, 0.09, 0.09, L * 0.34);
+      add(GEO.box, neonMat, sx * hx * 0.85, 1.55, -L * 0.12, 0.08, 1.1, 0.08);
+      add(GEO.box, neonMat, sx * hx * 0.85, 1.45, L * 0.18, 0.08, 0.9, 0.08);
+      add(GEO.box, neonMat, sx * hx * 0.85, 2.08, 0.03, 0.08, 0.08, L * 0.34);
+      add(GEO.box, darkMat, sx * (W / 2 + 0.12), 1.2, L * 0.33, 0.62, 0.06, 0.8);
+      add(GEO.box, darkMat, sx * (W / 2 + 0.12), 1.2, -L * 0.33, 0.62, 0.06, 0.8);
     }
-    add(GEO.box, neonMat, 0, top + 1.08, -L * 0.12, W * 0.7, 0.09, 0.09);
-    add(GEO.box, neonMat, 0, top + 0.88, L * 0.18, W * 0.7, 0.09, 0.09);
-    add(GEO.box, darkMat, 0, top + 0.2, -L * 0.05, W * 0.5, 0.4, 0.5);
-    add(GEO.box, darkMat, 0, top + 0.1, -L * 0.42, W * 0.6, 0.4, 0.6);
-  } else if (k === 'van') {
-    add(GEO.box, bodyMat, 0, base + bodyH / 2, 0, W, bodyH, L);
-    add(GEO.box, glassMat, 0, 1.45, L * 0.33, W * 0.92, 0.55, L * 0.22);
-    add(GEO.box, bodyMat, 0, 1.25 + 0.5, -L * 0.1, W * 0.98, 0.5, L * 0.75);
-  } else if (k === 'mini') {
-    add(GEO.box, bodyMat, 0, base + bodyH / 2, 0, W, bodyH, L);
-    add(GEO.box, bodyMat, 0, top + 0.06, -L * 0.06, W * 0.94, 0.12, L * 0.7);
-    add(GEO.box, glassMat, 0, top + 0.38, -L * 0.08, W * 0.86, 0.55, L * 0.58);
-    add(GEO.box, bodyMat, 0, top + 0.7, -L * 0.08, W * 0.9, 0.08, L * 0.6);
-  } else if (k === 'muscle') {
-    add(GEO.box, bodyMat, 0, base + bodyH / 2, 0, W, bodyH, L);
-    add(GEO.box, bodyMat, 0, top + 0.1, -L * 0.14, W * 0.94, 0.2, L * 0.56);
-    add(GEO.box, glassMat, 0, top + 0.42, -L * 0.18, W * 0.8, 0.45, L * 0.34);
-    add(GEO.box, darkMat, 0, top + 0.12, L * 0.22, W * 0.32, 0.22, L * 0.2);
-    add(GEO.box, neonMat, -W * 0.12, top + 0.01, L * 0.25, 0.14, 0.03, L * 0.48);
-    add(GEO.box, neonMat, W * 0.12, top + 0.01, L * 0.25, 0.14, 0.03, L * 0.48);
-    add(GEO.box, bodyMat, 0, top + 0.14, -L * 0.47, W * 0.9, 0.06, 0.3);
-    for (const sx of [-1, 1]) add(GEO.box, darkMat, sx * W * 0.28, 0.45, -L / 2 - 0.12, 0.18, 0.16, 0.3);
-  } else if (k === 'super') {
-    add(GEO.box, bodyMat, 0, base + bodyH / 2, 0, W, bodyH, L);
-    add(GEO.box, bodyMat, 0, top + 0.06, L * 0.3, W * 0.86, 0.1, L * 0.36);
-    add(GEO.box, glassMat, 0, top + 0.24, -L * 0.02, W * 0.7, 0.4, L * 0.32);
-    add(GEO.box, bodyMat, 0, top + 0.12, -L * 0.3, W * 0.9, 0.26, L * 0.3);
-    for (const sx of [-1, 1]) { add(GEO.box, darkMat, sx * (W / 2 + 0.01), base + 0.22, -L * 0.1, 0.04, 0.24, L * 0.22); add(GEO.box, neonMat, sx * W * 0.3, top + 0.27, -L * 0.42, 0.12, 0.05, 0.4); }
-    add(GEO.box, bodyMat, 0, top + 0.32, -L * 0.48, W * 0.92, 0.05, 0.3);
-  } else if (k === 'hover') {
-    add(GEO.box, bodyMat, 0, base + bodyH / 2, 0, W * 0.9, bodyH, L);
-    add(GEO.box, bodyMat, 0, base + bodyH / 2, 0, W, bodyH * 0.5, L * 0.82);
-    add(GEO.box, glassMat, 0, top + 0.24, L * 0.02, W * 0.62, 0.48, L * 0.46);
-    add(GEO.box, bodyMat, 0, top + 0.55, -L * 0.4, 0.08, 0.7, 0.6);
-    add(GEO.box, neonMat, 0, top + 0.86, -L * 0.42, 0.1, 0.06, 0.5);
-    for (const sx of [-1, 1]) add(GEO.box, bodyMat, sx * (W / 2 + 0.25), base + 0.2, -L * 0.2, 0.5, 0.08, L * 0.36);
-  } else {
-    add(GEO.box, bodyMat, 0, base + bodyH / 2, 0, W, bodyH, L);
-    add(GEO.box, bodyMat, 0, top + 0.12, L * 0.08, W * 0.96, 0.25, L * 0.86);
-    const ch = k === 'hyper' ? 0.42 : k === 'jdm' ? 0.46 : 0.55;
-    add(GEO.box, glassMat, 0, top + 0.24 + ch / 2, k === 'hyper' ? -L * 0.02 : -L * 0.08, W * 0.78, ch, L * (k === 'hyper' ? 0.38 : 0.44));
+    add(GEO.box, neonMat, 0, 2.08, -L * 0.12, bw * 0.85, 0.08, 0.08);
+    add(GEO.box, neonMat, 0, 1.88, L * 0.18, bw * 0.85, 0.08, 0.08);
+    add(GEO.box, darkMat, 0, 1.2, -L * 0.05, bw * 0.6, 0.45, 0.5);
+    add(GEO.box, darkMat, 0, 1.1, -L * 0.4, bw * 0.7, 0.4, 0.5);
+    add(GEO.box, headMat, 0, 2.16, -L * 0.12 + 0.06, bw * 0.55, 0.08, 0.05);
+  }
+  if (k === 'van') {
+    for (const sx of [-1, 1]) { add(GEO.box, glassMat, sx * (hx + 0.06), 1.72, L * 0.2, 0.02, 0.5, L * 0.18); add(GEO.box, glassMat, sx * (hx + 0.06), 1.72, -L * 0.08, 0.02, 0.45, L * 0.3); add(GEO.box, darkMat, sx * (hx + 0.05), 0.85, -L * 0.08, 0.04, 0.5, L * 0.55); }
+    add(GEO.box, neonMat, 0, 2.3, -L * 0.1, bw * 0.8, 0.04, 0.06); add(GEO.box, darkMat, 0, 2.3, -L * 0.18, bw * 0.7, 0.1, L * 0.4);
+  }
+  if (k === 'muscle') {
+    add(GEO.box, darkMat, 0, 1.08, L * 0.22, bw * 0.3, 0.16, L * 0.2);
+    add(GEO.box, neonMat, -bw * 0.12, 1.02, L * 0.16, 0.14, 0.02, L * 0.64); add(GEO.box, neonMat, bw * 0.12, 1.02, L * 0.16, 0.14, 0.02, L * 0.64);
+    add(GEO.box, bodyMat, 0, 1.1, -L * 0.48, bw * 0.9, 0.05, 0.28);
+    for (const sx of [-1, 1]) add(GEO.box, darkMat, sx * bw * 0.3, 0.34, rz - 0.08, 0.14, 0.14, 0.3);
+  }
+  if (k === 'super') {
+    for (const sx of [-1, 1]) { add(GEO.box, darkMat, sx * (hx + 0.02), 0.62, -L * 0.12, 0.05, 0.3, L * 0.18); add(GEO.box, neonMat, sx * bw * 0.28, 1.06, -L * 0.44, 0.1, 0.04, 0.4); add(GEO.box, darkMat, sx * 0.25, 0.36, rz - 0.06, 0.16, 0.12, 0.2); }
+    add(GEO.box, bodyMat, 0, 1.16, -L * 0.47, bw * 0.95, 0.05, 0.3);
   }
   if (k === 'hyper' || k === 'stealth') {
-    add(GEO.box, bodyMat, 0, 1.55, -L * 0.47, W * 0.95, 0.08, 0.45);
-    add(GEO.box, bodyMat, -W * 0.35, 1.35, -L * 0.47, 0.1, 0.35, 0.3); add(GEO.box, bodyMat, W * 0.35, 1.35, -L * 0.47, 0.1, 0.35, 0.3);
+    const wy = k === 'hyper' ? 1.38 : 1.46;
+    add(GEO.box, bodyMat, 0, wy, -L * 0.46, bw * 0.98, 0.06, 0.42);
+    add(GEO.box, neonMat, 0, wy + 0.04, -L * 0.46 - 0.2, bw * 0.98, 0.03, 0.03);
+    add(GEO.box, bodyMat, -bw * 0.33, wy - 0.22, -L * 0.45, 0.07, 0.42, 0.26); add(GEO.box, bodyMat, bw * 0.33, wy - 0.22, -L * 0.45, 0.07, 0.42, 0.26);
   }
   if (k === 'jdm') {
-    // tall drift wing, canards and a fender flare
-    add(GEO.box, bodyMat, 0, 1.85, -L * 0.45, W * 1.02, 0.07, 0.5);
-    add(GEO.box, neonMat, 0, 1.9, -L * 0.45 - 0.24, W * 1.02, 0.04, 0.04);
-    add(GEO.box, bodyMat, -W * 0.33, 1.5, -L * 0.44, 0.08, 0.7, 0.22); add(GEO.box, bodyMat, W * 0.33, 1.5, -L * 0.44, 0.08, 0.7, 0.22);
-    for (const sx of [-1, 1]) { add(GEO.box, neonMat, sx * W * 0.48, 0.62, L * 0.46, 0.25, 0.04, 0.12); add(GEO.box, bodyMat, sx * (W / 2 + 0.06), 0.82, -L * 0.32, 0.12, 0.2, L * 0.26); }
+    add(GEO.box, bodyMat, 0, 1.72, -L * 0.45, W * 1.04, 0.07, 0.5);
+    add(GEO.box, neonMat, 0, 1.77, -L * 0.45 - 0.24, W * 1.04, 0.03, 0.04);
+    add(GEO.box, bodyMat, -bw * 0.33, 1.38, -L * 0.44, 0.07, 0.68, 0.22); add(GEO.box, bodyMat, bw * 0.33, 1.38, -L * 0.44, 0.07, 0.68, 0.22);
+    for (const sx of [-1, 1]) { add(GEO.box, neonMat, sx * hx * 0.9, 0.42, fz + 0.02, 0.28, 0.03, 0.14); add(GEO.box, bodyMat, sx * (hx + 0.06), 0.8, -L * 0.32, 0.1, 0.12, L * 0.24); }
   }
-  // neon side strips & light bars
-  const sw = k === 'buggy' ? W * 0.8 : W;
-  add(GEO.box, neonMat, -sw / 2 - 0.02, base + 0.1, 0, 0.05, 0.08, L * (k === 'buggy' ? 0.7 : 0.9)); add(GEO.box, neonMat, sw / 2 + 0.02, base + 0.1, 0, 0.05, 0.08, L * (k === 'buggy' ? 0.7 : 0.9));
-  if (k !== 'buggy') add(GEO.box, neonMat, 0, top + 0.02, L / 2 + 0.01, W * 0.7, 0.05, 0.05);
-  const hz = k === 'buggy' ? L * 0.51 : L / 2 + 0.01;
-  add(GEO.box, headMat, -W * 0.33, base + 0.3, hz, W * 0.22, 0.14, 0.06); add(GEO.box, headMat, W * 0.33, base + 0.3, hz, W * 0.22, 0.14, 0.06);
-  if (k === 'buggy') add(GEO.box, headMat, 0, top + 1.16, -L * 0.12 + 0.06, W * 0.55, 0.1, 0.06);
-  const tailMat = MAT.tail.clone();
-  add(GEO.box, tailMat, 0, base + 0.35, (k === 'buggy' ? -L * 0.4 : -L / 2) - 0.01, (k === 'buggy' ? W * 0.7 : W * 0.9), 0.12, 0.06);
+  if (k === 'pickup') {
+    // open bed with rails, roll bar light bar and a bull bar
+    for (const sx of [-1, 1]) { add(GEO.box, bodyMat, sx * (hx - 0.06), 1.1, -L * 0.32, 0.14, 0.42, L * 0.37); add(GEO.box, neonMat, sx * (hx - 0.06), 1.33, -L * 0.32, 0.16, 0.05, L * 0.37); }
+    add(GEO.box, bodyMat, 0, 1.1, -L / 2 + 0.07, bw - 0.1, 0.42, 0.14); add(GEO.box, darkMat, 0, 0.98, -L * 0.32, bw - 0.3, 0.04, L * 0.35);
+    add(GEO.box, darkMat, 0, 2.12, -L * 0.13, bw * 0.9, 0.12, 0.12); add(GEO.box, headMat, 0, 2.22, -L * 0.13, bw * 0.6, 0.1, 0.08);
+    add(GEO.box, darkMat, 0, 0.7, fz + 0.18, bw * 0.8, 0.5, 0.1);
+  }
+  if (k === 'rally') {
+    add(GEO.box, darkMat, 0, 1.78, L * 0.02, bw * 0.7, 0.08, 0.2); for (const sx of [-0.25, -0.08, 0.08, 0.25]) add(GEO.box, headMat, sx * bw, 1.84, L * 0.02 + 0.08, 0.2, 0.12, 0.06);
+    add(GEO.box, bodyMat, 0, 1.6, -L * 0.47, bw * 0.86, 0.06, 0.32);
+    for (const sx of [-1, 1]) add(GEO.box, darkMat, sx * (hx + 0.05), 0.32, -L * 0.32 - 0.45, 0.06, 0.4, 0.3);
+    add(GEO.box, neonMat, 0, 0.98, L * 0.12, 0.3, 0.02, L * 0.62);
+  }
+  if (k === 'hover') {
+    add(GEO.box, bodyMat, 0, 1.4, -L * 0.4, 0.08, 0.7, 0.6);
+    add(GEO.box, neonMat, 0, 1.72, -L * 0.42, 0.1, 0.05, 0.5);
+    for (const sx of [-1, 1]) { add(GEO.box, bodyMat, sx * (hx + 0.22), 0.62, -L * 0.2, 0.45, 0.14, L * 0.36); add(GEO.box, neonMat, sx * (hx + 0.22), 0.54, -L * 0.2, 0.36, 0.03, L * 0.32); }
+  }
   // wheels (the hover car keeps hidden ones so the shared wheel code still runs)
-  const wheels = [], fronts = [];
-  const ws = k === 'buggy' ? 1.38 : k === 'muscle' ? 1.08 : k === 'mini' ? 0.85 : 1;
+  const wheels = [], fronts = [], ws = CG.r / 0.46;
   for (const [sx, sz] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) {
-    const piv = new THREE.Group(); piv.position.set(sx * (W / 2 - 0.08 + (k === 'buggy' ? 0.2 : 0)), 0.46 * ws, sz * L * (k === 'mini' ? 0.36 : 0.32)); g.add(piv);
-    const w = new THREE.Mesh(GEO.wheel, wheelMat); w.scale.set(k === 'buggy' ? 1.5 : 1, ws, ws); piv.add(w);
-    const rim = new THREE.Mesh(GEO.rim, neonMat); rim.position.x = sx * 0.18; w.add(rim);
-    if (k === 'hover') { w.visible = false; const pad = new THREE.Mesh(GEO.wheel, neonMat); pad.scale.set(0.25, 1.1, 1.1); pad.rotation.z = Math.PI / 2; pad.position.set(0, -0.05, 0); piv.add(pad); }
+    const piv = new THREE.Group(); piv.position.set(sx * (k === 'buggy' ? W / 2 + 0.12 : hx - 0.1), CG.r, sz * CG.wz); g.add(piv);
+    const w = new THREE.Mesh(GEO.wheel, wheelMat); w.scale.set(k === 'buggy' ? 1.5 : 0.95, ws, ws); piv.add(w);
+    const hub = new THREE.Mesh(GEO.hub, holo ? bodyMat : MAT.hub); hub.position.x = sx * 0.06; w.add(hub);
+    const rim = new THREE.Mesh(GEO.rim, neonMat); rim.position.x = sx * 0.17; w.add(rim);
+    if (k === 'hover') { w.visible = false; const pad = new THREE.Mesh(GEO.wheel, neonMat); pad.scale.set(0.25, 1.1, 1.1); pad.rotation.z = Math.PI / 2; pad.position.set(0, 0.1, 0); piv.add(pad); }
     wheels.push(w); if (sz > 0) fronts.push(piv);
   }
   // underglow
@@ -2313,20 +2485,23 @@ const Traffic = {
   N: 22, list: [], ready: false,
   init() {
     const n = this.N;
-    const mk = (mat) => { const m = new THREE.InstancedMesh(GEO.box, mat, n); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; scene.add(m); return m; };
-    this.body = mk(new THREE.MeshLambertMaterial({ color: 0xffffff }));
-    this.cab = mk(new THREE.MeshPhongMaterial({ color: 0x05070f, emissive: 0x0a1433, specular: 0x8899ff, shininess: 90 }));
-    this.skirt = mk(new THREE.MeshLambertMaterial({ color: 0x0c0c12 }));
+    const mk = (mat, geo, cnt) => { const m = new THREE.InstancedMesh(geo || GEO.box, mat, cnt || n); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; scene.add(m); return m; };
+    const sed = carGeos({ kind: 'sedan', L: 4.2, W: 1.95 }), van = carGeos({ kind: 'tvan', L: 4.8, W: 2.0 });
+    this.geo = { sed, van };
+    const bodyMat = new THREE.MeshPhongMaterial({ color: 0xffffff, specular: 0x9aa4d0, shininess: 70 }), glass = new THREE.MeshPhongMaterial({ color: 0x05070f, emissive: 0x0a1433, specular: 0x8899ff, shininess: 90 });
+    this.body = mk(bodyMat, sed.body); this.vbody = mk(bodyMat, van.body);
+    this.cab = mk(glass, sed.cab); this.vcab = mk(glass, van.cab);
+    this.wheel = mk(MAT.wheel, GEO.wheel, n * 4);
     this.head = mk(new THREE.MeshBasicMaterial({ color: 0xfff0c8 }));
     this.tail = mk(new THREE.MeshBasicMaterial({ color: 0xff2040 }));
-    this.parts = [this.body, this.cab, this.skirt, this.head, this.tail];
+    this.parts = [this.body, this.vbody, this.cab, this.vcab, this.head, this.tail];
     const col = new THREE.Color();
     for (let i = 0; i < n; i++) {
       const van = Math.random() < 0.22, c = TRAFFIC_COLS[i % TRAFFIC_COLS.length];
       this.list.push({ i, van, L: van ? 4.8 : 4.2, x: 0, z: 0, a: 0, va: 0, ax: 'x', sg: 1, line: 0, sp: 0, cs: 12, plan: null, state: 'off', vx: 0, vz: 0, spin: 0, t: 0, nm: 0 });
-      this.body.setColorAt(i, col.setHex(c).multiplyScalar(0.8));
+      col.setHex(c).multiplyScalar(0.8); this.body.setColorAt(i, col); this.vbody.setColorAt(i, col);
     }
-    this.body.instanceColor.needsUpdate = true;
+    this.body.instanceColor.needsUpdate = true; this.vbody.instanceColor.needsUpdate = true;
     this.ready = true;
   },
   on() { return save.settings.traffic !== false; },
@@ -2431,15 +2606,16 @@ const Traffic = {
     };
     for (const c of this.list) {
       const i = c.i;
-      if (c.state === 'off') { _m4.makeScale(0, 0, 0); for (const p of this.parts) p.setMatrixAt(i, _m4); continue; }
-      const L = c.L, H = c.van ? 1.35 : 0.7;
-      put(this.skirt, i, c, 0, 0.42, 0, 2.02, 0.62, L * 0.82);
-      put(this.body, i, c, 0, 0.55 + H / 2, 0, 1.95, H, L);
-      if (c.van) put(this.cab, i, c, 0, 1.3, L * 0.38, 1.8, 0.55, 0.5);
-      else put(this.cab, i, c, 0, 0.55 + H + 0.26, -L * 0.06, 1.65, 0.52, L * 0.48);
-      put(this.head, i, c, 0, 0.85, L / 2 + 0.03, 1.6, 0.16, 0.06);
-      put(this.tail, i, c, 0, 0.9, -L / 2 - 0.03, 1.7, 0.14, 0.06);
+      if (c.state === 'off') { _m4.makeScale(0, 0, 0); for (const p of this.parts) p.setMatrixAt(i, _m4); for (let w = 0; w < 4; w++) this.wheel.setMatrixAt(i * 4 + w, _m4); continue; }
+      const L = c.L, G2 = c.van ? this.geo.van : this.geo.sed, S = CAR_SHAPES[c.van ? 'tvan' : 'sedan'];
+      put(c.van ? this.vbody : this.body, i, c, 0, 0, 0, 1, 1, 1); put(c.van ? this.vcab : this.cab, i, c, 0, 0, 0, 1, 1, 1);
+      _m4.makeScale(0, 0, 0); (c.van ? this.body : this.vbody).setMatrixAt(i, _m4); (c.van ? this.cab : this.vcab).setMatrixAt(i, _m4);
+      put(this.head, i, c, 0, S.hl, L / 2 + 0.05, 1.5, 0.12, 0.06);
+      put(this.tail, i, c, 0, S.tl, -L / 2 - 0.05, 1.7, 0.1, 0.06);
+      const ws = G2.r / 0.46; let w = 0;
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) put(this.wheel, i * 4 + w++, c, sx * (G2.bw / 2 - 0.1), G2.r, sz * G2.wz, 0.9, ws, ws);
     }
+    this.wheel.instanceMatrix.needsUpdate = true;
     for (const p of this.parts) p.instanceMatrix.needsUpdate = true;
   }
 };
@@ -2646,7 +2822,8 @@ function updateVertical(dt, speed) {
     const hit = -car.vy;
     car.y = g; car.vy = 0; car.air = false;
     if (car.airT > 0.35 && r && !r.over) {
-      const v = Math.round(car.airT * 150 + speed * car.airT * 2);
+      const v = Math.round((car.airT * 150 + speed * car.airT * 2) * (hasPerk('air') ? 2 : 1));
+      if (hasPerk('air')) car.nitro = Math.min(car.st.nitro, car.nitro + car.st.nitro * 0.3);
       earn(v, car.airT > 1 ? 'HUGE AIR' : 'BIG AIR', '#2ff3ff');
       r.jumps = (r.jumps || 0) + 1; r.bestAir = Math.max(r.bestAir || 0, car.airT);
     }
@@ -3039,7 +3216,7 @@ function updateJobs(dt) {
       const JT = JOB_TYPES[j.type];
       const pay = Math.round(j.base * JT.mult * (1 + 0.3 * r.level) * (1 + 0.12 * r.combo) * j.frag + j.timer * 6);
       r.combo++; r.deliveries++;
-      earn(pay, 'DELIVERED', '#7dff6a');
+      earn(hasPerk('haul') ? Math.round(pay * 1.25) : pay, 'DELIVERED', '#7dff6a');
       if (r.combo > 1) feed('STREAK x' + r.combo, '#ffd84a', true);
       addHeat(0.45);
       Markers.drop.group.visible = false; if (Markers.roof.parent) Markers.roof.parent.remove(Markers.roof);
@@ -3147,6 +3324,7 @@ function updateRun(dt) {
   if (IN.throttle > 0 && Math.hypot(car.vx, car.vz) < 1.5) { r.stuckT = (r.stuckT || 0) + dt; if (r.stuckT > 2.5) { r.stuckT = -6; feed('STUCK? PRESS ' + keyName(save.settings.keys.reset[0] || save.settings.keys.reset[1]) + ' TO RESET', '#9fb6ff', true); } } else if ((r.stuckT || 0) > 0) r.stuckT = 0; else if (r.stuckT < 0) r.stuckT += dt;
   if (IN.item) { IN.item = false; useItem(); }
   updateCar(dt);
+  damageFX(dt);
   if (r.over) return;
   if (r.mode === 'getaway') updateJobs(dt); else updateMode(dt);
   if (r.over) return;
@@ -3216,8 +3394,10 @@ function endRun(result) {
   r.newBest = r.banked > 0 && r.banked > save.best; r.newMapBest = r.banked > 0 && r.banked > (save.mapBest[mapId] || 0) && !r.newBest; r.newDrift = r.bestDrift > save.bestDrift && r.bestDrift > 0;
   save.best = Math.max(save.best, r.banked); save.mapBest[mapId] = Math.max(save.mapBest[mapId] || 0, r.banked); save.bestDrift = Math.max(save.bestDrift, r.bestDrift); save.maxHeat = Math.max(save.maxHeat, r.maxHeat);
   if (result === 'escaped') save.escapes++;
+  const S = save.stats; S.copsWrecked += r.copsWrecked || 0; S.jumps += r.jumps || 0; S.nearMiss += r.nearMiss || 0; S.bestAir = Math.max(S.bestAir, r.bestAir || 0);
   if (r.mode === 'rush') { r.newGates = r.gates > (save.rushBest[mapId] || 0); save.rushBest[mapId] = Math.max(save.rushBest[mapId] || 0, r.gates); }
   persist();
+  checkContracts();
   UI.banner(result === 'escaped' ? 'ESCAPED' : result === 'wrecked' ? 'WRECKED' : result === 'timeup' ? 'TIME UP' : 'BUSTED', result === 'escaped' ? '#7dff6a' : result === 'timeup' ? '#ffd84a' : '#ff3b5c');
   if (result === 'escaped' || result === 'timeup') Audio.deliver(); else Audio.busted();
   if (result === 'wrecked') { Particles.burst(car.x, 1.2, car.z, 120, 20, 1.2, 2.2, 0.3, 0xff6a1f, 1.5, 8); }
@@ -3389,6 +3569,122 @@ const Cruisers = {
     }
   }
 };
+
+// ---------------- Neon tokens, contracts and damage smoke ----------------
+const TOKENS_PER_MAP = 12;
+const Tokens = {
+  spots: [], mesh: null, halo: null,
+  init() {
+    const geo = new THREE.TorusGeometry(1.1, 0.24, 6, 18);
+    this.mesh = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color: 0xffd84a }), TOKENS_PER_MAP);
+    this.mesh.frustumCulled = false; scene.add(this.mesh);
+    const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(TOKENS_PER_MAP * 3), 3));
+    this.halo = new THREE.Points(hg, new THREE.PointsMaterial({ size: 9, map: TEX.glow, color: 0xffb02a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    this.halo.frustumCulled = false; scene.add(this.halo);
+  },
+  got() { const t = save.tokens[mapId]; return Array.isArray(t) ? t : (save.tokens[mapId] = []); },
+  // spots come from the city layout, so they stay put between visits: some hang over stunt ramps
+  // (only reachable in the air), the rest sit on park paths, plaza corners and back alleys
+  place() {
+    if (!this.mesh) this.init();
+    const rng = mulberry32(MAP.seed + 991), out = [];
+    const ramps = (WORLD.ramps || []).slice().sort((a, b) => (a.cx * 7 + a.cz) % 97 - (b.cx * 7 + b.cz) % 97);
+    // past the far end of the ramp, at the top of a good jump
+    for (const rp of ramps.slice(0, 4)) { const u = (rng() < 0.5 ? -1 : 1) * (rp.hl + 2.5); out.push({ x: rp.cx + (rp.ax === 'x' ? u : 0), y: 4.6, z: rp.cz + (rp.ax === 'x' ? 0 : u), air: true, rp }); }
+    const cands = [];
+    for (const L of lots) {
+      const mx = (L.x0 + L.x1) / 2, mz = (L.z0 + L.z1) / 2;
+      if (L.type === 'park') cands.push({ x: mx + (rng() < 0.5 ? -1 : 1) * 22, z: mz, y: 1.6 });
+      else if (L.type === 'plaza' || L.type === 'holo') cands.push({ x: mx + 16, z: mz - 16, y: 1.6 });
+      else if (L.alley) cands.push({ x: mx, z: mz, y: 1.6 });
+    }
+    for (let k = 0; k <= N; k += 5) for (let q = 0; q < 2; q++) cands.push({ x: k * C, z: q ? -HALF + 4 : SIZE + HALF - 4, y: 1.6 });
+    while (out.length < TOKENS_PER_MAP && cands.length) out.push(cands.splice(Math.floor(rng() * cands.length), 1)[0]);
+    this.spots = out;
+    this.draw(0);
+  },
+  draw(t) {
+    if (!this.mesh) return;
+    const got = this.got(), hp = this.halo.geometry.attributes.position;
+    this.spots.forEach((s, i) => {
+      const on = got.indexOf(i) < 0;
+      if (on) { _v.set(s.x, s.y + Math.sin(t * 2 + i) * 0.3, s.z); _q.setFromEuler(_e.set(0, t * 2 + i, 0)); _s.set(1, 1, 1); } else _s.set(0, 0, 0);
+      this.mesh.setMatrixAt(i, _m4.compose(_v, _q, _s));
+      hp.setXYZ(i, s.x, on ? s.y : -999, s.z);
+    });
+    for (let i = this.spots.length; i < TOKENS_PER_MAP; i++) { _m4.makeScale(0, 0, 0); this.mesh.setMatrixAt(i, _m4); hp.setXYZ(i, 0, -999, 0); }
+    this.mesh.instanceMatrix.needsUpdate = true; hp.needsUpdate = true;
+  },
+  update(dt) {
+    this.draw(G.time);
+    if (!car || G.state !== 'run' || !G.run || G.run.over) return;
+    const got = this.got();
+    this.spots.forEach((s, i) => {
+      if (got.indexOf(i) >= 0) return;
+      const dx = car.x - s.x, dz = car.z - s.z, dy = (car.y + 0.8) - s.y;
+      if (dx * dx + dz * dz + dy * dy > 3.2 * 3.2) return;
+      got.push(i); save.stats.tokens++;
+      const all = got.length >= this.spots.length, pay = 250 + (all ? 3000 : 0);
+      save.bank += pay;
+      feed('NEON TOKEN ' + got.length + '/' + this.spots.length + ' +' + fmt(250), '#ffd84a');
+      if (all) feed('ALL TOKENS ON ' + MAP.name.toUpperCase() + ' +' + fmt(3000), '#ffd84a');
+      Particles.burst(s.x, s.y, s.z, 40, 9, 0.7, 1, 0.1, 0xffd84a, 1, 4);
+      if (Audio.pickup) Audio.pickup(); else if (Audio.click) Audio.click();
+      checkContracts(); persist();
+    });
+  }
+};
+const tokenTotal = () => MAP_ORDER.reduce((n, id) => n + (Array.isArray(save.tokens[id]) ? save.tokens[id].length : 0), 0);
+
+// ---------------- Contracts: one-time goals that pay into the bank ----------------
+const CONTRACTS = [
+  { id: 'deliver1', name: 'First Job', desc: 'Deliver your first cargo', goal: 1, val: () => save.deliveries, pay: 300 },
+  { id: 'deliver25', name: 'Courier', desc: 'Deliver 25 cargo jobs', goal: 25, val: () => save.deliveries, pay: 2000 },
+  { id: 'deliver100', name: 'Kingpin Courier', desc: 'Deliver 100 cargo jobs', goal: 100, val: () => save.deliveries, pay: 8000 },
+  { id: 'escape5', name: 'Smooth Exit', desc: 'Escape 5 runs at a safehouse', goal: 5, val: () => save.escapes, pay: 1500 },
+  { id: 'heat5', name: 'Most Wanted', desc: 'Reach 5 heat in one run', goal: 5, val: () => save.maxHeat, pay: 2500 },
+  { id: 'drones20', name: 'Drone Slayer', desc: 'Down 20 police drones', goal: 20, val: () => save.downed, pay: 1500 },
+  { id: 'cops10', name: 'Cop Crusher', desc: 'Wreck 10 police cruisers', goal: 10, val: () => save.stats.copsWrecked, pay: 2000 },
+  { id: 'air2', name: 'Sky High', desc: 'Stay airborne for 2 seconds', goal: 20, val: () => Math.floor(save.stats.bestAir * 10), pay: 1200, fmtv: v => (v / 10).toFixed(1) + 's' },
+  { id: 'jumps50', name: 'Frequent Flyer', desc: 'Land 50 big jumps', goal: 50, val: () => save.stats.jumps, pay: 1500 },
+  { id: 'drift', name: 'Sideways', desc: 'Score a single drift worth $1,000', goal: 1000, val: () => save.bestDrift, pay: 1200, fmtv: v => fmt(v) },
+  { id: 'near100', name: 'Close Shave', desc: 'Pull off 100 near misses', goal: 100, val: () => save.stats.nearMiss, pay: 1500 },
+  { id: 'rush', name: 'Gate Crasher', desc: 'Clear 15 gates in one Checkpoint Rush', goal: 15, val: () => Object.values(save.rushBest).reduce((a, b) => Math.max(a, b), 0), pay: 1500 },
+  { id: 'tokens12', name: 'Treasure Hunter', desc: 'Collect 12 neon tokens', goal: 12, val: () => tokenTotal(), pay: 1500 },
+  { id: 'tokensAll', name: 'Neon Completionist', desc: 'Collect every token on every map', goal: TOKENS_PER_MAP * MAP_ORDER.length, val: () => tokenTotal(), pay: 10000 },
+  { id: 'cars6', name: 'Collector', desc: 'Own 6 cars', goal: 6, val: () => save.cars.length, pay: 3000 },
+  { id: 'cars12', name: 'Full Garage', desc: 'Own every car', goal: CAR_ORDER.length, val: () => save.cars.length, pay: 15000 }
+];
+function checkContracts() {
+  let n = 0;
+  for (const c of CONTRACTS) {
+    if (save.done[c.id] || c.val() < c.goal) continue;
+    save.done[c.id] = 1; save.bank += c.pay; n++;
+    if (typeof feed === 'function' && G.state === 'run') feed('CONTRACT: ' + c.name.toUpperCase() + ' +' + fmt(c.pay), '#ffd84a');
+    else if (typeof toast === 'function') toast('Contract done: ' + c.name + ' +' + fmt(c.pay));
+  }
+  if (n) persist();
+  return n;
+}
+function contractsHTML() {
+  const done = CONTRACTS.filter(c => save.done[c.id]).length;
+  let h = '<h2>Contracts <span style="opacity:.55;font-size:.75rem;letter-spacing:.1em">' + done + ' / ' + CONTRACTS.length + ' done</span></h2><div class="ds" style="opacity:.7;margin-bottom:8px;font-size:.8rem">Each contract pays once, straight into your bank. Neon tokens: ' + tokenTotal() + ' / ' + TOKENS_PER_MAP * MAP_ORDER.length + ' found.</div>';
+  for (const c of CONTRACTS) {
+    const v = Math.min(c.goal, c.val() || 0), ok = !!save.done[c.id], f = c.fmtv || (x => x);
+    h += '<div class="card' + (ok ? ' sel' : '') + '"><div style="flex:1"><div class="nm">' + c.name + '</div><div class="ds">' + c.desc + '</div><div class="stats"><span>' + f(v) + ' / ' + f(c.goal) + '</span><div class="bar"><i style="width:' + Math.round(v / c.goal * 100) + '%"></i></div></div></div><div>' +
+      (ok ? '<span style="color:var(--lime);font-weight:800">PAID</span>' : '<span style="color:var(--gold);font-weight:800">' + fmt(c.pay) + '</span>') + '</div></div>';
+  }
+  return h;
+}
+
+// ---------------- Damage: smoke from the hood, then sparks and fire ----------------
+function damageFX(dt) {
+  if (!car || !car.mesh || G.state !== 'run') return;
+  const f = car.hp / car.st.hp; if (f > 0.45) return;
+  const hx = Math.sin(car.a), hz = Math.cos(car.a), px = car.x + hx * car.def.L * 0.32, pz = car.z + hz * car.def.L * 0.32, py = car.y + 1.0;
+  if (Math.random() < (f < 0.2 ? 0.9 : 0.45)) { const g = f < 0.2 ? 0.16 : 0.32; Particles.emit(px + rand(-0.3, 0.3), py, pz + rand(-0.3, 0.3), car.vx * 0.5 + rand(-0.6, 0.6), rand(1.5, 3), car.vz * 0.5 + rand(-0.6, 0.6), 1.3, 0.8, 3.2, g, g, g * 1.15, 1.4, -1.2); }
+  if (f < 0.2 && Math.random() < 0.5) Particles.emit(px, py - 0.1, pz, car.vx * 0.6 + rand(-1, 1), rand(1, 3), car.vz * 0.6 + rand(-1, 1), 0.35, 0.7, 0.1, 1.0, 0.45, 0.1, 1, 3);
+}
 
 // ---------------- Audio (all synthesized) ----------------
 const Audio = {
@@ -3813,7 +4109,7 @@ const UI = {
     const m = MAPS[mapId], i = MAP_ORDER.indexOf(mapId);
     $('mNum').textContent = (i + 1) + ' / ' + MAP_ORDER.length; $('mName').textContent = m.name.toUpperCase(); $('mDesc').textContent = m.desc;
     $('mName').style.color = '#' + new THREE.Color(m.districts[0].col).getHexString();
-    const b = save.mode === 'rush' ? save.rushBest[mapId] : save.mapBest[mapId]; $('mBest').textContent = b ? 'BEST HERE ' + (save.mode === 'rush' ? b + ' GATES' : fmt(b)) : '';
+    const b = save.mode === 'rush' ? save.rushBest[mapId] : save.mapBest[mapId]; $('mBest').textContent = (b ? 'BEST HERE ' + (save.mode === 'rush' ? b + ' GATES' : fmt(b)) + ' · ' : '') + 'TOKENS ' + Tokens.got().length + '/' + TOKENS_PER_MAP;
   },
   renderCarPick() {
     const own = CAR_ORDER.filter(id => save.cars.indexOf(id) >= 0), c = CARS[save.car];
@@ -3885,8 +4181,10 @@ const UI = {
       }
     } else if (gTab === 'paint') {
       h += '<h2>Paint &amp; neon</h2><div class="swatches">' + PAINTS.map((p, i) => '<div class="sw' + (save.paint === i ? ' on' : '') + '" data-paint="' + i + '" title="' + p.name + '" style="background:#' + new THREE.Color(p.c).getHexString() + ';box-shadow:0 0 14px #' + new THREE.Color(p.c).getHexString() + '"></div>').join('') + '</div><div style="margin-top:12px;opacity:.8">' + PAINTS[save.paint].name + '</div>';
+    } else if (gTab === 'con') {
+      h += contractsHTML();
     } else {
-      h += '<h2>Records</h2><div class="statlist">' + [['Bank', fmt(save.bank)], ['Best run', fmt(save.best)], ['Runs', save.runs], ['Escapes', save.escapes], ['Deliveries', save.deliveries], ['Drones downed', save.downed], ['Best drift', fmt(save.bestDrift)], ['Highest heat', '★'.repeat(save.maxHeat) || '–']].map(x => '<div><span>' + x[0] + '</span><b>' + x[1] + '</b></div>').join('') + '</div>';
+      h += '<h2>Records</h2><div class="statlist">' + [['Bank', fmt(save.bank)], ['Best run', fmt(save.best)], ['Runs', save.runs], ['Cop cars wrecked', save.stats.copsWrecked], ['Big jumps', save.stats.jumps], ['Longest air', save.stats.bestAir.toFixed(1) + 's'], ['Near misses', save.stats.nearMiss], ['Neon tokens', tokenTotal() + ' / ' + TOKENS_PER_MAP * MAP_ORDER.length], ['Escapes', save.escapes], ['Deliveries', save.deliveries], ['Drones downed', save.downed], ['Best drift', fmt(save.bestDrift)], ['Highest heat', '★'.repeat(save.maxHeat) || '–']].map(x => '<div><span>' + x[0] + '</span><b>' + x[1] + '</b></div>').join('') + '</div>';
     }
     body.innerHTML = h;
   }
@@ -3907,7 +4205,7 @@ function bindUI() {
   $('gBody').addEventListener('click', e => {
     const d = e.target.dataset || {}; let changed = false;
     if (d.sel) { save.car = d.sel; changed = true; }
-    if (d.buy) { const c = CARS[d.buy]; if (save.bank >= c.price) { save.bank -= c.price; save.cars.push(d.buy); save.car = d.buy; changed = true; Audio.powerup(); } }
+    if (d.buy) { const c = CARS[d.buy]; if (save.bank >= c.price) { save.bank -= c.price; save.cars.push(d.buy); save.car = d.buy; changed = true; Audio.powerup(); checkContracts(); } }
     if (d.up) { const lv = save.up[d.up], cost = upCost(lv); if (lv < UP_MAX && save.bank >= cost) { save.bank -= cost; save.up[d.up]++; changed = true; Audio.powerup(); } }
     if (d.paint !== undefined) { save.paint = +d.paint; changed = true; Audio.click(); }
     if (changed) { persist(); buildPlayerCar(); placeCar(3 * C, 3 * C + 40, car ? car.a : 0.6); UI.renderGarage(); }
@@ -3922,7 +4220,7 @@ function bindUI() {
   $('sKeys').addEventListener('click', () => { Audio.click(); UI.renderControls(); UI.show('controls'); });
   $('cDefault').addEventListener('click', () => { Audio.click(); save.settings.keys = DEFAULT_KEYS(); persist(); rebind = null; UI.renderControls(); });
   $('ctlList').addEventListener('click', e => { const d = e.target.dataset; if (!d || !d.act) return; Audio.click(); rebind = { act: d.act, slot: +d.slot }; UI.renderControls(); });
-  $('sQuality').addEventListener('change', e => { S.quality = e.target.value; persist(); setupPost(); });
+  $('sQuality').addEventListener('change', e => { const lo = S.quality === 'low'; S.quality = e.target.value; persist(); setupPost(); if (lo !== (S.quality === 'low')) setMap(mapId, true); });
   $('sRain').addEventListener('change', e => { S.rain = e.target.checked; persist(); });
   $('sTraffic').addEventListener('change', e => { S.traffic = e.target.checked; persist(); });
   $('sMusic').addEventListener('input', e => { S.music = +e.target.value; persist(); Audio.applyVolumes(); });
@@ -4068,6 +4366,7 @@ function step(rawDt) {
   if (!window.__NG_NOINPUT) readInput();
   if (G.state === 'run') { updateRun(dt); if (G.run && G.state === 'run') updateHUD(rawDt); }
   if (car) Traffic.update(dt, car.x, car.z);
+  Tokens.update(dt);
   if (car && car.flash > 0) car.flash -= rawDt;
   updateDemo(rawDt);
   if (WORLD.holos) for (const h of WORLD.holos) { h.rotation.y += rawDt * 0.5; h.rotation.x = Math.sin(G.time * 0.3) * 0.3; }
@@ -4086,14 +4385,14 @@ function boot() {
   buildTextures(); buildShared();
   setMap(save.map);
   Particles.init(); Trails.init(); Rain.init();
-  buildMarkers(); buildCashOrbs(); Traffic.init();
+  buildMarkers(); buildCashOrbs(); Traffic.init(); Tokens.place();
   setupPost(); onResize(); setupTouch(); bindUI();
   UI.title();
   if (TEST) return;
   requestAnimationFrame(frame);
 }
 boot();
-if (TEST) window.__NG = { G, IN, get car() { return car; }, startRun, step, endRun, addHeat, useItem, tryRoadblock, spawnDrone, UI, save: () => save, Traffic, Particles, lots, setMap, MAP_ORDER, get mapId() { return mapId; }, heightAt, randomRoadPoint, updateHUD, WORLD, groundAt, Cruisers, MODE_ORDER };
+if (TEST) window.__NG = { G, IN, get car() { return car; }, startRun, step, endRun, addHeat, useItem, tryRoadblock, spawnDrone, UI, save: () => save, Traffic, Particles, lots, setMap, MAP_ORDER, get mapId() { return mapId; }, heightAt, randomRoadPoint, updateHUD, WORLD, groundAt, Cruisers, MODE_ORDER, scene, camera, makeCarMesh, CARS, CAR_ORDER, placeCar, buildPlayerCar, updateCamera, Tokens, CONTRACTS, checkContracts, contractsHTML, setSave: s => { save = s; }, loadSave, get G2() { return G; } };
 
 })();
 </script>
