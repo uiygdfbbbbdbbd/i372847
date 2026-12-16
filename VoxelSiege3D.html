@@ -87,6 +87,13 @@ h1 span{color:var(--gold)}
 .seg .btn{padding:7px 11px;font-size:13.5px}
 .menuBtns{display:flex;gap:10px;justify-content:center;margin-top:18px;flex-wrap:wrap}
 #record{margin-top:14px;font-size:12.5px;color:var(--mut)}
+#gfxNow{font-size:11.5px;color:var(--mut);min-width:70px;text-align:left}
+#campBox{margin:6px auto 4px;max-width:520px}
+#campList{display:flex;flex-direction:column;gap:5px}
+#campList .btn{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;padding:8px 12px}
+#campList .btn small{font-weight:600;font-size:12px;opacity:.8}
+#campList .btn.done small{color:var(--green)}#campList .btn.on small{color:#2a1a05;opacity:.75}
+#campText{color:var(--mut);font-size:13px;margin-top:8px;min-height:18px}
 .help{text-align:left;font-size:14px;line-height:1.5;color:#efe3cc}
 .help h3{color:var(--gold);margin:12px 0 4px;font-size:15px}
 .help li{margin-left:18px}
@@ -103,7 +110,7 @@ h1 span{color:var(--gold)}
  .side{min-width:0;padding:6px 8px;max-width:34vw}.side .nm{font-size:12.5px}.side .sub{font-size:10.5px}
  #turn{font-size:12px;padding:5px 10px}#windc{width:44px;height:44px}#windbox{font-size:11px}
  .blk{min-width:50px;padding:4px}.blk .sw{width:24px;height:24px}
- .am{min-width:52px}#aim{min-width:0;width:100%}#ammoDesc{display:none}
+ .am{min-width:52px}#aim{min-width:0;width:100%}#ammoDesc{display:none}#campList .btn{padding:6px 9px}#campList .btn small{font-size:11px}
  #log{bottom:auto;top:110px;width:70vw}#log div{font-size:11.5px}
  .btn{padding:7px 9px;font-size:13px}
  #top{right:52px}
@@ -160,10 +167,12 @@ h1 span{color:var(--gold)}
   <div class="card panel">
     <h1>VOXEL <span>SIEGE</span> 3D</h1>
     <p class="tag">Build a castle. Hide your king among decoys. Knock theirs down with a catapult.</p>
-    <div class="opt"><span>Mode</span><div class="seg" data-k="mode"><button class="btn" data-v="bot">vs Bot</button><button class="btn" data-v="pvp">2 Players</button><button class="btn" data-v="watch">Watch Bots</button></div></div>
-    <div class="opt"><span>Bot</span><div class="seg" data-k="diff"><button class="btn" data-v="easy">Easy</button><button class="btn" data-v="normal">Normal</button><button class="btn" data-v="hard">Hard</button><button class="btn" data-v="brutal">Brutal</button></div></div>
-    <div class="opt"><span>Budget</span><div class="seg" data-k="budget"><button class="btn" data-v="small">Small</button><button class="btn" data-v="medium">Medium</button><button class="btn" data-v="large">Large</button></div></div>
-    <div class="opt"><span>Land</span><div class="seg" data-k="theme"><button class="btn" data-v="meadow">Meadow</button><button class="btn" data-v="desert">Desert</button><button class="btn" data-v="winter">Winter</button><button class="btn" data-v="volcano">Volcano</button></div></div>
+    <div class="opt"><span>Mode</span><div class="seg" data-k="mode"><button class="btn" data-v="camp">Campaign</button><button class="btn" data-v="bot">vs Bot</button><button class="btn" data-v="pvp">2 Players</button><button class="btn" data-v="watch">Watch Bots</button></div></div>
+    <div id="campBox" class="hidden"><div id="campList"></div><p id="campText"></p></div>
+    <div class="opt" id="optDiff"><span>Bot</span><div class="seg" data-k="diff"><button class="btn" data-v="easy">Easy</button><button class="btn" data-v="normal">Normal</button><button class="btn" data-v="hard">Hard</button><button class="btn" data-v="brutal">Brutal</button></div></div>
+    <div class="opt" id="optBudget"><span>Budget</span><div class="seg" data-k="budget"><button class="btn" data-v="small">Small</button><button class="btn" data-v="medium">Medium</button><button class="btn" data-v="large">Large</button></div></div>
+    <div class="opt" id="optTheme"><span>Land</span><div class="seg" data-k="theme"><button class="btn" data-v="meadow">Meadow</button><button class="btn" data-v="desert">Desert</button><button class="btn" data-v="autumn">Autumn</button><button class="btn" data-v="winter">Winter</button><button class="btn" data-v="volcano">Volcano</button></div></div>
+    <div class="opt"><span>Graphics</span><div class="seg" data-k="gfx"><button class="btn" data-v="auto">Auto</button><button class="btn" data-v="low">Low</button><button class="btn" data-v="medium">Medium</button><button class="btn" data-v="high">High</button></div><small id="gfxNow"></small></div>
     <div class="menuBtns"><button class="btn big" id="startBtn">Build your castle</button></div>
     <div class="menuBtns"><button class="btn hidden" id="resumeBtn">Resume</button><button class="btn" id="howBtn">How to play</button><button class="btn" id="muteBtn">Sound: on</button></div>
     <div id="record"></div>
@@ -176,19 +185,24 @@ h1 span{color:var(--gold)}
     <h3>1. Build</h3>
     <ul>
       <li>Spend your gold on blocks inside your plot. Tap or click to place, right-click (or the Erase tool) to remove for a full refund.</li>
-      <li>Drag to orbit the camera, scroll or pinch to zoom. Keys <kbd>1</kbd>-<kbd>6</kbd> pick blocks, <kbd>E</kbd> erase, <kbd>Z</kbd> undo, <kbd>M</kbd> mirror.</li>
+      <li>Drag to orbit the camera, scroll or pinch to zoom. Keys <kbd>1</kbd>-<kbd>7</kbd> pick blocks, <kbd>E</kbd> erase, <kbd>Z</kbd> undo, <kbd>M</kbd> mirror.</li>
       <li>You must place one <b>King</b>. <b>Decoys</b> look exactly like the King, so the enemy has to guess.</li>
       <li>Blocks need support. Wood reaches 3 blocks sideways from a support, Stone 4, Iron 8, Glass 2.</li>
-      <li><b>Wood</b> is cheap but burns. <b>Stone</b> is solid. <b>Iron</b> is tough and fireproof. <b>Glass</b> is cheap and shatters.</li>
+      <li><b>Wood</b> is cheap but burns. <b>Stone</b> is solid. <b>Iron</b> is tough and fireproof. <b>Glass</b> is cheap and shatters. A <b>Water Barrel</b> bursts when hit or heated, puts out fires around it and soaks nearby wood so it cannot burn.</li>
     </ul>
     <h3>2. Siege</h3>
     <ul>
       <li>Drag on the screen (or <kbd>A</kbd>/<kbd>D</kbd>, <kbd>W</kbd>/<kbd>S</kbd>) to aim. Set power with the slider, mouse wheel or <kbd>R</kbd>/<kbd>F</kbd>. Fire with the button or <kbd>Space</kbd>.</li>
       <li>Watch the wind. It changes every turn and pushes light shots further.</li>
       <li>The dotted arc shows the first part of your shot. The red mark on the power bar is your last shot, and a ring marks where it landed.</li>
-      <li>Ammo: <b>Boulder</b> (unlimited, smashes through weak blocks), <b>Fire Pot</b> (sets wood alight), <b>Black Powder</b> (big blast), <b>Scatter Shot</b> (splits at the top of its arc), <b>Iron Bolt</b> (fast, pierces a line of blocks). A supply cart brings more every few turns.</li>
+      <li>Ammo: <b>Boulder</b> (unlimited, smashes through weak blocks), <b>Fire Pot</b> (sets wood alight), <b>Black Powder</b> (big blast), <b>Scatter Shot</b> (splits at the top of its arc), <b>Iron Bolt</b> (fast, pierces a line of blocks), <b>Quake Shell</b> (shakes the foundations around where it lands so the castle above comes down). A supply cart brings more every few turns.</li>
       <li>Blocks that lose their support fall and crash. Destroy or topple the enemy King to win. Careful: your own castle can block your shots.</li>
       <li><kbd>Tab</kbd> or Spyglass looks at the enemy castle. Right-drag (or two fingers) swings the camera.</li>
+    </ul>
+    <h3>3. Campaign and settings</h3>
+    <ul>
+      <li><b>Campaign</b> takes you through five lands, each guarded by a tougher general. Your progress is saved.</li>
+      <li><b>Graphics</b>: Low is lightest on your computer. Auto starts on Medium and drops to Low by itself if the game runs slowly.</li>
     </ul>
     <div class="menuBtns"><button class="btn big" id="howClose">Got it</button></div>
   </div>
@@ -203,7 +217,7 @@ h1 span{color:var(--gold)}
     <h1 id="endTitle">VICTORY</h1>
     <p class="tag" id="endSub"></p>
     <div class="stats" id="stats"></div>
-    <div class="menuBtns"><button class="btn big" id="rematchBtn">Rematch</button><button class="btn" id="rebuildBtn">Rebuild castle</button><button class="btn" id="endMenuBtn">Menu</button></div>
+    <div class="menuBtns"><button class="btn big hidden" id="nextBtn">Next battle &#9654;</button><button class="btn big" id="rematchBtn">Rematch</button><button class="btn" id="rebuildBtn">Rebuild castle</button><button class="btn" id="endMenuBtn">Menu</button></div>
   </div>
 </div>
 
@@ -239,30 +253,51 @@ const pick=(arr,R=Math.random)=>arr[Math.floor(R()*arr.length)];
 const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(TAU*v);};
 
 // ---------- settings
-const S={mode:store.get('mode','bot'),diff:store.get('diff','normal'),budget:store.get('budget','medium'),theme:store.get('theme','meadow')};
+const S={mode:store.get('mode','bot'),diff:store.get('diff','normal'),budget:store.get('budget','medium'),theme:store.get('theme','meadow'),gfx:store.get('gfx','auto'),campStage:0};
+// graphics quality: lower levels cut pixels, shadows, scenery and particles so the game stays light on the PC
+const GFXL={
+ low:{name:'Low',pr:0.8,shadow:0,deco:0.35,terr:64,part:0.4,weather:0.35,clouds:6},
+ medium:{name:'Medium',pr:1.25,shadow:1024,deco:0.7,terr:100,part:0.75,weather:0.7,clouds:11},
+ high:{name:'High',pr:2,shadow:2048,deco:1,terr:140,part:1,weather:1,clouds:16}
+};
+const SMALLDEV=Math.min(screen.width||1e4,screen.height||1e4)<700||('ontouchstart' in window&&(navigator.maxTouchPoints||0)>0&&Math.min(window.innerWidth,window.innerHeight)<700);
+let AUTOQ=SMALLDEV?'low':'medium';
+const gfxLevel=()=>S.gfx==='auto'?AUTOQ:(GFXL[S.gfx]?S.gfx:'medium');
+let GQ=GFXL[gfxLevel()];
 const DIFF={
  easy:{name:'Easy',bot:'Squire Pebble',wind:1.6,preview:1,noise:[0.065,0.08],budgetMul:0.85,decoys:1,smart:0},
  normal:{name:'Normal',bot:'Baron Rubble',wind:3,preview:0.5,noise:[0.035,0.045],budgetMul:1,decoys:2,smart:1},
  hard:{name:'Hard',bot:'Duke Trebuchet',wind:4.2,preview:0.3,noise:[0.02,0.026],budgetMul:1.1,decoys:3,smart:2},
- brutal:{name:'Brutal',bot:'The Iron Margrave',wind:5,preview:0.22,noise:[0.011,0.015],budgetMul:1.3,decoys:3,smart:3}
+ brutal:{name:'Brutal',bot:'The Iron Margrave',wind:5,preview:0.22,noise:[0.011,0.015],budgetMul:1.3,decoys:3,smart:3},
+ boss:{name:'Boss',bot:'Queen Cinder',wind:5,preview:0.2,noise:[0.009,0.012],budgetMul:1.55,decoys:3,smart:3}
 };
+// campaign: five lands, each guarded by a tougher general
+const CAMPAIGN=[
+ {name:'The Meadow Border',theme:'meadow',diff:'easy',budget:'medium',text:'Squire Pebble has built a fort on the border. Knock it over.'},
+ {name:'Sands of Rubble',theme:'desert',diff:'normal',budget:'medium',text:'Baron Rubble hides in the dunes. Watch for his decoys.'},
+ {name:'Autumn Ridge',theme:'autumn',diff:'hard',budget:'medium',text:'Duke Trebuchet aims well and builds with iron.'},
+ {name:'The Frozen Keep',theme:'winter',diff:'brutal',budget:'large',text:'The Iron Margrave rarely misses. Hide your king deep.'},
+ {name:'Heart of the Volcano',theme:'volcano',diff:'boss',budget:'large',text:'Queen Cinder has the biggest castle in the land. Bring it down.'}
+];
 const BUDGETS={small:300,medium:550,large:900};
 
 // ---------- block types
-const AIR=0,WOOD=1,STONE=2,IRON=3,GLASS=4,GOLD=5,KING=6;
+const AIR=0,WOOD=1,STONE=2,IRON=3,GLASS=4,GOLD=5,KING=6,BARREL=7;
 const BT=[null,
  {name:'Wood',cost:1,hp:4,span:3,tile:0,ctile:1,col:0xc8925a,fire:1,blast:1,flam:true,mass:0.6,snd:'wood'},
  {name:'Stone',cost:3,hp:10,span:4,tile:2,ctile:3,col:0xbcb7ae,fire:0.1,blast:1,mass:1.5,snd:'stone'},
  {name:'Iron',cost:8,hp:22,span:8,tile:4,ctile:5,col:0x9fabb8,fire:0,blast:0.6,mass:2.5,snd:'iron'},
  {name:'Glass',cost:2,hp:1.5,span:2,tile:6,ctile:7,col:0xc4ecff,fire:0.3,blast:1.3,mass:0.5,snd:'glass'},
  {name:'Decoy',cost:4,hp:30,span:3,tile:8,ctile:9,col:0xffd247,fire:0.2,blast:1,mass:1.2,snd:'stone'},
- {name:'King',cost:0,hp:30,span:3,tile:8,ctile:9,col:0xffd247,fire:0.2,blast:1,mass:1.2,snd:'stone'}
+ {name:'King',cost:0,hp:30,span:3,tile:8,ctile:9,col:0xffd247,fire:0.2,blast:1,mass:1.2,snd:'stone'},
+ {name:'Barrel',cost:3,hp:3,span:2,tile:11,ctile:12,col:0x8cc0e8,fire:1,blast:1.2,mass:1,snd:'wood'}
 ];
+// type ids 1-6 are stored in saved designs: new types only ever go on the end
 const isGold=t=>t===GOLD||t===KING;
 
 // ---------- grid
 const GX0=-40,GX=80,GY=32,GZ0=-20,GZ=40,N=GX*GY*GZ,YZ=GY*GZ;
-const gT=new Uint8Array(N),gHP=new Float32Array(N),gFire=new Float32Array(N),gChar=new Uint8Array(N),gFireBy=new Int8Array(N);
+const gT=new Uint8Array(N),gHP=new Float32Array(N),gFire=new Float32Array(N),gChar=new Uint8Array(N),gFireBy=new Int8Array(N),gWet=new Uint8Array(N);
 const occ=new Set(), burning=new Set();
 const idx=(x,y,z)=>(x-GX0)*YZ+y*GZ+(z-GZ0);
 const inb=(x,y,z)=>x>=GX0&&x<GX0+GX&&y>=0&&y<GY&&z>=GZ0&&z<GZ0+GZ;
@@ -277,8 +312,8 @@ const PW=13,PD=14;
 const sideOfX=x=>x<0?0:1;
 function inPlot(s,x,y,z){const P=PLOTS[s];return x>=P.x0&&x<P.x1&&z>=P.z0&&z<P.z1&&y>=0&&y<MAXH;}
 let dirty=true,HIDE=-1;
-function setCell(x,y,z,t,hp){const i=idx(x,y,z);gT[i]=t;gHP[i]=hp==null?BT[t].hp:hp;gFire[i]=0;gChar[i]=0;occ.add(i);dirty=true;return i;}
-function clearCell(i){gT[i]=0;gHP[i]=0;gFire[i]=0;gChar[i]=0;occ.delete(i);burning.delete(i);dirty=true;}
+function setCell(x,y,z,t,hp){const i=idx(x,y,z);gT[i]=t;gHP[i]=hp==null?BT[t].hp:hp;gFire[i]=0;gChar[i]=0;gWet[i]=0;occ.add(i);dirty=true;return i;}
+function clearCell(i){gT[i]=0;gHP[i]=0;gFire[i]=0;gChar[i]=0;gWet[i]=0;occ.delete(i);burning.delete(i);dirty=true;}
 function cellsOf(s){const P=PLOTS[s],r=[];for(const i of occ){const x=cx(i);if(x>=P.x0&&x<P.x1)r.push(i);}return r;}
 function clearSide(s){for(const i of cellsOf(s))clearCell(i);}
 function findKing(s){for(const i of cellsOf(s))if(gT[i]===KING)return i;return -1;}
@@ -312,22 +347,22 @@ let NOGL=false,renderer;
 try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true});}
 catch(e){NOGL=true;renderer={shadowMap:{},domElement:canvas,setPixelRatio(){},getPixelRatio(){return 1},setSize(){},render(){},setClearColor(){}};
  const m=document.createElement('div');m.id='nogl';m.innerHTML='<b>3D graphics are turned off in this browser.</b><br>Voxel Siege 3D needs WebGL. Try another browser, or turn on hardware acceleration in your browser settings.';document.body.appendChild(m);}
-renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.setPixelRatio(Math.min(GQ.pr,window.devicePixelRatio||1));
+renderer.shadowMap.enabled=GQ.shadow>0;renderer.shadowMap.type=GQ.shadow>=2048?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;
 renderer.outputEncoding=THREE.sRGBEncoding;
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(55,1,0.1,900);
 camera.position.set(-50,30,40);
 const hemi=new THREE.HemisphereLight(0xcfe6ff,0x4a6b30,0.62);scene.add(hemi);
-const sun=new THREE.DirectionalLight(0xfff1d6,1.15);sun.position.set(-30,70,40);sun.castShadow=true;
-sun.shadow.mapSize.set(2048,2048);{const c=sun.shadow.camera;c.left=-50;c.right=50;c.top=42;c.bottom=-42;c.near=10;c.far=200;}
+const sun=new THREE.DirectionalLight(0xfff1d6,1.15);sun.position.set(-30,70,40);sun.castShadow=GQ.shadow>0;
+sun.shadow.mapSize.set(GQ.shadow||1024,GQ.shadow||1024);{const c=sun.shadow.camera;c.left=-50;c.right=50;c.top=42;c.bottom=-42;c.near=10;c.far=200;}
 sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.03;scene.add(sun);scene.add(sun.target);
 const fill=new THREE.DirectionalLight(0xbcd2ff,0.25);fill.position.set(40,30,-30);scene.add(fill);
 
-const skyU={top:{value:new THREE.Color()},hor:{value:new THREE.Color()},bot:{value:new THREE.Color()}};
+const skyU={top:{value:new THREE.Color()},hor:{value:new THREE.Color()},bot:{value:new THREE.Color()},sunC:{value:new THREE.Color()},sunD:{value:new THREE.Vector3(-0.35,0.8,0.46)}};
 const sky=new THREE.Mesh(new THREE.SphereGeometry(600,32,16),new THREE.ShaderMaterial({uniforms:skyU,side:THREE.BackSide,depthWrite:false,fog:false,
  vertexShader:'varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
- fragmentShader:'uniform vec3 top,hor,bot;varying vec3 vP;void main(){float h=vP.y;vec3 c=h>0.?mix(hor,top,pow(clamp(h*1.4,0.,1.),.7)):mix(hor,bot,clamp(-h*5.,0.,1.));gl_FragColor=vec4(c,1.);}'}));
+ fragmentShader:'uniform vec3 top,hor,bot,sunC,sunD;varying vec3 vP;void main(){float h=vP.y;vec3 c=h>0.?mix(hor,top,pow(clamp(h*1.4,0.,1.),.7)):mix(hor,bot,clamp(-h*5.,0.,1.));float s=max(dot(normalize(vP),normalize(sunD)),0.);c+=sunC*(pow(s,600.)*1.6+pow(s,24.)*0.22+pow(s,4.)*0.06);gl_FragColor=vec4(c,1.);}'}));
 sky.renderOrder=-10;scene.add(sky);
 scene.fog=new THREE.Fog(0xcfe6f5,110,330);
 
@@ -345,9 +380,12 @@ const atlasCanvas=(function(){
  const glass=()=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){let v=228;if(x===0||y===0||x===15||y===15)v=165;else if(((x+y)%9)<2&&x+y<20)v=255;val[y*16+x]=v;}};
  const gold=()=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){const row=y>>2,off=(row%2)*3;let v=225+(R()*26-13);if(y%4===3||((x+off)%6)===5)v=170;if(R()<.05)v=255;val[y*16+x]=v;}
   const crown=[[4,6],[5,5],[6,6],[7,4],[8,4],[9,6],[10,5],[11,6],[4,7],[5,7],[6,7],[7,7],[8,7],[9,7],[10,7],[11,7],[4,8],[11,8],[4,9],[5,9],[6,9],[7,9],[8,9],[9,9],[10,9],[11,9]];for(const [x,y] of crown)val[y*16+x]=255;};
- const charred=()=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){let v=150+(R()*60-30);if(y%4===3)v=90;val[y*16+x]=v;}};
- const fns=[wood,wood,stone,stone,iron,iron,glass,glass,gold,gold,charred];
- for(let i=0;i<fns.length;i++){fns[i]();if(i%2===1&&i<10)crack();draw(i);}
+ const charred=()=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){let v=150+(R()*60-30);if(y%4===3)v=90;if(R()<.08)v=215;val[y*16+x]=v;}};
+ const barrel=()=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){let v=208+(R()*16-8)-Math.abs(x-7.5)*2.2;if(x%4===0)v=150;if(y===3||y===12)v=118;if((y===2||y===11)&&x%4!==0)v=232;val[y*16+x]=v;}};
+ // a light top-left edge and a dark bottom-right edge make each block read clearly
+ const bevel=()=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){const k=y*16+x;if(x===0||y===0)val[k]+=16;else if(x===15||y===15)val[k]-=34;else if(x===14||y===14)val[k]-=10;}};
+ const fns=[wood,wood,stone,stone,iron,iron,glass,glass,gold,gold,charred,barrel,barrel];
+ for(let i=0;i<fns.length;i++){fns[i]();if((i%2===1&&i<10)||i===12)crack();if(i!==6&&i!==7)bevel();draw(i);}
  return c;
 })();
 const atlas=new THREE.CanvasTexture(atlasCanvas);atlas.magFilter=THREE.NearestFilter;atlas.minFilter=THREE.NearestFilter;atlas.generateMipmaps=false;atlas.encoding=THREE.sRGBEncoding;
@@ -379,59 +417,236 @@ function rebuildBlocks(){
 
 // ---------- themes & world
 const THEMES={
- meadow:{top:0x3f86d6,hor:0xd3e8f4,bot:0x9cb98a,fog:0xcfe2ee,ground:0x6aa84b,pad:0x8a6a45,river:0x3c86c8,lava:false,sun:0xfff1d6,hemiS:0xcfe6ff,hemiG:0x4f7034,hill:0x4f8a3f,leaf:0x3f8a35,trunk:0x6b4a2b,rock:0x8f8b84,spread:1,kind:'tree'},
- desert:{top:0x4f8fd0,hor:0xf4e3c0,bot:0xd8bf8a,fog:0xf0dfbd,ground:0xdcbc78,pad:0x9a7a4c,river:0x3aa9c2,lava:false,sun:0xffefcf,hemiS:0xfff0d0,hemiG:0x9b7d48,hill:0xc99a5a,leaf:0x5d9a43,trunk:0x8a6a3a,rock:0xb08a5e,spread:1.25,kind:'cactus'},
- winter:{top:0x6f9bd0,hor:0xe9f1f8,bot:0xd8e4ee,fog:0xe4edf5,ground:0xeef3f8,pad:0x8a7d70,river:0x9fd0ea,lava:false,sun:0xf4f6ff,hemiS:0xe8f2ff,hemiG:0x9aa8b8,hill:0xdfe8f0,leaf:0x2f5d3a,trunk:0x5a4030,rock:0x9aa0a8,spread:0.55,kind:'pine'},
- volcano:{top:0x1d0f12,hor:0x7a2f1c,bot:0x3a1a12,fog:0x4a2318,ground:0x3c3433,pad:0x2a2222,river:0xff5a14,lava:true,sun:0xffb48a,hemiS:0xff9a6a,hemiG:0x2a1810,hill:0x2b2222,leaf:0x3a2a22,trunk:0x2a1e1a,rock:0x4a3c38,spread:1.3,kind:'dead'}
+ meadow:{top:0x3f86d6,hor:0xd3e8f4,bot:0x9cb98a,fog:0xcfe2ee,ground:0x6aa84b,pad:0x8a6a45,river:0x3c86c8,lava:false,sun:0xfff1d6,hemiS:0xcfe6ff,hemiG:0x4f7034,rock:0x8f8b84,spread:1,kind:'tree',
+  grass:[0x6aa84b,0x62a045,0x74b052,0x5e9a42,0x6ca04a],hill:0x5c9440,bed:0x8f8466,snowH:58,hills:8,mount:58,trunk:0x6b4a2b,leaf:[0x3f8a35,0x4f9a3a,0x2f7a30,0x5aa845,0x46923c],flowers:[0xf4f0e0,0xf2d040,0xe86a8a,0x9ab8ff,0xffffff],tuft:0x4f8a38,weather:'pollen',house:[0xe8dcc0,0xa84a32],bridge:0x7a5634},
+ desert:{top:0x4f8fd0,hor:0xf4e3c0,bot:0xd8bf8a,fog:0xf0dfbd,ground:0xdcbc78,pad:0x9a7a4c,river:0x3aa9c2,lava:false,sun:0xffefcf,hemiS:0xfff0d0,hemiG:0x9b7d48,rock:0xb07a50,spread:1.25,kind:'cactus',
+  grass:[0xdcbc78,0xd6b46e,0xe2c482,0xd2ae68,0xdfc07c],hill:0xcf9e62,bed:0xb09868,snowH:999,hills:6,mount:34,terrace:7,trunk:0x8a6a3a,leaf:[0x5d9a43,0x4f8a3a,0x6aa84e],flowers:[0xa8a858,0x8a7a48,0xc89a58],tuft:0xa8a058,weather:'dust',house:[0xd8a870,0x9a6a40],bridge:0x8a6a3a},
+ winter:{top:0x6f9bd0,hor:0xe9f1f8,bot:0xd8e4ee,fog:0xe4edf5,ground:0xeef3f8,pad:0x8a7d70,river:0x8fc6e6,lava:false,sun:0xf4f6ff,hemiS:0xe8f2ff,hemiG:0x9aa8b8,rock:0x8a929c,spread:0.55,kind:'pine',
+  grass:[0xeef3f8,0xe6edf5,0xf6f9fc,0xe0e9f2,0xeaf0f7],hill:0xe4ecf4,bed:0x8a96a0,snowH:-99,hills:10,mount:74,trunk:0x5a4030,leaf:[0x2f5d3a,0x386a42,0x2a5232],flowers:[0xd8eaf6],tuft:0xc8d6e2,weather:'snow',house:[0x8a6040,0xf4f8fc],bridge:0x6a4a30},
+ autumn:{top:0x5a8cc8,hor:0xf2dcc0,bot:0xb09060,fog:0xead8bc,ground:0x9aa048,pad:0x8a6a45,river:0x3f7fb0,lava:false,sun:0xffe0b4,hemiS:0xffe8cc,hemiG:0x6a5a30,rock:0x8a8278,spread:1.15,kind:'tree',
+  grass:[0x9aa048,0x8c9440,0xa8a852,0xa4964a,0x92983e],hill:0x7f8a3a,bed:0x8a7a5a,snowH:66,hills:9,mount:52,trunk:0x5a3e28,leaf:[0xd8642a,0xe8a030,0xc8402a,0xf0c040,0xb84a22,0x8a9a3a],flowers:[0xc84a2a,0xe8b040,0xf4e0b0],tuft:0x8a8a3a,weather:'leaves',house:[0xe0d0b0,0x7a3a28],bridge:0x6a4a2c},
+ volcano:{top:0x1d0f12,hor:0x7a2f1c,bot:0x3a1a12,fog:0x4a2318,ground:0x3c3433,pad:0x2a2222,river:0xff5a14,lava:true,sun:0xffb48a,hemiS:0xff9a6a,hemiG:0x2a1810,rock:0x4a3c38,spread:1.3,kind:'dead',
+  grass:[0x3c3433,0x433a38,0x36302f,0x483d3a,0x3a3230],hill:0x2b2222,bed:0x2a1410,snowH:999,hills:7,mount:46,trunk:0x2a1e1a,leaf:[0x3a2a22],flowers:[0xff7a20,0xffb040],tuft:0x2e2826,weather:'ash',house:[0x2a2224,0x1a1414],bridge:0x3a3030}
 };
-let TH=THEMES.meadow;
+let TH=THEMES.meadow,curTheme='meadow',TSEED=1;
 const RIVER=5;
 const world=new THREE.Group();scene.add(world);
 const lamb=c=>new THREE.MeshLambertMaterial({color:c});
 function noiseCanvas(sz,base,amp,seed){const c=document.createElement('canvas');c.width=c.height=sz;const g=c.getContext('2d');const R=mulberry(seed);const im=g.createImageData(sz,sz);for(let i=0;i<sz*sz;i++){const v=clamp(base+(R()-.5)*amp,0,255);im.data[i*4]=im.data[i*4+1]=im.data[i*4+2]=v;im.data[i*4+3]=255;}g.putImageData(im,0,0);return c;}
-const groundTex=canvasTex(noiseCanvas(64,225,55,9),90);groundTex.magFilter=THREE.NearestFilter;
-const riverTex=canvasTex(noiseCanvas(32,215,70,4),1);riverTex.repeat.set(2,70);riverTex.magFilter=THREE.NearestFilter;
-let riverMat=null,clouds=[];
+// water texture: soft ripple bands instead of pure noise
+const riverTex=canvasTex((function(){const sz=64,c=document.createElement('canvas');c.width=c.height=sz;const g=c.getContext('2d');const im=g.createImageData(sz,sz);const R=mulberry(4);
+ for(let y=0;y<sz;y++)for(let x=0;x<sz;x++){const w=Math.sin((y+Math.sin(x*0.3)*2.5)*0.39)*0.5+0.5;let v=200+w*38+(R()-.5)*14;if(w>0.93&&R()<.6)v=255;const i=(y*sz+x)*4;im.data[i]=im.data[i+1]=im.data[i+2]=clamp(v,0,255);im.data[i+3]=255;}
+ g.putImageData(im,0,0);return c;})(),1);riverTex.repeat.set(1,60);
+let riverMat=null;
 const BOX=new THREE.BoxGeometry(1,1,1);
 function addBox(parent,mat,x,y,z,sx,sy,sz,cast){const m=new THREE.Mesh(BOX,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);if(cast!==false){m.castShadow=true;}m.receiveShadow=true;parent.add(m);return m;}
+// smooth value noise for the land
+function vn(x,z,s){const xi=Math.floor(x),zi=Math.floor(z),xf=x-xi,zf=z-zi;const u=xf*xf*(3-2*xf),v=zf*zf*(3-2*zf);
+ return lerp(lerp(hash3(xi,s,zi),hash3(xi+1,s,zi),u),lerp(hash3(xi,s,zi+1),hash3(xi+1,s,zi+1),u),v);}
+function fbm(x,z,s){return vn(x,z,s)*0.55+vn(x*2.03,z*2.03,s+7)*0.28+vn(x*4.1,z*4.1,s+13)*0.17;}
+const sstep=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
+// the battlefield is flat; hills roll up around it and mountains ring the far edge
+function terrainH(x,z){
+ const ax=Math.abs(x),az=Math.abs(z);
+ const bank=RIVER+0.6;const bed=ax<bank?-1.1*(1-(ax/bank)*(ax/bank)):0;
+ const out=Math.hypot(Math.max(0,ax-46),Math.max(0,az-24));
+ if(out<=0)return bed;
+ let h=sstep(0,36,out)*(1.2+fbm(x*0.022,z*0.022,TSEED)*TH.hills);
+ const r=Math.hypot(x,z);const m=sstep(130,250,r);
+ if(m>0){const rn=1-Math.abs(fbm(x*0.011,z*0.011,TSEED+31)*2-1);let mh=m*(14+rn*TH.mount);if(TH.terrace)mh=lerp(mh,Math.round(mh/TH.terrace)*TH.terrace,0.75);h+=mh;}
+ if(TH.lava){const c=Math.hypot(x-70,z+235);if(c<110){let v=Math.max(0,100-c*0.95);if(c<16)v=100-16*0.95-(16-c)*1.6;h=Math.max(h,v);}}
+ h*=sstep(bank,bank+16,ax);
+ return ax<bank?bed:h;
+}
+// where the surface is for things standing on it (the riverbed counts as 0)
+const groundY=(x,z)=>Math.max(0,terrainH(x,z));
+const warpT=u=>380*(0.2*u+0.8*u*u*u);
+const _tc=new THREE.Color(),_tc2=new THREE.Color();
+function buildTerrain(){
+ const N=GQ.terr,W=N+1;const xs=new Float32Array(W);for(let i=0;i<W;i++)xs[i]=warpT(i/N*2-1);
+ const H=new Float32Array(W*W);for(let j=0;j<W;j++)for(let i=0;i<W;i++)H[j*W+i]=terrainH(xs[i],xs[j]);
+ const pos=new Float32Array(N*N*18),col=new Float32Array(N*N*18);let p=0;
+ const tri=(ax,ay,az,bx,by,bz,qx,qy,qz,ci,cj)=>{
+  // face normal (y part) for slope, centre for colour
+  const ux=bx-ax,uy=by-ay,uz=bz-az,vx=qx-ax,vy=qy-ay,vz=qz-az;const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const nl=Math.hypot(nx,ny,nz)||1;const slope=1-Math.abs(ny)/nl;
+  const mx=(ax+bx+qx)/3,my=(ay+by+qy)/3,mz=(az+bz+qz)/3;const jn=hash3(ci,cj,p);
+  const n2=fbm(mx*0.05,mz*0.05,TSEED+5);
+  if(my<-0.15)_tc.setHex(TH.bed);
+  else if(my>TH.snowH+n2*14&&slope<0.6)_tc.setHex(0xf4f8fc);
+  else if(slope>0.42||(my>8&&slope>0.3))_tc.setHex(TH.rock).lerp(_tc2.setHex(TH.hill),0.25);
+  else{_tc.setHex(TH.grass[Math.floor(n2*TH.grass.length*1.6+jn*1.2)%TH.grass.length]);if(my>3)_tc.lerp(_tc2.setHex(TH.hill),clamp((my-3)/30,0,0.7));}
+  _tc.multiplyScalar(0.93+jn*0.12);
+  for(const [x,y,z] of [[ax,ay,az],[bx,by,bz],[qx,qy,qz]]){pos[p]=x;pos[p+1]=y;pos[p+2]=z;col[p]=_tc.r;col[p+1]=_tc.g;col[p+2]=_tc.b;p+=3;}
+ };
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++){
+  const x0=xs[i],x1=xs[i+1],z0=xs[j],z1=xs[j+1];const h00=H[j*W+i],h10=H[j*W+i+1],h01=H[(j+1)*W+i],h11=H[(j+1)*W+i+1];
+  if((i+j)&1){tri(x0,h00,z0,x0,h01,z1,x1,h10,z0,i,j);tri(x1,h10,z0,x0,h01,z1,x1,h11,z1,i,j);}
+  else{tri(x0,h00,z0,x0,h01,z1,x1,h11,z1,i,j);tri(x0,h00,z0,x1,h11,z1,x1,h10,z0,i,j);}
+ }
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.computeVertexNormals();
+ const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true}));m.receiveShadow=true;m.name='terrain';world.add(m);
+ // a wide skirt under everything so no gaps show at the edge of the world
+ const sk=new THREE.Mesh(new THREE.PlaneGeometry(2400,2400),new THREE.MeshBasicMaterial({color:TH.fog}));sk.material.color.convertLinearToSRGB();sk.rotation.x=-Math.PI/2;sk.position.y=-3;world.add(sk);
+}
+// scenery is batched into a few instanced meshes so it costs only a few draw calls
+const DEC={solid:[],small:[],glow:[]};
+const _dd=new THREE.Object3D();
+function dk(b,x,y,z,sx,sy,sz,ry,hex,rx,rz){DEC[b].push([x,y,z,sx,sy,sz,ry||0,hex,rx||0,rz||0]);}
+// a local frame: part(lx,ly,lz,...) is placed relative to (x,y,z) turned by ry
+function frame3(x,y,z,ry,sc){const c=Math.cos(ry),s=Math.sin(ry);sc=sc||1;
+ return (b,lx,ly,lz,sx,sy,sz,pry,hex,rx,rz)=>dk(b,x+(lx*c+lz*s)*sc,y+ly*sc,z+(-lx*s+lz*c)*sc,sx*sc,sy*sc,sz*sc,ry+(pry||0),hex,rx,rz);}
+function jit(hex,R,a){_tc.setHex(hex).multiplyScalar(1-a+R()*a*2);return _tc.getHex();}
+function flushDecor(){
+ for(const b of ['solid','small','glow']){const L=DEC[b];if(!L.length)continue;
+  const mat=b==='glow'?new THREE.MeshBasicMaterial({color:0xffffff}):new THREE.MeshLambertMaterial({color:0xffffff});
+  const im=new THREE.InstancedMesh(BOX,mat,L.length);im.name='decor_'+b;
+  L.forEach((d,n)=>{_dd.position.set(d[0],d[1],d[2]);_dd.rotation.set(d[8],d[6],d[9]);_dd.scale.set(d[3],d[4],d[5]);_dd.updateMatrix();im.setMatrixAt(n,_dd.matrix);
+   // instance colours go through the sRGB patch like everything else
+   _tc.setHex(d[7]);im.setColorAt(n,_tc);});
+  im.castShadow=b==='solid';im.receiveShadow=b!=='glow';world.add(im);DEC[b]=[];}
+}
+// ---- scenery pieces
+function makeTree(x,z,R,s,kind){
+ const y=groundY(x,z);const ry=R()*TAU;const P=frame3(x,y,z,ry,s);const tr=jit(TH.trunk,R,0.1);const L=TH.leaf;
+ if(kind==='tree'){
+  if(R()<0.22&&curTheme==='meadow'){ // birch
+   P('solid',0,2.1,0,0.42,4.2,0.42,0,0xe8e4da);P('solid',0,1.4,0,0.44,0.14,0.44,0,0x3a3530);P('solid',0,2.9,0,0.44,0.12,0.44,0,0x3a3530);
+   for(let k=0;k<3;k++)P('solid',(R()-.5)*1.2,4.2+k*0.7,(R()-.5)*1.2,1.4+R()*0.6,1+R()*0.5,1.4+R()*0.6,R(),jit(0x86c050,R,0.08));
+   return;}
+  P('solid',0,1.2,0,0.75,2.4,0.75,0,tr);P('solid',0.45,0.6,0,0.6,0.35,0.35,0,tr,0,0.5);
+  const n=3+Math.floor(R()*3);const lc=L[Math.floor(R()*L.length)];
+  for(let k=0;k<n;k++){const sz=1.5+R()*1.5;P('solid',(R()-.5)*2.1,3+R()*1.5,(R()-.5)*2.1,sz,sz*0.8,sz,R()*1.5,jit(R()<.3?L[Math.floor(R()*L.length)]:lc,R,0.08));}
+  P('solid',0,4.9,0,1.8,1.2,1.8,0.4,jit(lc,R,0.06));
+  if(curTheme==='autumn'&&R()<.6)for(let k=0;k<4;k++)P('small',(R()-.5)*4,0.04,(R()-.5)*4,0.35,0.05,0.35,R()*3,jit(L[Math.floor(R()*L.length)],R,0.1));
+ }else if(kind==='pine'){
+  P('solid',0,0.7,0,0.6,1.4,0.6,0,tr);const lc=L[Math.floor(R()*L.length)];
+  for(let k=0;k<4;k++){const w=3.2-k*0.72,yy=1.6+k*1.05;P('solid',0,yy,0,w,1.1,w,k%2?0.785:0,jit(lc,R,0.07));if(curTheme==='winter')P('solid',0,yy+0.6,0,w*0.78,0.22,w*0.78,k%2?0.785:0,0xf4f8fc);}
+  P('solid',0,5.9,0,0.5,0.8,0.5,0,jit(lc,R,0.05));
+ }else if(kind==='cactus'){
+  if(Math.abs(x)<RIVER+16&&R()<0.7){ // palms by the water
+   let lx=0,ly=0;const lean=0.18+R()*0.12;for(let k=0;k<7;k++){P('solid',lx,ly+0.4,0,0.42,0.85,0.42,0,jit(0x8a6a3a,R,0.08),0,-lean*k*0.25);lx+=lean*0.8;ly+=0.8;}
+   for(let k=0;k<7;k++){const a=k/7*TAU;const c=Math.cos(a),sn=Math.sin(a);P('solid',lx+c*1.4,ly+0.2,-sn*1.4,2.8,0.12,0.7,a,jit(0x4f9a3a,R,0.1),0,-0.35);}
+   P('solid',lx,ly+0.1,0,0.7,0.6,0.7,0,0x6a4a2a);return;}
+  const c0=jit(L[Math.floor(R()*L.length)],R,0.06);const h=2.4+R()*1.8;
+  P('solid',0,h/2,0,0.8,h,0.8,0,c0);P('solid',0,h+0.05,0,0.6,0.2,0.6,0,c0);
+  P('solid',0.75,h*0.45,0,0.8,0.55,0.55,0,c0);P('solid',1.0,h*0.45+0.7,0,0.5,1.4,0.5,0,c0);
+  if(R()<.6){P('solid',-0.75,h*0.6,0,0.8,0.5,0.5,0,c0);P('solid',-1.0,h*0.6+0.5,0,0.5,1,0.5,0,c0);}
+  if(R()<.35)P('small',0,h+0.2,0,0.3,0.25,0.3,0,0xf07aa0);
+ }else{ // dead trees and dark spires
+  if(R()<0.4){const n=2+Math.floor(R()*4);for(let k=0;k<n;k++){const hh=2+R()*6;P('solid',(R()-.5)*2.5,hh/2,(R()-.5)*2.5,0.9+R()*0.7,hh,0.9+R()*0.7,R(),jit(0x1e1818,R,0.2));}if(R()<.5)P('glow',0,0.15,0,1.2,0.12,1.2,0,0xff6a1a);return;}
+  P('solid',0,1.6,0,0.6,3.2,0.6,0,tr);P('solid',0.6,2.7,0,1.4,0.3,0.3,0,tr,0,0.5);P('solid',-0.5,2.2,0.2,1.1,0.28,0.28,0.4,tr,0,-0.6);P('solid',0.2,3.4,-0.3,0.9,0.25,0.25,1.2,tr,0,0.7);
+ }
+}
+function makeBush(x,z,R){const y=groundY(x,z);const P=frame3(x,y,z,R()*TAU,0.7+R()*0.6);const L=TH.leaf;const lc=L[Math.floor(R()*L.length)];
+ const n=2+Math.floor(R()*2);for(let k=0;k<n;k++){const s=0.8+R()*0.7;P('solid',(R()-.5)*1.2,s*0.4,(R()-.5)*1.2,s,s*0.8,s,R(),jit(lc,R,0.12));}
+ if(TH.kind==='tree'&&R()<.3)for(let k=0;k<3;k++)P('small',(R()-.5)*1.4,0.9,(R()-.5)*1.4,0.2,0.2,0.2,0,0xe04040);}
+function makeRock(x,z,R,s){const y=groundY(x,z);const P=frame3(x,y,z,R()*TAU,s);const n=1+Math.floor(R()*3);
+ for(let k=0;k<n;k++){const a=0.8+R()*1.2,b=0.6+R()*1,c=0.8+R()*1.2;P('solid',(R()-.5)*1.6,b*0.35,(R()-.5)*1.6,a,b,c,R()*3,jit(TH.rock,R,0.12),(R()-.5)*0.4,(R()-.5)*0.4);}
+ if(curTheme==='winter')P('solid',0,0.75,0,1.2,0.16,1.1,0,0xf4f8fc);}
+function makeTuft(x,z,R){const y=groundY(x,z);const c=jit(TH.tuft,R,0.15);const h=0.35+R()*0.35;const ry=R()*3;
+ dk('small',x,y+h/2,z,0.06,h,0.5,ry,c);dk('small',x,y+h/2,z,0.5,h*0.8,0.06,ry,c);}
+function makeFlower(x,z,R){const y=groundY(x,z);const F=TH.flowers;const c=F[Math.floor(R()*F.length)];
+ if(TH.lava){dk('glow',x,y+0.06,z,0.25+R()*0.3,0.1,0.25+R()*0.3,R()*3,c);return;}
+ dk('small',x,y+0.2,z,0.05,0.4,0.05,0,0x4a7a2a);dk('small',x,y+0.42,z,0.2,0.14,0.2,R()*3,c);}
+function makeHouse(x,z,R){
+ const y=groundY(x,z);const ry=R()*TAU;const P=frame3(x,y-0.3,z,ry,1);const [wall,roof]=TH.house;
+ P('solid',0,1.5,0,4.2,3,3.2,0,jit(wall,R,0.05));P('solid',0,0.15,0,4.5,0.3,3.5,0,jit(TH.rock,R,0.05));
+ for(let k=0;k<4;k++)P('solid',0,3.15+k*0.55,0,4.6,0.55,3.6-k*0.95,0,jit(roof,R,0.04));
+ P('solid',1.2,4.4,0.6,0.5,1.4,0.5,0,jit(TH.rock,R,0.1));
+ P('solid',0,1,1.62,0.8,1.6,0.08,0,0x4a3020);P('solid',-1.3,1.8,1.62,0.6,0.6,0.08,0,0xffe0a0);P('solid',1.3,1.8,1.62,0.6,0.6,0.08,0,0xffe0a0);
+ if(curTheme==='winter')P('solid',0,5.4,0,3.6,0.2,0.6,0,0xf4f8fc);
+ // little fence
+ for(let k=-3;k<=3;k++){P('solid',k*1.0,0.45,3.6,0.12,0.9,0.12,0,0x8a6a44);}P('solid',0,0.65,3.6,6.2,0.1,0.08,0,0x8a6a44);
+}
+function makeBridge(z0){
+ const half=RIVER+2.2;const wood=TH.bridge;const R=mulberry(77);
+ for(let x=-half;x<=half+0.01;x+=0.55){const t=x/half;const y=0.25+1.1*(1-t*t);dk('solid',x,y,z0,0.5,0.16,2.6,0,jit(wood,R,0.1),0,-t*0.38);}
+ for(const sz of [-1.25,1.25])for(let x=-half;x<=half+0.01;x+=1.65){const t=x/half;const y=0.25+1.1*(1-t*t);dk('solid',x,y+0.55,z0+sz,0.16,1.1,0.16,0,jit(wood,R,0.1));dk('solid',x+0.82,y+1.05-0.0,z0+sz,1.7,0.12,0.12,0,jit(wood,R,0.08),0,-t*0.4);}
+ for(const x of [-2.6,2.6])dk('solid',x,-0.2,z0,0.7,2.4,2.2,0,jit(TH.rock,R,0.1));
+}
+// plot borders, team banners and a little camp behind each catapult
+function makeCamps(R){
+ for(let s=0;s<2;s++){const P=PLOTS[s];const tc=TEAM[s].col;
+  for(let x=P.x0-1;x<=P.x1;x++)for(const z of [P.z0-1,P.z1])dk('solid',x+.5,0.14,z+.5,0.94,0.28+R()*0.08,0.94,(R()-.5)*0.1,jit(0x9a958c,R,0.12));
+  for(let z=P.z0;z<P.z1;z++)for(const x of [P.x0-1,P.x1])dk('solid',x+.5,0.14,z+.5,0.94,0.28+R()*0.08,0.94,(R()-.5)*0.1,jit(0x9a958c,R,0.12));
+  for(const [x,z] of [[P.x0-1,P.z0-1],[P.x1,P.z0-1],[P.x0-1,P.z1],[P.x1,P.z1]]){dk('solid',x+.5,2.6,z+.5,0.18,5.2,0.18,0,0x5a3e24);dk('solid',x+.5,4.6,z+.5+(z<0?-0.75:0.75),0.06,1.6,1.4,0,tc);dk('solid',x+.5,5.3,z+.5,0.34,0.34,0.34,0,0xf3c74a);}
+  const cx0=P.cat.x,f=P.face;
+  // tent
+  const T=frame3(cx0-f*5.5,0,6.5,f>0?0:Math.PI,1);T('solid',0,0.8,0,3,1.6,2.6,0,jit(0xe8dcc0,R,0.04));for(let k=0;k<3;k++)T('solid',0,1.75+k*0.42,0,3.3,0.42,2.8-k*0.95,0,k===2?0xf3c74a:tc);T('solid',1.51,0.7,0,0.06,1.2,0.9,0,0x3a2a1a);
+  // crates, barrels and a pile of boulders
+  const C=frame3(cx0-f*4.5,0,-5,0,1);C('solid',0,0.45,0,0.9,0.9,0.9,0.2,0x9a7046);C('solid',1,0.4,0.3,0.8,0.8,0.8,0.7,0x8a6038);C('solid',0.4,1.25,0.1,0.75,0.75,0.75,0.4,0xa87a4c);
+  C('solid',-1.1,0.5,0.6,0.7,1,0.7,0,0x7a5432);C('solid',-1.1,0.5,0.6,0.74,0.1,0.74,0,0x4a4a4e);C('solid',-1.1,0.85,0.6,0.74,0.1,0.74,0,0x4a4a4e);
+  for(let k=0;k<7;k++){const a=k/6*TAU;C('solid',2.4+Math.cos(a)*0.6*(k<6?1:0),0.3+(k===6?0.5:0),-1.5+Math.sin(a)*0.6*(k<6?1:0),0.6,0.55,0.6,R()*3,jit(0x8f8a84,R,0.1),R(),R());}
+  // wooden palisade behind the catapult
+  for(let z=-12;z<=12;z+=0.7){if(Math.abs(z)<3)continue;const x=cx0-f*8.5;dk('solid',x,0.9,z,0.45,1.8+R()*0.4,0.45,0,jit(0x7a5634,R,0.1));dk('solid',x,2.0,z,0.25,0.4,0.25,0.785,jit(0x6a4a2c,R,0.1));}
+ }
+}
+// clouds: one instanced mesh, moved each frame
+const CL={mesh:null,list:[]};
+function makeClouds(R){
+ const parts=[];CL.list=[];const nC=GQ.clouds;
+ for(let k=0;k<nC;k++){const c={x:(R()-.5)*360,y:58+R()*26,z:(R()-.5)*360,p:[]};const n=4+Math.floor(R()*4);const L=8+R()*10;
+  for(let j=0;j<n;j++){const t=j/(n-1)-0.5;c.p.push([t*L*1.4+(R()-.5)*3,(R()-.2)*2.4*(1-Math.abs(t)),(R()-.5)*6,5+R()*7*(1-Math.abs(t)),2.4+R()*2.8*(1-Math.abs(t)),5+R()*6]);}
+  CL.list.push(c);parts.push(...c.p.map(()=>0));}
+ const im=new THREE.InstancedMesh(BOX,new THREE.MeshLambertMaterial({color:TH.lava?0x3a2a28:0xffffff,emissive:TH.lava?0x000000:0x8a8a8a,transparent:true,opacity:TH.lava?0.85:0.9}),Math.max(1,parts.length));
+ im.frustumCulled=false;CL.mesh=im;world.add(im);updateClouds(0);
+}
+function updateClouds(dt){
+ const im=CL.mesh;if(!im)return;let n=0;
+ for(const c of CL.list){c.x+=(GAME.wind.x*0.9+0.4)*dt;c.z+=GAME.wind.z*0.9*dt;if(c.x>190)c.x-=380;if(c.x<-190)c.x+=380;if(c.z>190)c.z-=380;if(c.z<-190)c.z+=380;
+  for(const p of c.p){_dd.position.set(c.x+p[0],c.y+p[1],c.z+p[2]);_dd.rotation.set(0,0,0);_dd.scale.set(p[3],p[4],p[5]);_dd.updateMatrix();im.setMatrixAt(n++,_dd.matrix);}}
+ im.count=n;im.instanceMatrix.needsUpdate=true;
+}
 function applyTheme(name){
- TH=THEMES[name]||THEMES.meadow;
- while(world.children.length){const o=world.children.pop();o.traverse(c=>{if(c.material&&c.material.dispose&&c.material!==blockMat)c.material.dispose();});}
+ if(!THEMES[name])name='meadow';TH=THEMES[name];curTheme=name;TSEED=name.length*131+name.charCodeAt(0);
+ while(world.children.length){const o=world.children.pop();o.traverse(c=>{if(c.geometry&&c.geometry!==BOX)c.geometry.dispose();if(c.material&&c.material.dispose&&c.material!==blockMat)c.material.dispose();});}
+ CL.mesh=null;
  for(const [u,h] of [[skyU.top,TH.top],[skyU.hor,TH.hor],[skyU.bot,TH.bot]])u.value.setHex(h).convertLinearToSRGB();scene.fog.color.setHex(TH.fog).convertLinearToSRGB();
- sun.color.setHex(TH.sun);hemi.color.setHex(TH.hemiS);hemi.groundColor.setHex(TH.hemiG);sun.intensity=TH.lava?0.8:1.15;hemi.intensity=TH.lava?0.75:0.62;
+ skyU.sunC.value.setHex(TH.lava?0xff8a50:TH.sun).convertLinearToSRGB();
+ sun.color.setHex(TH.sun);hemi.color.setHex(TH.hemiS);hemi.groundColor.setHex(TH.hemiG);sun.intensity=TH.lava?0.8:name==='autumn'?1.1:1.15;hemi.intensity=TH.lava?0.75:0.62;
+ if(name==='autumn')sun.position.set(-55,48,30);else sun.position.set(-30,70,40);skyU.sunD.value.copy(sun.position).normalize();
  renderer.setClearColor(scene.fog.color);
  const R=mulberry(name.length*977+13);
- const ground=new THREE.Mesh(new THREE.PlaneGeometry(900,900),new THREE.MeshStandardMaterial({map:groundTex,color:TH.ground,roughness:1}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;world.add(ground);
- riverMat=new THREE.MeshStandardMaterial({map:riverTex,color:TH.river,roughness:TH.lava?0.9:0.25,metalness:TH.lava?0:0.15,emissive:TH.lava?0xff3a00:0x000000,emissiveIntensity:TH.lava?0.9:0});
- if(name==='winter'){riverMat.roughness=0.1;}
- const river=new THREE.Mesh(new THREE.PlaneGeometry(RIVER*2,900),riverMat);river.rotation.x=-Math.PI/2;river.position.y=0.04;river.receiveShadow=true;world.add(river);
- const rockM=lamb(TH.rock);
- for(let z=-120;z<120;z+=1.6){for(const sx of [-1,1]){if(R()<.75)addBox(world,rockM,sx*(RIVER+0.2+R()*.4),0.2+R()*.25,z+R(),0.8+R()*.8,0.5+R()*.6,1.2+R()*.8,false);}}
- const padM=lamb(TH.pad);
+ buildTerrain();
+ riverMat=new THREE.MeshStandardMaterial({map:riverTex,color:TH.river,roughness:TH.lava?0.9:0.12,metalness:TH.lava?0:0.25,emissive:TH.lava?0xff3a00:0x000000,emissiveIntensity:TH.lava?0.9:0,transparent:!TH.lava,opacity:TH.lava?1:(name==='winter'?0.88:0.8)});
+ const river=new THREE.Mesh(new THREE.PlaneGeometry(RIVER*2+1.4,900),riverMat);river.rotation.x=-Math.PI/2;river.position.y=-0.14;river.receiveShadow=true;river.name='river';world.add(river);
+ if(name==='winter')for(let k=0;k<40;k++){const z=(R()-.5)*260;dk('solid',(R()-.5)*RIVER*1.6,-0.08,z,1+R()*2.5,0.12,1+R()*3,R()*3,jit(0xeaf4fa,R,0.04));}
+ // pebbles along both banks
+ const pebN=Math.round(170*GQ.deco);for(let k=0;k<pebN;k++){const z=(R()-.5)*300;const sx=R()<.5?-1:1;dk('small',sx*(RIVER+0.1+R()*1.1),0.05+R()*0.1,z,0.4+R()*0.7,0.25+R()*0.3,0.4+R()*0.8,R()*3,jit(TH.rock,R,0.15));}
  for(const P of PLOTS){
   const pad=new THREE.Mesh(new THREE.PlaneGeometry(PW+1,PD+1),new THREE.MeshLambertMaterial({color:TH.pad}));pad.rotation.x=-Math.PI/2;pad.position.set((P.x0+P.x1)/2,0.02,(P.z0+P.z1)/2);pad.receiveShadow=true;world.add(pad);
-  for(let x=P.x0-1;x<=P.x1;x+=1)for(const z of [P.z0-1,P.z1])addBox(world,padM,x+.5,0.12,z+.5,0.96,0.24,0.96,false);
-  for(let z=P.z0;z<P.z1;z+=1)for(const x of [P.x0-1,P.x1])addBox(world,padM,x+.5,0.12,z+.5,0.96,0.24,0.96,false);
  }
- const leafM=lamb(TH.leaf),trunkM=lamb(TH.trunk),snowM=lamb(0xffffff);
- const okSpot=(x,z)=>!(Math.abs(x)<RIVER+3)&&!(Math.abs(z)<16&&Math.abs(x)<44);
- let placed=0;
- for(let k=0;k<600&&placed<110;k++){
-  const x=(R()-.5)*200,z=(R()-.5)*200;if(!okSpot(x,z))continue;placed++;const s=0.8+R()*0.7;
-  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=R()*TAU;g.scale.setScalar(s);world.add(g);
-  if(TH.kind==='tree'){addBox(g,trunkM,0,1.3,0,0.8,2.6,0.8);addBox(g,leafM,0,3.2,0,3.2,2.2,3.2);addBox(g,leafM,0,4.6,0,2,1.2,2);}
-  else if(TH.kind==='cactus'){addBox(g,leafM,0,1.6,0,0.8,3.2,0.8);addBox(g,leafM,0.8,1.8,0,0.8,0.6,0.6);addBox(g,leafM,1.0,2.4,0,0.5,1.2,0.5);if(R()<.5){addBox(g,leafM,-0.8,1.4,0,0.8,0.6,0.6);addBox(g,leafM,-1,1.9,0,0.5,1,0.5);}}
-  else if(TH.kind==='pine'){addBox(g,trunkM,0,0.8,0,0.7,1.6,0.7);addBox(g,leafM,0,2.2,0,3,1.2,3);addBox(g,leafM,0,3.3,0,2.2,1.2,2.2);addBox(g,leafM,0,4.3,0,1.3,1,1.3);addBox(g,snowM,0,4.85,0,1.1,0.25,1.1);addBox(g,snowM,0,2.85,0,2.6,0.2,2.6);}
-  else {addBox(g,trunkM,0,1.6,0,0.6,3.2,0.6);addBox(g,trunkM,0.6,2.6,0,1.2,0.35,0.35);addBox(g,trunkM,-0.5,2.1,0.3,0.9,0.3,0.3);}
- }
- for(let k=0;k<40;k++){const x=(R()-.5)*240,z=(R()-.5)*240;if(!okSpot(x,z))continue;addBox(world,rockM,x,0.4,z,1+R()*2,0.8+R()*1.4,1+R()*2);}
- if(TH.lava)for(let k=0;k<26;k++){const x=(R()-.5)*200,z=(R()-.5)*200;if(!okSpot(x,z))continue;const m=new THREE.Mesh(BOX,new THREE.MeshBasicMaterial({color:0xff6a1a}));m.position.set(x,0.06,z);m.scale.set(1.5+R()*3,0.1,1.5+R()*3);world.add(m);}
- const hillM=lamb(TH.hill);
- for(let k=0;k<26;k++){const a=k/26*TAU+R()*.2,r=230+R()*60;const h=20+R()*45;const m=addBox(world,hillM,Math.cos(a)*r,h/2-4,Math.sin(a)*r,40+R()*50,h,40+R()*50,false);m.rotation.y=R();if(TH.kind==='pine'){addBox(world,snowM,m.position.x,h-4+1,m.position.z,m.scale.x*0.5,2,m.scale.z*0.5,false).rotation.y=m.rotation.y;}}
- if(TH.lava){const v=new THREE.Group();world.add(v);v.position.set(40,0,-250);addBox(v,hillM,0,30,0,120,60,90,false);addBox(v,hillM,0,70,0,70,40,50,false);const lm=new THREE.Mesh(BOX,new THREE.MeshBasicMaterial({color:0xff5a10}));lm.position.set(0,90.5,0);lm.scale.set(30,1,22);v.add(lm);}
- clouds=[];const cm=new THREE.MeshLambertMaterial({color:TH.lava?0x3a2a28:0xffffff,transparent:true,opacity:TH.lava?0.85:0.92});
- for(let k=0;k<16;k++){const g=new THREE.Group();const n=3+Math.floor(R()*4);for(let j=0;j<n;j++)addBox(g,cm,(R()-.5)*14,(R()-.5)*2,(R()-.5)*8,6+R()*8,2.5+R()*2,5+R()*6,false);g.position.set((R()-.5)*300,48+R()*22,(R()-.5)*300);world.add(g);clouds.push(g);}
+ makeCamps(R);makeBridge(19.5);if(!TH.lava)makeBridge(-60);
+ const okSpot=(x,z)=>!(Math.abs(x)<RIVER+3)&&!(Math.abs(z)<16&&Math.abs(x)<44)&&!(Math.abs(z+(-60))<4&&Math.abs(x)<12)&&!(Math.abs(z-19.5)<4&&Math.abs(x)<12);
+ const D=GQ.deco;
+ const spot=(rmin,rmax)=>{for(let t=0;t<20;t++){const a=R()*TAU,r=Math.sqrt(lerp(rmin*rmin,rmax*rmax,R()));const x=Math.cos(a)*r,z=Math.sin(a)*r;if(okSpot(x,z)&&terrainH(x,z)<40)return [x,z];}return null;};
+ const nTree=Math.round(230*D);for(let k=0;k<nTree;k++){const p=spot(18,210);if(!p)continue;makeTree(p[0],p[1],R,0.8+R()*0.7,TH.kind);}
+ // a few groves close to the field so it doesn't look empty
+ for(let g=0;g<6;g++){const gx=(g%2?1:-1)*(14+R()*30),gz=(g<3?-1:1)*(20+R()*12);for(let k=0;k<Math.round(6*D)+1;k++){const x=gx+(R()-.5)*12,z=gz+(R()-.5)*8;if(okSpot(x,z))makeTree(x,z,R,0.7+R()*0.6,TH.kind);}}
+ const nBush=Math.round(110*D);for(let k=0;k<nBush;k++){const p=spot(14,150);if(p&&TH.kind!=='dead')makeBush(p[0],p[1],R);}
+ const nRock=Math.round(70*D);for(let k=0;k<nRock;k++){const p=spot(14,200);if(p)makeRock(p[0],p[1],R,0.6+R()*1.4);}
+ const nTuft=Math.round(700*D);for(let k=0;k<nTuft;k++){const x=(R()-.5)*170,z=(R()-.5)*120;if(Math.abs(x)<RIVER+1)continue;if(PLOTS.some(P=>x>P.x0-2&&x<P.x1+2&&z>P.z0-2&&z<P.z1+2))continue;if(Math.abs(Math.abs(x)-32)<4&&Math.abs(z)<4)continue;makeTuft(x,z,R);}
+ const nFl=Math.round(260*D);for(let k=0;k<nFl;k++){const x=(R()-.5)*150,z=(R()-.5)*110;if(Math.abs(x)<RIVER+1)continue;if(PLOTS.some(P=>x>P.x0-2&&x<P.x1+2&&z>P.z0-2&&z<P.z1+2))continue;makeFlower(x,z,R);}
+ if(!TH.lava){const nH=Math.max(2,Math.round(6*D));for(let k=0;k<nH;k++){const p=spot(55,130);if(p&&terrainH(p[0],p[1])<12)makeHouse(p[0],p[1],R);}}
+ if(TH.lava){for(let k=0;k<Math.round(30*D)+6;k++){const p=spot(16,180);if(!p)continue;const y=groundY(p[0],p[1]);dk('glow',p[0],y+0.06,p[1],1.5+R()*3.5,0.12,1.5+R()*3.5,R()*3,R()<.5?0xff6a1a:0xff8a2a);}
+  dk('glow',70,100-16*0.95-0.5,-235,22,1,22,0.3,0xff5a10);}
+ flushDecor();makeClouds(R);
+ PWX.n=0;
  buildPlotGrids();
+}
+// weather particles that drift around the camera
+function updateWeather(dt){
+ if(!PWX.cap)return;const w=TH.weather;const cp=camera.position;const wx=GAME.wind.x,wz=GAME.wind.z;
+ const rate={snow:90,dust:22,ash:60,leaves:14,pollen:14}[w]||0;let n=rate*dt*GQ.weather;
+ while(n>0){if(n<1&&Math.random()>n)break;n--;
+  const x=cp.x+(Math.random()-.5)*80,z=cp.z+(Math.random()-.5)*80;
+  if(w==='snow')PWX.add(x,cp.y+4+Math.random()*22,z,wx*0.7+R1()*0.4,-2.3-Math.random(),wz*0.7+R1()*0.4,9,0.24,0.24,0xffffff,0.9,0,0);
+  else if(w==='dust'){const y=groundY(x,z)+0.4+Math.random()*5;PWX.add(x,y,z,wx*1.6+1.2,R1()*0.3,wz*1.6+R1()*0.5,5,0.3,Math.random()<.15?3.5:0.6,0xd8c090,Math.random()<.15?0.12:0.45,0,0);}
+  else if(w==='ash'){PWX.add(x,cp.y+2+Math.random()*20,z,wx*0.5+R1()*0.3,-0.7-Math.random()*0.5,wz*0.5+R1()*0.3,10,0.18,0.18,Math.random()<.5?0x6a6260:0x857a76,0.85,0,0);if(Math.random()<0.12)PA.add(x,groundY(x,z)+0.5,z,R1()*0.4,1.2+Math.random()*1.5,R1()*0.4,3,0.22,0.05,0xff8a30,1,-0.2,0.2);}
+  else if(w==='leaves'){const L=TH.leaf;PWX.add(x,cp.y+4+Math.random()*16,z,wx*0.8+R1()*1.2,-1.2-Math.random()*0.6,wz*0.8+R1()*1.2,10,0.32,0.32,L[Math.floor(Math.random()*L.length)],0.95,0,0.3);}
+  else if(w==='pollen'){const y=groundY(x,z)+0.5+Math.random()*4;PWX.add(x,y,z,wx*0.3+R1()*0.4,R1()*0.3,wz*0.3+R1()*0.4,6,0.12,0.12,Math.random()<.5?0xfff2b0:0xffffff,0.75,0,0);}
+ }
+ PWX.update(dt);
 }
 // plot grid lines (build helpers)
 const gridLines=[new THREE.Group(),new THREE.Group()];scene.add(gridLines[0],gridLines[1]);
@@ -446,33 +661,62 @@ function buildPlotGrids(){
 
 // ---------- catapults
 const TEAM=[{name:'Blue',col:0x4f9dff,css:'var(--blue)'},{name:'Red',col:0xff5a48,css:'var(--red)'}];
-const woodM=lamb(0x8a5a32),darkWoodM=lamb(0x5a3a20),ironM=new THREE.MeshStandardMaterial({color:0x6a7078,roughness:.5,metalness:.6}),ropeM=lamb(0xc8b080);
+const woodM=lamb(0x8a5a32),darkWoodM=lamb(0x5a3a20),ironM=new THREE.MeshStandardMaterial({color:0x6a7078,roughness:.5,metalness:.6}),ropeM=lamb(0xc8b080),cupM=new THREE.MeshLambertMaterial({color:0x5a3a20,side:THREE.DoubleSide});
 function makeCatapult(s){
  const P=PLOTS[s];const g=new THREE.Group();g.position.set(P.cat.x,0,P.cat.z);scene.add(g);
- const team=lamb(TEAM[s].col);
- addBox(g,woodM,0,0.9,-1.1,4.6,0.45,0.45);addBox(g,woodM,0,0.9,1.1,4.6,0.45,0.45);
- addBox(g,woodM,-1.9,0.9,0,0.45,0.45,2.6);addBox(g,woodM,1.9,0.9,0,0.45,0.45,2.6);addBox(g,woodM,0.2,0.9,0,0.4,0.4,2.6);
- const wg=new THREE.CylinderGeometry(0.62,0.62,0.3,12);
- for(const [x,z] of [[-1.6,-1.45],[1.6,-1.45],[-1.6,1.45],[1.6,1.45]]){const w=new THREE.Mesh(wg,darkWoodM);w.rotation.x=Math.PI/2;w.position.set(x,0.62,z);w.castShadow=true;g.add(w);const hub=new THREE.Mesh(BOX,ironM);hub.scale.set(.3,.3,.34);hub.position.set(x,.62,z);g.add(hub);}
- for(const z of [-1.0,1.0]){const a=addBox(g,woodM,0.25,2.1,z,0.4,2.8,0.4);a.rotation.z=0.18;const b=addBox(g,woodM,-0.55,2.0,z,0.35,2.6,0.35);b.rotation.z=-0.32;}
- addBox(g,team,0.7,3.15,0,0.45,0.45,2.6);// stop bar (team colour)
- addBox(g,ironM,0,2.35,0,0.35,0.35,2.4);// axle
+ const team=lamb(TEAM[s].col),gold=lamb(0xf3c74a);
+ // base frame with iron caps
+ for(const z of [-1.15,1.15]){addBox(g,woodM,0,0.95,z,5.2,0.42,0.42);for(const x of [-2.5,2.5])addBox(g,ironM,x,0.95,z,0.1,0.48,0.48);}
+ for(const x of [-2.2,-0.9,0.45,2.2])addBox(g,woodM,x,0.95,0,0.36,0.36,2.72);
+ for(let k=0;k<6;k++)addBox(g,darkWoodM,1.0+k*0.25,1.17,0,0.22,0.06,2.0);
+ // spoked wheels
+ const rimG=new THREE.TorusGeometry(0.6,0.1,6,16),hubG=new THREE.CylinderGeometry(0.17,0.17,0.34,8);
+ for(const [x,z] of [[-1.7,-1.52],[1.7,-1.52],[-1.7,1.52],[1.7,1.52]]){
+  const w=new THREE.Group();w.position.set(x,0.68,z);g.add(w);
+  const rim=new THREE.Mesh(rimG,darkWoodM);rim.castShadow=true;w.add(rim);
+  for(let k=0;k<3;k++){const sp=addBox(w,woodM,0,0,0,1.14,0.1,0.08);sp.rotation.z=k*Math.PI/3;}
+  const hub=new THREE.Mesh(hubG,ironM);hub.rotation.x=Math.PI/2;w.add(hub);
+ }
+ for(const x of [-1.7,1.7])addBox(g,ironM,x,0.68,0,0.12,0.12,3.0);
+ // uprights, braces and the padded stop bar in team colour
+ for(const z of [-1.0,1.0]){const a=addBox(g,woodM,0.25,2.1,z,0.4,2.8,0.4);a.rotation.z=0.18;const b=addBox(g,woodM,-0.55,2.0,z,0.35,2.6,0.35);b.rotation.z=-0.32;const c=addBox(g,darkWoodM,1.25,1.9,z,0.25,1.9,0.25);c.rotation.z=0.62;}
+ addBox(g,team,0.7,3.15,0,0.45,0.45,2.6);addBox(g,ropeM,0.7,3.15,0,0.56,0.56,1.1);addBox(g,gold,0.7,3.15,-1.32,0.5,0.5,0.06);addBox(g,gold,0.7,3.15,1.32,0.5,0.5,0.06);
+ // twisted rope bundle that powers the arm, with iron rings and winch levers
+ const bundle=new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.34,2.0,10),ropeM);bundle.rotation.x=Math.PI/2;bundle.position.set(0,2.35,0);bundle.castShadow=true;g.add(bundle);
+ for(const z of [-1.08,1.08]){const r=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.42,0.14,10),ironM);r.rotation.x=Math.PI/2;r.position.set(0,2.35,z);g.add(r);const lv=addBox(g,ironM,0,2.35,z*1.12,1.3,0.1,0.1);lv.rotation.z=0.5;}
+ // windlass at the back
+ const wl=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.2,2.3,8),darkWoodM);wl.rotation.x=Math.PI/2;wl.position.set(-2.05,1.42,0);wl.castShadow=true;g.add(wl);
+ for(const z of [-1.2,1.2]){addBox(g,ironM,-2.05,1.42,z,0.08,0.75,0.08);addBox(g,ironM,-2.05,1.78,z*1.06,0.08,0.08,0.3);}
+ addBox(g,ropeM,-2.05,1.42,0,0.46,0.46,0.9);
+ // team shields hung on the rails
+ for(const z of [-1.42,1.42]){addBox(g,team,-0.9,1.2,z,1.05,0.95,0.08);addBox(g,gold,-0.9,1.2,z*1.025,0.3,0.55,0.04);addBox(g,gold,-0.9,1.25,z*1.025,0.55,0.18,0.04);}
+ // throwing arm
  const arm=new THREE.Group();arm.position.set(0,2.35,0);g.add(arm);
- addBox(arm,woodM,0,1.9,0,0.38,4.0,0.38);addBox(arm,ropeM,0,0,0,0.6,0.6,0.7);
- const cup=new THREE.Group();cup.position.set(0,3.95,0);arm.add(cup);addBox(cup,darkWoodM,0,0,0,1.0,0.25,1.0);addBox(cup,darkWoodM,0.45,0.25,0,0.12,0.4,1.0);addBox(cup,darkWoodM,-0.45,0.25,0,0.12,0.4,1.0);addBox(cup,darkWoodM,0,0.25,0.45,1.0,0.4,0.12);addBox(cup,darkWoodM,0,0.25,-0.45,1.0,0.4,0.12);
- const ball=new THREE.Mesh(new THREE.SphereGeometry(0.4,12,10),lamb(0x8a8580));ball.position.y=0.45;ball.castShadow=true;cup.add(ball);
- const pole=addBox(g,darkWoodM,-2.1,2.6,1.1,0.15,3.6,0.15);
- const flag=new THREE.Mesh(new THREE.PlaneGeometry(1.6,1,6,1),new THREE.MeshLambertMaterial({color:TEAM[s].col,side:THREE.DoubleSide}));
- const fp=new THREE.Group();fp.position.set(-2.1,4.0,1.1);g.add(fp);flag.position.x=0.8;fp.add(flag);flag.castShadow=true;
+ addBox(arm,woodM,0,1.7,0,0.42,3.5,0.42);addBox(arm,woodM,0,3.55,0,0.32,0.5,0.32);addBox(arm,ropeM,0,0,0,0.62,0.62,0.72);
+ for(const y of [0.9,2.0,3.05])addBox(arm,ironM,0,y,0,0.5,0.1,0.5);
+ const cup=new THREE.Group();cup.position.set(0,3.95,0);arm.add(cup);
+ const bowl=new THREE.Mesh(new THREE.CylinderGeometry(0.62,0.42,0.4,10,1,true),cupM);bowl.castShadow=true;cup.add(bowl);
+ const base=new THREE.Mesh(new THREE.CylinderGeometry(0.43,0.43,0.07,10),cupM);base.position.y=-0.18;cup.add(base);
+ const ball=new THREE.Mesh(new THREE.SphereGeometry(0.4,12,10),lamb(0x8a8580));ball.position.y=0.28;ball.castShadow=true;cup.add(ball);
+ // banner
+ addBox(g,darkWoodM,-2.1,2.35,1.15,0.15,4.5,0.15);addBox(g,gold,-2.1,4.68,1.15,0.26,0.26,0.26);
+ const flag=new THREE.Mesh(new THREE.PlaneGeometry(1.8,1.1,8,1),new THREE.MeshLambertMaterial({color:TEAM[s].col,side:THREE.DoubleSide}));
+ const fp=new THREE.Group();fp.position.set(-2.1,4.0,1.15);g.add(fp);flag.position.x=0.9;fp.add(flag);flag.castShadow=true;
+ flag.userData.base=Float32Array.from(flag.geometry.attributes.position.array);
  arm.rotation.z=1.15;
  return {g,arm,cup,ball,flag,fp,swing:0,yawNow:P.base,pitchNow:0.8};
+}
+function waveFlag(c,t,amt){
+ const a=c.flag.geometry.attributes.position,b=c.flag.userData.base;if(!b)return;
+ for(let i=0;i<a.count;i++){const x=b[i*3]+0.9;a.array[i*3+2]=Math.sin(t*7-x*3.2)*0.16*x*amt;a.array[i*3+1]=b[i*3+1]-x*x*0.05*(1-amt);}
+ a.needsUpdate=true;
 }
 let cats=[];
 
 // ---------- particles
 class PSys{
  constructor(max,additive){
-  this.max=max;this.n=0;const F=k=>new Float32Array(max*k);
+  this.max=max;this.cap=max;this.n=0;const F=k=>new Float32Array(max*k);
   this.pos=F(3);this.col=F(3);this.size=F(1);this.alpha=F(1);this.vel=F(3);this.life=F(1);this.ml=F(1);this.s0=F(1);this.s1=F(1);this.a0=F(1);this.grav=F(1);this.drag=F(1);
   const g=new THREE.BufferGeometry();
   this.aP=new THREE.BufferAttribute(this.pos,3);this.aC=new THREE.BufferAttribute(this.col,3);this.aS=new THREE.BufferAttribute(this.size,1);this.aA=new THREE.BufferAttribute(this.alpha,1);
@@ -484,7 +728,7 @@ class PSys{
   this.points=new THREE.Points(g,this.mat);this.points.frustumCulled=false;this.points.renderOrder=additive?3:2;scene.add(this.points);
  }
  add(x,y,z,vx,vy,vz,life,s0,s1,hex,a0,grav,drag){
-  let i;if(this.n<this.max)i=this.n++;else i=Math.floor(Math.random()*this.max);
+  let i;if(this.n<this.cap)i=this.n++;else{if(this.cap<this.max&&Math.random()<0.5)return;i=Math.floor(Math.random()*this.n);}
   const i3=i*3;this.pos[i3]=x;this.pos[i3+1]=y;this.pos[i3+2]=z;this.vel[i3]=vx;this.vel[i3+1]=vy;this.vel[i3+2]=vz;
   this.col[i3]=((hex>>16)&255)/255;this.col[i3+1]=((hex>>8)&255)/255;this.col[i3+2]=(hex&255)/255;
   this.life[i]=life;this.ml[i]=life;this.s0[i]=s0;this.s1[i]=s1;this.size[i]=s0;this.a0[i]=a0;this.alpha[i]=a0;this.grav[i]=grav||0;this.drag[i]=drag||0;
@@ -502,7 +746,7 @@ class PSys{
   this.points.geometry.setDrawRange(0,this.n);for(const a of [this.aP,this.aC,this.aS,this.aA])a.needsUpdate=true;
  }
 }
-const PN=new PSys(3500,false),PA=new PSys(3500,true);
+const PN=new PSys(3500,false),PA=new PSys(3500,true),PWX=new PSys(1600,false);PWX.points.renderOrder=1;
 const R1=()=>Math.random()*2-1;
 function fxDust(x,y,z,n,hex,spd){for(let k=0;k<n;k++)PN.add(x+R1()*.4,y+R1()*.4,z+R1()*.4,R1()*spd,Math.random()*spd*0.8+0.4,R1()*spd,0.9+Math.random()*0.9,0.8,2.4+Math.random()*1.5,hex||0xb8a890,0.6,-0.4,1.8);}
 function fxSmoke(x,y,z,n,big){for(let k=0;k<n;k++)PN.add(x+R1()*.6,y+R1()*.5,z+R1()*.6,R1()*1.2,1.4+Math.random()*2,R1()*1.2,1.8+Math.random()*2,1.2*(big||1),(4+Math.random()*3)*(big||1),Math.random()<.5?0x3a3532:0x5a524c,0.55,-0.3,0.6);}
@@ -583,13 +827,14 @@ function sfx(name,v,pos){
 const GAME={state:'menu',mode:'bot',diff:'normal',budget:420,budgets:[420,420],spent:[0,0],turn:0,phase:'idle',wind:{x:0,z:0,s:0,a:0},
  aims:[{yaw:0,pitch:0.8,power:60},{yaw:Math.PI,pitch:0.8,power:60}],ammo:[[],[]],sel:[0,0],settle:0,turnN:0,ownTurns:[0,0],
  human:[true,false],last:[null,null],lastPow:[null,null],proj:[],chunks:[],kingDead:[false,false],winner:-1,
- stats:[null,null],shotScore:0,botMem:[{},{}],designs:[null,null],names:['You','Bot'],revealed:[0,0],timeScale:1,buildSide:0,needStab:[false,false],shooter:0};
+ stats:[null,null],shotScore:0,slowmo:0,camp:null,botMem:[{},{}],designs:[null,null],names:['You','Bot'],revealed:[0,0],timeScale:1,buildSide:0,needStab:[false,false],shooter:0};
 const AMMO=[
  {id:'stone',name:'Boulder',color:0x8f8a84,size:0.42,speed:1,wind:1,grav:1,dmg:13,start:Infinity,desc:'Unlimited. Smashes through weak blocks and keeps going.'},
  {id:'fire',name:'Fire Pot',color:0xff7a2a,size:0.4,speed:0.95,wind:1.4,grav:1,dmg:3,start:3,desc:'Sets wood alight. Fire spreads to neighbouring wood.'},
  {id:'bomb',name:'Black Powder',color:0x2a2a2e,size:0.5,speed:0.9,wind:0.8,grav:1.15,dmg:3,start:2,desc:'Explodes on contact. Walls in the way soak up part of the blast.'},
  {id:'cluster',name:'Scatter Shot',color:0xb07cff,size:0.42,speed:1,wind:1,grav:1,dmg:5,start:2,desc:'Splits into six small bombs at the top of its arc.'},
- {id:'bolt',name:'Iron Bolt',color:0xd4dbe2,size:0.3,speed:1.25,wind:0.4,grav:0.8,dmg:36,start:2,desc:'Fast and barely bothered by wind. Pierces a line of blocks.'}
+ {id:'bolt',name:'Iron Bolt',color:0xd4dbe2,size:0.3,speed:1.25,wind:0.4,grav:0.8,dmg:36,start:2,desc:'Fast and barely bothered by wind. Pierces a line of blocks.'},
+ {id:'quake',name:'Quake Shell',color:0xb0743a,size:0.46,speed:0.95,wind:0.9,grav:1.1,dmg:4,start:1,desc:'Burrows in and shakes the ground. Wrecks foundations within 4 blocks, so what stands on them comes down.'}
 ];
 const PELLET={id:'pellet',color:0xc9a0ff,size:0.24,speed:1,wind:1,grav:1,dmg:5};
 const G=20,STEP=1/120,POWMIN=14,POWMAX=46;
@@ -620,9 +865,33 @@ function destroyCell(i,cause,push,by){
  if(cause==='fire'){fxSmoke(px,py,pz,4);fxFire(px,py,pz,6);}
  sfx(t===GLASS?'glass':bt.snd,0.8,tmpV.set(px,py,pz));
  if(by!=null&&by!==s&&GAME.stats[by]){GAME.stats[by].blocks++;GAME.shotScore++;}
- if(t===KING){GAME.kingDead[s]=true;fxFlash(px,py,pz,6);fxSparks(px,py,pz,40,9,0xffe070);}
+ if(t===BARREL)douse(px,py,pz,3.2);
+ if(t===KING){GAME.kingDead[s]=true;fxFlash(px,py,pz,6);fxSparks(px,py,pz,40,9,0xffe070);
+  if(GAME.state==='battle'&&!TEST&&!GAME.slowmo){GAME.slowmo=1.8;CAM.impact=new THREE.Vector3(px,py,pz);toast('THE KING FALLS!',GAME.mode==='bot'?(s===0?'your king is down':'the enemy king is down'):TEAM[s].name.toLowerCase()+' king is down',s===0&&GAME.mode==='bot'?'#ff9a8a':'#ffe07a');}}
  if(t===GOLD&&GAME.state==='battle'){GAME.revealed[s]++;fxSparks(px,py,pz,24,7,0xffe070);sfx('decoy',0.9);
   const shooter=GAME.shooter;if(shooter!==s){toast('DECOY!','a fake king crumbles');say(s,'decoyLost');}}
+}
+// a burst water barrel soaks nearby wood so it can't burn, and puts out fires
+function douse(x,y,z,r){
+ let out=0;const r2=Math.ceil(r);
+ for(let ix=Math.floor(x-r2);ix<=Math.floor(x+r2);ix++)for(let iy=Math.max(0,Math.floor(y-r2));iy<=Math.floor(y+r2);iy++)for(let iz=Math.floor(z-r2);iz<=Math.floor(z+r2);iz++){
+  if(!inb(ix,iy,iz))continue;const i=idx(ix,iy,iz);if(!gT[i])continue;if(Math.hypot(ix+.5-x,iy+.5-y,iz+.5-z)>r)continue;
+  if(burning.has(i)){burning.delete(i);gFire[i]=0;out++;}gWet[i]=1;
+ }
+ for(let k=0;k<40;k++){const a=Math.random()*TAU,v=1+Math.random()*4;PN.add(x,y,z,Math.cos(a)*v,2+Math.random()*5,Math.sin(a)*v,0.7+Math.random()*0.6,0.35,0.15,Math.random()<.5?0xd8f0ff:0x8cc8f0,0.9,16,0.3);}
+ for(let k=0;k<8;k++)PN.add(x+R1(),y,z+R1(),R1()*1.5,0.8,R1()*1.5,1.4,1,3.5,0xffffff,0.4,0,1);
+ sfx('splash',0.9,tmpV.set(x,y,z));dirty=true;
+ if(out&&GAME.state==='battle')logMsg('A water barrel put out '+out+' fire'+(out>1?'s':'')+'.','s');
+}
+// the quake shell burrows down and shakes the foundations around where it lands
+function quake(x,z,by){
+ const R=4.3;tmpV.set(x,1,z);shake(1.4,tmpV);sfx('boom',1,tmpV);sfx('crash',0.9,tmpV);
+ for(let k=0;k<36;k++){const a=k/36*TAU;PN.add(x+Math.cos(a),0.3,z+Math.sin(a),Math.cos(a)*7,0.6,Math.sin(a)*7,1.3,1,3.2,0xa89878,0.6,0,2.2);}
+ fxDust(x,0.3,z,24,0x9a8870,4);for(let k=0;k<14;k++)spawnDebris(x+R1()*2,0.3,z+R1()*2,R1()*4,4+Math.random()*5,R1()*4,0.3,2,TH.ground,2);
+ for(let ix=Math.floor(x-R);ix<=Math.floor(x+R);ix++)for(let iz=Math.floor(z-R);iz<=Math.floor(z+R);iz++){
+  const d=Math.hypot(ix+.5-x,iz+.5-z);if(d>R)continue;
+  for(let iy=0;iy<4;iy++){if(!inb(ix,iy,iz))continue;const i=idx(ix,iy,iz);if(!gT[i])continue;damageCell(i,16*(1-0.55*d/R)*(iy<2?1:0.5),'blast',{x:R1()*2,y:2+Math.random()*2,z:R1()*2},by);}
+ }
 }
 function explode(x,y,z,r,dmg,by,quiet){
  fxFlash(x,y,z,r*2.4);fxSmoke(x,y,z,Math.round(r*7),1.2);fxSparks(x,y,z,Math.round(r*14),r*3.5);fxFire(x,y,z,Math.round(r*8),1.6);
@@ -643,15 +912,18 @@ function explode(x,y,z,r,dmg,by,quiet){
  else if(y<1.2)fxDust(x,0.3,z,10,0x9a8870,4);
 }
 function ignite(x,y,z,r,by){
- const r2=Math.ceil(r);let n=0;
+ const r2=Math.ceil(r);let n=0;const bursts=[];
  for(let ix=Math.floor(x-r2);ix<=Math.floor(x+r2);ix++)for(let iy=Math.max(0,Math.floor(y-r2));iy<=Math.floor(y+r2);iy++)for(let iz=Math.floor(z-r2);iz<=Math.floor(z+r2);iz++){
   if(!inb(ix,iy,iz))continue;const i=idx(ix,iy,iz);const t=gT[i];if(!t)continue;
   const d=Math.hypot(ix+.5-x,iy+.5-y,iz+.5-z);if(d>r)continue;
-  if(BT[t].flam&&!gChar[i]){gFire[i]=4+Math.random()*3;gFireBy[i]=by;burning.add(i);n++;}
+  if(BT[t].flam&&!gChar[i]&&!gWet[i]){gFire[i]=4+Math.random()*3;gFireBy[i]=by;burning.add(i);n++;}
+  else if(t===BARREL)bursts.push(i);
   else damageCell(i,1.5,'fire',null,by);
  }
  for(let k=0;k<30;k++){const a=Math.random()*TAU,rr=Math.random()*r;fxFire(x+Math.cos(a)*rr,y,z+Math.sin(a)*rr,1,1.3);}
  sfx('ignite',1,tmpV.set(x,y,z));
+ // heat bursts water barrels, which put the new fire straight out
+ for(const i of bursts)if(gT[i]===BARREL)damageCell(i,99,'hit',null,by);
  return n;
 }
 let fireTick=0;
@@ -666,9 +938,9 @@ function updateFire(dt){
   gFire[i]-=dt;damageCell(i,1.05*dt,'fire',null,gFireBy[i]);
   if(!gT[i])continue;
   if(gFire[i]<=0){burning.delete(i);gFire[i]=0;gChar[i]=1;dirty=true;continue;}
-  if(spreadNow){for(const [ax,ay,az] of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]){const nx=x+ax,ny=y+ay,nz=z+az;if(!inb(nx,ny,nz))continue;const j=idx(nx,ny,nz);const t=gT[j];if(t&&BT[t].flam&&!gChar[j]&&!burning.has(j)&&Math.random()<0.2*TH.spread*(ay===1?1.8:1))add.push([j,gFireBy[i]]);}}
+  if(spreadNow){for(const [ax,ay,az] of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]){const nx=x+ax,ny=y+ay,nz=z+az;if(!inb(nx,ny,nz))continue;const j=idx(nx,ny,nz);const t=gT[j];if(t===BARREL){add.push([j,-2]);continue;}if(t&&BT[t].flam&&!gChar[j]&&!gWet[j]&&!burning.has(j)&&Math.random()<0.2*TH.spread*(ay===1?1.8:1))add.push([j,gFireBy[i]]);}}
  }
- for(const [j,by] of add){gFire[j]=4+Math.random()*3;gFireBy[j]=by;burning.add(j);}
+ for(const [j,by] of add){if(by===-2){if(gT[j]===BARREL)damageCell(j,99,'hit',null,null);continue;}if(!gT[j]||gWet[j])continue;gFire[j]=4+Math.random()*3;gFireBy[j]=by;burning.add(j);}
  if(dirtyFireT<=0){dirty=true;dirtyFireT=0.25;}
  AU.crackleT-=dt;if(AU.crackleT<=0){AU.crackleT=0.05+Math.random()*0.12;sfx('crackle',Math.min(1,burning.size/12));}
 }
@@ -771,6 +1043,7 @@ function updateProjectiles(dt){
   else p.mesh.rotation.x+=dt*6;
   // trails
   if(p.A.id==='fire'){fxFire(p.x,p.y,p.z,2,0.8);}
+  else if(p.A.id==='quake'){PN.add(p.x,p.y,p.z,R1()*.3,R1()*.3,R1()*.3,0.9,0.5,1.6,0x9a7a50,0.45,0,0.5);}
   else if(p.A.id==='bomb'){PA.add(p.x,p.y+0.5,p.z,R1(),1,R1(),0.2,0.25,0.05,0xffd070,1,0,0);PN.add(p.x,p.y,p.z,0,0.3,0,0.9,0.4,1.4,0x777070,0.35,-0.2,0.5);}
   else if(Math.random()<0.8)PN.add(p.x,p.y,p.z,R1()*.2,R1()*.2,R1()*.2,0.7,p.A.size*1.2,p.A.size*2.6,0xe8e0d0,0.35,0,0.5);
  }
@@ -797,6 +1070,7 @@ function groundHit(p){
  p.alive=false;p.y=Math.max(0,p.y);noteImpact(p);const A=p.A;
  const river=Math.abs(p.x)<RIVER;
  if(A.id==='bomb'){explode(p.x,0.4,p.z,3.6,24,p.side);return;}
+ if(A.id==='quake'&&!river){quake(p.x,p.z,p.side);return;}
  if(A.id==='pellet'){explode(p.x,0.3,p.z,1.5,8,p.side,true);sfx('pop',0.5,tmpV.set(p.x,0,p.z));return;}
  if(river){fxSplash(p.x,p.z,26,TH.lava);sfx(TH.lava?'sizzle':'splash',1,tmpV.set(p.x,0,p.z));if(A.id==='fire')fxSmoke(p.x,0.3,p.z,6);return;}
  if(A.id==='fire'){ignite(p.x,0.5,p.z,2.3,p.side);fxSmoke(p.x,0.4,p.z,6);return;}
@@ -810,6 +1084,7 @@ function blockHit(p,i,px,py,pz){
  noteImpact(p);
  const pv={x:p.vx*0.15,y:Math.abs(p.vy)*0.1+2,z:p.vz*0.15};
  if(A.id==='bomb'){p.alive=false;explode(px,py,pz,3.6,24,p.side);return;}
+ if(A.id==='quake'){p.alive=false;damageCell(i,A.dmg*sf,'hit',pv,p.side);quake(px,pz,p.side);return;}
  if(A.id==='pellet'){p.alive=false;damageCell(i,A.dmg*sf,'hit',pv,p.side);explode(px,py,pz,1.5,8,p.side,true);sfx('pop',0.6,tmpV.set(px,py,pz));return;}
  if(A.id==='fire'){p.alive=false;damageCell(i,A.dmg*sf,'hit',pv,p.side);ignite(px,py,pz,2.3,p.side);return;}
  // boulder & bolt carry energy through blocks
@@ -878,8 +1153,12 @@ function genPlan(side,style,R,smart,decoys){
   dPlan.push({x:X(u),y,z:Z(w),t:GOLD});
   if(t2){for(const [a,b,c] of [[1,0,0],[-1,0,0],[0,1,0],[0,0,1],[0,0,-1]]){if(y+b>=0)dPlan.push({x:X(u+a),y:y+b,z:Z(w+c),t:t2});}}
  });
+ // finishing touches, built only with gold left over: crenels on tower tops and water barrels by the wood
+ const late=[];const L=(u,y,w,t)=>{if(u<0||u>12||w<0||w>13||y<0||y>=MAXH)return;late.push({x:X(u),y,z:Z(w),t});};
+ if(style==='towers'){[1,6,11].forEach(w=>{const top=plan.filter(p=>p.z===Z(w+1)&&p.x===X(7)).reduce((m,p)=>Math.max(m,p.y),0);for(const [a,b] of [[6,w],[8,w],[6,w+2],[8,w+2]])L(a,top+1,b,STONE);});}
+ if(smart>=1){for(const [u,w] of [[1,1],[1,12],[4,0],[4,13],[2,6],[2,7]])L(u,0,w,BARREL);}
  const kingShellEnd=Math.min(plan.length,27);
- return plan.slice(0,kingShellEnd).concat(dPlan,plan.slice(kingShellEnd));
+ return plan.slice(0,kingShellEnd).concat(dPlan,plan.slice(kingShellEnd),late);
 }
 function applyPlan(side,plan,budget){
  let spent=0;const done=new Set();
@@ -1021,9 +1300,10 @@ function botPlan(side){
  let woods=0;for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++)for(let d=-2;d<=2;d++)if(get(x+a,y+b,z+d)===WOOD)woods++;
  let ammo=0;
  const golds3=golds.filter(i=>Math.hypot(cx(i)-x,cy(i)-y,cz(i)-z)<4).length;
- if(smart===0){const avail=[1,2,3,4].filter(k=>am[k]>0);if(avail.length&&Math.random()<0.35)ammo=pick(avail);}
+ if(smart===0){const avail=[1,2,3,4,5].filter(k=>am[k]>0);if(avail.length&&Math.random()<0.35)ammo=pick(avail);}
  else{
-  if(c.min>=3&&am[2]>0)ammo=2;
+  if(am[5]>0&&y>=3&&c.min>=2&&Math.random()<0.55)ammo=5;
+  else if(c.min>=3&&am[2]>0)ammo=2;
   else if(c.line>=2&&c.line<=5&&am[4]>0&&Math.random()<0.7)ammo=4;
   else if(woods>=6&&am[1]>0&&Math.random()<0.6)ammo=1;
   else if(golds3>=2&&am[3]>0&&Math.random()<0.6)ammo=3;
@@ -1060,6 +1340,7 @@ function updateCamera(dt){
  else if(CAM.mode==='end'){CAM.menuT+=dt*0.12;const c=plotCenter(GAME.winner<0?0:1-GAME.winner);W.set(c.x+Math.cos(CAM.menuT)*30,18,c.z+Math.sin(CAM.menuT)*30);L.copy(c);k=2;}
  const f=1-Math.exp(-k*dt);CAM.pos.lerp(W,f);CAM.look.lerp(L,f);
  camera.position.copy(CAM.pos);
+ {const gh=groundY(camera.position.x,camera.position.z)+1.6;if(camera.position.y<gh){camera.position.y=gh;CAM.pos.y=Math.max(CAM.pos.y,gh);}}
  if(CAM.shake>0.001){camera.position.x+=R1()*CAM.shake*0.5;camera.position.y+=R1()*CAM.shake*0.5;camera.position.z+=R1()*CAM.shake*0.5;CAM.shake*=Math.exp(-6*dt);}
  camera.lookAt(CAM.look);
  sky.position.copy(camera.position);
@@ -1077,7 +1358,7 @@ const tl=$('#testlog');function tlog(t){if(!TEST)return;tl.textContent+=t+'\n';t
 function show(id,on){$(id).classList.toggle('hidden',!on);}
 
 // block palette
-const PAL=[WOOD,STONE,IRON,GLASS,GOLD,KING];
+const PAL=[WOOD,STONE,IRON,GLASS,BARREL,GOLD,KING];
 function buildPalette(){
  const el=$('#bpal');el.innerHTML='';
  PAL.forEach((t,k)=>{const bt=BT[t];const b=document.createElement('button');b.className='blk';b.dataset.t=t;b.title=bt.name+' ('+(k+1)+')';
@@ -1165,7 +1446,10 @@ function updatePreview(){
  for(let k=0;k<m*3;k++)arr[k]=path[k];prevGeo.setDrawRange(0,m);prevGeo.attributes.position.needsUpdate=true;prevLine.visible=true;
 }
 // king markers (only your own)
-function crownSprite(){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.fillStyle='#ffd447';g.strokeStyle='#5a3a00';g.lineWidth=4;g.beginPath();g.moveTo(8,50);g.lineTo(8,18);g.lineTo(22,32);g.lineTo(32,10);g.lineTo(42,32);g.lineTo(56,18);g.lineTo(56,50);g.closePath();g.fill();g.stroke();
+function crownSprite(){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');
+ const gr=g.createLinearGradient(0,10,0,52);gr.addColorStop(0,'#fff3a0');gr.addColorStop(0.5,'#ffd447');gr.addColorStop(1,'#c98a10');
+ g.fillStyle=gr;g.strokeStyle='#4a2c00';g.lineWidth=4;g.lineJoin='round';g.beginPath();g.moveTo(8,50);g.lineTo(6,18);g.lineTo(21,31);g.lineTo(32,8);g.lineTo(43,31);g.lineTo(58,18);g.lineTo(56,50);g.closePath();g.fill();g.stroke();
+ g.fillStyle='#c98a10';g.fillRect(9,42,46,6);for(const [x,y,col] of [[6,17,'#ff5a5a'],[32,8,'#5ab0ff'],[58,17,'#ff5a5a'],[20,45,'#5ae07a'],[32,45,'#ff5a5a'],[44,45,'#5ae07a']]){g.fillStyle=col;g.beginPath();g.arc(x,y,4,0,TAU);g.fill();g.strokeStyle='#4a2c00';g.lineWidth=1.5;g.stroke();}
  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:canvasTex(c),depthTest:false,transparent:true}));s.scale.set(1.3,1.3,1);s.renderOrder=6;scene.add(s);s.visible=false;return s;}
 const kingMark=[crownSprite(),crownSprite()];
 function updateKingMarks(t){
@@ -1200,8 +1484,10 @@ function resetWorld(){
 }
 function startGame(){
  audioInit();
- GAME.mode=S.mode;GAME.diff=S.diff;applyTheme(S.theme);
- const D=DIFF[GAME.diff];const base=BUDGETS[S.budget];
+ GAME.camp=null;let theme=S.theme,budget=S.budget;GAME.diff=S.diff;
+ if(S.mode==='camp'){const st=CAMPAIGN[clamp(S.campStage,0,CAMPAIGN.length-1)];GAME.camp=CAMPAIGN.indexOf(st);theme=st.theme;budget=st.budget;GAME.diff=st.diff;}
+ GAME.mode=S.mode==='camp'?'bot':S.mode;if(!DIFF[GAME.diff])GAME.diff='normal';if(!BUDGETS[budget])budget='medium';applyTheme(theme);
+ const D=DIFF[GAME.diff];const base=BUDGETS[budget];
  GAME.budgets=[base,GAME.mode==='bot'?Math.round(base*D.budgetMul):base];
  if(GAME.mode==='watch')GAME.budgets=[base,base];
  GAME.human=GAME.mode==='bot'?[true,false]:GAME.mode==='pvp'?[true,true]:[false,false];
@@ -1219,6 +1505,7 @@ function enterBuild(side){
  show('#menu',false);show('#top',true);show('#build',true);show('#battle',false);show('#end',false);$('#menuBtn').style.display='block';
  $('#turn').textContent=GAME.mode==='pvp'?TEAM[side].name.toUpperCase()+' BUILDS':'BUILD YOUR CASTLE';
  buildSlotsMenu();updateBuildUI();
+ if(GAME.camp!=null&&side===0)toast('BATTLE '+(GAME.camp+1)+' OF '+CAMPAIGN.length,CAMPAIGN[GAME.camp].name+' &middot; vs '+DIFF[GAME.diff].bot,'#ffe07a');
  HIDE=GAME.mode==='pvp'?1-side:-1;dirty=true;
  blocks.visible=true;
 }
@@ -1244,7 +1531,7 @@ function beginBattle(){
 function newWind(){const D=DIFF[GAME.diff]||DIFF.normal;const max=GAME.mode==='pvp'?3.2:D.wind;const s=Math.pow(Math.random(),0.8)*max;const a=Math.random()*TAU;GAME.wind={s,a,x:Math.cos(a)*s,z:Math.sin(a)*s};}
 function startTurn(){
  const s=GAME.turn;GAME.shooter=s;GAME.turnN++;GAME.ownTurns[s]++;newWind();CAM.spy=false;CAM.aimOff.yaw=0;CAM.aimOff.pitch=0;
- if(GAME.ownTurns[s]>1&&GAME.ownTurns[s]%3===1){const k=1+Math.floor(Math.random()*4);GAME.ammo[s][k]=Math.min(6,GAME.ammo[s][k]+1);if(GAME.human[s]){toastSmall('Supply cart: +1 '+AMMO[k].name);sfx('supply');}logMsg(GAME.names[s]+(GAME.names[s]==='You'?' get':' gets')+' a supply cart: +1 '+AMMO[k].name,'s');}
+ if(GAME.ownTurns[s]>1&&GAME.ownTurns[s]%3===1){const k=1+Math.floor(Math.random()*(AMMO.length-1));GAME.ammo[s][k]=Math.min(k===5?2:6,GAME.ammo[s][k]+1);if(GAME.human[s]){toastSmall('Supply cart: +1 '+AMMO[k].name);sfx('supply');}logMsg(GAME.names[s]+(GAME.names[s]==='You'?' get':' gets')+' a supply cart: +1 '+AMMO[k].name,'s');}
  if(!(GAME.ammo[s][GAME.sel[s]]>0))GAME.sel[s]=0;
  const tn=GAME.mode==='bot'?(s===0?'YOUR TURN':GAME.names[1].toUpperCase()+' AIMS'):TEAM[s].name.toUpperCase()+"'S TURN";
  $('#turn').innerHTML='<span style="color:'+TEAM[s].css+'">●</span> '+tn;
@@ -1284,8 +1571,13 @@ function finish(w){
  const youWon=GAME.mode==='bot'?w===0:null;
  if(GAME.mode==='bot'){say(1,youWon?'lose':'win');const rec=store.get('rec',{});const r=rec[GAME.diff]||{w:0,l:0};if(youWon)r.w++;else r.l++;rec[GAME.diff]=r;if(!TEST)store.set('rec',rec);}
  sfx(youWon===false?'lose':'win');
- const title=GAME.mode==='bot'?(youWon?'VICTORY!':'DEFEAT'):(TEAM[w].name.toUpperCase()+' WINS!');
- const sub=GAME.mode==='bot'?(youWon?'The enemy king has fallen. '+DIFF[GAME.diff].bot+' is not amused.':'Your king has fallen to '+DIFF[GAME.diff].bot+'.'):'The '+TEAM[1-w].name.toLowerCase()+' king has fallen after '+GAME.turnN+' shots.';
+ let title=GAME.mode==='bot'?(youWon?'VICTORY!':'DEFEAT'):(TEAM[w].name.toUpperCase()+' WINS!');
+ let sub=GAME.mode==='bot'?(youWon?'The enemy king has fallen. '+DIFF[GAME.diff].bot+' is not amused.':'Your king has fallen to '+DIFF[GAME.diff].bot+'.'):'The '+TEAM[1-w].name.toLowerCase()+' king has fallen after '+GAME.turnN+' shots.';
+ if(GAME.camp!=null&&youWon){
+  if(!TEST&&GAME.camp+1>campDone())store.set('camp',GAME.camp+1);
+  if(GAME.camp===CAMPAIGN.length-1){title='CHAMPION!';sub='You conquered all five lands. Queen Cinder hands over her crown.';}
+  else sub+=' Next: '+CAMPAIGN[GAME.camp+1].name+'.';
+ }
  if(TEST){tlog('END winner='+GAME.names[w]+' turns='+GAME.turnN+' errors='+errCount);document.title='TEST DONE '+GAME.names[w];return showEnd(title,sub,w);}
  setTimeout(()=>showEnd(title,sub,w),1600);
 }
@@ -1295,6 +1587,7 @@ function showEnd(title,sub,w){
  const acc=s=>st[s].shots?Math.round(st[s].hits/st[s].shots*100)+'%':'-';
  $('#stats').innerHTML='<div class="h"></div><div class="h">'+GAME.names[0]+'</div><div class="h">'+GAME.names[1]+'</div>'+row('Shots fired',st[0].shots,st[1].shots)+row('Accuracy',acc(0),acc(1))+row('Blocks destroyed',st[0].blocks,st[1].blocks)+row('Best single shot',st[0].best,st[1].best)+row('Castle left',Math.round(hpSum(0)/GAME.hp0[0]*100)+'%',Math.round(hpSum(1)/GAME.hp0[1]*100)+'%');
  show('#end',true);$('#rebuildBtn').classList.toggle('hidden',GAME.mode==='watch');
+ $('#nextBtn').classList.toggle('hidden',!(GAME.camp!=null&&w===0&&GAME.camp<CAMPAIGN.length-1));
 }
 function rematch(){
  show('#end',false);const d=GAME.designs.slice();resetWorld();GAME.spent=[0,0];
@@ -1302,7 +1595,7 @@ function rematch(){
  else{for(let s=0;s<2;s++){if(GAME.mode==='bot'&&s===1){const D=DIFF[GAME.diff];buildBotCastle(1,GAME.budgets[1],D.smart,D.decoys);}else if(d[s])GAME.spent[s]=placeDesign(s,d[s]);}}
  beginBattle();
 }
-function toMenu(){GAME.state='menu';CAM.mode='menu';show('#menu',true);show('#top',false);show('#build',false);show('#battle',false);show('#end',false);$('#menuBtn').style.display='none';$('#resumeBtn').classList.add('hidden');ghost.visible=false;prevLine.visible=false;updateRecord();}
+function toMenu(){GAME.state='menu';GAME.paused=false;CAM.mode='menu';show('#menu',true);show('#top',false);show('#build',false);show('#battle',false);show('#end',false);$('#menuBtn').style.display='none';$('#resumeBtn').classList.add('hidden');ghost.visible=false;prevLine.visible=false;updateRecord();updateMenu();}
 function updateRecord(){const rec=store.get('rec',{});const parts=Object.keys(DIFF).filter(k=>rec[k]).map(k=>DIFF[k].name+' '+rec[k].w+'-'+rec[k].l);$('#record').textContent=parts.length?'Your record vs bots (won-lost): '+parts.join(' · '):'';}
 
 // ---------- input
@@ -1357,13 +1650,13 @@ window.addEventListener('keydown',e=>{
  if(GAME.paused)return;
  keys.add(k);
  if(GAME.state==='build'){
-  if(k>='1'&&k<='6'){BUILD.tool=PAL[+k-1];BUILD.erase=false;sfx('click');updateBuildUI();}
+  if(k>='1'&&k<='7'){BUILD.tool=PAL[+k-1];BUILD.erase=false;sfx('click');updateBuildUI();}
   else if(k==='e'){BUILD.erase=!BUILD.erase;updateBuildUI();}
   else if(k==='m'){BUILD.mirror=!BUILD.mirror;updateBuildUI();}
   else if(k==='z'){undoBuild(GAME.buildSide);}
   else if(k==='enter'){readyBuild();}
  }else if(humanAiming()){
-  if(k>='1'&&k<='5')selectAmmo(+k-1);
+  if(k>='1'&&k<='6')selectAmmo(+k-1);
   else if(k===' '){e.preventDefault();fire();}
   else if(k==='tab'){e.preventDefault();CAM.spy=!CAM.spy;updateBattleUI();}
  }
@@ -1382,8 +1675,21 @@ function keyAim(dt){
 
 // ---------- buttons
 document.querySelectorAll('.seg').forEach(seg=>{const k=seg.dataset.k;const upd=()=>seg.querySelectorAll('.btn').forEach(b=>b.classList.toggle('on',b.dataset.v===S[k]));
- seg.querySelectorAll('.btn').forEach(b=>b.onclick=()=>{audioInit();S[k]=b.dataset.v;store.set(k,S[k]);upd();sfx('click');if(k==='theme'&&GAME.state==='menu')applyTheme(S.theme);updateMenu();});upd();});
-function updateMenu(){$('#startBtn').textContent=S.mode==='watch'?'Watch the battle':S.mode==='pvp'?'Blue builds first':'Build your castle';}
+ seg.querySelectorAll('.btn').forEach(b=>b.onclick=()=>{audioInit();S[k]=b.dataset.v;store.set(k,S[k]);upd();sfx('click');if(k==='gfx')applyGfx(true);updateMenu();});upd();});
+function campDone(){return clamp(store.get('camp',0)|0,0,CAMPAIGN.length);}
+function updateMenu(){
+ const camp=S.mode==='camp';show('#optDiff',!camp);show('#optBudget',!camp);show('#optTheme',!camp);show('#campBox',camp);
+ if(camp){
+  const done=campDone();S.campStage=clamp(S.campStage,0,Math.min(done,CAMPAIGN.length-1));
+  const el=$('#campList');el.innerHTML='';
+  CAMPAIGN.forEach((c,k)=>{const b=document.createElement('button');b.className='btn'+(k===S.campStage?' on':'')+(k<done?' done':'');b.disabled=k>done;
+   b.innerHTML='<b>'+(k+1)+'. '+c.name+'</b><small>'+(k<done?'&#10003; won':k>done?'&#128274; locked':DIFF[c.diff].bot)+'</small>';
+   b.onclick=()=>{audioInit();S.campStage=k;sfx('click');updateMenu();};el.appendChild(b);});
+  const st=CAMPAIGN[S.campStage];$('#campText').textContent=(done>=CAMPAIGN.length?'All five lands conquered! Play any battle again. ':'')+st.text;
+ }
+ const want=camp?CAMPAIGN[S.campStage].theme:S.theme;if(GAME.state==='menu'&&!GAME.paused&&want!==curTheme)applyTheme(want);
+ if(!GAME.paused)$('#startBtn').textContent=camp?'Start battle '+(S.campStage+1):S.mode==='watch'?'Watch the battle':S.mode==='pvp'?'Blue builds first':'Build your castle';
+}
 $('#startBtn').onclick=()=>{audioInit();GAME.paused=false;startGame();};
 $('#resumeBtn').onclick=()=>togglePause();
 $('#howBtn').onclick=()=>{sfx('click');show('#howto',true);};
@@ -1392,7 +1698,7 @@ $('#muteBtn').onclick=()=>{audioInit();setMute(!AU.muted);};
 $('#menuBtn').onclick=()=>togglePause();
 function togglePause(){
  if(GAME.state==='menu'||GAME.state==='end')return;
- GAME.paused=!GAME.paused;show('#menu',GAME.paused);$('#resumeBtn').classList.toggle('hidden',!GAME.paused);$('#startBtn').textContent=GAME.paused?'New game':'Build your castle';
+ GAME.paused=!GAME.paused;show('#menu',GAME.paused);$('#resumeBtn').classList.toggle('hidden',!GAME.paused);if(GAME.paused)$('#startBtn').textContent='New game';else updateMenu();
 }
 $('#bErase').onclick=()=>{BUILD.erase=!BUILD.erase;sfx('click');updateBuildUI();};
 $('#bMirror').onclick=()=>{BUILD.mirror=!BUILD.mirror;sfx('click');updateBuildUI();};
@@ -1407,6 +1713,7 @@ $('#spyBtn').onclick=()=>{CAM.spy=!CAM.spy;sfx('click');updateBattleUI();};
 $('#fire').onclick=()=>{audioInit();if(humanAiming())fire();};
 $('#pow').oninput=e=>{if(!humanAiming())return;GAME.aims[GAME.turn].power=+e.target.value;updateBattleUI();};
 $('#rematchBtn').onclick=()=>{audioInit();rematch();};
+$('#nextBtn').onclick=()=>{audioInit();show('#end',false);resetWorld();S.mode='camp';S.campStage=clamp((GAME.camp|0)+1,0,CAMPAIGN.length-1);startGame();};
 $('#rebuildBtn').onclick=()=>{show('#end',false);const d=GAME.designs.slice();resetWorld();GAME.spent=[0,0];if(d[0])GAME.spent[0]=placeDesign(0,d[0]);enterBuild(0);};
 $('#endMenuBtn').onclick=()=>{show('#end',false);resetWorld();menuBackdrop();toMenu();};
 // undo with snapshots
@@ -1436,18 +1743,19 @@ function stepSim(dt,sdt,t){
   if(c.swing>0){c.swingT=(c.swingT||0)+sdt;const st=c.swingT;if(st<0.14)c.arm.rotation.z=lerp(1.15,-0.32,st/0.14);else if(st<0.5)c.arm.rotation.z=-0.32+Math.sin((st-0.14)*25)*0.05*(0.5-st);else c.arm.rotation.z=lerp(-0.32,1.15,smooth((st-0.5)/1.1));if(st>1.7){c.swing=0;c.swingT=0;c.arm.rotation.z=1.15;}}
   c.ball.visible=c.swing===0&&GAME.state==='battle'&&GAME.turn===s&&(GAME.phase==='aim'||GAME.phase==='botAim'||GAME.phase==='think');
   if(c.ball.visible){const A=AMMO[GAME.sel[s]];c.ball.material.color.setHex(A.color);c.ball.scale.setScalar(A.size/0.4);}
-  c.fp.rotation.y=-GAME.wind.a-c.g.rotation.y;c.flag.rotation.y=Math.sin(t*7+s)*0.25*Math.min(1,GAME.wind.s/2+0.2);c.flag.scale.x=0.5+0.5*Math.min(1,GAME.wind.s/2.5);
+  c.fp.rotation.y=-GAME.wind.a-c.g.rotation.y;waveFlag(c,t+s*1.7,Math.min(1,GAME.wind.s/2.5+0.25));
  }
- for(const cl of clouds){cl.position.x+=GAME.wind.x*dt*0.9+dt*0.4;cl.position.z+=GAME.wind.z*dt*0.9;if(cl.position.x>170)cl.position.x-=340;if(cl.position.x<-170)cl.position.x+=340;if(cl.position.z>170)cl.position.z-=340;if(cl.position.z<-170)cl.position.z+=340;}
- riverTex.offset.y+=dt*(TH.lava?0.02:0.08);if(riverMat&&TH.lava)riverMat.emissiveIntensity=0.75+Math.sin(t*1.7)*0.2;
+ updateClouds(dt);updateWeather(dt);
+ riverTex.offset.y+=dt*(TH.lava?0.02:0.06);if(riverMat&&TH.lava)riverMat.emissiveIntensity=0.75+Math.sin(t*1.7)*0.2;
  if(AU.windG)AU.windG.gain.value=(AU.muted?0:1)*(0.02+GAME.wind.s*0.012);
  if(TH.lava&&Math.random()<dt*3)PA.add((Math.random()-.5)*2*RIVER,0.1,(Math.random()-.5)*80,0,2+Math.random()*2,0,1.2,0.5,0.1,0xff7a20,0.9,-0.5,0.5);
 }
 function frame(now){
  requestAnimationFrame(frame);
- let dt=Math.min(0.05,(now-lastT)/1000);lastT=now;const t=now/1000;
+ const rawDt=(now-lastT)/1000;let dt=Math.min(0.05,rawDt);lastT=now;const t=now/1000;watchFps(Math.min(1,rawDt));
+ if(GAME.slowmo>0){GAME.slowmo-=dt;}
  if(hintTimer>0){hintTimer-=dt;}
- if(!GAME.paused&&!THUMB_FROZEN){keyAim(dt);stepSim(dt,dt*GAME.timeScale,t);}
+ if(!GAME.paused&&!THUMB_FROZEN){keyAim(dt);stepSim(dt,dt*(GAME.slowmo>0?0.3:GAME.timeScale),t);}
  if(GAME.state==='build')setHint(BUILD.erase?'Erase tool: tap a block to remove it (refunded).':'Tap to place '+BT[BUILD.tool].name+'. Drag to orbit, scroll or pinch to zoom.');
  else if(humanAiming())setHint(CAM.spy?'Spyglass. Press Tab or Spyglass again to go back.':'Drag to aim, set power, then FIRE. Right-drag or two fingers to swing the camera.');
  else if(GAME.state!=='menu')setHint('');
@@ -1459,17 +1767,40 @@ function frame(now){
  renderer.render(scene,camera);
 }
 let THUMB_FROZEN=false,panelT=0;
-function resize(){const w=window.innerWidth,h=window.innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();const sc=renderer.getPixelRatio()*h/(2*Math.tan(camera.fov*Math.PI/360));PN.mat.uniforms.uScale.value=sc;PA.mat.uniforms.uScale.value=sc;}
+function resize(){const w=window.innerWidth,h=window.innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();const sc=renderer.getPixelRatio()*h/(2*Math.tan(camera.fov*Math.PI/360));PN.mat.uniforms.uScale.value=sc;PA.mat.uniforms.uScale.value=sc;PWX.mat.uniforms.uScale.value=sc;}
+// graphics quality
+function applyGfx(rebuildWorld){
+ const q=GFXL[gfxLevel()];const old=GQ;GQ=q;
+ renderer.setPixelRatio(Math.min(q.pr,window.devicePixelRatio||1));
+ const sh=q.shadow>0;
+ if(!NOGL&&(renderer.shadowMap.enabled!==sh||(sh&&sun.shadow.mapSize.x!==q.shadow))){
+  renderer.shadowMap.enabled=sh;sun.castShadow=sh;
+  if(sh){sun.shadow.mapSize.set(q.shadow,q.shadow);renderer.shadowMap.type=q.shadow>=2048?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;}
+  if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
+  scene.traverse(o=>{if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.needsUpdate=true);});
+ }
+ for(const p of [PN,PA])p.cap=Math.max(400,Math.floor(p.max*q.part));PWX.cap=Math.floor(PWX.max*q.weather);
+ resize();
+ if(rebuildWorld&&old!==q)applyTheme(curTheme);
+ const el=$('#gfxNow');if(el)el.textContent=S.gfx==='auto'?'(now '+q.name+')':'';
+}
+// in Auto, drop to Low if the frame rate stays poor (never steps up, to keep the PC cool)
+const FPS={t:0,n:0,bad:0};
+function watchFps(rawDt){
+ if(S.gfx!=='auto'||AUTOQ==='low'||document.hidden||THUMB||TEST)return;
+ FPS.t+=rawDt;FPS.n++;if(FPS.t<3)return;const fps=FPS.n/FPS.t;FPS.t=0;FPS.n=0;
+ if(fps<30){FPS.bad++;if(FPS.bad>=2){AUTOQ='low';FPS.bad=0;applyGfx(GAME.state==='menu');toastSmall('Graphics lowered to keep the game smooth');}}else FPS.bad=0;
+}
 window.addEventListener('resize',resize);
 
 // ---------- boot
 function menuBackdrop(){resetWorld();buildBotCastle(0,420,2,2,'keep');buildBotCastle(1,420,2,2,'towers');GAME.spent=[0,0];}
 cats=[makeCatapult(0),makeCatapult(1)];
-buildPalette();buildAmmoBar();applyTheme(S.theme);setMute(AU.muted);updateMenu();updateRecord();resize();
+S.campStage=Math.min(campDone(),CAMPAIGN.length-1);applyGfx(false);buildPalette();buildAmmoBar();applyTheme(S.theme);setMute(AU.muted);updateMenu();updateRecord();resize();
 menuBackdrop();
 CAM.pos.set(-50,35,50);
 requestAnimationFrame(frame);
-window.VS={GAME,BT,cellsOf,findKing,computeSupport,placeAt,eraseAt,undoBuild,readyBuild,startGame,S,simulate,botPlan,fire,errors:()=>errCount};
+window.VS={scene,camera,CAM,applyTheme,applyGfx,terrainH,cats,GAME,BT,cellsOf,findKing,computeSupport,placeAt,eraseAt,undoBuild,readyBuild,startGame,S,simulate,botPlan,fire,errors:()=>errCount};
 
 if(TEST){
  show('#testlog',true);S.mode='bot';S.diff=QS.get('diff')||'hard';S.theme=QS.get('theme')||'meadow';
