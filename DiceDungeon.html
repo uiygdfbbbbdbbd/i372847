@@ -76,7 +76,7 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:system-
 #panel h2{font-size:24px;margin-bottom:6px;text-align:center}
 #panel p{color:#d6cdea;line-height:1.5;font-size:14.5px}
 .sub{text-align:center;color:var(--muted);margin:4px 0 16px}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:14px 0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:14px 0}.cards.four{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 .card{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:14px;cursor:pointer;transition:transform .12s,border-color .12s}
 .card:hover{transform:translateY(-3px);border-color:var(--gold)}
 .card h3{font-size:17px;margin-bottom:4px;display:flex;gap:7px;align-items:center}
@@ -1056,7 +1056,7 @@ function showTitle(fromGame){
   let hasSave=false;try{hasSave=!!localStorage.getItem(SAVEKEY)}catch(e){}
   const st=stats();
   openPanel(`<h1>DICE DUNGEON</h1><p class="sub">Every step, swing and spell is a roll. Reach floor 10 and beat the Dicemaster Lich, then dare the endless depths.</p>
-   <div class="cards">${Object.entries(CLASSES).map(([k,c])=>`<div class="card" data-c="${k}"><h3><span style="color:${c.col}">${c.icon}</span> ${c.name}</h3><p>${c.desc}</p><p style="margin-top:6px">❤️ ${c.hp} · 🎲 ${c.dice.map(d=>'d'+d[0]).join(' ')} · 🔁 ${c.rerolls}</p></div>`).join('')}</div>
+   <div class="cards four">${Object.entries(CLASSES).map(([k,c])=>`<div class="card" data-c="${k}"><h3><span style="color:${c.col}">${c.icon}</span> ${c.name}</h3><p>${c.desc}</p><p style="margin-top:6px">❤️ ${c.hp} · 🎲 ${c.dice.map(d=>'d'+d[0]).join(' ')} · 🔁 ${c.rerolls}</p></div>`).join('')}</div>
    <div class="seedrow">Seed (optional) <input id="seedIn" placeholder="random" inputmode="numeric"><button class="btn" id="tDaily" title="Everyone gets the same dungeon today">📅 Daily seed</button></div>
    <div class="row">${fromGame&&S&&!S.dead?'<button class="btn go" id="tResume">Resume run</button>':''}${hasSave&&!(fromGame&&S&&!S.dead)?'<button class="btn go" id="tCont">Continue run</button>':''}<button class="btn" id="tHelp">How to play</button><button class="btn" id="tSet">⚙️ Settings</button></div>
    <p class="sub" style="margin-top:14px;font-size:12px">Runs ${st.runs} · Wins ${st.wins} · Deepest floor ${st.best} · Foes slain ${st.kills}</p>`);
@@ -1170,7 +1170,7 @@ function paintMap(m){
     let near=fb;for(let dy=-1;dy<=1&&!near;dy++)for(let dx=-1;dx<=1;dx++)if(isF(x+dx,y+dy)){near=true;break}
     if(!near){ctx.fillStyle=shade('#100d17',Math.round((hh(x,y,5)-.5)*8));ctx.fillRect(px,py,s,s);continue}
     const capH=fb?s*.52:s;
-    ctx.fillStyle=shade(th.top,Math.round((hh(x,y,5)-.5)*14));ctx.fillRect(px,py,s,capH);
+    ctx.fillStyle=shade(th.top,Math.round((hh(x,y,5)-.5)*14)-9);ctx.fillRect(px,py,s,capH);
     ctx.fillStyle='rgba(0,0,0,.2)';if(hh(x,y,6)<.5)ctx.fillRect(px+s*.5,py,L,capH);ctx.fillRect(px,py+capH*.5,s,L*.8);
     ctx.fillStyle='rgba(255,255,255,.08)';ctx.fillRect(px+s*.1,py+s*.1,s*.25,L);
     if(isF(x,y-1)){ctx.fillStyle='rgba(255,255,255,.16)';ctx.fillRect(px,py,s,L*1.4)}
