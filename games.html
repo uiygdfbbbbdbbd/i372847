@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>i372847 · games</title>
+<title>Games</title>
 <style>
   :root {
     color-scheme: dark;
@@ -15,409 +15,278 @@
     --muted: #8f9194;
     --btn: #3a3b3d;
     --btn-hover: #4a4b4e;
-    --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     --mono: ui-monospace, Menlo, Consolas, monospace;
   }
   * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; }
+  html, body { margin: 0; min-height: 100%; }
   body {
-    min-height: 100vh; display: flex; flex-direction: column;
-    font-family: var(--font); font-size: 15px; line-height: 1.55;
-    color: var(--text); background: var(--bg);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 15px; line-height: 1.5;
+    background: var(--bg); color: var(--text);
   }
-  a { color: inherit; }
-  button { font: inherit; color: inherit; }
+  button, input, select { font: inherit; color: inherit; }
 
-  /* nav */
-  .nav {
-    display: flex; align-items: center; gap: 24px; flex-wrap: wrap;
-    padding: 0 24px; min-height: 52px;
-    background: var(--nav); border-bottom: 1px solid var(--border);
+  header {
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+    padding: 12px 24px; background: var(--nav); border-bottom: 1px solid var(--border);
   }
-  .brand { font-family: var(--mono); font-size: 14px; color: var(--text); }
-  .brand span { color: var(--muted); }
-  .tabs { display: flex; gap: 4px; }
-  .tab {
-    background: none; border: 0; cursor: pointer;
-    padding: 15px 12px; color: var(--muted);
-    border-bottom: 2px solid transparent; margin-bottom: -1px;
+  h1 { margin: 0; font-size: 16px; font-weight: 600; font-family: var(--mono); }
+  .count { margin-left: auto; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 24px; }
+
+  .tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .search {
+    flex: 1; min-width: 220px; padding: 8px 12px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 4px; outline: none;
   }
-  .tab:hover { color: var(--text); }
-  .tab.active { color: var(--text); border-bottom-color: var(--text); }
-  .nav-right { margin-left: auto; font-family: var(--mono); font-size: 12px; color: var(--muted); }
-
-  main { flex: 1; display: flex; flex-direction: column; }
-  .page { display: none; flex: 1; }
-  .page.active { display: flex; }
-
-  /* launch page: text left, games list right, centred vertically */
-  .split {
-    flex: 1; width: 100%; max-width: 1040px; margin: 0 auto; padding: 40px 24px;
-    display: flex; flex-direction: column; justify-content: flex-start;
+  .search:focus { border-color: var(--muted); }
+  select {
+    padding: 8px 10px; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 4px; outline: none; cursor: pointer;
   }
-  h1 { margin: 0 0 12px; font-size: 28px; font-weight: 600; letter-spacing: -.01em; }
-  .lede { margin: 0 0 24px; color: var(--muted); max-width: 440px; }
-  .label { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
-
-  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
-  .seg button {
-    background: none; border: 0; border-right: 1px solid var(--border);
-    padding: 8px 14px; cursor: pointer; font-family: var(--mono); font-size: 13px; color: var(--muted);
-  }
-  .seg button:last-child { border-right: 0; }
-  .seg button:hover { color: var(--text); }
-  .seg button.on { background: var(--btn); color: var(--text); }
-
-  .btn {
-    background: var(--btn); border: 1px solid var(--border); border-radius: 4px;
-    padding: 8px 16px; cursor: pointer;
-  }
-  .btn:hover:not(:disabled) { background: var(--btn-hover); }
-  .btn:disabled { opacity: .5; cursor: default; }
-  .menu-btn { margin-top: 20px; }
-  #status { margin-top: 16px; min-height: 1.4em; font-family: var(--mono); font-size: 12px; color: var(--muted); }
-
-  /* games list */
-  .games h2 { margin: 0 0 12px; font-size: 18px; font-weight: 600; }
-  .games-list { border-left: 1px solid var(--border); padding-left: 20px; display: grid; gap: 10px; }
-  .game-row { display: flex; align-items: center; gap: 14px; }
-  .game-btn {
-    min-width: 120px; min-height: 36px; text-align: left;
-    background: var(--panel); border: 1px solid var(--border); border-radius: 4px;
-    padding: 6px 12px; cursor: pointer; font-family: var(--mono); font-size: 13px;
-  }
-  .game-btn:hover { background: var(--btn); }
-  .game-desc { color: var(--muted); font-size: 14px; }
-
-  /* content pages */
-  .content { width: 100%; max-width: 960px; margin: 0 auto; padding: 48px 24px; }
-  .content h2 { margin: 0 0 12px; font-size: 24px; font-weight: 600; }
-  .content p { color: var(--muted); max-width: 680px; }
-  .content code { font-family: var(--mono); font-size: 13px; color: var(--text); background: var(--panel); padding: 1px 5px; border-radius: 3px; }
-  .info { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 24px; }
-  .info div { background: var(--panel); border: 1px solid var(--border); border-radius: 4px; padding: 16px; }
-  .info h4 { margin: 0 0 6px; font-size: 14px; font-family: var(--mono); font-weight: 600; }
-  .info p { margin: 0; font-size: 13px; }
-
-  /* cloud browser */
-  .controls { display: flex; gap: 8px; margin-top: 20px; flex-wrap: wrap; }
-  .field {
-    flex: 1; min-width: 260px; background: var(--panel); border: 1px solid var(--border);
-    color: var(--text); padding: 8px 12px; border-radius: 4px; font: inherit; outline: none;
-  }
-  .field:focus { border-color: var(--muted); }
-  .stop { display: none; }
-  .presets { display: flex; gap: 6px; margin-top: 12px; flex-wrap: wrap; }
+  .filters { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
   .chip {
     background: none; border: 1px solid var(--border); color: var(--muted);
     border-radius: 4px; padding: 3px 10px; font-size: 13px; cursor: pointer;
   }
   .chip:hover { color: var(--text); border-color: var(--muted); }
-  #hb-status { margin-top: 14px; min-height: 1.4em; font-family: var(--mono); font-size: 12px; color: var(--muted); }
-  #hb-frame-wrap { margin-top: 14px; display: none; background: #000; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
-  #hb-frame { width: 100%; height: 78vh; border: 0; display: block; }
+  .chip.on { background: var(--btn); color: var(--text); border-color: var(--muted); }
 
-  footer { padding: 18px 24px; text-align: center; font-family: var(--mono); font-size: 12px; color: var(--muted); border-top: 1px solid var(--border); }
+  #status { margin: 14px 0 0; min-height: 1.4em; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+
+  .grid {
+    margin-top: 16px; display: grid; gap: 14px;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  }
+  .game {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 4px;
+    overflow: hidden; display: flex; flex-direction: column;
+  }
+  .game:hover { border-color: var(--muted); }
+  .thumb {
+    aspect-ratio: 16 / 10; background: #1a1b1c center / cover no-repeat;
+    display: grid; place-items: center; font-size: 36px;
+    border-bottom: 1px solid var(--border);
+  }
+  .body { padding: 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+  .body strong { font-size: 15px; font-weight: 600; }
+  .body p { margin: 0; font-size: 13px; color: var(--muted); flex: 1; }
+  .tags { display: flex; gap: 4px; flex-wrap: wrap; }
+  .tag { font-size: 11px; color: var(--muted); border: 1px solid var(--border); border-radius: 3px; padding: 0 6px; }
+  .btns { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .btns button {
+    font-family: var(--mono); font-size: 12px; padding: 4px 9px;
+    background: var(--btn); border: 1px solid var(--border); border-radius: 4px; cursor: pointer;
+  }
+  .btns button:hover { background: var(--btn-hover); }
+  .empty { color: var(--muted); margin-top: 24px; }
 </style>
 </head>
 <body>
+  <header>
+    <h1>games</h1>
+    <div class="count" id="count"></div>
+  </header>
 
-<nav class="nav">
-  <div class="brand">i372847<span> / games</span></div>
-  <div class="tabs" role="tablist">
-    <button class="tab active" data-page="home">Launch</button>
-    <button class="tab" data-page="browser">Browser</button>
-    <button class="tab" data-page="how">How it works</button>
-    <button class="tab" data-page="about">About</button>
+  <div class="wrap">
+    <div class="tools">
+      <input class="search" id="search" type="search" placeholder="Search games" autocomplete="off">
+      <select id="sort" aria-label="Sort">
+        <option value="az">A to Z</option>
+        <option value="za">Z to A</option>
+      </select>
+    </div>
+    <div class="filters" id="filters"></div>
+    <div id="status">Scanning repo...</div>
+    <div class="grid" id="grid"></div>
+    <div class="empty" id="empty" hidden>No games match.</div>
   </div>
-  <div class="nav-right">v1.1</div>
-</nav>
-
-<main>
-  <!-- LAUNCH -->
-  <section class="page active" id="page-home">
-    <div class="split">
-      <div>
-        <h1>Game menu</h1>
-        <p class="lede">Opens the games page in a separate context. Pick a method, then open the menu or a game from the list.</p>
-
-        <div class="label">Method</div>
-        <div class="seg" id="modes">
-          <button data-mode="about" class="on">about:blank</button>
-          <button data-mode="data">data:</button>
-          <button data-mode="blob">blob:</button>
-          <button data-mode="blank">blank</button>
-        </div>
-        <div><button class="btn menu-btn" id="open-menu">Open menu</button></div>
-        <div id="status"></div>
-      </div>
-
-    </div>
-  </section>
-
-  <!-- BROWSER -->
-  <section class="page" id="page-browser">
-    <div class="content" style="max-width:1200px">
-      <h2>Browser</h2>
-      <p>Opens a Chromium browser running on a remote server, streamed into this page. Enter a URL and click Launch. Sessions last about 30 minutes and use some Hyperbeam credit each time.</p>
-
-      <div class="controls">
-        <input id="hb-url" class="field" type="text" value="https://discord.com/app" placeholder="https://...">
-        <button id="hb-start" class="btn">Launch</button>
-        <button id="hb-start-blank" class="btn" title="Open in a new about:blank tab">Open in about:blank</button>
-        <button id="hb-direct" class="btn stop">Open in tab</button>
-        <button id="hb-stop" class="btn stop">End session</button>
-      </div>
-
-      <div class="presets">
-        <button class="chip hb-preset" data-url="https://discord.com/app">discord</button>
-        <button class="chip hb-preset" data-url="https://web.telegram.org">telegram</button>
-        <button class="chip hb-preset" data-url="https://www.youtube.com">youtube</button>
-        <button class="chip hb-preset" data-url="https://www.google.com">google</button>
-      </div>
-
-      <div id="hb-status"></div>
-
-      <div id="hb-frame-wrap">
-        <iframe id="hb-frame" allow="autoplay; clipboard-read; clipboard-write; encrypted-media; fullscreen; microphone; camera"></iframe>
-      </div>
-    </div>
-  </section>
-
-  <!-- HOW -->
-  <section class="page" id="page-how">
-    <div class="content">
-      <h2>How it works</h2>
-      <p>The page fetches the game HTML and hands it to a new tab in one of three ways. The address bar shows <code>about:blank</code>, a <code>data:</code> URI or a <code>blob:</code> URL instead of the source host, so URL-based filters can't match on it.</p>
-      <div class="info">
-        <div><h4>about:blank</h4><p>Opens a blank tab and uses <code>document.write()</code> to inject the HTML.</p></div>
-        <div><h4>data:</h4><p>Encodes the whole page as a <code>data:text/html</code> URL. Some browsers restrict this at the top level.</p></div>
-        <div><h4>blob:</h4><p>Wraps the HTML in a Blob and opens its object URL. Works in most modern browsers.</p></div>
-        <div><h4>Add a game</h4><p>Add an entry to the <code>GAMES</code> list in this file with a name, description and file URL.</p></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ABOUT -->
-  <section class="page" id="page-about">
-    <div class="content">
-      <h2>About</h2>
-      <p>A self-hosted directory of standalone HTML games. Each game is a single self-contained file with no trackers or accounts. Files live in a public GitHub repo and are served through GitHub Pages.</p>
-      <p>Source: <a href="https://github.com/uiygdfbbbbdbbd/i372847" target="_blank" rel="noopener">github.com/uiygdfbbbbdbbd/i372847</a></p>
-    </div>
-  </section>
-</main>
-
-<footer>uiygdfbbbbdbbd / i372847</footer>
 
 <script>
-  // ── Config ──
-  var SITE      = 'https://uiygdfbbbbdbbd.github.io/i372847/';
-  var MENU_URL  = SITE + 'games.html';
-  var HB_BROKER = 'https://raspy-sun-300f.darkgamercolingrummons.workers.dev';
+  // Repo config
+  var OWNER = 'uiygdfbbbbdbbd';
+  var REPO  = 'i372847';
+  var BRANCH = 'main';
+  var PAGES_BASE = 'https://' + OWNER + '.github.io/' + REPO;
 
-  function esc(s){
-    return String(s).replace(/[&<>"']/g, function(c){
-      return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c];
-    });
-  }
+  // Files that are not games. Never listed.
+  var IGNORE = ['games.html', 'index.html', 'embed.html', 'browser2.html'];
 
-  // ── Tabs
-  var tabs = document.querySelectorAll('.tab');
-  var pages = document.querySelectorAll('.page');
-  tabs.forEach(function(t){
-    t.onclick = function(){
-      tabs.forEach(function(x){ x.classList.remove('active'); });
-      pages.forEach(function(x){ x.classList.remove('active'); });
-      t.classList.add('active');
-      document.getElementById('page-' + t.dataset.page).classList.add('active');
-    };
-  });
-
-  // ── Method selector
-  var mode = 'about';
-  document.querySelectorAll('#modes button').forEach(function(b){
-    b.onclick = function(){
-      mode = b.dataset.mode;
-      document.querySelectorAll('#modes button').forEach(function(x){ x.classList.toggle('on', x === b); });
-    };
-  });
-
-  document.getElementById('open-menu').onclick = function(){ launch(MENU_URL); };
-
-  // ── Launch logic
   var statusEl = document.getElementById('status');
-  function note(m){ statusEl.textContent = m; }
+  var grid     = document.getElementById('grid');
+  var emptyEl  = document.getElementById('empty');
+  var countEl  = document.getElementById('count');
+  var searchEl = document.getElementById('search');
+  var sortEl   = document.getElementById('sort');
+  var filtersEl = document.getElementById('filters');
 
-  async function fetchPage(url){
-    var r = await fetch(url, { cache: 'no-store' });
-    if(!r.ok) throw new Error('HTTP ' + r.status);
+  var games = [];       // { file, name, description, image, tags, el }
+  var activeTag = '';
+
+  function note(m){ statusEl.textContent = m; }
+  function baseName(f){ return f.replace(/\.[^.]+$/, ''); }
+  function joinUrl(a, b){ return a.replace(/\/$/, '') + '/' + b.replace(/^\//, ''); }
+
+  async function listRepoFiles(){
+    var r = await fetch('https://api.github.com/repos/' + OWNER + '/' + REPO + '/contents?ref=' + BRANCH, { cache: 'no-store' });
+    if(!r.ok) throw new Error('GitHub API HTTP ' + r.status);
+    return await r.json();
+  }
+  async function loadInfo(file){
+    try {
+      var r = await fetch(joinUrl(PAGES_BASE, baseName(file) + '.info'), { cache: 'no-store' });
+      if(!r.ok) return {};
+      return await r.json();
+    } catch(e){ return {}; }
+  }
+  async function loadHtml(file){
+    var r = await fetch(joinUrl(PAGES_BASE, file), { cache: 'no-store' });
+    if(!r.ok) throw new Error('HTTP ' + r.status + ' for ' + file);
     return await r.text();
   }
 
-  async function launch(url){
-    if(mode === 'blank'){
-      var bw = window.open('about:blank', '_blank');
-      if(!bw){ note('Popup blocked. Allow popups for this site.'); return; }
-      bw.document.write('<p style="font:14px system-ui;color:#888;padding:20px">Loading...</p>');
-      try {
-        var bh = await fetchPage(SITE + 'browser2.html');
-        bw.document.open(); bw.document.write(bh); bw.document.close();
-        note('Opened in about:blank');
-      } catch(e){
-        bw.document.body.textContent = 'Failed: ' + e.message;
-        note('Failed: ' + e.message);
-      }
-      return;
-    }
-    if(mode === 'about'){
-      var w = window.open('about:blank', '_blank');
-      if(!w){ note('Popup blocked. Allow popups for this site.'); return; }
-      w.document.write('<p style="font:14px system-ui;color:#888;padding:20px">Loading...</p>');
-      try {
-        var html = await fetchPage(url);
-        w.document.open(); w.document.write(html); w.document.close();
-        note('Opened in about:blank');
-      } catch(e){
-        w.document.body.textContent = 'Failed: ' + e.message;
-        note('Failed: ' + e.message);
-      }
-      return;
-    }
+  async function openAbout(file){
+    var w = window.open('about:blank', '_blank');
+    if(!w){ note('Popup blocked'); return; }
+    w.document.write('<p style="font:14px system-ui;color:#888;padding:20px">Loading...</p>');
     try {
-      var h = await fetchPage(url);
-      if(mode === 'data'){
-        window.open('data:text/html;charset=utf-8,' + encodeURIComponent(h), '_blank');
-        note('Opened as data:');
-      } else {
-        var blobUrl = URL.createObjectURL(new Blob([h], { type: 'text/html' }));
-        window.open(blobUrl, '_blank');
-        setTimeout(function(){ URL.revokeObjectURL(blobUrl); }, 60000);
-        note('Opened as blob:');
-      }
+      var html = await loadHtml(file);
+      w.document.open(); w.document.write(html); w.document.close();
+      note('Opened ' + file + ' in about:blank');
+    } catch(e){ w.document.body.textContent = 'Failed: ' + e.message; note(e.message); }
+  }
+  async function openBlob(file){
+    try {
+      var html = await loadHtml(file);
+      var url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+      window.open(url, '_blank');
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 60000);
+      note('Opened ' + file + ' as blob:');
+    } catch(e){ note('Failed: ' + e.message); }
+  }
+  async function openData(file){
+    try {
+      var html = await loadHtml(file);
+      window.open('data:text/html;charset=utf-8,' + encodeURIComponent(html), '_blank');
+      note('Opened ' + file + ' as data:');
     } catch(e){ note('Failed: ' + e.message); }
   }
 
-  // ── Hyperbeam cloud browser
-  var hbStatus = document.getElementById('hb-status');
-  var hbFrame  = document.getElementById('hb-frame');
-  var hbWrap   = document.getElementById('hb-frame-wrap');
-  var hbStart  = document.getElementById('hb-start');
-  var hbStop   = document.getElementById('hb-stop');
-  var hbInput  = document.getElementById('hb-url');
-  function hbNote(m){ hbStatus.textContent = m; }
+  function iconFor(name){
+    var n = name.toLowerCase();
+    var map = [['snake','🐍'],['tetris','🧱'],['2048','🔢'],['flappy','🐤'],['pong','🏓'],
+               ['breakout','🧊'],['minesweeper','💣'],['chess','♟'],['pac','👻'],['doom','👹']];
+    for(var i = 0; i < map.length; i++) if(n.indexOf(map[i][0]) >= 0) return map[i][1];
+    return '🎮';
+  }
 
-  async function hbCreateSession(startUrl){
-    var r = await fetch(HB_BROKER, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ start_url: startUrl })
+  function makeCard(g){
+    var card = document.createElement('div');
+    card.className = 'game';
+    card.innerHTML =
+      '<div class="thumb"></div>' +
+      '<div class="body">' +
+        '<strong></strong><p></p><div class="tags"></div>' +
+        '<div class="btns">' +
+          '<button data-m="about">about:blank</button>' +
+          '<button data-m="blob">blob:</button>' +
+          '<button data-m="data">data:</button>' +
+        '</div>' +
+      '</div>';
+
+    var thumb = card.querySelector('.thumb');
+    card.querySelector('strong').textContent = g.name;
+    card.querySelector('p').textContent = g.description;
+    var tagsEl = card.querySelector('.tags');
+    g.tags.forEach(function(t){
+      var s = document.createElement('span'); s.className = 'tag'; s.textContent = t; tagsEl.appendChild(s);
     });
-    var text = await r.text();
-    if(!r.ok) throw new Error('broker HTTP ' + r.status + ' · ' + text.slice(0,120));
-    try { return JSON.parse(text); }
-    catch(e){ throw new Error('bad JSON from broker: ' + text.slice(0,120)); }
-  }
-
-  function normalizeTarget(){
-    var t = (hbInput.value || 'https://www.google.com').trim();
-    if(!/^https?:\/\//i.test(t)) t = 'https://' + t;
-    return t;
-  }
-
-  var hbDirect = document.getElementById('hb-direct');
-  var hbDirectUrl = '';
-  hbDirect.onclick = function(){ if(hbDirectUrl) window.open(hbDirectUrl, '_blank'); };
-
-  // A blank frame usually means the network blocks the stream host, or the frame never finished loading.
-  // Check reachability and say so, instead of leaving a silent blank box.
-  async function hbWatch(embedUrl, frame){
-    var loaded = false;
-    frame.addEventListener('load', function(){ loaded = true; }, { once: true });
-    var reachable = true;
-    try { await fetch(embedUrl, { mode: 'no-cors', cache: 'no-store' }); } catch(e){ reachable = false; }
-    if(!reachable){
-      hbNote('This network is blocking the stream host (' + new URL(embedUrl).host + '). It will stay blank here. Try another network, or a hotspot.');
-      return;
+    if(g.image){
+      var imgUrl = /^https?:\/\//.test(g.image) ? g.image : joinUrl(PAGES_BASE, g.image);
+      thumb.style.backgroundImage = 'url("' + imgUrl.replace(/"/g, '') + '")';
+    } else {
+      thumb.textContent = iconFor(g.name);
     }
-    setTimeout(function(){
-      if(!loaded) hbNote('Still blank after 20 seconds. Try "Open in tab", or "Launch new". Some networks block the live video connection (WebRTC) even when the page loads.');
-    }, 20000);
+
+    card.querySelector('[data-m=about]').onclick = function(){ openAbout(g.file); };
+    card.querySelector('[data-m=blob]').onclick  = function(){ openBlob(g.file); };
+    card.querySelector('[data-m=data]').onclick  = function(){ openData(g.file); };
+    g.el = card;
   }
 
-  hbStart.onclick = async function(){
-    hbStart.disabled = true;
-    hbNote('Starting session, this takes 5-15 seconds...');
+  function buildFilters(){
+    var seen = {};
+    games.forEach(function(g){ g.tags.forEach(function(t){ seen[t] = true; }); });
+    var tags = Object.keys(seen).sort();
+    filtersEl.innerHTML = '';
+    if(!tags.length) return;
+    ['All'].concat(tags).forEach(function(t){
+      var b = document.createElement('button');
+      b.className = 'chip' + ((t === 'All' && !activeTag) || t === activeTag ? ' on' : '');
+      b.textContent = t;
+      b.onclick = function(){
+        activeTag = t === 'All' ? '' : t;
+        buildFilters();
+        render();
+      };
+      filtersEl.appendChild(b);
+    });
+  }
+
+  function render(){
+    var q = searchEl.value.trim().toLowerCase();
+    var list = games.filter(function(g){
+      if(activeTag && g.tags.indexOf(activeTag) < 0) return false;
+      if(!q) return true;
+      return (g.name + ' ' + g.description + ' ' + g.tags.join(' ')).toLowerCase().indexOf(q) >= 0;
+    });
+    list.sort(function(a, b){
+      var r = a.name.localeCompare(b.name);
+      return sortEl.value === 'za' ? -r : r;
+    });
+    grid.innerHTML = '';
+    list.forEach(function(g){ grid.appendChild(g.el); });
+    emptyEl.hidden = list.length > 0 || !games.length;
+    countEl.textContent = list.length + ' / ' + games.length;
+  }
+
+  searchEl.oninput = render;
+  sortEl.onchange = render;
+
+  (async function build(){
     try {
-      var s = await hbCreateSession(normalizeTarget());
-      hbFrame.src = s.embed_url;
-      hbDirectUrl = s.embed_url;
-      hbDirect.style.display = 'inline-block';
-      hbWrap.style.display = 'block';
-      hbStop.style.display = 'inline-block';
-      hbStart.textContent = 'Launch new';
-      hbNote('Live · session ' + (s.session_id || '').slice(0,8) + ' · about 30 min');
-      hbWatch(s.embed_url, hbFrame);
+      var files = (await listRepoFiles())
+        .filter(function(f){ return f.type === 'file' && /\.html?$/i.test(f.name); })
+        .filter(function(f){ return IGNORE.indexOf(f.name.toLowerCase()) < 0; })
+        .map(function(f){ return f.name; });
+
+      if(!files.length){ note('No games found in the repo.'); return; }
+
+      var infos = await Promise.all(files.map(loadInfo));
+      games = files.map(function(file, i){
+        var info = infos[i] || {};
+        var fallback = baseName(file).replace(/[-_]+/g, ' ').replace(/\b\w/g, function(c){ return c.toUpperCase(); });
+        var tags = info.tags || (info.category ? [info.category] : []);
+        if(!Array.isArray(tags)) tags = [String(tags)];
+        var g = {
+          file: file,
+          name: info.name || fallback,
+          description: info.description || '',
+          image: info.image || '',
+          tags: tags.map(function(t){ return String(t).toLowerCase(); })
+        };
+        makeCard(g);
+        return g;
+      });
+
+      note('');
+      buildFilters();
+      render();
     } catch(e){
-      hbNote('Failed: ' + e.message);
-    } finally {
-      hbStart.disabled = false;
+      note('Could not read repo: ' + e.message);
     }
-  };
-
-  // The tab is opened inside the click so popup blockers allow it
-  var hbStartBlank = document.getElementById('hb-start-blank');
-  hbStartBlank.onclick = async function(){
-    var w = window.open('about:blank', '_blank');
-    if(!w){ hbNote('Popup blocked. Allow popups for this site.'); return; }
-    w.document.write(
-      '<title>Loading</title>' +
-      '<style>html,body{margin:0;height:100%;background:#1f2022;color:#8f9194;' +
-        'font:14px system-ui;display:grid;place-items:center;text-align:center}</style>' +
-      '<div>Starting browser...<br><small>5-15 sec</small></div>'
-    );
-    hbStartBlank.disabled = true;
-    hbNote('Opening in about:blank, starting session...');
-    try {
-      var s = await hbCreateSession(normalizeTarget());
-      w.document.open();
-      w.document.write(
-        '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Browser</title>' +
-        '<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}' +
-        'iframe{width:100%;height:100%;border:0;display:block}' +
-        'a{position:fixed;right:8px;bottom:8px;font:12px system-ui;color:#8f9194;background:#1f2022;padding:4px 8px;border-radius:4px;text-decoration:none;opacity:.7}</style></head><body>' +
-        '<iframe src="' + esc(s.embed_url) + '" ' +
-        'allow="autoplay; clipboard-read; clipboard-write; encrypted-media; fullscreen; microphone; camera">' +
-        '</iframe><a href="' + esc(s.embed_url) + '" target="_blank" rel="noopener">Not loading? Open directly</a></body></html>'
-      );
-      w.document.close();
-      hbNote('Opened in about:blank · session ' + (s.session_id || '').slice(0,8));
-      try { await fetch(s.embed_url, { mode: 'no-cors', cache: 'no-store' }); }
-      catch(_){ hbNote('This network is blocking the stream host (' + new URL(s.embed_url).host + '). It will stay blank here.'); }
-    } catch(e){
-      try {
-        w.document.open();
-        w.document.write('<pre style="color:#d98080;padding:20px;font:14px system-ui">Failed: ' + esc(e.message) + '</pre>');
-        w.document.close();
-      } catch(_){}
-      hbNote('Failed: ' + e.message);
-    } finally {
-      hbStartBlank.disabled = false;
-    }
-  };
-
-  hbStop.onclick = function(){
-    hbFrame.src = 'about:blank';
-    hbWrap.style.display = 'none';
-    hbStop.style.display = 'none';
-    hbDirect.style.display = 'none';
-    hbStart.textContent = 'Launch';
-    hbNote('Session ended');
-  };
-
-  document.querySelectorAll('.hb-preset').forEach(function(b){
-    b.onclick = function(){ hbInput.value = b.dataset.url; };
-  });
+  })();
 </script>
 </body>
 </html>
