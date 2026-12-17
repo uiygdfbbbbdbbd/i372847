@@ -81,11 +81,6 @@
   }
   .btns button:hover { background: var(--btn-hover); }
   .empty { color: var(--muted); margin-top: 24px; }
-  section { margin-top: 36px; }
-  section h2 { font-size: 18px; font-weight: 600; margin: 0 0 2px; }
-  section h2 .n { font-size: 13px; color: var(--muted); font-weight: 400; margin-left: 6px; }
-  .sub { color: var(--muted); font-size: 13px; margin-bottom: 12px; }
-  .morewrap { text-align: center; margin: 18px 0; }
 </style>
 </head>
 <body>
@@ -102,25 +97,11 @@
         <option value="za">Z to A</option>
       </select>
     </div>
+    <div class="filters" id="filters"></div>
     <div id="status">Scanning repo...</div>
-
-    <section id="sec-official" hidden>
-      <h2>Official games <span class="n" id="n-official"></span></h2>
-      <div class="sub">Games made for this site.</div>
-      <div class="filters" id="f-official"></div>
-      <div class="grid" id="g-official"></div>
-      <div class="empty" id="e-official" hidden>No games match.</div>
-      <div class="morewrap"><button id="m-official" class="chip" hidden>Show more</button></div>
-    </section>
-
-    <section id="sec-unofficial" hidden>
-      <h2>Unofficial games <span class="n" id="n-unofficial"></span></h2>
-      <div class="sub">Third-party games from the Ultimate Game Stash. All rights belong to their owners.</div>
-      <div class="filters" id="f-unofficial"></div>
-      <div class="grid" id="g-unofficial"></div>
-      <div class="empty" id="e-unofficial" hidden>No games match.</div>
-      <div class="morewrap"><button id="m-unofficial" class="chip" hidden>Show more</button></div>
-    </section>
+    <div class="grid" id="grid"></div>
+    <div class="empty" id="empty" hidden>No games match.</div>
+    <div style="text-align:center;margin:18px 0"><button id="more" class="chip" hidden>Show more</button></div>
   </div>
 
 <script>
@@ -138,16 +119,15 @@
   var IGNORE = ['games.html', 'index.html', 'embed.html', 'browser2.html'];
 
   var statusEl = document.getElementById('status');
+  var grid     = document.getElementById('grid');
+  var emptyEl  = document.getElementById('empty');
   var countEl  = document.getElementById('count');
   var searchEl = document.getElementById('search');
   var sortEl   = document.getElementById('sort');
+  var filtersEl = document.getElementById('filters');
 
-  var games = [];       // { file, name, description, image, tags, group, el }
-  var SECS = {};
-  ['official','unofficial'].forEach(function(k){
-    SECS[k] = { sec: document.getElementById('sec-'+k), grid: document.getElementById('g-'+k), filters: document.getElementById('f-'+k),
-      empty: document.getElementById('e-'+k), more: document.getElementById('m-'+k), n: document.getElementById('n-'+k), tag: '', limit: PAGE_SIZE };
-  });
+  var games = [];       // { file, name, description, image, tags, el }
+  var activeTag = '';
 
   function note(m){ statusEl.textContent = m; }
   function baseName(f){ return f.replace(/\.[^.]+$/, ''); }
@@ -240,65 +220,55 @@
     g.el = card;
   }
 
-  function buildFilters(key){
-    var S = SECS[key], seen = {};
-    games.forEach(function(g){ if(g.group === key) g.tags.forEach(function(t){ seen[t] = true; }); });
+  function buildFilters(){
+    var seen = {};
+    games.forEach(function(g){ g.tags.forEach(function(t){ seen[t] = true; }); });
     var tags = Object.keys(seen).sort();
-    S.filters.innerHTML = '';
-    if(tags.length < 2) return;
+    filtersEl.innerHTML = '';
+    if(!tags.length) return;
     ['All'].concat(tags).forEach(function(t){
       var b = document.createElement('button');
-      b.className = 'chip' + ((t === 'All' && !S.tag) || t === S.tag ? ' on' : '');
+      b.className = 'chip' + ((t === 'All' && !activeTag) || t === activeTag ? ' on' : '');
       b.textContent = t;
       b.onclick = function(){
-        S.tag = t === 'All' ? '' : t;
-        S.limit = PAGE_SIZE;
-        buildFilters(key);
+        activeTag = t === 'All' ? '' : t;
+        limit = PAGE_SIZE;
+        buildFilters();
         render();
       };
-      S.filters.appendChild(b);
+      filtersEl.appendChild(b);
     });
   }
 
   function render(){
     var q = searchEl.value.trim().toLowerCase();
-    var shown = 0, total = 0;
-    Object.keys(SECS).forEach(function(key){
-      var S = SECS[key];
-      var all = games.filter(function(g){ return g.group === key; });
-      total += all.length;
-      S.sec.hidden = !all.length;
-      var list = all.filter(function(g){
-        if(S.tag && g.tags.indexOf(S.tag) < 0) return false;
-        if(!q) return true;
-        return (g.name + ' ' + g.description + ' ' + g.tags.join(' ')).toLowerCase().indexOf(q) >= 0;
-      });
-      list.sort(function(a, b){
-        var r = a.name.localeCompare(b.name);
-        return sortEl.value === 'za' ? -r : r;
-      });
-      S.grid.innerHTML = '';
-      list.slice(0, S.limit).forEach(function(g){ if(!g.el) makeCard(g); S.grid.appendChild(g.el); });
-      S.more.hidden = list.length <= S.limit;
-      S.empty.hidden = list.length > 0;
-      S.n.textContent = list.length + ' / ' + all.length;
-      shown += list.length;
+    var list = games.filter(function(g){
+      if(activeTag && g.tags.indexOf(activeTag) < 0) return false;
+      if(!q) return true;
+      return (g.name + ' ' + g.description + ' ' + g.tags.join(' ')).toLowerCase().indexOf(q) >= 0;
     });
-    countEl.textContent = shown + ' / ' + total;
+    list.sort(function(a, b){
+      var r = a.name.localeCompare(b.name);
+      return sortEl.value === 'za' ? -r : r;
+    });
+    grid.innerHTML = '';
+    list.slice(0, limit).forEach(function(g){ if(!g.el) makeCard(g); grid.appendChild(g.el); });
+    moreEl.hidden = list.length <= limit;
+    emptyEl.hidden = list.length > 0 || !games.length;
+    countEl.textContent = list.length + ' / ' + games.length;
   }
 
-  Object.keys(SECS).forEach(function(key){
-    SECS[key].more.onclick = function(){ SECS[key].limit += PAGE_SIZE; render(); };
-  });
-  searchEl.oninput = function(){ Object.keys(SECS).forEach(function(k){ SECS[k].limit = PAGE_SIZE; }); render(); };
-  sortEl.onchange = function(){ Object.keys(SECS).forEach(function(k){ SECS[k].limit = PAGE_SIZE; }); render(); };
+  var moreEl = document.getElementById('more');
+  moreEl.onclick = function(){ limit += PAGE_SIZE; render(); };
+  searchEl.oninput = function(){ limit = PAGE_SIZE; render(); };
+  sortEl.onchange = function(){ limit = PAGE_SIZE; render(); };
 
   async function loadManifest(){
     try {
       var r = await fetch(joinUrl(PAGES_BASE, 'games.json'));
-      if(!r.ok) return [];
+      if(!r.ok) return null;
       var j = await r.json();
-      if(!Array.isArray(j)) return [];
+      if(!Array.isArray(j) || !j.length) return null;
       return j.map(function(o){
         var c = (o.name || '').trim().charAt(0).toUpperCase();
         return {
@@ -306,45 +276,52 @@
           name: o.name,
           description: o.description || '',
           image: o.image || '',
-          group: 'unofficial',
-          tags: [/[A-Z]/.test(c) ? c.toLowerCase() : '#']
+          tags: (o.tags && o.tags.length ? o.tags : [/[A-Z]/.test(c) ? c : '#']).map(function(t){ return String(t).toLowerCase(); })
         };
       });
-    } catch(e){ return []; }
-  }
-
-  async function loadOfficial(){
-    var files = (await listRepoFiles())
-      .filter(function(f){ return f.type === 'file' && /\.html?$/i.test(f.name); })
-      .filter(function(f){ return IGNORE.indexOf(f.name.toLowerCase()) < 0; })
-      .map(function(f){ return f.name; });
-    var infos = await Promise.all(files.map(loadInfo));
-    return files.map(function(file, i){
-      var info = infos[i] || {};
-      var fallback = baseName(file).replace(/[-_]+/g, ' ').replace(/\b\w/g, function(c){ return c.toUpperCase(); });
-      var tags = info.tags || (info.category ? [info.category] : []);
-      if(!Array.isArray(tags)) tags = [String(tags)];
-      return {
-        file: file,
-        name: info.name || fallback,
-        description: info.description || '',
-        image: info.image || '',
-        group: 'official',
-        tags: tags.map(function(t){ return String(t).toLowerCase(); })
-      };
-    });
+    } catch(e){ return null; }
   }
 
   (async function build(){
-    var official = [], unofficial = [], err = '';
-    try { official = await loadOfficial(); } catch(e){ err = 'Could not read repo: ' + e.message; }
-    unofficial = await loadManifest();
-    games = official.concat(unofficial);
-    if(!games.length){ note(err || 'No games found.'); return; }
-    note(err);
-    buildFilters('official');
-    buildFilters('unofficial');
-    render();
+    try {
+      var listed = await loadManifest();
+      if(listed){
+        games = listed;
+        note('');
+        buildFilters();
+        render();
+        return;
+      }
+      var files = (await listRepoFiles())
+        .filter(function(f){ return f.type === 'file' && /\.html?$/i.test(f.name); })
+        .filter(function(f){ return IGNORE.indexOf(f.name.toLowerCase()) < 0; })
+        .map(function(f){ return f.name; });
+
+      if(!files.length){ note('No games found in the repo.'); return; }
+
+      var infos = await Promise.all(files.map(loadInfo));
+      games = files.map(function(file, i){
+        var info = infos[i] || {};
+        var fallback = baseName(file).replace(/[-_]+/g, ' ').replace(/\b\w/g, function(c){ return c.toUpperCase(); });
+        var tags = info.tags || (info.category ? [info.category] : []);
+        if(!Array.isArray(tags)) tags = [String(tags)];
+        var g = {
+          file: file,
+          name: info.name || fallback,
+          description: info.description || '',
+          image: info.image || '',
+          tags: tags.map(function(t){ return String(t).toLowerCase(); })
+        };
+        makeCard(g);
+        return g;
+      });
+
+      note('');
+      buildFilters();
+      render();
+    } catch(e){
+      note('Could not read repo: ' + e.message);
+    }
   })();
 </script>
 </body>
