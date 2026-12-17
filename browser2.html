@@ -5,132 +5,382 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Links</title>
 <style>
-  :root { color-scheme: light dark; --bar: light-dark(#e9ecef, #1d2125); --field: light-dark(#fff, #0f1214);
-          --text: light-dark(#1b1f23, #e6e9ec); --dim: light-dark(#5c656e, #98a2ac); --accent: light-dark(#0b6bcb, #6db3ff); }
+  :root { color-scheme: light dark;
+    --chrome: light-dark(#dfe2e6, #202225); --bar: light-dark(#eef0f2, #2a2c30); --field: light-dark(#ffffff, #141517);
+    --text: light-dark(#1b1f23, #e2e5e8); --dim: light-dark(#5c656e, #98a2ac); --line: light-dark(#c7ccd1, #3a3d42);
+    --accent: light-dark(#4a5560, #aab3bc); }
+  :root[data-theme=light] { color-scheme: light; }
+  :root[data-theme=dark] { color-scheme: dark; }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  body { margin: 0; height: 100dvh; display: flex; flex-direction: column; font: 15px/1.5 system-ui, sans-serif;
+  body { margin: 0; height: 100dvh; display: flex; flex-direction: column; font: 14px/1.45 system-ui, sans-serif;
          color: var(--text); background: var(--field); }
-  form#bar { display: flex; gap: 6px; padding: 8px; background: var(--bar); align-items: center; }
-  button { font: inherit; color: inherit; background: none; border: 0; border-radius: 6px; min-width: 36px; height: 36px;
-           padding: 0 10px; cursor: pointer; }
+  button { font: inherit; color: inherit; background: none; border: 0; border-radius: 6px; min-width: 32px; height: 32px;
+           padding: 0 9px; cursor: pointer; }
   button:hover:not(:disabled) { background: color-mix(in srgb, var(--text) 12%, transparent); }
   button:disabled { opacity: .35; cursor: default; }
-  input[type=text], input[type=password] { font: inherit; color: inherit; background: var(--field); border: 1px solid transparent;
-           border-radius: 6px; height: 36px; padding: 0 12px; width: 100%; min-width: 0; }
+  input[type=text], input[type=password], select {
+    font: inherit; color: inherit; background: var(--field); border: 1px solid var(--line);
+    border-radius: 6px; height: 32px; padding: 0 10px; width: 100%; min-width: 0; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-  label.opt { display: flex; gap: 5px; align-items: center; color: var(--dim); white-space: nowrap; padding: 0 6px; }
-  iframe { flex: 1; border: 0; width: 100%; background: #fff; }
+
+  #tabs { display: flex; align-items: flex-end; gap: 2px; padding: 6px 8px 0; background: var(--chrome); overflow-x: auto; }
+  .tab { display: flex; align-items: center; gap: 6px; max-width: 200px; min-width: 90px; height: 32px; padding: 0 6px 0 12px;
+         border-radius: 8px 8px 0 0; color: var(--dim); cursor: pointer; flex: 1 1 160px; }
+  .tab span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+  .tab.on { background: var(--bar); color: var(--text); }
+  .tab button { min-width: 20px; height: 20px; padding: 0; font-size: 12px; border-radius: 4px; }
+  #newtab { height: 28px; margin-bottom: 2px; }
+
+  #bar { display: flex; gap: 4px; padding: 6px 8px; background: var(--bar); align-items: center; border-bottom: 1px solid var(--line); }
+  #address { flex: 1; }
+  #loadbar { height: 2px; background: var(--accent); transform-origin: left; transform: scaleX(0); transition: transform .3s; }
+  #loadbar.on { transform: scaleX(.7); transition: transform 8s cubic-bezier(.1,.8,.2,1); }
+  #bookbar { display: flex; gap: 2px; padding: 3px 8px; background: var(--bar); border-bottom: 1px solid var(--line); overflow-x: auto; }
+  #bookbar button { height: 24px; font-size: 12px; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dim); }
+
+  #stage { flex: 1; position: relative; overflow: hidden; background: #fff; }
+  #stage iframe { position: absolute; top: 0; left: 0; border: 0; background: #fff; transform-origin: 0 0; }
+  #home { position: absolute; inset: 0; background: var(--field); overflow: auto; display: flex; flex-direction: column;
+          align-items: center; padding: 12vh 20px 20px; gap: 22px; }
+  #home form { width: min(560px, 100%); display: flex; gap: 6px; }
+  #home form input { height: 40px; border-radius: 20px; padding: 0 18px; }
+  #tiles { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; max-width: 680px; }
+  #tiles button { height: 64px; width: 110px; padding: 6px; border: 1px solid var(--line); border-radius: 8px; display: grid; gap: 2px; place-items: center; }
+  #tiles button b { width: 28px; height: 28px; border-radius: 50%; background: var(--chrome); display: grid; place-items: center; font-size: 13px; }
+  #tiles button i { font-style: normal; font-size: 11px; color: var(--dim); max-width: 98px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  #menu { position: absolute; right: 8px; top: 78px; z-index: 30; min-width: 210px; background: var(--bar); border: 1px solid var(--line);
+          border-radius: 8px; padding: 4px; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+  #menu button { display: block; width: 100%; text-align: left; height: 30px; }
+  #menu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; }
+  #zoomrow { display: flex; align-items: center; gap: 4px; padding: 0 4px; }
+  #zoomrow span { flex: 1; text-align: center; font-size: 12px; color: var(--dim); }
+
+  #panel { position: absolute; inset: 0; z-index: 25; background: var(--field); overflow: auto; padding: 24px; }
+  #panel .in { max-width: 720px; margin: 0 auto; display: grid; gap: 12px; }
+  #panel h2 { margin: 0; font-size: 20px; }
+  #panel .row { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--line); padding: 6px 0; }
+  #panel .row a { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: inherit; cursor: pointer; }
+  #panel .row small { color: var(--dim); }
+  #panel label { display: grid; gap: 4px; }
+  #panel label.chk { display: flex; align-items: center; gap: 8px; }
+  .solid { background: var(--accent); color: light-dark(#fff, #141517); padding: 0 16px; }
+  .solid:hover:not(:disabled) { background: var(--accent); filter: brightness(1.1); }
+
   #setup { width: min(420px, 100% - 32px); margin: 12vh auto 0; display: grid; gap: 14px; }
   #setup h1 { font-size: 22px; margin: 0; }
   #setup p { margin: 0; color: var(--dim); }
   #setup #problem { color: light-dark(#b3261e, #ff9a92); }
   #setup label { display: grid; gap: 4px; }
-  #setup input { border-color: color-mix(in srgb, var(--text) 25%, transparent); }
-  #setup button { background: var(--accent); color: light-dark(#fff, #0f1214); justify-self: start; padding: 0 18px; }
-  #setup button:hover { background: var(--accent); filter: brightness(1.1); }
+  #setup button { justify-self: start; }
 </style>
 </head>
 <body>
-
-<form id="bar">
-  <button type="button" id="back" aria-label="Back" disabled>←</button>
-  <button type="button" id="forward" aria-label="Forward" disabled>→</button>
-  <button type="button" id="reload" aria-label="Refresh" disabled>↻</button>
-  <input type="text" id="address" aria-label="Link" placeholder="Paste a link" autocomplete="off" spellcheck="false">
-  <button id="go" aria-label="Open">Open</button>
-  <label class="opt" title="Turn off if a page goes blank or shows a 404"><input type="checkbox" id="scripts" checked> Scripts</label>
-  <button type="button" id="settings">Access</button>
-</form>
 
 <form id="setup" hidden>
   <h1>Enter your access code</h1>
   <p>It's saved on this device only.</p>
   <label>Code <input type="password" id="workerKey" autocomplete="off" required></label>
   <p id="problem" role="alert" hidden></p>
-  <button>Continue</button>
+  <button class="solid">Continue</button>
 </form>
 
-<iframe id="view" title="Content" src="about:blank"></iframe>
+<div id="app" hidden style="display:contents">
+  <div id="tabs"><button id="newtab" aria-label="New tab" title="New tab">+</button></div>
+  <form id="bar">
+    <button type="button" id="back" aria-label="Back" title="Back" disabled>←</button>
+    <button type="button" id="forward" aria-label="Forward" title="Forward" disabled>→</button>
+    <button type="button" id="reload" aria-label="Refresh" title="Refresh" disabled>↻</button>
+    <button type="button" id="homebtn" aria-label="Home" title="Home">⌂</button>
+    <input type="text" id="address" aria-label="Link" placeholder="Paste a link or search" autocomplete="off" spellcheck="false">
+    <button type="button" id="star" aria-label="Save link" title="Save link" disabled>☆</button>
+    <button id="go" aria-label="Open">Open</button>
+    <button type="button" id="menubtn" aria-label="Menu" title="Menu">⋮</button>
+  </form>
+  <div id="loadbar"></div>
+  <div id="bookbar"></div>
+
+  <div id="stage">
+    <div id="home">
+      <form id="homeform"><input type="text" id="homeq" placeholder="Paste a link or search" autocomplete="off" spellcheck="false"><button class="solid">Go</button></form>
+      <div id="tiles"></div>
+    </div>
+    <div id="panel" hidden><div class="in" id="panelin"></div></div>
+  </div>
+
+  <div id="menu" hidden>
+    <button data-act="newtab">New tab <small style="float:right;color:var(--dim)">Alt+T</small></button>
+    <button data-act="history">History</button>
+    <button data-act="bookmarks">Saved links</button>
+    <button data-act="settings">Settings</button>
+    <hr>
+    <div id="zoomrow"><button data-act="zoomout">−</button><span id="zoomval">100%</span><button data-act="zoomin">+</button><button data-act="zoomreset">Reset</button></div>
+    <hr>
+    <button data-act="copy">Copy address</button>
+    <button data-act="fullscreen">Full screen</button>
+    <button data-act="clear">Clear site data</button>
+    <button data-act="lock">Lock</button>
+  </div>
+</div>
+<iframe id="wipe" hidden title="x"></iframe>
 
 <script>
 const $ = (id) => document.getElementById(id);
-const view = $("view");
 
-// Service address. The path format below must match what the service expects.
+// Service address. The path format below must match what worker.js expects.
 const BASE = "https://proxy.darkgamercolingrummons.workers.dev";
 
-// The service checks the code and sends back the key that gets saved here.
-// Never write the code in this file.
-let key = "";
-try { key = (JSON.parse(localStorage.getItem("lk")) || {}).key || ""; } catch {}
+const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch { return d; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
-// Our own back/forward list
-let pages = [];
-let at = -1;
-let loading = false; // we started this load, so its first report updates the entry instead of adding one
-let touched = false; // you clicked or typed in the page. Pages that move on by themselves don't add entries, so Back works.
+// The service checks the code and sends back the key that gets saved here. Never write the code in this file.
+let key = load("lk", {}).key || "";
+let prefs = Object.assign({ engine: "ddg", scripts: true, theme: "auto", bar: true, title: "", panicUrl: "https://www.wikipedia.org", panicKey: "`" }, load("lkset", {}));
+let marks = load("lkbm", []);
+let past = load("lkhist", []);
+let hosts = load("lkhosts", []);
 
+const ENGINES = {
+  ddg:   { name: "DuckDuckGo", url: "https://html.duckduckgo.com/html/?q=" },
+  bing:  { name: "Bing",       url: "https://www.bing.com/search?q=" },
+  brave: { name: "Brave",      url: "https://search.brave.com/search?q=" },
+};
+const QUICK = [["Wikipedia", "https://www.wikipedia.org"], ["YouTube", "https://www.youtube.com"], ["Discord", "https://discord.com/app"],
+               ["Telegram", "https://web.telegram.org"], ["Reddit", "https://www.reddit.com"], ["GitHub", "https://github.com"]];
+
+// ---------- addresses ----------
 function toAddress(text) {
   text = text.trim();
   if (/^https?:\/\//i.test(text)) return text;
   if (/^[^\s/?#]+\.[^\s/?#.]{2,}(:\d+)?([/?#]\S*)?$/.test(text)) return "https://" + text;
-  return "https://html.duckduckgo.com/html/?q=" + encodeURIComponent(text);
+  return (ENGINES[prefs.engine] || ENGINES.ddg).url + encodeURIComponent(text);
+}
+function fromProxy(href) { // a worker address back to the real one
+  const start = BASE + "/" + key + "/";
+  if (!String(href).startsWith(start)) return href;
+  const rest = String(href).slice(start.length), cut = rest.indexOf("/");
+  return rest.slice(0, cut) + "://" + rest.slice(cut + 1);
+}
+const hostOf = (u) => { try { return new URL(u).host; } catch { return u; } };
+
+// ---------- tabs ----------
+let tabs = [], cur = null, nextId = 1;
+const FRAME_ALLOW = "autoplay; clipboard-read; clipboard-write; encrypted-media; fullscreen; microphone; camera; picture-in-picture";
+
+function newTab(address) {
+  const t = { id: nextId++, pages: [], at: -1, title: "New tab", loading: false, touched: false, zoom: 1,
+              frame: document.createElement("iframe") };
+  t.frame.title = "Content";
+  t.frame.setAttribute("allow", FRAME_ALLOW);
+  t.frame.hidden = true;
+  $("stage").insertBefore(t.frame, $("home"));
+  tabs.push(t);
+  select(t);
+  if (address) { if (!key) return t; visit(t, address); }
+  return t;
+}
+function closeTab(t) {
+  const i = tabs.indexOf(t);
+  t.frame.remove();
+  tabs.splice(i, 1);
+  if (!tabs.length) return newTab();
+  if (cur === t) select(tabs[Math.max(0, i - 1)]);
+  else drawTabs();
+}
+function select(t) {
+  cur = t;
+  tabs.forEach((x) => { x.frame.hidden = x !== t || t.at < 0; });
+  $("home").hidden = t.at >= 0;
+  $("panel").hidden = true;
+  $("address").value = t.at >= 0 ? t.pages[t.at] : "";
+  document.title = prefs.title || "Links";
+  applyZoom(t);
+  drawTabs();
+  buttons();
+  if (t.at < 0) $("homeq").focus();
+}
+function drawTabs() {
+  document.querySelectorAll(".tab").forEach((n) => n.remove());
+  tabs.forEach((t) => {
+    const el = document.createElement("div");
+    el.className = "tab" + (t === cur ? " on" : "");
+    const label = document.createElement("span");
+    label.textContent = t.title;
+    const x = document.createElement("button");
+    x.textContent = "✕"; x.setAttribute("aria-label", "Close tab");
+    x.onclick = (e) => { e.stopPropagation(); closeTab(t); };
+    el.append(label, x);
+    el.onclick = () => select(t);
+    el.onauxclick = (e) => { if (e.button === 1) closeTab(t); };
+    $("tabs").insertBefore(el, $("newtab"));
+  });
 }
 
-function show(address) {
+// ---------- navigation ----------
+function show(t, address) {
   let url;
   try { url = new URL(address); } catch { return; }
-  loading = true;
-  touched = false;
-  $("address").value = url.href;
-  // The page never gets to touch this file or navigate the whole tab.
-  view.setAttribute("sandbox", "allow-forms allow-same-origin" + ($("scripts").checked ? " allow-scripts" : ""));
-  view.contentWindow.location.replace(
-    BASE + "/" + key + "/" + url.protocol.slice(0, -1) + "/" + url.host + url.pathname + url.search + url.hash);
+  t.loading = true;
+  t.touched = false;
+  t.frame.setAttribute("sandbox", "allow-forms allow-same-origin allow-popups allow-modals allow-downloads allow-pointer-lock allow-presentation" + (prefs.scripts ? " allow-scripts" : ""));
+  t.frame.contentWindow.location.replace(BASE + "/" + key + "/" + url.protocol.slice(0, -1) + "/" + url.host + url.pathname + url.search + url.hash);
+  t.frame.hidden = t !== cur;
+  if (t === cur) { $("home").hidden = true; $("address").value = url.href; spin(); }
+  buttons();
+}
+function visit(t, address) {
+  t.pages = t.pages.slice(0, t.at + 1);
+  t.pages.push(address);
+  t.at = t.pages.length - 1;
+  t.title = hostOf(address);
+  show(t, address);
+  drawTabs();
+}
+function go(text) {
+  if (!key) return openSetup();
+  text = text.trim();
+  if (!text) return;
+  closePanel();
+  visit(cur, toAddress(text));
+}
+function buttons() {
+  const t = cur;
+  $("back").disabled = !t || t.at <= 0;
+  $("forward").disabled = !t || t.at >= t.pages.length - 1;
+  $("reload").disabled = !t || t.at < 0;
+  const url = t && t.at >= 0 ? t.pages[t.at] : "";
+  $("star").disabled = !url;
+  $("star").textContent = marks.some((m) => m.url === url) ? "★" : "☆";
+}
+function spin() { const b = $("loadbar"); b.classList.remove("on"); void b.offsetWidth; b.classList.add("on"); }
+function stopSpin() { const b = $("loadbar"); b.classList.remove("on"); b.style.transform = "scaleX(1)"; setTimeout(() => { b.style.transform = ""; }, 250); }
+
+// ---------- zoom ----------
+function applyZoom(t) {
+  const z = t.zoom;
+  t.frame.style.transform = "scale(" + z + ")";
+  t.frame.style.width = 100 / z + "%";
+  t.frame.style.height = 100 / z + "%";
+  $("zoomval").textContent = Math.round(z * 100) + "%";
+}
+
+// ---------- history / saved links ----------
+function remember(url, title) {
+  if (!/^https?:/.test(url)) return;
+  const h = hostOf(url);
+  if (!hosts.includes(h)) { hosts.push(h); save("lkhosts", hosts.slice(-300)); }
+  if (past[0] && past[0].url === url) { past[0].title = title || past[0].title; }
+  else past.unshift({ url, title: title || h, t: Date.now() });
+  past = past.slice(0, 400);
+  save("lkhist", past);
+}
+function drawMarks() {
+  $("bookbar").hidden = !prefs.bar || !marks.length;
+  $("bookbar").replaceChildren(...marks.map((m) => {
+    const b = document.createElement("button");
+    b.textContent = m.title || hostOf(m.url);
+    b.title = m.url;
+    b.onclick = () => go(m.url);
+    return b;
+  }));
+  const tiles = (marks.length ? marks.map((m) => [m.title || hostOf(m.url), m.url]) : QUICK);
+  $("tiles").replaceChildren(...tiles.slice(0, 12).map(([name, url]) => {
+    const b = document.createElement("button");
+    const dot = document.createElement("b"), label = document.createElement("i");
+    dot.textContent = (name[0] || "?").toUpperCase();
+    label.textContent = name;
+    b.append(dot, label);
+    b.onclick = () => go(url);
+    return b;
+  }));
   buttons();
 }
 
-function visit(address) {
-  pages = pages.slice(0, at + 1);
-  pages.push(address);
-  at = pages.length - 1;
-  show(address);
-}
+// ---------- panels ----------
+function closePanel() { $("panel").hidden = true; }
+function openPanel(kind) {
+  const box = $("panelin");
+  box.replaceChildren();
+  const h = (text) => { const e = document.createElement("h2"); e.textContent = text; box.append(e); };
+  const row = (title, url, onRemove) => {
+    const r = document.createElement("div"); r.className = "row";
+    const a = document.createElement("a"); a.textContent = title || url; a.title = url; a.onclick = () => go(url);
+    const s = document.createElement("small"); s.textContent = hostOf(url);
+    r.append(a, s);
+    if (onRemove) { const x = document.createElement("button"); x.textContent = "✕"; x.setAttribute("aria-label", "Remove"); x.onclick = onRemove; r.append(x); }
+    box.append(r);
+  };
+  const close = document.createElement("button"); close.textContent = "Close"; close.onclick = closePanel;
 
-function buttons() {
-  $("back").disabled = at <= 0;
-  $("forward").disabled = at >= pages.length - 1;
-  $("reload").disabled = at < 0;
-}
-
-function setup(open) {
-  $("setup").hidden = !open;
-  view.hidden = open;
-  if (open) {
-    $("workerKey").value = "";
-    $("problem").hidden = true;
-    $("workerKey").focus();
+  if (kind === "history") {
+    h("History");
+    if (!past.length) box.append("Nothing here yet.");
+    past.slice(0, 200).forEach((p) => row(p.title, p.url));
+    const c = document.createElement("button"); c.textContent = "Clear history"; c.className = "solid";
+    c.onclick = () => { past = []; save("lkhist", past); openPanel("history"); };
+    box.append(c, close);
+  } else if (kind === "bookmarks") {
+    h("Saved links");
+    if (!marks.length) box.append("Nothing saved. Use the star next to the address.");
+    marks.forEach((m, i) => row(m.title, m.url, () => { marks.splice(i, 1); save("lkbm", marks); drawMarks(); openPanel("bookmarks"); }));
+    box.append(close);
   } else {
-    $("address").focus();
+    h("Settings");
+    const field = (label, el) => { const l = document.createElement("label"); l.append(label, el); box.append(l); return el; };
+    const eng = document.createElement("select");
+    for (const [id, e] of Object.entries(ENGINES)) { const o = new Option(e.name, id); eng.append(o); }
+    eng.value = prefs.engine; eng.onchange = () => { prefs.engine = eng.value; save("lkset", prefs); };
+    field("Search engine", eng);
+
+    const theme = document.createElement("select");
+    [["auto", "Match device"], ["light", "Light"], ["dark", "Dark"]].forEach(([v, n]) => theme.append(new Option(n, v)));
+    theme.value = prefs.theme; theme.onchange = () => { prefs.theme = theme.value; save("lkset", prefs); applyTheme(); };
+    field("Theme", theme);
+
+    const chk = (label, prop, after) => {
+      const l = document.createElement("label"); l.className = "chk";
+      const c = document.createElement("input"); c.type = "checkbox"; c.checked = !!prefs[prop];
+      c.onchange = () => { prefs[prop] = c.checked; save("lkset", prefs); if (after) after(); };
+      l.append(c, label); box.append(l);
+    };
+    chk("Run page scripts (turn off if a page goes blank or shows a 404)", "scripts", () => { if (cur.at >= 0) show(cur, cur.pages[cur.at]); });
+    chk("Show saved links under the address bar", "bar", drawMarks);
+
+    const ttl = document.createElement("input"); ttl.type = "text"; ttl.value = prefs.title; ttl.placeholder = "Links";
+    ttl.oninput = () => { prefs.title = ttl.value; save("lkset", prefs); document.title = prefs.title || "Links"; };
+    field("Tab title", ttl);
+
+    const pk = document.createElement("input"); pk.type = "text"; pk.value = prefs.panicKey; pk.maxLength = 1;
+    pk.oninput = () => { prefs.panicKey = pk.value; save("lkset", prefs); };
+    field("Quick-exit key (outside the page area)", pk);
+    const pu = document.createElement("input"); pu.type = "text"; pu.value = prefs.panicUrl;
+    pu.oninput = () => { prefs.panicUrl = pu.value; save("lkset", prefs); };
+    field("Quick-exit goes to", pu);
+    box.append(close);
   }
+  $("panel").hidden = false;
+  $("menu").hidden = true;
 }
 
-$("bar").addEventListener("submit", (e) => {
-  e.preventDefault();
-  if (!key) return setup(true);
-  if (!$("address").value.trim()) return;
-  setup(false);
-  visit(toAddress($("address").value));
-  $("address").blur();
-});
-$("back").onclick = () => show(pages[--at]);
-$("forward").onclick = () => show(pages[++at]);
-$("reload").onclick = () => show(pages[at]);
-$("scripts").onchange = () => { if (at >= 0) show(pages[at]); };
-$("settings").onclick = () => setup($("setup").hidden);
-$("address").onfocus = (e) => e.target.select();
+function applyTheme() {
+  if (prefs.theme === "auto") document.documentElement.removeAttribute("data-theme");
+  else document.documentElement.dataset.theme = prefs.theme;
+}
 
+// ---------- access code ----------
+function openSetup() {
+  $("setup").hidden = false;
+  $("app").hidden = true;
+  $("workerKey").value = "";
+  $("problem").hidden = true;
+  $("workerKey").focus();
+}
+function closeSetup() {
+  $("setup").hidden = true;
+  $("app").hidden = false;
+  if (!tabs.length) newTab();
+}
 $("setup").addEventListener("submit", async (e) => {
   e.preventDefault();
   let problem = "";
@@ -144,33 +394,98 @@ $("setup").addEventListener("submit", async (e) => {
   $("problem").textContent = problem;
   $("problem").hidden = !problem;
   if (problem) return;
-  try { localStorage.setItem("lk", JSON.stringify({ key })); } catch {}
-  setup(false);
-  if (at >= 0) show(pages[at]); // retry the page after a wrong code
+  save("lk", { key });
+  closeSetup();
+  if (cur && cur.at >= 0) show(cur, cur.pages[cur.at]);
 });
 
-// Pages report their real address as you click around.
-// "tinyBrowser" is the message flag the worker sends. Rename it here and in worker.js together.
-addEventListener("message", (e) => {
-  if (e.source !== view.contentWindow || e.origin !== BASE || !e.data || !e.data.tinyBrowser) return;
-  if (e.data.touched) { touched = true; return; }
-  const url = String(e.data.url);
-  if (loading || !touched || at < 0) {
-    if (at < 0) at = 0;
-    pages[at] = url;
-    loading = false;
-  } else if (url !== pages[at]) {
-    pages = pages.slice(0, at + 1);
-    pages.push(url);
-    at++;
-    touched = false;
+// ---------- wiring ----------
+$("bar").addEventListener("submit", (e) => { e.preventDefault(); go($("address").value); $("address").blur(); });
+$("homeform").addEventListener("submit", (e) => { e.preventDefault(); go($("homeq").value); $("homeq").value = ""; });
+$("back").onclick = () => { cur.at--; show(cur, cur.pages[cur.at]); };
+$("forward").onclick = () => { cur.at++; show(cur, cur.pages[cur.at]); };
+$("reload").onclick = () => show(cur, cur.pages[cur.at]);
+$("homebtn").onclick = () => { cur.at = -1; cur.pages = []; cur.title = "New tab"; cur.frame.hidden = true; select(cur); };
+$("newtab").onclick = () => newTab();
+$("address").onfocus = (e) => e.target.select();
+$("star").onclick = () => {
+  const url = cur.pages[cur.at];
+  const i = marks.findIndex((m) => m.url === url);
+  if (i >= 0) marks.splice(i, 1); else marks.push({ url, title: cur.title });
+  save("lkbm", marks);
+  drawMarks();
+};
+$("menubtn").onclick = (e) => { e.stopPropagation(); $("menu").hidden = !$("menu").hidden; };
+document.addEventListener("click", (e) => { if (!$("menu").contains(e.target)) $("menu").hidden = true; });
+
+$("menu").addEventListener("click", (e) => {
+  const act = e.target.dataset && e.target.dataset.act;
+  if (!act) return;
+  if (act !== "zoomin" && act !== "zoomout" && act !== "zoomreset") $("menu").hidden = true;
+  if (act === "newtab") newTab();
+  else if (act === "history") openPanel("history");
+  else if (act === "bookmarks") openPanel("bookmarks");
+  else if (act === "settings") openPanel("settings");
+  else if (act === "zoomin") { cur.zoom = Math.min(3, +(cur.zoom + .1).toFixed(2)); applyZoom(cur); }
+  else if (act === "zoomout") { cur.zoom = Math.max(.3, +(cur.zoom - .1).toFixed(2)); applyZoom(cur); }
+  else if (act === "zoomreset") { cur.zoom = 1; applyZoom(cur); }
+  else if (act === "copy" && cur.at >= 0) navigator.clipboard && navigator.clipboard.writeText(cur.pages[cur.at]).catch(() => {});
+  else if (act === "fullscreen") ($("stage").requestFullscreen || (() => {})).call($("stage"));
+  else if (act === "clear") {
+    $("wipe").src = BASE + "/" + key + "/_clear?h=" + encodeURIComponent(hosts.join(","));
+    hosts = []; save("lkhosts", hosts);
+  } else if (act === "lock") {
+    key = ""; save("lk", {});
+    tabs.slice().forEach((t) => t.frame.remove()); tabs = []; cur = null;
+    openSetup();
   }
-  if (document.activeElement !== $("address")) $("address").value = url;
-  document.title = e.data.title || "Links";
+});
+
+document.addEventListener("keydown", (e) => {
+  const mod = e.ctrlKey || e.metaKey;
+  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || "");
+  if (prefs.panicKey && e.key === prefs.panicKey && !typing) { location.replace(prefs.panicUrl); return; }
+  if (mod && e.key.toLowerCase() === "l") { e.preventDefault(); $("address").focus(); }
+  else if (e.altKey && e.key.toLowerCase() === "t") { e.preventDefault(); newTab(); }
+  else if (e.altKey && e.key.toLowerCase() === "w") { e.preventDefault(); if (cur) closeTab(cur); }
+  else if (e.altKey && e.key === "ArrowLeft" && !$("back").disabled) { e.preventDefault(); $("back").click(); }
+  else if (e.altKey && e.key === "ArrowRight" && !$("forward").disabled) { e.preventDefault(); $("forward").click(); }
+  else if (e.altKey && e.key.toLowerCase() === "r" && !$("reload").disabled) { e.preventDefault(); $("reload").click(); }
+  else if (e.key === "Escape") { closePanel(); $("menu").hidden = true; }
+});
+
+// Pages report their real address as you click around. "lk" is the flag worker.js sends.
+addEventListener("message", (e) => {
+  const d = e.data;
+  if (e.origin !== BASE || !d || !d.lk) return;
+  const t = tabs.find((x) => x.frame.contentWindow === e.source);
+  if (!t) return;
+  if (d.touched) { t.touched = true; return; }
+  if (d.open) { newTab(fromProxy(d.open)); return; }
+  const url = String(d.url);
+  if (t.loading || !t.touched || t.at < 0) {
+    if (t.at < 0) t.at = 0;
+    t.pages[t.at] = url;
+    t.loading = false;
+  } else if (url !== t.pages[t.at]) {
+    t.pages = t.pages.slice(0, t.at + 1);
+    t.pages.push(url);
+    t.at++;
+    t.touched = false;
+  }
+  t.title = d.title || hostOf(url);
+  remember(url, d.title);
+  if (t === cur) {
+    if (document.activeElement !== $("address")) $("address").value = url;
+    stopSpin();
+  }
+  drawTabs();
   buttons();
 });
 
-setup(!key);
+applyTheme();
+drawMarks();
+if (key) { closeSetup(); } else { openSetup(); }
 </script>
 </body>
 </html>
