@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Loading</title>
+<style>
+  html,body{height:100%;margin:0;background:#1f2022;color:#d9dadc;font:15px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  body{display:flex;align-items:center;justify-content:center;text-align:center}
+  button{font:inherit;color:inherit;background:#3a3b3d;border:1px solid #4a4b4e;border-radius:4px;padding:8px 16px;cursor:pointer}
+  button:hover{background:#4a4b4e}
+  p{color:#8f9194;margin:0 0 14px}
+</style>
+</head>
+<body>
+<div id="box"><p>Loading...</p></div>
+<script>
+(function(){
+  // ---- settings ----
+  var TARGET = 'https://uiygdfbbbbdbbd.github.io/i372847/index.html'; // page to load inside about:blank
+  var DECOY  = 'https://classroom.google.com/';                       // where THIS tab goes afterwards
+  var TITLE  = 'Google Docs';                                         // title of the about:blank tab
+  // ------------------
+
+  var box = document.getElementById('box');
+
+  function launch(){
+    var w = null;
+    try { w = window.open('about:blank', '_blank'); } catch(e){}
+    if(!w) return false;
+    try {
+      var d = w.document;
+      d.open();
+      d.write('<!doctype html><html><head><meta charset="utf-8"><title>' + TITLE + '</title>' +
+        '<style>html,body{margin:0;height:100%;overflow:hidden;background:#1f2022}iframe{border:0;width:100%;height:100%}</style>' +
+        '</head><body><iframe src="' + TARGET + '" allow="autoplay; clipboard-read; clipboard-write; fullscreen"></iframe></body></html>');
+      d.close();
+    } catch(e){
+      try { w.location.href = TARGET; } catch(x){}
+    }
+    // send this tab somewhere harmless
+    setTimeout(function(){ location.replace(DECOY); }, 300);
+    return true;
+  }
+
+  // Browsers often block popups that aren't from a click, so try once and fall back to a button.
+  if(!launch()){
+    box.innerHTML = '<p>Click to continue</p>';
+    var b = document.createElement('button');
+    b.textContent = 'Continue';
+    b.onclick = function(){ if(!launch()) box.firstChild.textContent = 'Popups are blocked. Allow popups for this site, then click again.'; };
+    box.appendChild(b);
+  }
+})();
+</script>
+</body>
+</html>
