@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tiny browser</title>
+<style>
+  :root { color-scheme: light dark; --bar: light-dark(#e9ecef, #1d2125); --field: light-dark(#fff, #0f1214);
+          --text: light-dark(#1b1f23, #e6e9ec); --dim: light-dark(#5c656e, #98a2ac); --accent: light-dark(#0b6bcb, #6db3ff); }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; height: 100dvh; display: flex; flex-direction: column; font: 15px/1.5 system-ui, sans-serif;
+         color: var(--text); background: var(--field); }
+  form#bar { display: flex; gap: 6px; padding: 8px; background: var(--bar); align-items: center; }
+  button { font: inherit; color: inherit; background: none; border: 0; border-radius: 6px; min-width: 36px; height: 36px;
+           padding: 0 10px; cursor: pointer; }
+  button:hover:not(:disabled) { background: color-mix(in srgb, var(--text) 12%, transparent); }
+  button:disabled { opacity: .35; cursor: default; }
+  input[type=text], input[type=password] { font: inherit; color: inherit; background: var(--field); border: 1px solid transparent;
+           border-radius: 6px; height: 36px; padding: 0 12px; width: 100%; min-width: 0; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  label.js { display: flex; gap: 5px; align-items: center; color: var(--dim); white-space: nowrap; padding: 0 6px; }
+  iframe { flex: 1; border: 0; width: 100%; background: #fff; }
+  #setup { width: min(420px, 100% - 32px); margin: 12vh auto 0; display: grid; gap: 14px; }
+  #setup h1 { font-size: 22px; margin: 0; }
+  #setup p { margin: 0; color: var(--dim); }
+  #setup #problem { color: light-dark(#b3261e, #ff9a92); }
+  #setup label { display: grid; gap: 4px; }
+  #setup input { border-color: color-mix(in srgb, var(--text) 25%, transparent); }
+  #setup button { background: var(--accent); color: light-dark(#fff, #0f1214); justify-self: start; padding: 0 18px; }
+  #setup button:hover { background: var(--accent); filter: brightness(1.1); }
+</style>
+</head>
+<body>
+
+<form id="bar">
+  <button type="button" id="back" aria-label="Back" disabled>←</button>
+  <button type="button" id="forward" aria-label="Forward" disabled>→</button>
+  <button type="button" id="reload" aria-label="Reload" disabled>↻</button>
+  <input type="text" id="address" aria-label="Address or search" placeholder="Type an address or search" autocomplete="off" spellcheck="false">
+  <label class="js" title="Turn off for pages that go blank or show a 404"><input type="checkbox" id="scripts" checked> JS</label>
+  <button type="button" id="settings">Password</button>
+</form>
+
+<form id="setup" hidden>
+  <h1>Enter the password</h1>
+  <p>It's remembered in this browser only.</p>
+  <label>Password <input type="password" id="workerKey" autocomplete="off" required></label>
+  <p id="problem" role="alert" hidden></p>
+  <button>Unlock</button>
+</form>
+
+<iframe id="view" title="Page" src="about:blank"></iframe>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const view = $("view");
+
+const PROXY = "https://proxy.darkgamercolingrummons.workers.dev";
+
+// The Worker checks the password (KEY or OVERRIDE_KEY) and sends back KEY, which is what gets remembered.
+// Never write either password in this file.
+let key = "";
+try { key = (JSON.parse(localStorage.getItem("tinyBrowser")) || {}).key || ""; } catch {}
+
+// Our own back/forward list
+let pages = [];
+let at = -1;
+let loading = false; // we started this load, so its first report updates the entry instead of adding one
+let touched = false; // you clicked or typed in the page. Pages that move on by themselves don't add entries, so Back works.
+
+function toAddress(text) {
+  text = text.trim();
+  if (/^https?:\/\//i.test(text)) return text;
+  if (/^[^\s/?#]+\.[^\s/?#.]{2,}(:\d+)?([/?#]\S*)?$/.test(text)) return "https://" + text;
+  return "https://html.duckduckgo.com/html/?q=" + encodeURIComponent(text);
+}
+
+function show(address) {
+  let url;
+  try { url = new URL(address); } catch { return; }
+  loading = true;
+  touched = false;
+  $("address").value = url.href;
+  // The page never gets to touch this file or navigate the whole tab.
+  view.setAttribute("sandbox", "allow-forms allow-same-origin" + ($("scripts").checked ? " allow-scripts" : ""));
+  view.contentWindow.location.replace(
+    PROXY + "/" + key + "/" + url.protocol.slice(0, -1) + "/" + url.host + url.pathname + url.search + url.hash);
+  buttons();
+}
+
+function visit(address) {
+  pages = pages.slice(0, at + 1);
+  pages.push(address);
+  at = pages.length - 1;
+  show(address);
+}
+
+function buttons() {
+  $("back").disabled = at <= 0;
+  $("forward").disabled = at >= pages.length - 1;
+  $("reload").disabled = at < 0;
+}
+
+function setup(open) {
+  $("setup").hidden = !open;
+  view.hidden = open;
+  if (open) {
+    $("workerKey").value = "";
+    $("problem").hidden = true;
+    $("workerKey").focus();
+  } else {
+    $("address").focus();
+  }
+}
+
+$("bar").addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (!key) return setup(true);
+  if (!$("address").value.trim()) return;
+  setup(false);
+  visit(toAddress($("address").value));
+  $("address").blur();
+});
+$("back").onclick = () => show(pages[--at]);
+$("forward").onclick = () => show(pages[++at]);
+$("reload").onclick = () => show(pages[at]);
+$("scripts").onchange = () => { if (at >= 0) show(pages[at]); };
+$("settings").onclick = () => setup($("setup").hidden);
+$("address").onfocus = (e) => e.target.select();
+
+$("setup").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  let problem = "";
+  try {
+    const reply = await fetch(PROXY + "/unlock", { method: "POST", body: $("workerKey").value });
+    if (reply.ok) key = (await reply.json()).key;
+    else problem = "Wrong password.";
+  } catch {
+    problem = "Couldn't check the password. Make sure the newest worker.js is deployed.";
+  }
+  $("problem").textContent = problem;
+  $("problem").hidden = !problem;
+  if (problem) return;
+  try { localStorage.setItem("tinyBrowser", JSON.stringify({ key })); } catch {}
+  setup(false);
+  if (at >= 0) show(pages[at]); // retry the page after a wrong password
+});
+
+// Pages report their real address as you click around
+addEventListener("message", (e) => {
+  if (e.source !== view.contentWindow || e.origin !== PROXY || !e.data || !e.data.tinyBrowser) return;
+  if (e.data.touched) { touched = true; return; }
+  const url = String(e.data.url);
+  if (loading || !touched || at < 0) {
+    if (at < 0) at = 0;
+    pages[at] = url;
+    loading = false;
+  } else if (url !== pages[at]) {
+    pages = pages.slice(0, at + 1);
+    pages.push(url);
+    at++;
+    touched = false;
+  }
+  if (document.activeElement !== $("address")) $("address").value = url;
+  document.title = e.data.title || "Tiny browser";
+  buttons();
+});
+
+setup(!key);
+</script>
+</body>
+</html>
