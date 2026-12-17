@@ -5,79 +5,103 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Games</title>
 <style>
-  :root { color-scheme: dark; }
+  :root {
+    color-scheme: dark;
+    --bg: #1f2022;
+    --nav: #18191a;
+    --panel: #272829;
+    --border: #3a3b3d;
+    --text: #d9dadc;
+    --muted: #8f9194;
+    --btn: #3a3b3d;
+    --btn-hover: #4a4b4e;
+    --mono: ui-monospace, Menlo, Consolas, monospace;
+  }
   * { box-sizing: border-box; }
   html, body { margin: 0; min-height: 100%; }
   body {
-    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-    background: #0a0d14;
-    background-image:
-      radial-gradient(circle at 10% 10%, #1b2740 0, transparent 40%),
-      radial-gradient(circle at 90% 90%, #24123a 0, transparent 40%);
-    color: #e6e8ec;
-    padding: 28px 24px 40px;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 15px; line-height: 1.5;
+    background: var(--bg); color: var(--text);
   }
+  button, input, select { font: inherit; color: inherit; }
+
   header {
-    max-width: 1100px; margin: 0 auto 24px;
-    display: flex; align-items: baseline; justify-content: space-between; gap: 16px;
-    flex-wrap: wrap;
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+    padding: 12px 24px; background: var(--nav); border-bottom: 1px solid var(--border);
   }
-  h1 {
-    margin: 0; font-size: 1.6rem; font-weight: 700;
-    letter-spacing: .12em; text-transform: uppercase;
+  h1 { margin: 0; font-size: 16px; font-weight: 600; font-family: var(--mono); }
+  .count { margin-left: auto; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 24px; }
+
+  .tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .search {
+    flex: 1; min-width: 220px; padding: 8px 12px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 4px; outline: none;
   }
-  h1 span { color: #7ee787; }
-  .meta { font-size: .8rem; color: #7a8090; }
+  .search:focus { border-color: var(--muted); }
+  select {
+    padding: 8px 10px; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 4px; outline: none; cursor: pointer;
+  }
+  .filters { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+  .chip {
+    background: none; border: 1px solid var(--border); color: var(--muted);
+    border-radius: 4px; padding: 3px 10px; font-size: 13px; cursor: pointer;
+  }
+  .chip:hover { color: var(--text); border-color: var(--muted); }
+  .chip.on { background: var(--btn); color: var(--text); border-color: var(--muted); }
+
+  #status { margin: 14px 0 0; min-height: 1.4em; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+
   .grid {
-    max-width: 1100px; margin: 0 auto;
-    display: grid;
+    margin-top: 16px; display: grid; gap: 14px;
     grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-    gap: 16px;
   }
   .game {
-    background: #141824;
-    border: 1px solid #232a3a;
-    border-radius: 14px;
-    overflow: hidden;
-    display: flex; flex-direction: column;
-    transition: border-color .15s, transform .1s;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 4px;
+    overflow: hidden; display: flex; flex-direction: column;
   }
-  .game:hover { border-color: #3a5cff88; transform: translateY(-2px); }
+  .game:hover { border-color: var(--muted); }
   .thumb {
-    aspect-ratio: 16 / 10;
-    background: #0b0f18 center / cover no-repeat;
-    display: grid; place-items: center;
-    font-size: 2.6rem;
-    border-bottom: 1px solid #232a3a;
+    aspect-ratio: 16 / 10; background: #1a1b1c center / cover no-repeat;
+    display: grid; place-items: center; font-size: 36px;
+    border-bottom: 1px solid var(--border);
   }
-  .body { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
-  .body strong { font-size: 1.02rem; }
-  .body p { margin: 0; font-size: .82rem; color: #8a919e; line-height: 1.45; flex: 1; }
+  .body { padding: 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+  .body strong { font-size: 15px; font-weight: 600; }
+  .body p { margin: 0; font-size: 13px; color: var(--muted); flex: 1; }
+  .tags { display: flex; gap: 4px; flex-wrap: wrap; }
+  .tag { font-size: 11px; color: var(--muted); border: 1px solid var(--border); border-radius: 3px; padding: 0 6px; }
   .btns { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
-  button {
-    font: inherit; font-size: .75rem; font-weight: 600;
-    padding: 6px 10px; border-radius: 6px;
-    border: 1px solid #2a2f3a; background: #1e2330; color: #e6e8ec;
-    cursor: pointer;
+  .btns button {
+    font-family: var(--mono); font-size: 12px; padding: 4px 9px;
+    background: var(--btn); border: 1px solid var(--border); border-radius: 4px; cursor: pointer;
   }
-  button:hover { background: #262d3d; }
-  button.about { border-color: #3a5cff55; }
-  button.blob  { border-color: #f59e0b55; }
-  button.data  { border-color: #22c55e55; }
-  #status { max-width: 1100px; margin: 14px auto 0; font-size: .78rem; color: #8a919e; min-height: 1.2em; }
-  .skel {
-    max-width: 1100px; margin: 0 auto; font-size: .9rem; color: #6b7180;
-  }
+  .btns button:hover { background: var(--btn-hover); }
+  .empty { color: var(--muted); margin-top: 24px; }
 </style>
 </head>
 <body>
   <header>
-    <h1>Game <span>Menu</span></h1>
-    <div class="meta">Auto-loaded from GitHub. Drop a new .html in the repo and it appears here.</div>
+    <h1>games</h1>
+    <div class="count" id="count"></div>
   </header>
-  <div class="skel" id="skel">Scanning repo...</div>
-  <div class="grid" id="grid"></div>
-  <div id="status"></div>
+
+  <div class="wrap">
+    <div class="tools">
+      <input class="search" id="search" type="search" placeholder="Search games" autocomplete="off">
+      <select id="sort" aria-label="Sort">
+        <option value="az">A to Z</option>
+        <option value="za">Z to A</option>
+      </select>
+    </div>
+    <div class="filters" id="filters"></div>
+    <div id="status">Scanning repo...</div>
+    <div class="grid" id="grid"></div>
+    <div class="empty" id="empty" hidden>No games match.</div>
+  </div>
 
 <script>
   // Repo config
@@ -86,25 +110,29 @@
   var BRANCH = 'main';
   var PAGES_BASE = 'https://' + OWNER + '.github.io/' + REPO;
 
-  // Files to hide from the auto-list even if they end in .html
-  var IGNORE = ['games.html', 'index.html', 'embed.html'];
+  // Files that are not games. Never listed.
+  var IGNORE = ['games.html', 'index.html', 'embed.html', 'browser2.html'];
 
-  var status = document.getElementById('status');
-  var skel   = document.getElementById('skel');
-  var grid   = document.getElementById('grid');
-  function note(m){ status.textContent = m; }
+  var statusEl = document.getElementById('status');
+  var grid     = document.getElementById('grid');
+  var emptyEl  = document.getElementById('empty');
+  var countEl  = document.getElementById('count');
+  var searchEl = document.getElementById('search');
+  var sortEl   = document.getElementById('sort');
+  var filtersEl = document.getElementById('filters');
+
+  var games = [];       // { file, name, description, image, tags, el }
+  var activeTag = '';
+
+  function note(m){ statusEl.textContent = m; }
   function baseName(f){ return f.replace(/\.[^.]+$/, ''); }
   function joinUrl(a, b){ return a.replace(/\/$/, '') + '/' + b.replace(/^\//, ''); }
 
-  // Ask the GitHub API for the file listing (public, no auth needed).
-  // Rate limit is 60/hr per IP unauthenticated — plenty for a menu.
   async function listRepoFiles(){
-    var url = 'https://api.github.com/repos/' + OWNER + '/' + REPO + '/contents?ref=' + BRANCH;
-    var r = await fetch(url, { cache: 'no-store' });
+    var r = await fetch('https://api.github.com/repos/' + OWNER + '/' + REPO + '/contents?ref=' + BRANCH, { cache: 'no-store' });
     if(!r.ok) throw new Error('GitHub API HTTP ' + r.status);
-    return await r.json(); // array of { name, type, ... }
+    return await r.json();
   }
-
   async function loadInfo(file){
     try {
       var r = await fetch(joinUrl(PAGES_BASE, baseName(file) + '.info'), { cache: 'no-store' });
@@ -126,12 +154,12 @@
       var html = await loadHtml(file);
       w.document.open(); w.document.write(html); w.document.close();
       note('Opened ' + file + ' in about:blank');
-    } catch(e){ w.document.body.innerText = 'Failed: ' + e.message; note(e.message); }
+    } catch(e){ w.document.body.textContent = 'Failed: ' + e.message; note(e.message); }
   }
   async function openBlob(file){
     try {
       var html = await loadHtml(file);
-      var url = URL.createObjectURL(new Blob([html], {type:'text/html'}));
+      var url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
       window.open(url, '_blank');
       setTimeout(function(){ URL.revokeObjectURL(url); }, 60000);
       note('Opened ' + file + ' as blob:');
@@ -147,77 +175,116 @@
 
   function iconFor(name){
     var n = name.toLowerCase();
-    if(n.indexOf('snake') >= 0) return '🐍';
-    if(n.indexOf('tetris') >= 0) return '🧱';
-    if(n.indexOf('2048') >= 0) return '🔢';
-    if(n.indexOf('flappy') >= 0) return '🐤';
-    if(n.indexOf('pong') >= 0) return '🏓';
-    if(n.indexOf('breakout') >= 0) return '🧊';
-    if(n.indexOf('minesweeper') >= 0) return '💣';
-    if(n.indexOf('chess') >= 0) return '♟';
-    if(n.indexOf('pac') >= 0) return '👻';
-    if(n.indexOf('doom') >= 0) return '👹';
+    var map = [['snake','🐍'],['tetris','🧱'],['2048','🔢'],['flappy','🐤'],['pong','🏓'],
+               ['breakout','🧊'],['minesweeper','💣'],['chess','♟'],['pac','👻'],['doom','👹']];
+    for(var i = 0; i < map.length; i++) if(n.indexOf(map[i][0]) >= 0) return map[i][1];
     return '🎮';
   }
 
-  function makeCard(file){
+  function makeCard(g){
     var card = document.createElement('div');
     card.className = 'game';
     card.innerHTML =
       '<div class="thumb"></div>' +
       '<div class="body">' +
-        '<strong></strong>' +
-        '<p></p>' +
+        '<strong></strong><p></p><div class="tags"></div>' +
         '<div class="btns">' +
-          '<button class="about">about:blank</button>' +
-          '<button class="blob">blob:</button>' +
-          '<button class="data">data:</button>' +
+          '<button data-m="about">about:blank</button>' +
+          '<button data-m="blob">blob:</button>' +
+          '<button data-m="data">data:</button>' +
         '</div>' +
       '</div>';
-    grid.appendChild(card);
 
-    var thumb  = card.querySelector('.thumb');
-    var nameEl = card.querySelector('strong');
-    var descEl = card.querySelector('p');
-
-    var fallbackName = baseName(file).replace(/[-_]+/g,' ').replace(/\b\w/g, function(c){ return c.toUpperCase(); });
-    nameEl.textContent = fallbackName;
-    thumb.textContent = iconFor(fallbackName);
-
-    loadInfo(file).then(function(info){
-      if(info.name) nameEl.textContent = info.name;
-      if(info.description) descEl.textContent = info.description;
-      if(info.image){
-        var imgUrl = /^https?:\/\//.test(info.image) ? info.image : joinUrl(PAGES_BASE, info.image);
-        thumb.style.backgroundImage = 'url("' + imgUrl.replace(/"/g,'') + '")';
-        thumb.textContent = '';
-      }
+    var thumb = card.querySelector('.thumb');
+    card.querySelector('strong').textContent = g.name;
+    card.querySelector('p').textContent = g.description;
+    var tagsEl = card.querySelector('.tags');
+    g.tags.forEach(function(t){
+      var s = document.createElement('span'); s.className = 'tag'; s.textContent = t; tagsEl.appendChild(s);
     });
+    if(g.image){
+      var imgUrl = /^https?:\/\//.test(g.image) ? g.image : joinUrl(PAGES_BASE, g.image);
+      thumb.style.backgroundImage = 'url("' + imgUrl.replace(/"/g, '') + '")';
+    } else {
+      thumb.textContent = iconFor(g.name);
+    }
 
-    card.querySelector('.about').onclick = function(){ openAbout(file); };
-    card.querySelector('.blob').onclick  = function(){ openBlob(file); };
-    card.querySelector('.data').onclick  = function(){ openData(file); };
+    card.querySelector('[data-m=about]').onclick = function(){ openAbout(g.file); };
+    card.querySelector('[data-m=blob]').onclick  = function(){ openBlob(g.file); };
+    card.querySelector('[data-m=data]').onclick  = function(){ openData(g.file); };
+    g.el = card;
   }
+
+  function buildFilters(){
+    var seen = {};
+    games.forEach(function(g){ g.tags.forEach(function(t){ seen[t] = true; }); });
+    var tags = Object.keys(seen).sort();
+    filtersEl.innerHTML = '';
+    if(!tags.length) return;
+    ['All'].concat(tags).forEach(function(t){
+      var b = document.createElement('button');
+      b.className = 'chip' + ((t === 'All' && !activeTag) || t === activeTag ? ' on' : '');
+      b.textContent = t;
+      b.onclick = function(){
+        activeTag = t === 'All' ? '' : t;
+        buildFilters();
+        render();
+      };
+      filtersEl.appendChild(b);
+    });
+  }
+
+  function render(){
+    var q = searchEl.value.trim().toLowerCase();
+    var list = games.filter(function(g){
+      if(activeTag && g.tags.indexOf(activeTag) < 0) return false;
+      if(!q) return true;
+      return (g.name + ' ' + g.description + ' ' + g.tags.join(' ')).toLowerCase().indexOf(q) >= 0;
+    });
+    list.sort(function(a, b){
+      var r = a.name.localeCompare(b.name);
+      return sortEl.value === 'za' ? -r : r;
+    });
+    grid.innerHTML = '';
+    list.forEach(function(g){ grid.appendChild(g.el); });
+    emptyEl.hidden = list.length > 0 || !games.length;
+    countEl.textContent = list.length + ' / ' + games.length;
+  }
+
+  searchEl.oninput = render;
+  sortEl.onchange = render;
 
   (async function build(){
     try {
-      var files = await listRepoFiles();
-      var games = files
+      var files = (await listRepoFiles())
         .filter(function(f){ return f.type === 'file' && /\.html?$/i.test(f.name); })
         .filter(function(f){ return IGNORE.indexOf(f.name.toLowerCase()) < 0; })
-        .map(function(f){ return f.name; })
-        .sort();
+        .map(function(f){ return f.name; });
 
-      skel.remove();
+      if(!files.length){ note('No games found in the repo.'); return; }
 
-      if(!games.length){
-        note('No games found in the repo.');
-        return;
-      }
-      for(var i=0;i<games.length;i++) makeCard(games[i]);
-      note('Loaded ' + games.length + ' game' + (games.length===1?'':'s'));
+      var infos = await Promise.all(files.map(loadInfo));
+      games = files.map(function(file, i){
+        var info = infos[i] || {};
+        var fallback = baseName(file).replace(/[-_]+/g, ' ').replace(/\b\w/g, function(c){ return c.toUpperCase(); });
+        var tags = info.tags || (info.category ? [info.category] : []);
+        if(!Array.isArray(tags)) tags = [String(tags)];
+        var g = {
+          file: file,
+          name: info.name || fallback,
+          description: info.description || '',
+          image: info.image || '',
+          tags: tags.map(function(t){ return String(t).toLowerCase(); })
+        };
+        makeCard(g);
+        return g;
+      });
+
+      note('');
+      buildFilters();
+      render();
     } catch(e){
-      skel.textContent = 'Could not read repo: ' + e.message;
+      note('Could not read repo: ' + e.message);
     }
   })();
 </script>
