@@ -1,193 +1,647 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Dodge the Falling Blocks</title>
-  <style>
-    :root { --bg: #0b1020; --fg: #fff; }
-    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font-family: sans-serif; }
-    canvas { display: block; margin: 0 auto; background: #111; border: 1px solid #333; }
-    #ui { text-align: center; margin: 8px 0 20px; }
-    button { padding: 8px 12px; font-size: 14px; cursor: pointer; }
-    #hint { font-size: 12px; color: #aaa; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>i372847 · games</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #1f2022;
+    --nav: #18191a;
+    --panel: #272829;
+    --border: #3a3b3d;
+    --text: #d9dadc;
+    --muted: #8f9194;
+    --btn: #3a3b3d;
+    --btn-hover: #4a4b4e;
+    --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    min-height: 100vh; display: flex; flex-direction: column;
+    font-family: var(--font); font-size: 15px; line-height: 1.55;
+    color: var(--text); background: var(--bg);
+  }
+  a { color: inherit; }
+  button { font: inherit; color: inherit; }
+
+  /* nav */
+  .nav {
+    display: flex; align-items: center; gap: 24px; flex-wrap: wrap;
+    padding: 0 24px; min-height: 52px;
+    background: var(--nav); border-bottom: 1px solid var(--border);
+  }
+  .brand { font-family: var(--mono); font-size: 14px; color: var(--text); }
+  .brand span { color: var(--muted); }
+  .tabs { display: flex; gap: 4px; }
+  .tab {
+    background: none; border: 0; cursor: pointer;
+    padding: 15px 12px; color: var(--muted);
+    border-bottom: 2px solid transparent; margin-bottom: -1px;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--text); border-bottom-color: var(--text); }
+  .nav-right { margin-left: auto; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+
+  main { flex: 1; display: flex; flex-direction: column; }
+  .page { display: none; flex: 1; }
+  .page.active { display: flex; }
+
+  /* launch page: text left, games list right, centred vertically */
+  .split {
+    flex: 1; width: 100%; max-width: 1040px; margin: 0 auto; padding: 40px 24px;
+    display: flex; flex-direction: column; justify-content: flex-start;
+  }
+  h1 { margin: 0 0 12px; font-size: 28px; font-weight: 600; letter-spacing: -.01em; }
+  .lede { margin: 0 0 24px; color: var(--muted); max-width: 440px; }
+  .label { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+  .seg button {
+    background: none; border: 0; border-right: 1px solid var(--border);
+    padding: 8px 14px; cursor: pointer; font-family: var(--mono); font-size: 13px; color: var(--muted);
+  }
+  .seg button:last-child { border-right: 0; }
+  .seg button:hover { color: var(--text); }
+  .seg button.on { background: var(--btn); color: var(--text); }
+
+  .btn {
+    background: var(--btn); border: 1px solid var(--border); border-radius: 4px;
+    padding: 8px 16px; cursor: pointer;
+  }
+  .btn:hover:not(:disabled) { background: var(--btn-hover); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .menu-btn { margin-top: 20px; }
+  #status { margin-top: 16px; min-height: 1.4em; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+
+  /* games list */
+  .games h2 { margin: 0 0 12px; font-size: 18px; font-weight: 600; }
+  .games-list { border-left: 1px solid var(--border); padding-left: 20px; display: grid; gap: 10px; }
+  .game-row { display: flex; align-items: center; gap: 14px; }
+  .game-btn {
+    min-width: 120px; min-height: 36px; text-align: left;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 4px;
+    padding: 6px 12px; cursor: pointer; font-family: var(--mono); font-size: 13px;
+  }
+  .game-btn:hover { background: var(--btn); }
+  .game-desc { color: var(--muted); font-size: 14px; }
+
+
+  /* chat */
+  #page-chat { flex-direction: column; align-items: center; padding: 20px 16px; }
+  .chatbox { width: 100%; max-width: 760px; display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  .chat-top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+  .chat-top .grow { flex: 1; }
+  #chat-rooms { display: flex; gap: 6px; }
+  #chat-rooms .btn.on { background: var(--btn-hover); border-color: var(--muted); }
+  #chat-online { color: var(--muted); font-size: 13px; font-family: var(--mono); }
+  #chat-log { flex: 1; min-height: 320px; max-height: calc(100vh - 260px); overflow-y: auto; background: var(--panel); border: 1px solid var(--border); border-radius: 4px; padding: 10px 12px; }
+  .cm { padding: 2px 0; word-break: break-word; font-size: 14px; }
+  .cm .t { color: var(--muted); font-family: var(--mono); font-size: 11px; margin-right: 6px; }
+  .cm .n { font-weight: 600; margin-right: 6px; }
+  .cm .n.adm { color: #c9a24b; }
+  .cm .x { display: none; margin-left: 8px; font-size: 11px; color: var(--muted); cursor: pointer; border: 0; background: none; padding: 0 3px; }
+  body.is-admin .cm:hover .x { display: inline; }
+  .cm.sys { color: var(--muted); font-style: italic; }
+  .cm.err { color: #c98a8a; }
+  .chat-send { display: flex; gap: 8px; margin-top: 10px; }
+  .chat-send .field { flex: 1; }
+  #chat-status { color: var(--muted); font-size: 12px; margin-top: 6px; min-height: 16px; }
+
+  /* content pages */
+  .content { width: 100%; max-width: 960px; margin: 0 auto; padding: 48px 24px; }
+  .content h2 { margin: 0 0 12px; font-size: 24px; font-weight: 600; }
+  .content p { color: var(--muted); max-width: 680px; }
+  .content code { font-family: var(--mono); font-size: 13px; color: var(--text); background: var(--panel); padding: 1px 5px; border-radius: 3px; }
+  .info { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 24px; }
+  .info div { background: var(--panel); border: 1px solid var(--border); border-radius: 4px; padding: 16px; }
+  .info h4 { margin: 0 0 6px; font-size: 14px; font-family: var(--mono); font-weight: 600; }
+  .info p { margin: 0; font-size: 13px; }
+
+  /* cloud browser */
+  .controls { display: flex; gap: 8px; margin-top: 20px; flex-wrap: wrap; }
+  .field {
+    flex: 1; min-width: 260px; background: var(--panel); border: 1px solid var(--border);
+    color: var(--text); padding: 8px 12px; border-radius: 4px; font: inherit; outline: none;
+  }
+  .field:focus { border-color: var(--muted); }
+  .stop { display: none; }
+  .presets { display: flex; gap: 6px; margin-top: 12px; flex-wrap: wrap; }
+  .chip {
+    background: none; border: 1px solid var(--border); color: var(--muted);
+    border-radius: 4px; padding: 3px 10px; font-size: 13px; cursor: pointer;
+  }
+  .chip:hover { color: var(--text); border-color: var(--muted); }
+  #hb-status { margin-top: 14px; min-height: 1.4em; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  #hb-frame-wrap { margin-top: 14px; display: none; background: #000; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+  #hb-frame { width: 100%; height: 78vh; border: 0; display: block; }
+
+  #hb-log { margin: 10px 0 0; padding: 10px 12px; max-height: 260px; overflow: auto; background: var(--panel); border: 1px solid var(--border); border-radius: 4px; font-family: var(--mono); font-size: 12px; color: var(--muted); white-space: pre-wrap; word-break: break-all; }
+  #hb-status.err { color: #d98080; }
+  footer { padding: 18px 24px; text-align: center; font-family: var(--mono); font-size: 12px; color: var(--muted); border-top: 1px solid var(--border); }
+</style>
 </head>
 <body>
-  <canvas id="gameCanvas" width="800" height="600" aria-label="Dodge the Falling Blocks game"></canvas>
-  <div id="ui">
-    <span>Score: <span id="score">0</span></span>
-    <span style="margin-left:20px;">Best: <span id="best">0</span></span>
-    <div style="margin-top:8px;">
-      <button id="startBtn">Start</button>
-    </div>
-    <div id="hint" style="margin-top:6px;">Use Left/Right arrows or A/D to move. Blocks fall from the top. Don’t get hit!</div>
+
+<nav class="nav">
+  <div class="brand">i372847<span> / games</span></div>
+  <div class="tabs" role="tablist">
+    <button class="tab active" data-page="home">Launch</button>
+    <button class="tab" data-page="browser">Browser</button>
+    <button class="tab" data-page="chat">Chat</button>
+    <button class="tab" data-page="how">How it works</button>
+    <button class="tab" data-page="about">About</button>
   </div>
+  <div class="nav-right">v1.1</div>
+</nav>
 
-  <script>
-    const canvas = document.getElementById('gameCanvas');
-    const ctx = canvas.getContext('2d');
+<main>
+  <!-- LAUNCH -->
+  <section class="page active" id="page-home">
+    <div class="split">
+      <div>
+        <h1>Game menu</h1>
+        <p class="lede">Opens the games page in a separate context. Pick a method, then open the menu or a game from the list.</p>
 
-    // Player
-    const player = {
-      x: canvas.width / 2 - 20,
-      y: canvas.height - 40,
-      w: 40,
-      h: 10,
-      speed: 420 // px per second
+        <div class="label">Method</div>
+        <div class="seg" id="modes">
+          <button data-mode="about" class="on">about:blank</button>
+          <button data-mode="data">data:</button>
+          <button data-mode="blob">blob:</button>
+          <button data-mode="blank">blank</button>
+        </div>
+        <div><button class="btn menu-btn" id="open-menu">Open menu</button></div>
+        <div id="status"></div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- BROWSER -->
+  <section class="page" id="page-browser">
+    <div class="content" style="max-width:1200px">
+      <h2>Browser</h2>
+      <p>Opens a Chromium browser running on a remote server, streamed into this page. Enter a URL and click Launch. Sessions last about 30 minutes and use some Hyperbeam credit each time.</p>
+
+      <div class="controls">
+        <input id="hb-url" class="field" type="text" value="https://discord.com/app" placeholder="https://...">
+        <button id="cb-open" class="btn" title="Streams over a normal connection. Works on most networks.">Launch (recommended)</button>
+        <button id="hb-start" class="btn">Launch video version</button>
+        <button id="hb-start-blank" class="btn" title="Open in a new about:blank tab">Open in about:blank</button>
+        <button id="hb-direct" class="btn stop">Open in tab</button>
+        <button id="hb-stop" class="btn stop">End session</button>
+        <button id="hb-debug" class="btn" title="Show the connection log">Debug</button>
+      </div>
+
+      <div class="presets">
+        <button class="chip hb-preset" data-url="https://discord.com/app">discord</button>
+        <button class="chip hb-preset" data-url="https://web.telegram.org">telegram</button>
+        <button class="chip hb-preset" data-url="https://www.youtube.com">youtube</button>
+        <button class="chip hb-preset" data-url="https://www.google.com">google</button>
+      </div>
+
+      <div id="hb-status"></div>
+      <div id="hb-logbox" hidden>
+        <div class="controls" style="margin-top:10px">
+          <button id="hb-copylog" class="btn">Copy log</button>
+          <button id="hb-clearlog" class="btn">Clear log</button>
+        </div>
+        <pre id="hb-log"></pre>
+      </div>
+
+      <div id="hb-frame-wrap">
+        <iframe id="hb-frame" allow="autoplay; clipboard-read; clipboard-write; encrypted-media; fullscreen; microphone; camera"></iframe>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHAT -->
+  <section class="page" id="page-chat">
+    <div class="chatbox">
+      <div class="chat-top">
+        <div id="chat-rooms"></div>
+        <span class="grow"></span>
+        <input id="chat-name" class="field" style="width:150px" maxlength="20" placeholder="Nickname" autocomplete="off">
+        <span id="chat-online"></span>
+      </div>
+      <div id="chat-log" aria-live="polite"></div>
+      <form class="chat-send" id="chat-form">
+        <input id="chat-input" class="field" maxlength="300" placeholder="Say something" autocomplete="off">
+        <button class="btn" type="submit">Send</button>
+      </form>
+      <div id="chat-status"></div>
+    </div>
+  </section>
+
+  <!-- HOW -->
+  <section class="page" id="page-how">
+    <div class="content">
+      <h2>How it works</h2>
+      <p>The page fetches the game HTML and hands it to a new tab in one of three ways. The address bar shows <code>about:blank</code>, a <code>data:</code> URI or a <code>blob:</code> URL instead of the source host, so URL-based filters can't match on it.</p>
+      <div class="info">
+        <div><h4>about:blank</h4><p>Opens a blank tab and uses <code>document.write()</code> to inject the HTML.</p></div>
+        <div><h4>data:</h4><p>Encodes the whole page as a <code>data:text/html</code> URL. Some browsers restrict this at the top level.</p></div>
+        <div><h4>blob:</h4><p>Wraps the HTML in a Blob and opens its object URL. Works in most modern browsers.</p></div>
+        <div><h4>Add a game</h4><p>Add an entry to the <code>GAMES</code> list in this file with a name, description and file URL.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ABOUT -->
+  <section class="page" id="page-about">
+    <div class="content">
+      <h2>About</h2>
+      <p>A self-hosted directory of standalone HTML games. Each game is a single self-contained file with no trackers or accounts. Files live in a public GitHub repo and are served through GitHub Pages.</p>
+      <p>Source: <a href="https://github.com/uiygdfbbbbdbbd/i372847" target="_blank" rel="noopener">github.com/uiygdfbbbbdbbd/i372847</a></p>
+    </div>
+  </section>
+</main>
+
+<footer>uiygdfbbbbdbbd / i372847</footer>
+
+<script>
+  // ── Config ──
+  var SITE      = 'https://uiygdfbbbbdbbd.github.io/i372847/';
+  var MENU_URL  = SITE + 'games.html';
+  var HB_BROKER = 'https://raspy-sun-300f.darkgamercolingrummons.workers.dev';
+
+  function esc(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c];
+    });
+  }
+
+  // ── Tabs
+  var tabs = document.querySelectorAll('.tab');
+  var pages = document.querySelectorAll('.page');
+  tabs.forEach(function(t){
+    t.onclick = function(){
+      tabs.forEach(function(x){ x.classList.remove('active'); });
+      pages.forEach(function(x){ x.classList.remove('active'); });
+      t.classList.add('active');
+      document.getElementById('page-' + t.dataset.page).classList.add('active');
     };
+  });
 
-    // State
-    const blocks = [];
-    let spawnAccumulator = 0;
-    const spawnInterval = 0.75; // seconds between spawns
-    let lastTime = 0;
-    let score = 0;
-    let best = parseInt(localStorage.getItem('dodgeBest') || '0', 10);
-    let gameOver = false;
-    let running = false;
-    let started = false;
+  // ── Method selector
+  var mode = 'about';
+  document.querySelectorAll('#modes button').forEach(function(b){
+    b.onclick = function(){
+      mode = b.dataset.mode;
+      document.querySelectorAll('#modes button').forEach(function(x){ x.classList.toggle('on', x === b); });
+    };
+  });
 
-    // Input
-    const keys = {};
-    window.addEventListener('keydown', (e) => { keys[e.key] = true; if (e.key === ' ' && !running) { e.preventDefault(); startGame(); } });
-    window.addEventListener('keyup', (e) => { keys[e.key] = false; });
+  document.getElementById('open-menu').onclick = function(){ launch(MENU_URL); };
 
-    // UI
-    const scoreEl = document.getElementById('score');
-    const bestEl = document.getElementById('best');
-    const startBtn = document.getElementById('startBtn');
-    startBtn.addEventListener('click', () => { startGame(); });
+  // ── Launch logic
+  var statusEl = document.getElementById('status');
+  function note(m){ statusEl.textContent = m; }
 
-    // Helpers
-    function rectsOverlap(x1,y1,w1,h1,x2,y2,w2,h2) {
-      return x1 < x2 + w2 && x1 + w1 > x2 && y1 < y2 + h2 && y1 + h1 > y2;
-    }
+  async function fetchPage(url){
+    var r = await fetch(url, { cache: 'no-store' });
+    if(!r.ok) throw new Error('HTTP ' + r.status);
+    return await r.text();
+  }
 
-    function resetGame() {
-      blocks.length = 0;
-      score = 0;
-      player.x = canvas.width / 2 - player.w / 2;
-      gameOver = false;
-      running = false;
-      lastTime = performance.now();
-      scoreEl.textContent = score;
-      // Do not reset best here
-    }
-
-    function startGame() {
-      resetGame();
-      started = true;
-      running = true;
-      lastTime = performance.now();
-      requestAnimationFrame(loop);
-    }
-
-    // Game loop
-    function update(dt) {
-      if (!running) return;
-
-      // Move player (keyboard)
-      let move = 0;
-      if (keys['ArrowLeft'] || keys['a'] || keys['A']) move -= 1;
-      if (keys['ArrowRight'] || keys['d'] || keys['D']) move += 1;
-      player.x += move * player.speed * dt;
-
-      // Clamp
-      player.x = Math.max(0, Math.min(canvas.width - player.w, player.x));
-
-      // Spawn blocks
-      spawnAccumulator += dt;
-      if (spawnAccumulator >= spawnInterval) {
-        spawnAccumulator = 0;
-        const w = 20 + Math.random() * 60; // width
-        const h = 16;
-        const x = Math.random() * (canvas.width - w);
-        const spd = 120 + Math.random() * 260; // speed
-        blocks.push({ x, y: -h, w, h, speed: spd });
+  async function launch(url){
+    if(mode === 'blank'){
+      var bw = window.open('about:blank', '_blank');
+      if(!bw){ note('Popup blocked. Allow popups for this site.'); return; }
+      bw.document.write('<p style="font:14px system-ui;color:#888;padding:20px">Loading...</p>');
+      try {
+        var bh = await fetchPage(SITE + 'browser2.html');
+        bw.document.open(); bw.document.write(bh); bw.document.close();
+        note('Opened in about:blank');
+      } catch(e){
+        bw.document.body.textContent = 'Failed: ' + e.message;
+        note('Failed: ' + e.message);
       }
-
-      // Update blocks
-      for (let i = blocks.length - 1; i >= 0; i--) {
-        const b = blocks[i];
-        b.y += b.speed * dt;
-
-        // Collision with player
-        if (rectsOverlap(player.x, player.y, player.w, player.h, b.x, b.y, b.w, b.h)) {
-          gameOver = true;
-          running = false;
-        }
-
-        // Passed bottom -> score and remove
-        if (b.y > canvas.height) {
-          blocks.splice(i, 1);
-          score++;
-          scoreEl.textContent = score;
-          if (score > best) {
-            best = score;
-            bestEl.textContent = best;
-            localStorage.setItem('dodgeBest', best);
-          }
-        }
-      }
+      return;
     }
-
-    function draw() {
-      // Clear
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      // Background grid (optional nice touch)
-      ctx.fillStyle = '#111';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      // Player
-      ctx.fillStyle = '#0f0';
-      ctx.fillRect(player.x, player.y, player.w, player.h);
-
-      // Blocks
-      ctx.fillStyle = '#f44';
-      for (const b of blocks) {
-        ctx.fillRect(b.x, b.y, b.w, b.h);
+    if(mode === 'about'){
+      var w = window.open('about:blank', '_blank');
+      if(!w){ note('Popup blocked. Allow popups for this site.'); return; }
+      w.document.write('<p style="font:14px system-ui;color:#888;padding:20px">Loading...</p>');
+      try {
+        var html = await fetchPage(url);
+        w.document.open(); w.document.write(html); w.document.close();
+        note('Opened in about:blank');
+      } catch(e){
+        w.document.body.textContent = 'Failed: ' + e.message;
+        note('Failed: ' + e.message);
       }
-
-      // Overlays
-      if (gameOver) {
-        ctx.fillStyle = 'rgba(0,0,0,0.5)';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = '#fff';
-        ctx.font = '28px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('Game Over', canvas.width / 2, canvas.height / 2 - 10);
-        ctx.font = '16px sans-serif';
-        ctx.fillText('Score: ' + score + '   Best: ' + best, canvas.width / 2, canvas.height / 2 + 16);
-        ctx.fillText('Press Start or Space to play again', canvas.width / 2, canvas.height / 2 + 40);
-      }
-
-      // Start screen hint if not started
-      if (!started) {
-        ctx.fillStyle = 'rgba(0,0,0,0.4)';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = '#fff';
-        ctx.font = '20px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('Dodge the Falling Blocks', canvas.width / 2, canvas.height / 2 - 20);
-        ctx.font = '14px sans-serif';
-        ctx.fillText('Move with Left/Right or A/D. Press Start to begin.', canvas.width / 2, canvas.height / 2 + 6);
-      }
+      return;
     }
+    try {
+      var h = await fetchPage(url);
+      if(mode === 'data'){
+        window.open('data:text/html;charset=utf-8,' + encodeURIComponent(h), '_blank');
+        note('Opened as data:');
+      } else {
+        var blobUrl = URL.createObjectURL(new Blob([h], { type: 'text/html' }));
+        window.open(blobUrl, '_blank');
+        setTimeout(function(){ URL.revokeObjectURL(blobUrl); }, 60000);
+        note('Opened as blob:');
+      }
+    } catch(e){ note('Failed: ' + e.message); }
+  }
 
-    function loop(now) {
-      const dt = Math.min(0.033, (now - lastTime) / 1000); // clamp dt to avoid big jumps
-      lastTime = now;
+  // ── Hyperbeam cloud browser
+  var hbStatus = document.getElementById('hb-status');
+  var hbFrame  = document.getElementById('hb-frame');
+  var hbWrap   = document.getElementById('hb-frame-wrap');
+  var hbStart  = document.getElementById('hb-start');
+  var hbStop   = document.getElementById('hb-stop');
+  var hbDirect = document.getElementById('hb-direct');
+  var hbInput  = document.getElementById('hb-url');
+  var hbLogEl  = document.getElementById('hb-log');
+  var hbLogBox = document.getElementById('hb-logbox');
+  var hbDirectUrl = '';
+  var hbSessions = {};   // session_id -> { keyIndex, ended }
 
-      update(dt);
-      draw();
+  function hbNote(m, isErr){ hbStatus.textContent = m; hbStatus.className = isErr ? 'err' : ''; }
 
-      if (started) requestAnimationFrame(loop);
+  // ── Debug log
+  var hbLines = [];
+  function hbLog(m){
+    var t = new Date().toTimeString().slice(0, 8);
+    hbLines.push(t + '  ' + m);
+    if(hbLines.length > 300) hbLines.shift();
+    hbLogEl.textContent = hbLines.join('\n');
+    hbLogEl.scrollTop = hbLogEl.scrollHeight;
+  }
+  document.getElementById('hb-debug').onclick = function(){ hbLogBox.hidden = !hbLogBox.hidden; };
+  document.getElementById('hb-clearlog').onclick = function(){ hbLines = []; hbLogEl.textContent = ''; };
+  document.getElementById('hb-copylog').onclick = function(){
+    try { navigator.clipboard.writeText(hbLogEl.textContent); hbNote('Log copied.'); } catch(e){ hbNote('Could not copy the log.', true); }
+  };
+  function hbFail(where, e){
+    var msg = where + ': ' + (e && e.message ? e.message : e);
+    hbLog('ERROR ' + msg);
+    hbNote(msg + '  (open Debug for details)', true);
+  }
+  hbLog('page loaded · online=' + navigator.onLine + ' · WebRTC=' + (typeof RTCPeerConnection !== 'undefined') +
+        ' · secure=' + window.isSecureContext + ' · ' + navigator.userAgent);
+  window.addEventListener('online',  function(){ hbLog('network came online'); });
+  window.addEventListener('offline', function(){ hbLog('network went offline'); });
+
+  // ── Broker calls
+  async function hbCreateSession(startUrl){
+    hbLog('asking the broker for a session · start=' + startUrl);
+    var t0 = Date.now();
+    var r = await fetch(HB_BROKER, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ start_url: startUrl })
+    });
+    var text = await r.text();
+    var keyIdx = r.headers.get('X-HB-Key-Index');
+    hbLog('broker replied HTTP ' + r.status + ' in ' + (Date.now() - t0) + ' ms' +
+          (keyIdx != null ? ' · key #' + keyIdx : '') +
+          (r.headers.get('X-HB-Failover') ? ' · ALL KEYS FAILED' : ''));
+    if(!r.ok){
+      var hint = r.status === 402 ? ' (out of credit?)' : r.status === 401 || r.status === 403 ? ' (key rejected?)' :
+                 r.status === 429 ? ' (rate limited, wait a minute)' : r.status >= 500 ? ' (broker or Hyperbeam error)' : '';
+      throw new Error('broker HTTP ' + r.status + hint + ' · ' + text.slice(0, 160));
     }
+    var data;
+    try { data = JSON.parse(text); }
+    catch(e){ throw new Error('bad JSON from broker: ' + text.slice(0, 120)); }
+    if(!data.embed_url) throw new Error('broker reply has no embed_url: ' + text.slice(0, 160));
+    var id = data.session_id || data.id || '';
+    if(id) hbSessions[id] = { keyIndex: keyIdx, ended: false };
+    data.session_id = id;
+    hbLog('session ' + (id ? id.slice(0, 8) : '(no id)') + ' · stream host ' + new URL(data.embed_url).host);
+    return data;
+  }
 
-    // Initialize UI
-    resetGame();
-  </script>
+  // Tell the broker to stop a session. Safe to call more than once.
+  function hbEnd(id, viaBeacon){
+    var rec = hbSessions[id];
+    if(!id || !rec || rec.ended) return;
+    rec.ended = true;
+    var body = JSON.stringify({ action: 'end', session_id: id, key_index: rec.keyIndex });
+    hbLog('ending session ' + id.slice(0, 8));
+    try {
+      if(viaBeacon && navigator.sendBeacon){ navigator.sendBeacon(HB_BROKER, body); return; }
+      fetch(HB_BROKER, { method: 'POST', body: body, keepalive: true })
+        .then(function(r){ hbLog('end request HTTP ' + r.status); })
+        .catch(function(e){ hbLog('end request failed: ' + e.message); });
+    } catch(e){ hbLog('end request error: ' + e.message); }
+  }
+  function hbEndAll(viaBeacon){ Object.keys(hbSessions).forEach(function(id){ hbEnd(id, viaBeacon); }); }
+
+  // Closing or leaving this page stops everything it started
+  window.addEventListener('pagehide', function(){ hbEndAll(true); });
+
+  function normalizeTarget(){
+    var t = (hbInput.value || 'https://www.google.com').trim();
+    if(!/^https?:\/\//i.test(t)) t = 'https://' + t;
+    return t;
+  }
+
+  hbDirect.onclick = function(){ if(hbDirectUrl) window.open(hbDirectUrl, '_blank'); };
+
+  // A blank frame usually means the network blocks the stream host, or the frame never finished loading.
+  async function hbWatch(embedUrl, frame){
+    var loaded = false;
+    frame.addEventListener('load', function(){ loaded = true; hbLog('frame finished loading'); }, { once: true });
+    var host = new URL(embedUrl).host;
+    var t0 = Date.now();
+    try {
+      await fetch(embedUrl, { mode: 'no-cors', cache: 'no-store' });
+      hbLog('reached ' + host + ' in ' + (Date.now() - t0) + ' ms');
+    } catch(e){
+      hbLog('CANNOT REACH ' + host + ' · ' + e.message);
+      hbNote('This network is blocking the stream host (' + host + '). It will stay blank here. Try another network or a hotspot.', true);
+      return;
+    }
+    setTimeout(function(){
+      if(!loaded){
+        hbLog('frame has not loaded after 20 s');
+        hbNote('Still blank after 20 seconds. Try "Open in tab" or "Launch new". Some networks block the live video connection even when the page loads.', true);
+      }
+    }, 20000);
+  }
+
+  hbStart.onclick = async function(){
+    hbStart.disabled = true;
+    if(hbStop.dataset.sid) hbEnd(hbStop.dataset.sid, false);   // replacing a running session
+    hbNote('Starting session, this takes 5-15 seconds...');
+    try {
+      var s = await hbCreateSession(normalizeTarget());
+      hbFrame.src = s.embed_url;
+      hbDirectUrl = s.embed_url;
+      hbDirect.style.display = 'inline-block';
+      hbWrap.style.display = 'block';
+      hbStop.style.display = 'inline-block';
+      hbStart.textContent = 'Launch new video session';
+      hbStop.dataset.sid = s.session_id;
+      hbNote('Live · session ' + (s.session_id || '').slice(0,8) + ' · about 30 min');
+      hbWatch(s.embed_url, hbFrame);
+    } catch(e){
+      hbFail('Could not start', e);
+    } finally {
+      hbStart.disabled = false;
+    }
+  };
+
+  // The tab is opened inside the click so popup blockers allow it
+  var hbStartBlank = document.getElementById('hb-start-blank');
+  hbStartBlank.onclick = async function(){
+    var w = window.open('about:blank', '_blank');
+    if(!w){ hbLog('popup blocked'); hbNote('Popup blocked. Allow popups for this site.', true); return; }
+    w.document.write(
+      '<title>Loading</title>' +
+      '<style>html,body{margin:0;height:100%;background:#1f2022;color:#8f9194;' +
+        'font:14px system-ui;display:grid;place-items:center;text-align:center}</style>' +
+      '<div>Starting browser...<br><small>5-15 sec</small></div>'
+    );
+    hbStartBlank.disabled = true;
+    hbNote('Opening in about:blank, starting session...');
+    try {
+      var s = await hbCreateSession(normalizeTarget());
+      var sid = s.session_id;
+      w.document.open();
+      w.document.write(
+        '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Browser</title>' +
+        '<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}' +
+        'iframe{width:100%;height:100%;border:0;display:block}' +
+        'a{position:fixed;right:8px;bottom:8px;font:12px system-ui;color:#8f9194;background:#1f2022;padding:4px 8px;border-radius:4px;text-decoration:none;opacity:.7}</style></head><body>' +
+        '<iframe src="' + esc(s.embed_url) + '" ' +
+        'allow="autoplay; clipboard-read; clipboard-write; encrypted-media; fullscreen; microphone; camera">' +
+        '</iframe><a href="' + esc(s.embed_url) + '" target="_blank" rel="noopener">Not loading? Open directly</a></body></html>'
+      );
+      w.document.close();
+      hbNote('Opened in about:blank · session ' + (sid || '').slice(0,8));
+
+      // Stop the session when that tab closes. Its own pagehide covers most cases;
+      // this check on the opener covers the rest.
+      try { w.addEventListener('pagehide', function(){ hbEnd(sid, true); }); } catch(_){}
+      var poll = setInterval(function(){
+        if(w.closed){ clearInterval(poll); hbLog('about:blank tab closed'); hbEnd(sid, false); hbNote('Tab closed, session ended.'); }
+      }, 2000);
+
+      try { await fetch(s.embed_url, { mode: 'no-cors', cache: 'no-store' }); hbLog('reached ' + new URL(s.embed_url).host); }
+      catch(e){
+        hbLog('CANNOT REACH ' + new URL(s.embed_url).host + ' · ' + e.message);
+        hbNote('This network is blocking the stream host (' + new URL(s.embed_url).host + '). It will stay blank here.', true);
+      }
+    } catch(e){
+      hbFail('Could not start', e);
+      try {
+        w.document.open();
+        w.document.write('<pre style="color:#d98080;padding:20px;font:14px system-ui;white-space:pre-wrap">Failed: ' + esc(e.message) + '</pre>');
+        w.document.close();
+      } catch(_){}
+    } finally {
+      hbStartBlank.disabled = false;
+    }
+  };
+
+  hbStop.onclick = function(){
+    if(hbStop.dataset.sid) hbEnd(hbStop.dataset.sid, false);
+    hbFrame.src = 'about:blank';
+    hbWrap.style.display = 'none';
+    hbStop.style.display = 'none';
+    hbDirect.style.display = 'none';
+    hbStart.textContent = 'Launch video version';
+    hbNote('Session ended');
+  };
+
+  document.querySelectorAll('.hb-preset').forEach(function(b){
+    b.onclick = function(){ hbInput.value = b.dataset.url; };
+  });
+
+/* Cloud browser 2: streams over WebSocket (no WebRTC). Set CB_URL after deploying the cloudbrowser Worker. */
+var CB_URL='https://cloudbrowser.darkgamercolingrummons.workers.dev/';
+(function(){
+  var b=document.getElementById('cb-open'); if(!b)return;
+  b.addEventListener('click',function(){
+    var w=window.open('about:blank','_blank');
+    if(!w){window.open(CB_URL,'_blank');return}
+    w.document.open();
+    w.document.write('<!doctype html><title>Docs</title><body style="margin:0;background:#1c1c1e"><iframe src="'+CB_URL+'" style="border:0;width:100vw;height:100vh" allow="clipboard-read; clipboard-write; fullscreen"></iframe>');
+    w.document.close();
+  });
+})();
+
+/* Chat. Set CHAT_URL after deploying the gamechat Worker (wss:// address). */
+var CHAT_URL='wss://gamechat.darkgamercolingrummons.workers.dev';
+(function(){
+  var ROOMS=['general','games','help'];
+  var logEl=document.getElementById('chat-log'),form=document.getElementById('chat-form'),input=document.getElementById('chat-input'),
+      nameEl=document.getElementById('chat-name'),onlineEl=document.getElementById('chat-online'),statusEl=document.getElementById('chat-status'),roomsEl=document.getElementById('chat-rooms');
+  var ws=null,room='general',tries=0,timer=0,pingT=0,started=false,isAdmin=false,fatal=false;
+  try{ nameEl.value=localStorage.getItem('chatname')||''; room=localStorage.getItem('chatroom')||'general'; }catch(e){}
+  if(ROOMS.indexOf(room)<0)room='general';
+  function status(t){statusEl.textContent=t||''}
+  function add(cls,html){var d=document.createElement('div');d.className='cm '+(cls||'');logEl.appendChild(d);return d}
+  function stick(){logEl.scrollTop=logEl.scrollHeight}
+  function fmt(ts){var d=new Date(ts);return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
+  function addMsg(m,quiet){
+    var d=add('');d.dataset.id=m.id;
+    var t=document.createElement('span');t.className='t';t.textContent=fmt(m.ts);
+    var n=document.createElement('span');n.className='n'+(m.admin?' adm':'');n.textContent=m.name+(m.admin?' (mod)':'');
+    var x=document.createElement('span');x.textContent=m.text;
+    d.appendChild(t);d.appendChild(n);d.appendChild(x);
+    var del=document.createElement('button');del.className='x';del.textContent='delete';del.onclick=function(){send({t:'del',id:m.id})};
+    var ban=document.createElement('button');ban.className='x';ban.textContent='ban';ban.onclick=function(){if(confirm('Ban '+m.name+' and remove their messages?'))send({t:'ban',id:m.id})};
+    d.appendChild(del);d.appendChild(ban);
+    if(!quiet)stick();
+  }
+  function send(o){if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))}
+  function setRooms(){
+    roomsEl.innerHTML='';
+    ROOMS.forEach(function(r){var b=document.createElement('button');b.className='btn'+(r===room?' on':'');b.textContent='#'+r;b.type='button';
+      b.onclick=function(){if(r===room)return;room=r;try{localStorage.setItem('chatroom',r)}catch(e){}setRooms();connect(true)};roomsEl.appendChild(b)});
+  }
+  function connect(fresh){
+    clearTimeout(timer);clearInterval(pingT);fatal=false;
+    if(ws){try{ws.onclose=null;ws.close()}catch(e){}}
+    if(fresh){logEl.innerHTML='';tries=0;}
+    status('Connecting...');
+    var url=CHAT_URL+'/ws?room='+encodeURIComponent(room)+'&name='+encodeURIComponent(nameEl.value.trim());
+    try{ws=new WebSocket(url)}catch(e){status('Could not connect: '+e.message);return}
+    ws.onopen=function(){tries=0;pingT=setInterval(function(){send({t:'ping'})},25000)};
+    ws.onmessage=function(ev){
+      var m;try{m=JSON.parse(ev.data)}catch(e){return}
+      if(m.t==='hello'){logEl.innerHTML='';m.msgs.forEach(function(x){addMsg(x,true)});stick();onlineEl.textContent=m.online+' online';status('You are '+m.you);isAdmin=false;document.body.classList.remove('is-admin');
+        try{localStorage.setItem('chatname',nameEl.value.trim())}catch(e){}}
+      else if(m.t==='msg')addMsg(m.m);
+      else if(m.t==='online')onlineEl.textContent=m.n+' online';
+      else if(m.t==='del'){m.ids.forEach(function(id){var e=logEl.querySelector('[data-id="'+id+'"]');if(e)e.remove()})}
+      else if(m.t==='clear')logEl.innerHTML='';
+      else if(m.t==='admin'){isAdmin=!!m.on;document.body.classList.toggle('is-admin',isAdmin);var d=add('sys');d.textContent='Moderator mode on. Hover a message to delete or ban.';stick()}
+      else if(m.t==='sys'){var s=add('sys');s.textContent=m.msg;stick()}
+      else if(m.t==='err'){var e2=add('err');e2.textContent=m.msg;stick();if(m.fatal)fatal=true}
+    };
+    ws.onclose=function(){
+      clearInterval(pingT);onlineEl.textContent='';
+      if(fatal){status('Disconnected.');return}
+      tries++;var wait=Math.min(15000,1000*tries);status('Disconnected. Retrying in '+Math.round(wait/1000)+'s...');
+      timer=setTimeout(function(){connect(false)},wait);
+    };
+  }
+  form.addEventListener('submit',function(e){
+    e.preventDefault();var v=input.value.trim();if(!v)return;
+    if(/^\/admin\s+/i.test(v)){send({t:'auth',key:v.replace(/^\/admin\s+/i,'')});input.value='';return}
+    if(v==='/clear'&&isAdmin){send({t:'clear'});input.value='';return}
+    if(v==='/clearbans'&&isAdmin){send({t:'clearbans'});input.value='';return}
+    send({t:'msg',text:v});input.value='';
+  });
+  nameEl.addEventListener('change',function(){if(started)connect(true)});
+  setRooms();
+  // connect the first time the Chat tab is opened
+  document.querySelectorAll('.tab').forEach(function(t){
+    if(t.dataset.page==='chat')t.addEventListener('click',function(){if(!started){started=true;connect(true)}else if(!ws||ws.readyState>1){connect(false)}});
+  });
+  window.addEventListener('pagehide',function(){try{if(ws){ws.onclose=null;ws.close()}}catch(e){}});
+})();
+</script>
 </body>
 </html>
