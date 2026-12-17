@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dodge the Falling Blocks</title>
+  <style>
+    :root { --bg: #0b1020; --fg: #fff; }
+    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font-family: sans-serif; }
+    canvas { display: block; margin: 0 auto; background: #111; border: 1px solid #333; }
+    #ui { text-align: center; margin: 8px 0 20px; }
+    button { padding: 8px 12px; font-size: 14px; cursor: pointer; }
+    #hint { font-size: 12px; color: #aaa; }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas" width="800" height="600" aria-label="Dodge the Falling Blocks game"></canvas>
+  <div id="ui">
+    <span>Score: <span id="score">0</span></span>
+    <span style="margin-left:20px;">Best: <span id="best">0</span></span>
+    <div style="margin-top:8px;">
+      <button id="startBtn">Start</button>
+    </div>
+    <div id="hint" style="margin-top:6px;">Use Left/Right arrows or A/D to move. Blocks fall from the top. Don’t get hit!</div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // Player
+    const player = {
+      x: canvas.width / 2 - 20,
+      y: canvas.height - 40,
+      w: 40,
+      h: 10,
+      speed: 420 // px per second
+    };
+
+    // State
+    const blocks = [];
+    let spawnAccumulator = 0;
+    const spawnInterval = 0.75; // seconds between spawns
+    let lastTime = 0;
+    let score = 0;
+    let best = parseInt(localStorage.getItem('dodgeBest') || '0', 10);
+    let gameOver = false;
+    let running = false;
+    let started = false;
+
+    // Input
+    const keys = {};
+    window.addEventListener('keydown', (e) => { keys[e.key] = true; if (e.key === ' ' && !running) { e.preventDefault(); startGame(); } });
+    window.addEventListener('keyup', (e) => { keys[e.key] = false; });
+
+    // UI
+    const scoreEl = document.getElementById('score');
+    const bestEl = document.getElementById('best');
+    const startBtn = document.getElementById('startBtn');
+    startBtn.addEventListener('click', () => { startGame(); });
+
+    // Helpers
+    function rectsOverlap(x1,y1,w1,h1,x2,y2,w2,h2) {
+      return x1 < x2 + w2 && x1 + w1 > x2 && y1 < y2 + h2 && y1 + h1 > y2;
+    }
+
+    function resetGame() {
+      blocks.length = 0;
+      score = 0;
+      player.x = canvas.width / 2 - player.w / 2;
+      gameOver = false;
+      running = false;
+      lastTime = performance.now();
+      scoreEl.textContent = score;
+      // Do not reset best here
+    }
+
+    function startGame() {
+      resetGame();
+      started = true;
+      running = true;
+      lastTime = performance.now();
+      requestAnimationFrame(loop);
+    }
+
+    // Game loop
+    function update(dt) {
+      if (!running) return;
+
+      // Move player (keyboard)
+      let move = 0;
+      if (keys['ArrowLeft'] || keys['a'] || keys['A']) move -= 1;
+      if (keys['ArrowRight'] || keys['d'] || keys['D']) move += 1;
+      player.x += move * player.speed * dt;
+
+      // Clamp
+      player.x = Math.max(0, Math.min(canvas.width - player.w, player.x));
+
+      // Spawn blocks
+      spawnAccumulator += dt;
+      if (spawnAccumulator >= spawnInterval) {
+        spawnAccumulator = 0;
+        const w = 20 + Math.random() * 60; // width
+        const h = 16;
+        const x = Math.random() * (canvas.width - w);
+        const spd = 120 + Math.random() * 260; // speed
+        blocks.push({ x, y: -h, w, h, speed: spd });
+      }
+
+      // Update blocks
+      for (let i = blocks.length - 1; i >= 0; i--) {
+        const b = blocks[i];
+        b.y += b.speed * dt;
+
+        // Collision with player
+        if (rectsOverlap(player.x, player.y, player.w, player.h, b.x, b.y, b.w, b.h)) {
+          gameOver = true;
+          running = false;
+        }
+
+        // Passed bottom -> score and remove
+        if (b.y > canvas.height) {
+          blocks.splice(i, 1);
+          score++;
+          scoreEl.textContent = score;
+          if (score > best) {
+            best = score;
+            bestEl.textContent = best;
+            localStorage.setItem('dodgeBest', best);
+          }
+        }
+      }
+    }
+
+    function draw() {
+      // Clear
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Background grid (optional nice touch)
+      ctx.fillStyle = '#111';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Player
+      ctx.fillStyle = '#0f0';
+      ctx.fillRect(player.x, player.y, player.w, player.h);
+
+      // Blocks
+      ctx.fillStyle = '#f44';
+      for (const b of blocks) {
+        ctx.fillRect(b.x, b.y, b.w, b.h);
+      }
+
+      // Overlays
+      if (gameOver) {
+        ctx.fillStyle = 'rgba(0,0,0,0.5)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#fff';
+        ctx.font = '28px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Game Over', canvas.width / 2, canvas.height / 2 - 10);
+        ctx.font = '16px sans-serif';
+        ctx.fillText('Score: ' + score + '   Best: ' + best, canvas.width / 2, canvas.height / 2 + 16);
+        ctx.fillText('Press Start or Space to play again', canvas.width / 2, canvas.height / 2 + 40);
+      }
+
+      // Start screen hint if not started
+      if (!started) {
+        ctx.fillStyle = 'rgba(0,0,0,0.4)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#fff';
+        ctx.font = '20px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Dodge the Falling Blocks', canvas.width / 2, canvas.height / 2 - 20);
+        ctx.font = '14px sans-serif';
+        ctx.fillText('Move with Left/Right or A/D. Press Start to begin.', canvas.width / 2, canvas.height / 2 + 6);
+      }
+    }
+
+    function loop(now) {
+      const dt = Math.min(0.033, (now - lastTime) / 1000); // clamp dt to avoid big jumps
+      lastTime = now;
+
+      update(dt);
+      draw();
+
+      if (started) requestAnimationFrame(loop);
+    }
+
+    // Initialize UI
+    resetGame();
+  </script>
+</body>
+</html>
