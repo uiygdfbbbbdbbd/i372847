@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tiny browser</title>
+<title>Links</title>
 <style>
   :root { color-scheme: light dark; --bar: light-dark(#e9ecef, #1d2125); --field: light-dark(#fff, #0f1214);
           --text: light-dark(#1b1f23, #e6e9ec); --dim: light-dark(#5c656e, #98a2ac); --accent: light-dark(#0b6bcb, #6db3ff); }
@@ -19,7 +19,7 @@
   input[type=text], input[type=password] { font: inherit; color: inherit; background: var(--field); border: 1px solid transparent;
            border-radius: 6px; height: 36px; padding: 0 12px; width: 100%; min-width: 0; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-  label.js { display: flex; gap: 5px; align-items: center; color: var(--dim); white-space: nowrap; padding: 0 6px; }
+  label.opt { display: flex; gap: 5px; align-items: center; color: var(--dim); white-space: nowrap; padding: 0 6px; }
   iframe { flex: 1; border: 0; width: 100%; background: #fff; }
   #setup { width: min(420px, 100% - 32px); margin: 12vh auto 0; display: grid; gap: 14px; }
   #setup h1 { font-size: 22px; margin: 0; }
@@ -36,32 +36,34 @@
 <form id="bar">
   <button type="button" id="back" aria-label="Back" disabled>←</button>
   <button type="button" id="forward" aria-label="Forward" disabled>→</button>
-  <button type="button" id="reload" aria-label="Reload" disabled>↻</button>
-  <input type="text" id="address" aria-label="Address or search" placeholder="Type an address or search" autocomplete="off" spellcheck="false">
-  <label class="js" title="Turn off for pages that go blank or show a 404"><input type="checkbox" id="scripts" checked> JS</label>
-  <button type="button" id="settings">Password</button>
+  <button type="button" id="reload" aria-label="Refresh" disabled>↻</button>
+  <input type="text" id="address" aria-label="Link" placeholder="Paste a link" autocomplete="off" spellcheck="false">
+  <button id="go" aria-label="Open">Open</button>
+  <label class="opt" title="Turn off if a page goes blank or shows a 404"><input type="checkbox" id="scripts" checked> Scripts</label>
+  <button type="button" id="settings">Access</button>
 </form>
 
 <form id="setup" hidden>
-  <h1>Enter the password</h1>
-  <p>It's remembered in this browser only.</p>
-  <label>Password <input type="password" id="workerKey" autocomplete="off" required></label>
+  <h1>Enter your access code</h1>
+  <p>It's saved on this device only.</p>
+  <label>Code <input type="password" id="workerKey" autocomplete="off" required></label>
   <p id="problem" role="alert" hidden></p>
-  <button>Unlock</button>
+  <button>Continue</button>
 </form>
 
-<iframe id="view" title="Page" src="about:blank"></iframe>
+<iframe id="view" title="Content" src="about:blank"></iframe>
 
 <script>
 const $ = (id) => document.getElementById(id);
 const view = $("view");
 
-const PROXY = "https://proxy.darkgamercolingrummons.workers.dev";
+// Service address. The path format below must match what the service expects.
+const BASE = "https://proxy.darkgamercolingrummons.workers.dev";
 
-// The Worker checks the password (KEY or OVERRIDE_KEY) and sends back KEY, which is what gets remembered.
-// Never write either password in this file.
+// The service checks the code and sends back the key that gets saved here.
+// Never write the code in this file.
 let key = "";
-try { key = (JSON.parse(localStorage.getItem("tinyBrowser")) || {}).key || ""; } catch {}
+try { key = (JSON.parse(localStorage.getItem("lk")) || {}).key || ""; } catch {}
 
 // Our own back/forward list
 let pages = [];
@@ -85,7 +87,7 @@ function show(address) {
   // The page never gets to touch this file or navigate the whole tab.
   view.setAttribute("sandbox", "allow-forms allow-same-origin" + ($("scripts").checked ? " allow-scripts" : ""));
   view.contentWindow.location.replace(
-    PROXY + "/" + key + "/" + url.protocol.slice(0, -1) + "/" + url.host + url.pathname + url.search + url.hash);
+    BASE + "/" + key + "/" + url.protocol.slice(0, -1) + "/" + url.host + url.pathname + url.search + url.hash);
   buttons();
 }
 
@@ -133,23 +135,24 @@ $("setup").addEventListener("submit", async (e) => {
   e.preventDefault();
   let problem = "";
   try {
-    const reply = await fetch(PROXY + "/unlock", { method: "POST", body: $("workerKey").value });
+    const reply = await fetch(BASE + "/unlock", { method: "POST", body: $("workerKey").value });
     if (reply.ok) key = (await reply.json()).key;
-    else problem = "Wrong password.";
+    else problem = "That code didn't work.";
   } catch {
-    problem = "Couldn't check the password. Make sure the newest worker.js is deployed.";
+    problem = "Couldn't check the code. Make sure the newest worker.js is deployed.";
   }
   $("problem").textContent = problem;
   $("problem").hidden = !problem;
   if (problem) return;
-  try { localStorage.setItem("tinyBrowser", JSON.stringify({ key })); } catch {}
+  try { localStorage.setItem("lk", JSON.stringify({ key })); } catch {}
   setup(false);
-  if (at >= 0) show(pages[at]); // retry the page after a wrong password
+  if (at >= 0) show(pages[at]); // retry the page after a wrong code
 });
 
-// Pages report their real address as you click around
+// Pages report their real address as you click around.
+// "tinyBrowser" is the message flag the worker sends. Rename it here and in worker.js together.
 addEventListener("message", (e) => {
-  if (e.source !== view.contentWindow || e.origin !== PROXY || !e.data || !e.data.tinyBrowser) return;
+  if (e.source !== view.contentWindow || e.origin !== BASE || !e.data || !e.data.tinyBrowser) return;
   if (e.data.touched) { touched = true; return; }
   const url = String(e.data.url);
   if (loading || !touched || at < 0) {
@@ -163,7 +166,7 @@ addEventListener("message", (e) => {
     touched = false;
   }
   if (document.activeElement !== $("address")) $("address").value = url;
-  document.title = e.data.title || "Tiny browser";
+  document.title = e.data.title || "Links";
   buttons();
 });
 
