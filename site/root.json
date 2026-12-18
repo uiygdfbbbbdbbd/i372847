@@ -46,6 +46,14 @@
 "players": "1-8"
 },
 {
+"file": "BrainBuzz.html",
+"name": "Brain Buzz",
+"description": "A quick trivia party game with 130 questions about space, science, animals, places, games, tech and math. Answer right for 500 points plus a speed bonus. Press Play online with friends and everyone gets the same 10 questions at the same time.",
+"image": "BrainBuzz.png",
+"multiplayer": true,
+"players": "1-8"
+},
+{
 "file": "BrickBreaker.html",
 "name": "Brick Breaker",
 "description": "Paddle, ball and bricks with multiball, lasers, wide paddle, slow ball and extra-life power-ups across patterned levels. Press Play online to race friends: everyone starts together and the best score after 4 minutes wins.",

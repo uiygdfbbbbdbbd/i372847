@@ -1,0 +1,7 @@
+{
+  "name": "Brain Buzz",
+  "description": "A quick trivia party game with 130 questions about space, science, animals, places, games, tech and math. Answer right for 500 points plus a speed bonus. Press Play online with friends and everyone gets the same 10 questions at the same time.",
+  "image": "BrainBuzz.png",
+  "multiplayer": true,
+  "players": "1-8"
+}
