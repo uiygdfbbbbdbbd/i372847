@@ -2049,6 +2049,7 @@ document.getElementById('onlineBtn').onclick=()=>{
     else r.send({k:'hello'});
   });
 };
+if (/room=/.test(location.hash)) setTimeout(()=>document.getElementById('onlineBtn').click(), 300);
 // rematch: host restarts with the same settings, guest asks
 const _openNew=openNew; openNew=function(){ if(netOn()){ if(NET.room.isHost) NET.room.start(NET.cfg); else { NET.room.send({k:'rematch'}); toast('Asked '+NET.oppName+' for a rematch'); } return; } return _openNew(); };
 </script>

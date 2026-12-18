@@ -91,7 +91,7 @@
 
 
   /* chat */
-  #page-chat { flex-direction: column; align-items: center; padding: 20px 16px; }
+  #page-chat { padding: 0; }
   .chatbox { width: 100%; max-width: 760px; display: flex; flex-direction: column; flex: 1; min-height: 0; }
   .chat-top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
   .chat-top .grow { flex: 1; }
@@ -143,6 +143,7 @@
   #hb-status.err { color: #d98080; }
   footer { padding: 18px 24px; text-align: center; font-family: var(--mono); font-size: 12px; color: var(--muted); border-top: 1px solid var(--border); }
 </style>
+<link rel="stylesheet" href="site/app.css">
 </head>
 <body>
 
@@ -150,13 +151,19 @@
   <div class="brand">i372847<span> / games</span></div>
   <div class="tabs" role="tablist">
     <button class="tab active" data-page="home">Launch</button>
-    <button class="tab" data-page="browser">Browser</button>
+    <button class="tab" data-page="games">Games</button>
+    <button class="tab" data-page="online">Play online</button>
     <button class="tab" data-page="chat">Chat</button>
+    <button class="tab" data-page="videos">Videos</button>
+    <button class="tab" data-page="movies">Movies</button>
+    <button class="tab" data-page="scores">Scores</button>
+    <button class="tab" data-page="browser">Browser</button>
     <button class="tab" data-page="how">How it works</button>
     <button class="tab" data-page="about">About</button>
   </div>
-  <div class="nav-right">v1.1</div>
+  <div class="nav-right"><span id="i3-acct"></span><span class="muted small">v2.0</span></div>
 </nav>
+<div id="i3-banner"></div>
 
 <main>
   <!-- LAUNCH -->
@@ -175,6 +182,8 @@
         </div>
         <div><button class="btn menu-btn" id="open-menu">Open menu</button></div>
         <div id="status"></div>
+        <div id="home-online" class="muted small" style="margin-top:14px"></div>
+        <div class="home-cards" id="home-extras"></div>
       </div>
 
     </div>
@@ -218,23 +227,23 @@
     </div>
   </section>
 
+  <!-- GAMES -->
+  <section class="page" id="page-games"></section>
+
+  <!-- PLAY ONLINE -->
+  <section class="page" id="page-online"></section>
+
   <!-- CHAT -->
-  <section class="page" id="page-chat">
-    <div class="chatbox">
-      <div class="chat-top">
-        <div id="chat-rooms"></div>
-        <span class="grow"></span>
-        <input id="chat-name" class="field" style="width:150px" maxlength="20" placeholder="Nickname" autocomplete="off">
-        <span id="chat-online"></span>
-      </div>
-      <div id="chat-log" aria-live="polite"></div>
-      <form class="chat-send" id="chat-form">
-        <input id="chat-input" class="field" maxlength="300" placeholder="Say something" autocomplete="off">
-        <button class="btn" type="submit">Send</button>
-      </form>
-      <div id="chat-status"></div>
-    </div>
-  </section>
+  <section class="page" id="page-chat"></section>
+
+  <!-- VIDEOS -->
+  <section class="page" id="page-videos"></section>
+
+  <!-- MOVIES -->
+  <section class="page" id="page-movies"></section>
+
+  <!-- SCORES -->
+  <section class="page" id="page-scores"></section>
 
   <!-- HOW -->
   <section class="page" id="page-how">
@@ -570,78 +579,10 @@ var CB_URL='https://cloudbrowser.darkgamercolingrummons.workers.dev/';
   });
 })();
 
-/* Chat. Set CHAT_URL after deploying the gamechat Worker (wss:// address). */
-var CHAT_URL='wss://gamechat.darkgamercolingrummons.workers.dev';
-(function(){
-  var ROOMS=['general','games','help'];
-  var logEl=document.getElementById('chat-log'),form=document.getElementById('chat-form'),input=document.getElementById('chat-input'),
-      nameEl=document.getElementById('chat-name'),onlineEl=document.getElementById('chat-online'),statusEl=document.getElementById('chat-status'),roomsEl=document.getElementById('chat-rooms');
-  var ws=null,room='general',tries=0,timer=0,pingT=0,started=false,isAdmin=false,fatal=false;
-  try{ nameEl.value=localStorage.getItem('chatname')||''; room=localStorage.getItem('chatroom')||'general'; }catch(e){}
-  if(ROOMS.indexOf(room)<0)room='general';
-  function status(t){statusEl.textContent=t||''}
-  function add(cls,html){var d=document.createElement('div');d.className='cm '+(cls||'');logEl.appendChild(d);return d}
-  function stick(){logEl.scrollTop=logEl.scrollHeight}
-  function fmt(ts){var d=new Date(ts);return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
-  function addMsg(m,quiet){
-    var d=add('');d.dataset.id=m.id;
-    var t=document.createElement('span');t.className='t';t.textContent=fmt(m.ts);
-    var n=document.createElement('span');n.className='n'+(m.admin?' adm':'');n.textContent=m.name+(m.admin?' (mod)':'');
-    var x=document.createElement('span');x.textContent=m.text;
-    d.appendChild(t);d.appendChild(n);d.appendChild(x);
-    var del=document.createElement('button');del.className='x';del.textContent='delete';del.onclick=function(){send({t:'del',id:m.id})};
-    var ban=document.createElement('button');ban.className='x';ban.textContent='ban';ban.onclick=function(){if(confirm('Ban '+m.name+' and remove their messages?'))send({t:'ban',id:m.id})};
-    d.appendChild(del);d.appendChild(ban);
-    if(!quiet)stick();
-  }
-  function send(o){if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))}
-  function setRooms(){
-    roomsEl.innerHTML='';
-    ROOMS.forEach(function(r){var b=document.createElement('button');b.className='btn'+(r===room?' on':'');b.textContent='#'+r;b.type='button';
-      b.onclick=function(){if(r===room)return;room=r;try{localStorage.setItem('chatroom',r)}catch(e){}setRooms();connect(true)};roomsEl.appendChild(b)});
-  }
-  function connect(fresh){
-    clearTimeout(timer);clearInterval(pingT);fatal=false;
-    if(ws){try{ws.onclose=null;ws.close()}catch(e){}}
-    if(fresh){logEl.innerHTML='';tries=0;}
-    status('Connecting...');
-    var url=CHAT_URL+'/ws?room='+encodeURIComponent(room)+'&name='+encodeURIComponent(nameEl.value.trim());
-    try{ws=new WebSocket(url)}catch(e){status('Could not connect: '+e.message);return}
-    ws.onopen=function(){tries=0;pingT=setInterval(function(){send({t:'ping'})},25000)};
-    ws.onmessage=function(ev){
-      var m;try{m=JSON.parse(ev.data)}catch(e){return}
-      if(m.t==='hello'){logEl.innerHTML='';m.msgs.forEach(function(x){addMsg(x,true)});stick();onlineEl.textContent=m.online+' online';status('You are '+m.you);isAdmin=false;document.body.classList.remove('is-admin');
-        try{localStorage.setItem('chatname',nameEl.value.trim())}catch(e){}}
-      else if(m.t==='msg')addMsg(m.m);
-      else if(m.t==='online')onlineEl.textContent=m.n+' online';
-      else if(m.t==='del'){m.ids.forEach(function(id){var e=logEl.querySelector('[data-id="'+id+'"]');if(e)e.remove()})}
-      else if(m.t==='clear')logEl.innerHTML='';
-      else if(m.t==='admin'){isAdmin=!!m.on;document.body.classList.toggle('is-admin',isAdmin);var d=add('sys');d.textContent='Moderator mode on. Hover a message to delete or ban.';stick()}
-      else if(m.t==='sys'){var s=add('sys');s.textContent=m.msg;stick()}
-      else if(m.t==='err'){var e2=add('err');e2.textContent=m.msg;stick();if(m.fatal)fatal=true}
-    };
-    ws.onclose=function(){
-      clearInterval(pingT);onlineEl.textContent='';
-      if(fatal){status('Disconnected.');return}
-      tries++;var wait=Math.min(15000,1000*tries);status('Disconnected. Retrying in '+Math.round(wait/1000)+'s...');
-      timer=setTimeout(function(){connect(false)},wait);
-    };
-  }
-  form.addEventListener('submit',function(e){
-    e.preventDefault();var v=input.value.trim();if(!v)return;
-    if(/^\/admin\s+/i.test(v)){send({t:'auth',key:v.replace(/^\/admin\s+/i,'')});input.value='';return}
-    if(v==='/clear'&&isAdmin){send({t:'clear'});input.value='';return}
-    if(v==='/clearbans'&&isAdmin){send({t:'clearbans'});input.value='';return}
-    send({t:'msg',text:v});input.value='';
-  });
-  nameEl.addEventListener('change',function(){if(started)connect(true)});
-  setRooms();
-  // connect the first time the Chat tab is opened
-  document.querySelectorAll('.tab').forEach(function(t){
-    if(t.dataset.page==='chat')t.addEventListener('click',function(){if(!started){started=true;connect(true)}else if(!ws||ws.readyState>1){connect(false)}});
-  });
-  window.addEventListener('pagehide',function(){try{if(ws){ws.onclose=null;ws.close()}}catch(e){}});
-})();
 </script>
+<script src="site/core.js"></script>
+<script src="site/catalog.js"></script>
+<script src="site/media.js"></script>
+<script src="site/chat.js"></script>
 </body>
 </html>

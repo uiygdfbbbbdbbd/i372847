@@ -1,0 +1,472 @@
+/* i372847 site core: account, API helpers, toasts, modals, game list, player overlay. Talks to the i3hub Worker. */
+(function () {
+  "use strict";
+  var API = window.I3MP_API || "https://i3hub.darkgamercolingrummons.workers.dev";
+  var SITE = "https://uiygdfbbbbdbbd.github.io/i372847/";
+  var BASE = /^(https?|file):$/.test(location.protocol) ? "" : SITE;
+  var AVATARS = ["😀","😎","🤖","👾","🐱","🐶","🦊","🐸","🐼","🐵","🦄","🐲","🐙","🦈","🐧","🦉","🍕","🍩","⚽","🏀","🎮","🚀","⭐","🔥","⚡","🌈","💎","👻","🎃","🧠","🥷","🧙","🐢","🦖","🐝","🍀","🌙","☄️","🎧","🏆","🎯","🛸","🐻","🐯","🦁","🐨","🐰","🦋"];
+  var COLORS = ["#5865f2","#57f287","#fee75c","#eb459e","#ed4245","#f0b232","#3ba55d","#00a8fc","#9b59b6","#e67e22","#1abc9c","#ff73fa"];
+
+  function ls(k, v) {
+    try {
+      if (v === undefined) return localStorage.getItem(k);
+      if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v);
+    } catch (e) {}
+    return null;
+  }
+  function lsj(k, d) { try { var v = JSON.parse(ls(k) || "null"); return v == null ? d : v; } catch (e) { return d; } }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function $(s, r) { return (r || document).querySelector(s); }
+  function el(html) { var d = document.createElement("div"); d.innerHTML = html.trim(); return d.firstChild; }
+  function ago(ts) {
+    var s = Math.max(0, (Date.now() - ts) / 1000);
+    if (s < 60) return "just now";
+    if (s < 3600) return Math.floor(s / 60) + "m ago";
+    if (s < 86400) return Math.floor(s / 3600) + "h ago";
+    if (s < 86400 * 30) return Math.floor(s / 86400) + "d ago";
+    return new Date(ts).toLocaleDateString();
+  }
+  function num(n) { n = Number(n) || 0; return n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "k" : String(n); }
+
+  // ---------- toasts ----------
+  function toast(text, bad) {
+    var box = $("#i3-toasts");
+    if (!box) { box = el('<div id="i3-toasts"></div>'); document.body.appendChild(box); }
+    var t = el('<div class="i3-toast' + (bad ? " err" : "") + '"></div>');
+    t.textContent = text;
+    box.appendChild(t);
+    setTimeout(function () { t.remove(); }, bad ? 4500 : 3000);
+  }
+
+  // ---------- modals ----------
+  function modal(opts) {
+    var bg = el('<div class="i3-modal-bg"><div class="i3-modal ' + (opts.cls || "") + '"><button class="x" title="Close">×</button>' +
+      (opts.title ? '<div class="mh"></div>' : "") + '<div class="mb"></div></div></div>');
+    if (opts.title) $(".mh", bg).textContent = opts.title;
+    var body = $(".mb", bg);
+    if (typeof opts.body === "string") body.innerHTML = opts.body; else if (opts.body) body.appendChild(opts.body);
+    var m = { el: bg, body: body, box: $(".i3-modal", bg), close: function () { bg.remove(); document.removeEventListener("keydown", onKey); if (opts.onClose) opts.onClose(); } };
+    function onKey(e) { if (e.key === "Escape") m.close(); }
+    document.addEventListener("keydown", onKey);
+    $(".x", bg).onclick = m.close;
+    bg.addEventListener("mousedown", function (e) { if (e.target === bg) m.close(); });
+    if (opts.foot) {
+      var f = el('<div class="mf"></div>');
+      opts.foot.forEach(function (b) {
+        var x = el('<button class="btn ' + (b.cls || "") + '"></button>');
+        x.textContent = b.label;
+        x.onclick = function () { b.click(m, x); };
+        f.appendChild(x);
+      });
+      m.box.appendChild(f);
+    }
+    document.body.appendChild(bg);
+    var first = bg.querySelector("input,textarea");
+    if (first && opts.focus !== false) setTimeout(function () { first.focus(); }, 30);
+    return m;
+  }
+  function confirmBox(text, yesLabel, danger) {
+    return new Promise(function (res) {
+      var done = false;
+      var m = modal({ title: "Are you sure?", body: "<p></p>", onClose: function () { if (!done) res(false); },
+        foot: [{ label: "Cancel", click: function (m) { m.close(); } },
+               { label: yesLabel || "OK", cls: danger ? "red" : "pri", click: function (m) { done = true; res(true); m.close(); } }] });
+      $("p", m.body).textContent = text;
+    });
+  }
+  function prompt2(title, label, value, opts) {
+    opts = opts || {};
+    return new Promise(function (res) {
+      var done = false;
+      var m = modal({ title: title, body: '<label></label><input class="i3-in" maxlength="' + (opts.max || 100) + '">',
+        onClose: function () { if (!done) res(null); },
+        foot: [{ label: "Cancel", click: function (m) { m.close(); } },
+               { label: opts.ok || "OK", cls: "pri", click: function (m) { done = true; res($("input", m.body).value); m.close(); } }] });
+      $("label", m.body).textContent = label || "";
+      var inp = $("input", m.body); inp.value = value || "";
+      if (opts.placeholder) inp.placeholder = opts.placeholder;
+      inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { done = true; res(inp.value); m.close(); } });
+    });
+  }
+
+  // ---------- API ----------
+  function token() { return ls("i3token") || ""; }
+  function api(path, opts) {
+    opts = opts || {};
+    var h = { };
+    if (opts.body && typeof opts.body !== "string") { h["content-type"] = "application/json"; opts.body = JSON.stringify(opts.body); }
+    if (token() && opts.auth !== false) h.authorization = "Bearer " + token();
+    return fetch(API + path, { method: opts.method || (opts.body ? "POST" : "GET"), headers: h, body: opts.body })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) {
+        if (!r.ok || j.ok === false) { var e = new Error(j.error || ("Server error " + r.status)); e.status = r.status; throw e; }
+        return j;
+      }); });
+  }
+
+  // ---------- account ----------
+  var me = lsj("i3user", null);
+  var authCbs = [];
+  function setMe(u, tok) {
+    if (tok !== undefined) ls("i3token", tok || null);
+    me = u || null;
+    ls("i3user", u ? JSON.stringify(u) : null);
+    if (u && u.name) ls("i3name", u.name);
+    renderAcct();
+    authCbs.forEach(function (f) { try { f(me); } catch (e) { console.error(e); } });
+  }
+  function onAuth(f) { authCbs.push(f); }
+  function avatar(u, cls, status) {
+    u = u || {};
+    var s = '<span class="av ' + (cls || "") + '" style="background:' + esc(u.color || "#5865f2") + '">' + esc(u.avatar || (u.name || "?")[0]) +
+      (status ? '<span class="dot ' + esc(status) + '"></span>' : "") + "</span>";
+    return s;
+  }
+  function renderAcct() {
+    var box = $("#i3-acct");
+    if (!box) return;
+    if (me) {
+      box.innerHTML = '<button class="acct-btn">' + avatar(me, "") + '<span></span></button>';
+      $("span:last-child", box.firstChild).textContent = me.name;
+      box.firstChild.onclick = acctMenu;
+    } else {
+      box.innerHTML = '<button class="acct-btn" style="padding:6px 14px">Sign in</button>';
+      box.firstChild.onclick = function () { showAuth(); };
+    }
+  }
+  function showAuth(reason) {
+    return new Promise(function (res) {
+      var mode = "login";
+      var m = modal({ title: "Welcome!", body:
+        '<p class="muted" id="a-why" style="margin:0 0 6px"></p>' +
+        '<div class="i3-tabs"><button data-m="login" class="on">Sign in</button><button data-m="register">Create account</button></div>' +
+        '<label>Username</label><input class="i3-in" id="a-name" maxlength="20" autocomplete="username">' +
+        '<label>Password</label><input class="i3-in" id="a-pass" type="password" maxlength="100" autocomplete="current-password">' +
+        '<div id="a-reg" style="display:none"><label>Password again</label><input class="i3-in" id="a-pass2" type="password" maxlength="100" autocomplete="new-password">' +
+        '<p class="muted small">Usernames can use letters, numbers, _ and . Be kind in chat. Breaking the rules gets accounts banned.</p></div>' +
+        '<div class="i3-err" id="a-err"></div>' +
+        '<button class="btn pri" id="a-go" style="width:100%;margin-top:6px;padding:10px">Sign in</button>',
+        onClose: function () { res(me); } });
+      $("#a-why", m.body).textContent = reason || "Sign in to chat, share videos, comment and save your scores under your name.";
+      m.body.querySelectorAll(".i3-tabs button").forEach(function (b) {
+        b.onclick = function () {
+          mode = b.dataset.m;
+          m.body.querySelectorAll(".i3-tabs button").forEach(function (x) { x.classList.toggle("on", x === b); });
+          $("#a-reg", m.body).style.display = mode === "register" ? "" : "none";
+          $("#a-go", m.body).textContent = mode === "register" ? "Create account" : "Sign in";
+          $("#a-err", m.body).textContent = "";
+        };
+      });
+      function go() {
+        var name = $("#a-name", m.body).value.trim(), pass = $("#a-pass", m.body).value;
+        var errEl = $("#a-err", m.body);
+        if (mode === "register" && pass !== $("#a-pass2", m.body).value) { errEl.textContent = "The passwords don't match."; return; }
+        errEl.textContent = "";
+        $("#a-go", m.body).disabled = true;
+        api("/api/auth/" + mode, { body: { name: name, password: pass }, auth: false }).then(function (j) {
+          setMe(j.user, j.token);
+          toast(mode === "register" ? "Account created. Welcome, " + j.user.name + "!" : "Signed in as " + j.user.name);
+          m.close();
+        }).catch(function (e) { errEl.textContent = e.message; $("#a-go", m.body).disabled = false; });
+      }
+      $("#a-go", m.body).onclick = go;
+      m.body.addEventListener("keydown", function (e) { if (e.key === "Enter") go(); });
+    });
+  }
+  function needAuth(reason) { return me ? Promise.resolve(me) : showAuth(reason); }
+  function logout() {
+    var t = token();
+    if (t) api("/api/auth/logout", { method: "POST" }).catch(function () {});
+    setMe(null, null);
+    toast("Signed out");
+  }
+  function refreshMe() {
+    if (!token()) { if (me) setMe(null, null); return; }
+    api("/api/me").then(function (j) { setMe(j.user); }).catch(function (e) { if (e.status === 401) setMe(null, null); });
+  }
+  function acctMenu() {
+    var m = modal({ title: "", cls: "", body:
+      '<div style="text-align:center;padding-top:10px">' + avatar(me, "big") +
+      '<div style="font-size:20px;font-weight:700;margin-top:8px" id="am-n"></div><div class="muted small" id="am-r"></div></div>' +
+      '<div style="display:grid;gap:8px;margin-top:16px">' +
+      '<button class="btn" data-a="profile">Edit profile</button>' +
+      '<button class="btn" data-a="chat">Open chat</button>' +
+      '<button class="btn" data-a="theme">Site theme</button>' +
+      '<button class="btn" data-a="password">Change password</button>' +
+      '<button class="btn" data-a="owner">Enter owner code</button>' +
+      '<button class="btn red" data-a="out">Sign out</button></div>' });
+    $("#am-n", m.body).textContent = me.name;
+    $("#am-r", m.body).textContent = (me.role === "owner" ? "Site owner · " : me.role === "admin" ? "Site admin · " : "") + "Level " + level(me.xp) + " · joined " + new Date(me.created).toLocaleDateString();
+    m.body.querySelectorAll("[data-a]").forEach(function (b) {
+      b.onclick = function () {
+        var a = b.dataset.a; m.close();
+        if (a === "profile") editProfile();
+        else if (a === "chat") go("chat");
+        else if (a === "theme") themePicker();
+        else if (a === "password") changePassword();
+        else if (a === "owner") ownerCode();
+        else if (a === "out") logout();
+      };
+    });
+  }
+  function level(xp) { return 1 + Math.floor(Math.sqrt((Number(xp) || 0) / 10)); }
+
+  function editProfile() {
+    if (!me) return showAuth();
+    var cur = { avatar: me.avatar, color: me.color, banner: me.banner || "", bio: me.bio || "", custom: me.custom || "", status: me.statusPref || me.status || "online" };
+    var m = modal({ title: "Edit profile", cls: "wide", body:
+      '<div class="gdet"><div>' +
+      '<label>Avatar</label><div class="emoji-grid" id="ep-av"></div>' +
+      '<label>Avatar color</label><div class="swatches" id="ep-col"></div>' +
+      '<label>Banner color</label><div class="swatches" id="ep-ban"></div>' +
+      '</div><div>' +
+      '<label>About me</label><textarea class="i3-in" id="ep-bio" maxlength="190"></textarea>' +
+      '<label>Custom status</label><input class="i3-in" id="ep-cus" maxlength="60" placeholder="What are you up to?">' +
+      '<label>Status</label><select class="i3-in" id="ep-st"><option value="online">Online</option><option value="idle">Idle</option><option value="dnd">Do not disturb</option><option value="invisible">Invisible</option></select>' +
+      '<label>Preview</label><div id="ep-prev"></div><div class="i3-err" id="ep-err"></div></div></div>',
+      foot: [{ label: "Cancel", click: function (m) { m.close(); } }, { label: "Save", cls: "pri", click: save }] });
+    var avBox = $("#ep-av", m.body), colBox = $("#ep-col", m.body), banBox = $("#ep-ban", m.body);
+    AVATARS.forEach(function (a) { var b = el("<button></button>"); b.textContent = a; b.onclick = function () { cur.avatar = a; paint(); }; avBox.appendChild(b); });
+    COLORS.forEach(function (c) { var b = el('<button style="background:' + c + '"></button>'); b.dataset.c = c; b.onclick = function () { cur.color = c; paint(); }; colBox.appendChild(b); });
+    [""].concat(COLORS).forEach(function (c) { var b = el('<button style="background:' + (c || "#1e1f22") + '" title="' + (c ? "" : "Default") + '"></button>'); b.dataset.c = c; b.onclick = function () { cur.banner = c; paint(); }; banBox.appendChild(b); });
+    $("#ep-bio", m.body).value = cur.bio; $("#ep-cus", m.body).value = cur.custom; $("#ep-st", m.body).value = cur.status;
+    function paint() {
+      avBox.querySelectorAll("button").forEach(function (b) { b.classList.toggle("on", b.textContent === cur.avatar); });
+      colBox.querySelectorAll("button").forEach(function (b) { b.classList.toggle("on", b.dataset.c === cur.color); });
+      banBox.querySelectorAll("button").forEach(function (b) { b.classList.toggle("on", b.dataset.c === cur.banner); });
+      var u = Object.assign({}, me, cur, { bio: $("#ep-bio", m.body).value, custom: $("#ep-cus", m.body).value });
+      $("#ep-prev", m.body).innerHTML = profileCard(u);
+    }
+    m.body.addEventListener("input", paint);
+    paint();
+    function save(m) {
+      cur.bio = $("#ep-bio", m.body).value; cur.custom = $("#ep-cus", m.body).value; cur.status = $("#ep-st", m.body).value;
+      var send = window.I3Chat && I3Chat.send;
+      var body = { avatar: cur.avatar, color: cur.color, banner: cur.banner, bio: cur.bio, custom: cur.custom, status: cur.status };
+      if (send && I3Chat.connected()) {
+        send(Object.assign({ op: "profile" }, body)).then(function () { toast("Profile saved"); refreshMe(); m.close(); })
+          .catch(function (e) { $("#ep-err", m.body).textContent = e.message; });
+      } else {
+        // Open a short chat connection to save the profile.
+        oneShot(Object.assign({ op: "profile" }, body)).then(function () { toast("Profile saved"); refreshMe(); m.close(); })
+          .catch(function (e) { $("#ep-err", m.body).textContent = e.message; });
+      }
+    }
+  }
+  function profileCard(u, extra) {
+    return '<div style="background:var(--d1);border-radius:10px;overflow:hidden;width:100%;max-width:340px">' +
+      '<div style="height:60px;background:' + esc(u.banner || u.color || "#5865f2") + '"></div>' +
+      '<div style="padding:0 14px 14px;margin-top:-34px">' +
+      '<div style="display:inline-block;border:6px solid var(--d1);border-radius:50%">' + avatar(u, "big", u.status && u.status !== "offline" ? u.status : "") + '</div>' +
+      '<div style="font-size:19px;font-weight:700;margin-top:4px">' + esc(u.name) + (u.role === "owner" ? ' <span class="pill hot">Owner</span>' : u.role === "admin" ? ' <span class="pill mp">Admin</span>' : "") + '</div>' +
+      (u.custom ? '<div class="small" style="margin-top:2px">' + esc(u.custom) + "</div>" : "") +
+      (extra || "") +
+      '<div style="height:1px;background:var(--d4);margin:10px 0"></div>' +
+      '<div class="small" style="font-weight:700;text-transform:uppercase;color:var(--dm)">About me</div>' +
+      '<div class="small" style="white-space:pre-wrap;margin-top:4px">' + (esc(u.bio) || '<span class="muted">Nothing here yet.</span>') + '</div>' +
+      '<div class="small muted" style="margin-top:8px">Level ' + level(u.xp) + " · member since " + new Date(u.created || Date.now()).toLocaleDateString() + "</div>" +
+      "</div></div>";
+  }
+  // Send one chat op over a short-lived connection (for profile/password changes when chat is closed).
+  function oneShot(msg) {
+    return new Promise(function (res, rej) {
+      var ws = new WebSocket(API.replace(/^http/, "ws") + "/chat?token=" + encodeURIComponent(token()));
+      var t = setTimeout(function () { try { ws.close(); } catch (e) {} rej(new Error("Timed out")); }, 10000);
+      ws.onmessage = function (ev) {
+        var m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+        if (m.op === "ready") { msg.rid = 1; ws.send(JSON.stringify(msg)); }
+        else if (m.op === "auth_fail") { clearTimeout(t); rej(new Error("Please sign in again.")); ws.close(); }
+        else if (m.rid === 1) { clearTimeout(t); ws.close(); if (m.op === "err") rej(new Error(m.error)); else res(m); }
+      };
+      ws.onerror = function () { clearTimeout(t); rej(new Error("Could not connect")); };
+    });
+  }
+  function changePassword() {
+    var m = modal({ title: "Change password", body:
+      '<label>Current password</label><input class="i3-in" type="password" id="cp-o"><label>New password</label><input class="i3-in" type="password" id="cp-n"><div class="i3-err" id="cp-e"></div>',
+      foot: [{ label: "Cancel", click: function (m) { m.close(); } }, { label: "Change", cls: "pri", click: function (m) {
+        var send = window.I3Chat && I3Chat.connected() ? I3Chat.send : oneShot;
+        send({ op: "password", old: $("#cp-o", m.body).value, new: $("#cp-n", m.body).value })
+          .then(function () { toast("Password changed"); m.close(); }).catch(function (e) { $("#cp-e", m.body).textContent = e.message; });
+      } }] });
+  }
+  function ownerCode() {
+    var m = modal({ title: "Owner code", body:
+      '<p class="muted small">Only the site owner has this code. It is the OWNER_CLAIM value in the Cloudflare dashboard (Workers & Pages, i3hub, Settings, Variables). Entering it makes this account the site owner with full mod tools.</p>' +
+      '<label>Code</label><input class="i3-in" type="password" id="oc"><div class="i3-err" id="oc-e"></div>',
+      foot: [{ label: "Cancel", click: function (m) { m.close(); } }, { label: "Claim", cls: "pri", click: function (m) {
+        api("/api/owner/claim", { body: { code: $("#oc", m.body).value } }).then(function () { toast("You are now the site owner"); refreshMe(); m.close(); if (window.I3Chat) I3Chat.reconnect(); })
+          .catch(function (e) { $("#oc-e", m.body).textContent = e.message; });
+      } }] });
+  }
+  var THEMES = [["dark", "Dark"], ["midnight", "Midnight"], ["forest", "Forest"], ["sunset", "Sunset"], ["light", "Light"]];
+  function applyTheme(t) {
+    THEMES.forEach(function (x) { document.body.classList.remove("theme-" + x[0]); });
+    if (t && t !== "dark") document.body.classList.add("theme-" + t);
+  }
+  function themePicker() {
+    var m = modal({ title: "Site theme", body: '<div style="display:grid;gap:8px" id="tp"></div>' });
+    THEMES.forEach(function (t) {
+      var b = el('<button class="btn"></button>'); b.textContent = t[1];
+      if ((ls("i3theme") || "dark") === t[0]) b.classList.add("pri");
+      b.onclick = function () { ls("i3theme", t[0]); applyTheme(t[0]); m.close(); };
+      $("#tp", m.body).appendChild(b);
+    });
+  }
+
+  // ---------- navigation ----------
+  function go(page) {
+    var t = document.querySelector('.tab[data-page="' + page + '"]');
+    if (t) t.click();
+  }
+  var pageCbs = {};
+  function onPage(page, f) { (pageCbs[page] = pageCbs[page] || []).push(f); }
+  function hookTabs() {
+    document.querySelectorAll(".tab").forEach(function (t) {
+      t.addEventListener("click", function () {
+        var p = t.dataset.page;
+        try { history.replaceState(null, "", p === "home" ? location.pathname + location.search : "#" + p); } catch (e) {}
+        (pageCbs[p] || []).forEach(function (f) { try { f(); } catch (e) { console.error(e); } });
+        window.scrollTo(0, 0);
+      });
+    });
+  }
+  function tabBadge(page, n) {
+    var t = document.querySelector('.tab[data-page="' + page + '"]');
+    if (!t) return;
+    var b = t.querySelector(".tb");
+    if (!n) { if (b) b.remove(); return; }
+    if (!b) { b = el('<span class="tb"></span>'); t.appendChild(b); }
+    b.textContent = n > 99 ? "99+" : n;
+  }
+
+  // ---------- games ----------
+  var gamesP = null;
+  function gameId(file) { return String(file).split("/").pop().replace(/\.[^.]+$/, "").replace(/[^\w.\-]/g, "").slice(0, 60); }
+  function hue(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return h; }
+  function thumbStyle(g) {
+    if (g.image) return "background-image:url('" + esc(/^https?:/.test(g.image) ? g.image : BASE + g.image) + "')";
+    var h = hue(g.name);
+    return "background:linear-gradient(135deg,hsl(" + h + ",60%,38%),hsl(" + ((h + 50) % 360) + ",65%,22%))";
+  }
+  function initials(n) { var w = String(n).replace(/[^A-Za-z0-9 ]/g, " ").trim().split(/\s+/); return ((w[0] || "?")[0] + ((w[1] || "")[0] || "")).toUpperCase(); }
+  var SKIP = ["index.html", "games.html", "start.html", "browser2.html", "404.html"];
+  function loadGames() {
+    if (gamesP) return gamesP;
+    gamesP = Promise.all([
+      fetch(BASE + "games.json").then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; }),
+      fetch("https://api.github.com/repos/uiygdfbbbbdbbd/i372847/contents?ref=main").then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; }),
+    ]).then(function (res) {
+      var man = Array.isArray(res[0]) ? res[0] : [], files = Array.isArray(res[1]) ? res[1] : [];
+      var htmls = files.filter(function (f) { return f.type === "file" && /\.html?$/i.test(f.name) && SKIP.indexOf(f.name.toLowerCase()) < 0; }).map(function (f) { return f.name; });
+      var infos = {};
+      files.forEach(function (f) { if (/\.info$/i.test(f.name)) infos[f.name.replace(/\.info$/i, "")] = true; });
+      return Promise.all(htmls.map(function (h) {
+        var b = h.replace(/\.html?$/i, "");
+        if (!infos[b]) return Promise.resolve({ file: h, name: b.replace(/[-_]+/g, " ").replace(/\b\w/g, function (c) { return c.toUpperCase(); }), official: true });
+        return fetch(BASE + b + ".info").then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }).then(function (i) {
+          return { file: h, name: i.name || b, description: i.description || "", image: i.image || "", multiplayer: !!i.multiplayer, players: i.players || "",
+            tags: [].concat(i.tags || (i.category ? [i.category] : [])), official: true };
+        });
+      })).then(function (off) {
+        var un = man.map(function (o) {
+          var nm = String(o.name || "").replace(/^[^A-Za-z0-9]+(?=[A-Za-z0-9])/, "").trim();
+          return { file: o.file, name: nm || o.file, description: o.description || "", image: o.image || "", official: false };
+        });
+        var all = off.concat(un);
+        all.forEach(function (g) { g.id = gameId(g.file); });
+        return all;
+      });
+    });
+    return gamesP;
+  }
+  var statsP = null, stats = { plays: {}, ratings: {}, mine: {} };
+  function loadStats(force) {
+    if (statsP && !force) return statsP;
+    statsP = api("/api/stats", { auth: false }).then(function (j) { stats = j; return j; }).catch(function () { return stats; });
+    return statsP;
+  }
+  function favs() { return lsj("i3favs", []); }
+  function isFav(id) { return favs().indexOf(id) >= 0; }
+  function toggleFav(id) { var f = favs(), i = f.indexOf(id); if (i >= 0) f.splice(i, 1); else f.unshift(id); ls("i3favs", JSON.stringify(f.slice(0, 300))); return i < 0; }
+  function recents() { return lsj("i3recent", []); }
+  function addRecent(id) { var r = recents().filter(function (x) { return x !== id; }); r.unshift(id); ls("i3recent", JSON.stringify(r.slice(0, 40))); }
+
+  // in-page player
+  var playing = null;
+  function play(g, hash) {
+    addRecent(g.id);
+    api("/api/play", { body: { game: g.id }, auth: false }).catch(function () {});
+    var p = $("#i3-player");
+    if (!p) {
+      p = el('<div id="i3-player"><div class="pbar"><button id="pl-back">← Back to site</button><b id="pl-t" style="margin-left:6px"></b><span class="grow"></span>' +
+        '<button id="pl-rate">★ Rate</button><button id="pl-re">Restart</button><button id="pl-fs">Fullscreen</button></div><iframe allow="autoplay; fullscreen; gamepad; clipboard-write" allowfullscreen></iframe></div>');
+      document.body.appendChild(p);
+      $("#pl-back", p).onclick = closePlayer;
+      $("#pl-re", p).onclick = function () { var f = $("iframe", p); f.src = f.src; };
+      $("#pl-fs", p).onclick = function () { var f = $("iframe", p); (f.requestFullscreen || f.webkitRequestFullscreen || function () {}).call(f); };
+      $("#pl-rate", p).onclick = function () { if (playing) rateBox(playing); };
+    }
+    playing = g;
+    $("#pl-t", p).textContent = g.name;
+    $("iframe", p).src = BASE + g.file + (hash ? "#" + hash : "");
+    p.classList.add("on");
+    document.body.style.overflow = "hidden";
+    if (window.I3Chat) I3Chat.setPlaying(g.name);
+    setTimeout(function () { try { $("iframe", p).focus(); } catch (e) {} }, 300);
+  }
+  function closePlayer() {
+    var p = $("#i3-player"); if (!p) return;
+    $("iframe", p).src = "about:blank";
+    p.classList.remove("on");
+    document.body.style.overflow = "";
+    playing = null;
+    if (window.I3Chat) I3Chat.setPlaying("");
+  }
+  function rateBox(g) {
+    var mine = (stats.mine || {})[g.id] || 0;
+    var m = modal({ title: "Rate " + g.name, body: '<div class="stars" id="rb"></div><p class="muted small" id="rb-t"></p>' });
+    var box = $("#rb", m.body);
+    for (var i = 1; i <= 5; i++) (function (i) {
+      var b = el('<button style="font-size:36px">★</button>');
+      b.onclick = function () {
+        api("/api/rate", { body: { game: g.id, stars: i }, auth: false }).then(function (j) {
+          stats.mine[g.id] = i; stats.ratings[g.id] = { avg: Math.round(j.avg * 10) / 10, n: j.n };
+          toast("Thanks for rating!"); m.close();
+        }).catch(function (e) { toast(e.message, true); });
+      };
+      box.appendChild(b);
+    })(i);
+    function paint(n) { box.querySelectorAll("button").forEach(function (b, k) { b.classList.toggle("on", k < n); }); }
+    box.addEventListener("mouseover", function (e) { var k = [].indexOf.call(box.children, e.target); if (k >= 0) paint(k + 1); });
+    box.addEventListener("mouseleave", function () { paint(mine); });
+    paint(mine);
+    $("#rb-t", m.body).textContent = mine ? "You gave it " + mine + " stars." : "Tap a star.";
+  }
+
+  // site-wide announcement banner pushed by staff over chat
+  function banner(text, by) {
+    var b = $("#i3-banner");
+    if (!b) return;
+    b.innerHTML = "<span></span><button title='Hide'>×</button>";
+    b.firstChild.textContent = "📣 " + text + (by ? " — " + by : "");
+    b.lastChild.onclick = function () { b.style.display = "none"; };
+    b.style.display = "block";
+  }
+
+  window.I3 = { API: API, SITE: SITE, BASE: BASE, AVATARS: AVATARS, COLORS: COLORS, ls: ls, lsj: lsj, esc: esc, $: $, el: el, ago: ago, num: num,
+    toast: toast, modal: modal, confirm: confirmBox, prompt: prompt2, api: api, token: token, me: function () { return me; }, setMe: setMe,
+    onAuth: onAuth, showAuth: showAuth, needAuth: needAuth, logout: logout, refreshMe: refreshMe, avatar: avatar, profileCard: profileCard,
+    editProfile: editProfile, level: level, go: go, onPage: onPage, tabBadge: tabBadge, loadGames: loadGames, loadStats: loadStats,
+    stats: function () { return stats; }, thumbStyle: thumbStyle, initials: initials, gameId: gameId, favs: favs, isFav: isFav, toggleFav: toggleFav,
+    recents: recents, play: play, closePlayer: closePlayer, rateBox: rateBox, banner: banner, applyTheme: applyTheme };
+
+  function boot() {
+    applyTheme(ls("i3theme") || "dark");
+    hookTabs();
+    renderAcct();
+    refreshMe();
+    var h = (location.hash || "").replace("#", "");
+    if (h && !/=/.test(h) && document.querySelector('.tab[data-page="' + h + '"]')) setTimeout(function () { go(h); }, 0);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
+})();

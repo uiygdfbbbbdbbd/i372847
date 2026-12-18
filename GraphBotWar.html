@@ -2228,6 +2228,7 @@ $('bOnline').onclick=()=>{
 };
 
 // test hook (harmless): lets automated tests read state
+if (/room=/.test(location.hash)) setTimeout(()=>$('bOnline').click(), 300);
 window.__GBW={NET,S,A,startTraining,compileExpr,playerFire,setSpeed,sense,decode,newRound};
 })();
 </script>
