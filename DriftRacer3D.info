@@ -1,5 +1,7 @@
 {
   "name": "Drift Racer 3D",
-  "description": "Low-poly 3D drift racing on a looping track with lap timer, skid marks and a ghost car that replays your best lap. Three.js.",
-  "image": "DriftRacer3D.png"
+  "description": "Low-poly 3D drift racing on a looping track with lap timer, skid marks and a ghost car that replays your best lap. Three.js. Press Play online to race friends: everyone starts together and whoever gets furthest around the track in 4 minutes wins.",
+  "image": "DriftRacer3D.png",
+  "multiplayer": true,
+  "players": "1-8"
 }

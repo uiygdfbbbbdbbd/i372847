@@ -1,5 +1,7 @@
 {
   "name": "Maze Runner 3D",
-  "description": "First-person 3D maze with procedurally generated levels, a fog-of-war minimap, a glowing exit and a timer. Mouse-look and WASD. Three.js.",
-  "image": "MazeRunner3D.png"
+  "description": "First-person 3D maze with procedurally generated levels, a fog-of-war minimap, a glowing exit and a timer. Mouse-look and WASD. Three.js. Press Play online to race friends through the same mazes: clear the most mazes in 5 minutes to win.",
+  "image": "MazeRunner3D.png",
+  "multiplayer": true,
+  "players": "1-8"
 }

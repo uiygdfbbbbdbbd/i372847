@@ -1,5 +1,7 @@
 {
   "name": "Lane Runner 3D",
-  "description": "Endless 3D three-lane runner built with Three.js. Switch lanes, jump low barriers, slide under bars and collect coins as the speed ramps up.",
-  "image": "LaneRunner3D.png"
+  "description": "Endless 3D three-lane runner built with Three.js. Switch lanes, jump low barriers, slide under bars and collect coins as the speed ramps up. Press Play online to race friends: everyone runs at once and the longest run in 3 minutes wins.",
+  "image": "LaneRunner3D.png",
+  "multiplayer": true,
+  "players": "1-8"
 }
