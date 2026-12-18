@@ -242,6 +242,14 @@
 "players": "1-2"
 },
 {
+"file": "MemoryDuel.html",
+"name": "Memory Duel",
+"description": "Turn-based memory card game. Flip two cards, keep the pair if they match and go again, or pass the turn if they don't. Most pairs wins. Play against up to 3 bots that remember what they see, or online with up to 4 friends.",
+"image": "MemoryDuel.png",
+"multiplayer": true,
+"players": "1-4"
+},
+{
 "file": "Merge2048.html",
 "name": "Merge 2048",
 "description": "Slide and merge tiles to reach 2048. Switch between Numbers, Planets and Animals tile themes. Includes undo and best score. Race online: same tiles for everyone, best score in 2 minutes wins.",

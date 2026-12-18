@@ -1,0 +1,7 @@
+{
+  "name": "Memory Duel",
+  "description": "Turn-based memory card game. Flip two cards, keep the pair if they match and go again, or pass the turn if they don't. Most pairs wins. Play against up to 3 bots that remember what they see, or online with up to 4 friends.",
+  "image": "MemoryDuel.png",
+  "multiplayer": true,
+  "players": "1-4"
+}
