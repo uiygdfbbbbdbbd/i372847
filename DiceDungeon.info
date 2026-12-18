@@ -1,5 +1,7 @@
 {
   "name": "Dice Dungeon",
-  "description": "Dice roguelike: every step, swing and spell is a roll. Explore procedurally generated floors with pillared halls, rugs, torchlight and themed decor, then when monsters spot you, roll your dice pouch and spend each die to move, attack, guard or cast spells that need patterns like pairs, straights and three of a kind. Play as a Knight, Wizard, Gambler or Rogue, level up into bigger and elemental dice (fire, frost, venom, holy, storm, midas), learn 18 spells, collect 25 relics, shop with the Dice Merchant, and survive mimics, web-spinning spiders, exploding goblin bombers and gold-ringed elite foes. Beat the Bone King and the Dicemaster Lich, then face the Dice Dragon in endless mode. Daily seed, autosave out of combat, and Low/Medium/High graphics settings.",
-  "image": "DiceDungeon.png"
+  "description": "Dice roguelike: every step, swing and spell is a roll. Explore procedurally generated floors with pillared halls, rugs, torchlight and themed decor, then when monsters spot you, roll your dice pouch and spend each die to move, attack, guard or cast spells that need patterns like pairs, straights and three of a kind. Play as a Knight, Wizard, Gambler or Rogue, level up into bigger and elemental dice (fire, frost, venom, holy, storm, midas), learn 18 spells, collect 25 relics, shop with the Dice Merchant, and survive mimics, web-spinning spiders, exploding goblin bombers and gold-ringed elite foes. Beat the Bone King and the Dicemaster Lich, then face the Dice Dragon in endless mode. Daily seed, autosave out of combat, and Low/Medium/High graphics settings. Race online: everyone gets the same dungeon seed, deepest floor wins.",
+  "image": "DiceDungeon.png",
+  "multiplayer": true,
+  "players": "1-8"
 }
