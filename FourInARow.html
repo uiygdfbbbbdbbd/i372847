@@ -1,0 +1,608 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Four in a Row</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:linear-gradient(160deg,#16213e,#0f3460 60%,#1a1a40);font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;color:#fff;overflow:hidden}
+  #app{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:10px}
+  #status{font-size:22px;font-weight:700;min-height:30px;text-align:center}
+  #names{display:flex;gap:16px;align-items:center;font-weight:600}
+  .chip{display:inline-block;width:18px;height:18px;border-radius:50%;vertical-align:-3px;margin-right:6px}
+  .r{background:radial-gradient(circle at 35% 35%,#ff8a80,#e53935 60%,#b71c1c)}
+  .y{background:radial-gradient(circle at 35% 35%,#fff59d,#fdd835 60%,#f9a825)}
+  .who{padding:6px 12px;border-radius:20px;background:#ffffff14}.who.turn{background:#ffffff33;box-shadow:0 0 0 2px #fff6}
+  #board{position:relative;background:#1e5bd8;border-radius:16px;padding:10px;box-shadow:0 14px 40px #0008,inset 0 -6px 0 #1546a8;display:grid;grid-template-columns:repeat(7,var(--c));gap:8px;--c:min(11vw,9vh,74px)}
+  .cell{width:var(--c);height:var(--c);border-radius:50%;background:#0d1b3d;box-shadow:inset 0 4px 8px #0009;position:relative;cursor:pointer}
+  .cell .d{position:absolute;inset:3px;border-radius:50%}
+  .cell .d.drop{animation:drop .35s cubic-bezier(.5,0,.75,0)}
+  @keyframes drop{from{transform:translateY(calc(var(--n) * -1 * (var(--c) + 8px)))}to{transform:none}}
+  .cell.win .d{box-shadow:0 0 0 4px #fff,0 0 20px #fff}
+  .ghost{opacity:.35}
+  .btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  .btn{padding:10px 16px;border-radius:10px;border:0;background:#ffffff22;color:#fff;font-weight:700;font-size:15px;font-family:inherit;cursor:pointer}
+  .btn:hover{background:#ffffff33}.btn.p{background:#fdd835;color:#1a1a40}
+  .scr{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0b1430e8;z-index:10}
+  .card{background:#18244a;border-radius:18px;padding:26px;width:min(420px,92vw);text-align:center;box-shadow:0 20px 50px #0008}
+  .card h1{margin:0 0 6px;font-size:36px}.card p{color:#b8c3e6}
+  .card .btn{display:block;width:100%;margin:8px 0;padding:13px}
+  select{background:#0d1b3d;color:#fff;border:1px solid #2c4a8a;border-radius:8px;padding:6px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="names"></div>
+  <div id="status"></div>
+  <div id="board"></div>
+  <div class="btns" id="btns"></div>
+</div>
+<div class="scr" id="menu"><div class="card">
+  <h1><span class="chip r"></span><span class="chip y"></span>Four in a Row</h1>
+  <p>Drop discs and line up four before your opponent does.</p>
+  <button class="btn p" id="bOnline">🌐 Play online</button>
+  <button class="btn" id="bAI">🤖 Play vs computer</button>
+  <button class="btn" id="bLocal">👥 Two players, one screen</button>
+  <p>Computer level <select id="lvl"><option value="2">Easy</option><option value="4" selected>Medium</option><option value="7">Hard</option></select></p>
+</div></div>
+<script id="i3mp">
+/* i3mp.js — tiny multiplayer client for i372847 games.
+   Talks to the i3hub Cloudflare Worker. Games inline a copy of this file so they
+   still work when opened through about:blank, blob: or data:.
+
+   const room = await I3MP.lobby({ game: "NeonTanks", title: "Neon Tanks", max: 8, min: 2 });
+   room.on("b", (data, from) => {...});   // messages from other players
+   room.send(data); room.sendAll(data); room.toHost(data); room.to(id, data);
+   room.isHost, room.me, room.players, room.state, room.setState(k, v)
+   room.on("join"|"leave"|"host"|"state"|"meta"|"chat"|"start"|"close", fn)
+*/
+(function (root) {
+  "use strict";
+  var API = root.I3MP_API || "https://i3hub.darkgamercolingrummons.workers.dev";
+  var WS = API.replace(/^http/, "ws");
+  var SITE = "https://uiygdfbbbbdbbd.github.io/i372847/";
+
+  function ls(k, v) {
+    try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; }
+  }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function defaultName() {
+    var acct = null;
+    try { acct = JSON.parse(ls("i3user") || "null"); } catch (e) {}
+    if (acct && acct.name) return acct.name;
+    var n = ls("i3name");
+    if (n) return n;
+    n = "Player" + Math.floor(100 + Math.random() * 900);
+    ls("i3name", n);
+    return n;
+  }
+  function roomFromUrl() {
+    try {
+      var m = (location.hash + "&" + location.search).match(/room=([A-Za-z0-9]{3,10})/);
+      if (m) return m[1].toUpperCase();
+    } catch (e) {}
+    try { var r = sessionStorage.getItem("i3joinroom"); if (r) { sessionStorage.removeItem("i3joinroom"); return r; } } catch (e) {}
+    return null;
+  }
+  function newCode() {
+    var c = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", s = "";
+    for (var i = 0; i < 5; i++) s += c[Math.floor(Math.random() * c.length)];
+    return s;
+  }
+
+  // ---------------- Room ----------------
+  function Room(opts) {
+    this.game = opts.game;
+    this.code = opts.code;
+    this.name = opts.name;
+    this.handlers = {};
+    this.players = [];
+    this.state = {};
+    this.meta = {};
+    this.me = null;
+    this.hostId = null;
+    this.ping = 0;
+    this.closed = false;
+    this.started = false;
+  }
+  Room.prototype.on = function (ev, fn) { (this.handlers[ev] = this.handlers[ev] || []).push(fn); return this; };
+  Room.prototype.off = function (ev, fn) { var h = this.handlers[ev] || []; var i = h.indexOf(fn); if (i >= 0) h.splice(i, 1); };
+  Room.prototype.emit = function (ev) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    (this.handlers[ev] || []).slice().forEach(function (fn) { try { fn.apply(null, args); } catch (e) { console.error(e); } });
+  };
+  Object.defineProperty(Room.prototype, "isHost", { get: function () { return !!this.me && this.me.id === this.hostId; } });
+  Room.prototype.player = function (id) { for (var i = 0; i < this.players.length; i++) if (this.players[i].id === id) return this.players[i]; return null; };
+  Room.prototype._send = function (o) { if (this.ws && this.ws.readyState === 1) this.ws.send(JSON.stringify(o)); };
+  Room.prototype.send = function (d) { this._send({ t: "b", d: d }); };
+  Room.prototype.sendAll = function (d) { this._send({ t: "a", d: d }); };
+  Room.prototype.toHost = function (d) { if (this.isHost) { var self = this; setTimeout(function () { self.emit("h", d, self.me.id); }, 0); } else this._send({ t: "h", d: d }); };
+  Room.prototype.to = function (id, d) { if (this.me && id === this.me.id) { var self = this; setTimeout(function () { self.emit("to", d, id); }, 0); } else this._send({ t: "to", p: id, d: d }); };
+  Room.prototype.setState = function (k, v) { this.state[k] = v; this._send({ t: "s", k: k, v: v }); };
+  Room.prototype.setMeta = function (m) { m.t = "meta"; this._send(m); };
+  Room.prototype.chat = function (text) { this._send({ t: "chat", text: text }); };
+  Room.prototype.kick = function (id) { this._send({ t: "kick", p: id }); };
+  Room.prototype.giveHost = function (id) { this._send({ t: "givehost", p: id }); };
+  Room.prototype.start = function (extra) {
+    if (!this.isHost) return;
+    this.setMeta({ started: true });
+    this.sendAll({ _start: true, extra: extra || null, players: this.players });
+  };
+  Room.prototype.leave = function () { this.closed = true; try { this.ws.close(); } catch (e) {} clearInterval(this._pingT); };
+  Room.prototype.inviteText = function () { return "Join my " + (this.title || this.game) + " room on i372847: code " + this.code; };
+
+  Room.prototype.connect = function () {
+    var self = this;
+    return new Promise(function (resolve, reject) {
+      var url = WS + "/room/" + self.code + "?game=" + encodeURIComponent(self.game) + "&name=" + encodeURIComponent(self.name) +
+        (self.isPrivate ? "&public=0" : "");
+      var ws;
+      try { ws = new WebSocket(url); } catch (e) { reject(e); return; }
+      self.ws = ws;
+      var welcomed = false;
+      var to = setTimeout(function () { if (!welcomed) { try { ws.close(); } catch (e) {} reject(new Error("Couldn't reach the game server. Your network may block it.")); } }, 9000);
+      ws.onmessage = function (e) {
+        var m; try { m = JSON.parse(e.data); } catch (x) { return; }
+        switch (m.t) {
+          case "welcome":
+            welcomed = true; clearTimeout(to);
+            self.me = m.you; self.hostId = m.host; self.players = m.players; self.state = m.state || {}; self.meta = m.meta || {};
+            self.started = !!self.meta.started;
+            self._pingT = setInterval(function () { self._send({ t: "ping", c: Date.now() }); }, 3000);
+            resolve(self);
+            break;
+          case "error":
+            clearTimeout(to);
+            self.emit("error", m.msg);
+            if (!welcomed) reject(new Error(m.msg));
+            break;
+          case "join": self.players.push(m.p); self.emit("join", m.p); self.emit("players", self.players); break;
+          case "leave":
+            self.players = self.players.filter(function (p) { return p.id !== m.id; });
+            var hostChanged = m.host && m.host !== self.hostId;
+            self.hostId = m.host;
+            self.emit("leave", m.id); self.emit("players", self.players);
+            if (hostChanged) self.emit("host", m.host);
+            break;
+          case "host": self.hostId = m.id; self.emit("host", m.id); self.emit("players", self.players); break;
+          case "b":
+            if (m.d && m.d._start) { self.started = true; self.emit("start", m.d.extra, m.f); break; }
+            if (m.d && m.d._end) { self.started = false; self.emit("end", m.d.extra, m.f); break; }
+            self.emit("b", m.d, m.f); self.emit("message", m.d, m.f); break;
+          case "h": self.emit("h", m.d, m.f); break;
+          case "to": self.emit("to", m.d, m.f); break;
+          case "s": if (m.v === null) delete self.state[m.k]; else self.state[m.k] = m.v; self.emit("state", m.k, m.v, m.f); break;
+          case "meta": self.meta = m.meta; self.emit("meta", m.meta); break;
+          case "chat": self.emit("chat", m); break;
+          case "pong": self.ping = Date.now() - m.c; self.emit("ping", self.ping); break;
+        }
+      };
+      ws.onclose = function () { clearInterval(self._pingT); if (!welcomed) { clearTimeout(to); reject(new Error("Couldn't connect to the room.")); } else if (!self.closed) self.emit("close"); };
+      ws.onerror = function () {};
+    });
+  };
+  Room.prototype.end = function (extra) { if (this.isHost) { this.setMeta({ started: false }); this.sendAll({ _end: true, extra: extra || null }); } };
+
+  // ---------------- API helpers ----------------
+  function api(path, opts) {
+    return fetch(API + path, opts).then(function (r) { return r.json(); });
+  }
+  function listRooms(game) { return api("/api/rooms?game=" + encodeURIComponent(game)).then(function (j) { return j.rooms || []; }); }
+  function join(game, code, opts) {
+    opts = opts || {};
+    var r = new Room({ game: game, code: code.toUpperCase(), name: opts.name || defaultName() });
+    r.isPrivate = !!opts.private;
+    r.title = opts.title;
+    return r.connect();
+  }
+  function submitScore(game, score, opts) {
+    opts = opts || {};
+    var tok = ls("i3token");
+    return api("/api/score", { method: "POST", headers: Object.assign({ "content-type": "application/json" }, tok ? { authorization: "Bearer " + tok } : {}),
+      body: JSON.stringify({ game: game, score: score, name: opts.name || defaultName(), board: opts.board || "" }) }).catch(function () { return {}; });
+  }
+  function topScores(game, opts) {
+    opts = opts || {};
+    return api("/api/scores?game=" + encodeURIComponent(game) + "&board=" + encodeURIComponent(opts.board || "") + (opts.asc ? "&order=asc" : "") + "&limit=" + (opts.limit || 10))
+      .then(function (j) { return j.scores || []; }).catch(function () { return []; });
+  }
+
+  // ---------------- Lobby UI ----------------
+  var CSS = "" +
+    ".i3mp-ov{position:fixed;inset:0;z-index:2147483000;background:rgba(8,10,20,.82);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#e8eaf0}" +
+    ".i3mp-box{width:min(560px,94vw);max-height:92vh;overflow:auto;background:#1b1d2a;border:1px solid #2e3248;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.5);padding:22px}" +
+    ".i3mp-box h2{margin:0 0 4px;font-size:22px}.i3mp-sub{color:#9aa0b8;margin:0 0 16px}" +
+    ".i3mp-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}" +
+    ".i3mp-in{flex:1;min-width:120px;background:#11131d;border:1px solid #33384f;border-radius:8px;color:#fff;padding:9px 11px;font:inherit;outline:none}" +
+    ".i3mp-in:focus{border-color:#6c7cff}" +
+    ".i3mp-b{background:#2a2e44;border:1px solid #3a3f5c;color:#fff;border-radius:8px;padding:9px 14px;font:inherit;cursor:pointer;font-weight:600}" +
+    ".i3mp-b:hover{background:#353a57}.i3mp-b.p{background:#5865f2;border-color:#5865f2}.i3mp-b.p:hover{background:#4752c4}.i3mp-b.g{background:#23a55a;border-color:#23a55a}" +
+    ".i3mp-b:disabled{opacity:.5;cursor:default}" +
+    ".i3mp-list{background:#11131d;border:1px solid #2a2e44;border-radius:10px;max-height:220px;overflow:auto;margin-top:8px}" +
+    ".i3mp-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid #22253a}.i3mp-item:last-child{border-bottom:0}" +
+    ".i3mp-item .n{flex:1}.i3mp-muted{color:#8a90a8;font-size:12px}" +
+    ".i3mp-code{font:700 26px ui-monospace,Menlo,Consolas,monospace;letter-spacing:4px;color:#fff;background:#11131d;border:1px dashed #4b5280;border-radius:10px;padding:6px 14px}" +
+    ".i3mp-dot{width:12px;height:12px;border-radius:50%;display:inline-block}" +
+    ".i3mp-err{color:#ff7b7b;min-height:1.3em;margin-top:6px}" +
+    ".i3mp-chatlog{height:110px;overflow:auto;background:#11131d;border:1px solid #2a2e44;border-radius:8px;padding:6px 9px;font-size:13px}" +
+    ".i3mp-tag{font-size:11px;background:#5865f2;border-radius:4px;padding:1px 5px;margin-left:6px}" +
+    ".i3mp-sep{display:flex;align-items:center;gap:10px;color:#6f758f;font-size:12px;margin:14px 0 4px}.i3mp-sep:before,.i3mp-sep:after{content:'';flex:1;height:1px;background:#2a2e44}" +
+    ".i3mp-hud{position:fixed;right:10px;bottom:10px;z-index:2147482000;font:12px system-ui,sans-serif;color:#fff;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none}" +
+    ".i3mp-hud .c{background:rgba(10,12,22,.7);border-radius:8px;padding:5px 9px;max-width:300px;pointer-events:auto}" +
+    ".i3mp-hud input{pointer-events:auto;background:rgba(10,12,22,.85);border:1px solid #3a3f5c;color:#fff;border-radius:8px;padding:6px 9px;width:240px;font:inherit}";
+
+  function injectCss() {
+    if (document.getElementById("i3mp-css")) return;
+    var s = document.createElement("style"); s.id = "i3mp-css"; s.textContent = CSS; document.head.appendChild(s);
+  }
+  function el(html) { var d = document.createElement("div"); d.innerHTML = html.trim(); return d.firstChild; }
+
+  // Shows the lobby and resolves with a Room once the host starts the game.
+  // opts: game, title, max, min, solo (adds a "Play solo" button that resolves with null),
+  //       startImmediately (resolve as soon as you're in a room, no waiting screen), modes: [..]
+  function lobby(opts) {
+    injectCss();
+    opts = opts || {};
+    var game = opts.game, title = opts.title || game, max = opts.max || 8, min = opts.min || 2;
+    return new Promise(function (resolve) {
+      var ov = el('<div class="i3mp-ov"><div class="i3mp-box"></div></div>');
+      document.body.appendChild(ov);
+      var box = ov.firstChild;
+      var room = null, refreshT = null;
+
+      function close(result) { clearInterval(refreshT); ov.remove(); resolve(result); }
+      function showErr(m) { var e = box.querySelector(".i3mp-err"); if (e) e.textContent = m || ""; }
+      function nameVal() { var n = (box.querySelector("#i3mp-name") || {}).value || defaultName(); n = n.trim().slice(0, 18) || defaultName(); ls("i3name", n); return n; }
+
+      function home() {
+        clearInterval(refreshT);
+        box.innerHTML =
+          '<h2>' + esc(title) + '</h2><p class="i3mp-sub">Play online with friends or anyone. Up to ' + max + ' players.</p>' +
+          '<div class="i3mp-row"><input id="i3mp-name" class="i3mp-in" maxlength="18" placeholder="Your name"></div>' +
+          '<div class="i3mp-row"><button class="i3mp-b p" id="i3mp-quick">⚡ Quick match</button><button class="i3mp-b" id="i3mp-create">＋ Create room</button>' +
+          '<label class="i3mp-muted"><input type="checkbox" id="i3mp-priv"> private</label>' +
+          (opts.solo ? '<button class="i3mp-b" id="i3mp-solo">Play solo</button>' : "") + '</div>' +
+          '<div class="i3mp-row"><input id="i3mp-code" class="i3mp-in" maxlength="8" placeholder="Room code" style="text-transform:uppercase;max-width:160px"><button class="i3mp-b" id="i3mp-join">Join</button></div>' +
+          '<div class="i3mp-err"></div>' +
+          '<div class="i3mp-sep">Open rooms</div><div class="i3mp-list" id="i3mp-rooms"><div class="i3mp-item i3mp-muted">Loading…</div></div>';
+        box.querySelector("#i3mp-name").value = defaultName();
+        box.querySelector("#i3mp-quick").onclick = quick;
+        box.querySelector("#i3mp-create").onclick = function () { enter(newCode(), box.querySelector("#i3mp-priv").checked); };
+        box.querySelector("#i3mp-join").onclick = function () { var c = box.querySelector("#i3mp-code").value.trim(); if (c) enter(c); };
+        box.querySelector("#i3mp-code").onkeydown = function (e) { if (e.key === "Enter") box.querySelector("#i3mp-join").click(); };
+        if (opts.solo) box.querySelector("#i3mp-solo").onclick = function () { close(null); };
+        loadRooms();
+        refreshT = setInterval(loadRooms, 5000);
+      }
+
+      function loadRooms() {
+        var list = box.querySelector("#i3mp-rooms");
+        if (!list) return;
+        listRooms(game).then(function (rooms) {
+          if (!box.querySelector("#i3mp-rooms")) return;
+          if (!rooms.length) { list.innerHTML = '<div class="i3mp-item i3mp-muted">No open rooms yet. Create one!</div>'; return; }
+          list.innerHTML = "";
+          rooms.forEach(function (r) {
+            var it = el('<div class="i3mp-item"><span class="n"><b></b> <span class="i3mp-muted"></span></span><span class="i3mp-muted"></span><button class="i3mp-b">Join</button></div>');
+            it.querySelector("b").textContent = (r.title || (r.host ? r.host + "'s room" : r.code));
+            it.querySelector(".n .i3mp-muted").textContent = r.mode ? "· " + r.mode : "";
+            it.children[1].textContent = r.players + "/" + r.max + (r.started ? " · playing" : "");
+            var btn = it.querySelector("button");
+            if (r.players >= r.max) btn.disabled = true;
+            btn.onclick = function () { enter(r.code); };
+            list.appendChild(it);
+          });
+        }).catch(function () { list.innerHTML = '<div class="i3mp-item i3mp-muted">Can\'t reach the game server right now.</div>'; });
+      }
+
+      function quick() {
+        showErr("Finding a room…");
+        api("/api/quickmatch?game=" + encodeURIComponent(game)).then(function (j) { enter(j.code || newCode()); })
+          .catch(function () { showErr("Can't reach the game server. Your network may block it."); });
+      }
+
+      function enter(code, priv) {
+        var n = nameVal();
+        showErr("Connecting…");
+        join(game, code, { name: n, private: priv, title: title }).then(function (r) {
+          room = r;
+          room.title = title;
+          if (room.isHost) room.setMeta({ max: max, public: !priv, title: n + "'s room" });
+          if (room.started && opts.joinInProgress !== false) { close(room); return; }
+          if (opts.startImmediately) { close(room); return; }
+          waiting();
+        }).catch(function (e) { showErr(e.message || "Couldn't join."); });
+      }
+
+      function waiting() {
+        clearInterval(refreshT);
+        box.innerHTML =
+          '<h2>' + esc(title) + '</h2><p class="i3mp-sub">Share this code so friends can join:</p>' +
+          '<div class="i3mp-row"><span class="i3mp-code">' + esc(room.code) + '</span><button class="i3mp-b" id="i3mp-copy">Copy</button>' +
+          '<span class="i3mp-muted" id="i3mp-ping"></span></div>' +
+          '<div class="i3mp-sep">Players</div><div class="i3mp-list" id="i3mp-players"></div>' +
+          (opts.modes ? '<div class="i3mp-row" id="i3mp-modes"></div>' : "") +
+          '<div class="i3mp-sep">Room chat</div><div class="i3mp-chatlog" id="i3mp-log"></div>' +
+          '<div class="i3mp-row"><input class="i3mp-in" id="i3mp-say" maxlength="200" placeholder="Say something"></div>' +
+          '<div class="i3mp-row"><button class="i3mp-b g" id="i3mp-start">▶ Start game</button><button class="i3mp-b" id="i3mp-leave">Leave</button><span class="i3mp-muted" id="i3mp-wait"></span></div>' +
+          '<div class="i3mp-err"></div>';
+        var log = box.querySelector("#i3mp-log");
+        box.querySelector("#i3mp-copy").onclick = function () {
+          try { navigator.clipboard.writeText(room.code); this.textContent = "Copied"; } catch (e) {}
+        };
+        box.querySelector("#i3mp-leave").onclick = function () { room.leave(); room = null; home(); };
+        box.querySelector("#i3mp-start").onclick = function () {
+          if (room.players.length < min) { showErr("Need at least " + min + " players."); return; }
+          room.start(room.state.mode ? { mode: room.state.mode } : null);
+        };
+        box.querySelector("#i3mp-say").onkeydown = function (e) { if (e.key === "Enter" && this.value.trim()) { room.chat(this.value.trim()); this.value = ""; } };
+        if (opts.modes) {
+          var mb = box.querySelector("#i3mp-modes");
+          opts.modes.forEach(function (md) {
+            var b = el('<button class="i3mp-b"></button>'); b.textContent = md; b.dataset.m = md;
+            b.onclick = function () { if (room.isHost) { room.setState("mode", md); room.setMeta({ mode: md }); } };
+            mb.appendChild(b);
+          });
+          if (room.isHost && !room.state.mode) { room.setState("mode", opts.modes[0]); room.setMeta({ mode: opts.modes[0] }); }
+        }
+        function render() {
+          var pl = box.querySelector("#i3mp-players");
+          if (!pl) return;
+          pl.innerHTML = "";
+          room.players.forEach(function (p) {
+            var it = el('<div class="i3mp-item"><span class="i3mp-dot"></span><span class="n"></span></div>');
+            it.firstChild.style.background = p.color;
+            it.children[1].textContent = p.name + (room.me && p.id === room.me.id ? " (you)" : "");
+            if (p.id === room.hostId) it.children[1].appendChild(el('<span class="i3mp-tag">HOST</span>'));
+            if (room.isHost && p.id !== room.me.id) {
+              var k = el('<button class="i3mp-b" style="padding:3px 8px;font-size:12px">Kick</button>');
+              k.onclick = function () { room.kick(p.id); };
+              it.appendChild(k);
+            }
+            pl.appendChild(it);
+          });
+          var st = box.querySelector("#i3mp-start");
+          st.style.display = room.isHost ? "" : "none";
+          box.querySelector("#i3mp-wait").textContent = room.isHost ? room.players.length + "/" + max + " players" : "Waiting for the host to start…";
+          if (opts.modes) [].forEach.call(box.querySelectorAll("#i3mp-modes button"), function (b) {
+            b.className = "i3mp-b" + (room.state.mode === b.dataset.m ? " p" : ""); b.disabled = !room.isHost;
+          });
+        }
+        room.on("players", render); room.on("host", render); room.on("state", render);
+        room.on("ping", function (ms) { var p = box.querySelector("#i3mp-ping"); if (p) p.textContent = ms + " ms"; });
+        room.on("chat", function (m) {
+          if (!log.isConnected) return;
+          var line = document.createElement("div");
+          var b = document.createElement("b"); b.style.color = m.color; b.textContent = m.name + ": ";
+          line.appendChild(b); line.appendChild(document.createTextNode(m.text));
+          log.appendChild(line); log.scrollTop = 1e9;
+        });
+        room.on("start", function () { if (ov.isConnected) close(room); });
+        room.on("error", function (msg) { showErr(msg); });
+        room.on("close", function () { if (ov.isConnected) { showErr("Disconnected."); setTimeout(home, 1200); } });
+        render();
+      }
+
+      var auto = roomFromUrl();
+      home();
+      if (auto) { box.querySelector("#i3mp-code").value = auto; enter(auto); }
+    });
+  }
+
+  // Small in-game overlay: player list, ping and chat (press Enter or T to chat).
+  function hud(room, opts) {
+    injectCss();
+    opts = opts || {};
+    var h = el('<div class="i3mp-hud"><div class="c" id="i3mp-hud-info"></div><div id="i3mp-hud-log" style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"></div></div>');
+    document.body.appendChild(h);
+    var info = h.querySelector("#i3mp-hud-info"), logEl = h.querySelector("#i3mp-hud-log");
+    function upd() { info.textContent = "Room " + room.code + " · " + room.players.length + " players · " + room.ping + " ms"; }
+    room.on("players", upd); room.on("ping", upd); upd();
+    function line(text, color) {
+      var d = el('<div class="c"></div>'); d.textContent = text; if (color) d.style.borderLeft = "3px solid " + color;
+      logEl.appendChild(d); setTimeout(function () { d.remove(); }, 8000);
+      while (logEl.children.length > 6) logEl.firstChild.remove();
+    }
+    room.on("chat", function (m) { line(m.name + ": " + m.text, m.color); });
+    room.on("join", function (p) { line(p.name + " joined", p.color); });
+    room.on("leave", function (id) { line("A player left"); });
+    room.on("close", function () { line("Disconnected from the room", "#f55"); });
+    var input = null;
+    if (opts.chat !== false) {
+      window.addEventListener("keydown", function (e) {
+        if (input) return;
+        if ((e.key === "Enter" || e.key === "t" || e.key === "T") && !/input|textarea/i.test((e.target || {}).tagName || "")) {
+          e.preventDefault(); e.stopPropagation();
+          input = el('<input maxlength="200" placeholder="Chat… (Enter to send, Esc to close)">');
+          h.appendChild(input); input.focus();
+          input.onkeydown = function (ev) {
+            ev.stopPropagation();
+            if (ev.key === "Enter") { if (input.value.trim()) room.chat(input.value.trim()); input.remove(); input = null; }
+            else if (ev.key === "Escape") { input.remove(); input = null; }
+          };
+          input.onkeyup = function (ev) { ev.stopPropagation(); };
+          input.onblur = function () { if (input) { input.remove(); input = null; } };
+        }
+      }, true);
+    }
+    return { el: h, line: line, remove: function () { h.remove(); } };
+  }
+
+  root.I3MP = { API: API, SITE: SITE, lobby: lobby, join: join, listRooms: listRooms, hud: hud, newCode: newCode,
+    defaultName: defaultName, submitScore: submitScore, topScores: topScores, Room: Room };
+})(typeof window !== "undefined" ? window : this);
+
+</script>
+<script>
+(function () {
+"use strict";
+var GAME = "FourInARow", C = 7, R = 6;
+var $ = function (id) { return document.getElementById(id); };
+var board, turn, winner, winCells, mode, room = null, myColor = 1, names = ["", "Red", "Yellow"], first = 1, lastMove = null, thinking = false, score = { 1: 0, 2: 0 };
+function reset(start) { board = []; for (var r = 0; r < R; r++) board.push([0, 0, 0, 0, 0, 0, 0]); turn = start || 1; winner = 0; winCells = []; lastMove = null; render(); maybeAI(); }
+function dropRow(b, c) { for (var r = R - 1; r >= 0; r--) if (!b[r][c]) return r; return -1; }
+function lines(b, r, c) {
+  var p = b[r][c], dirs = [[0, 1], [1, 0], [1, 1], [1, -1]];
+  for (var i = 0; i < 4; i++) {
+    var cells = [[r, c]];
+    for (var s = -1; s <= 1; s += 2) { var rr = r + dirs[i][0] * s, cc = c + dirs[i][1] * s; while (rr >= 0 && rr < R && cc >= 0 && cc < C && b[rr][cc] === p) { cells.push([rr, cc]); rr += dirs[i][0] * s; cc += dirs[i][1] * s; } }
+    if (cells.length >= 4) return cells;
+  }
+  return null;
+}
+function full(b) { return b[0].every(function (x) { return x; }); }
+function play(c, fromNet) {
+  if (winner || c < 0 || c >= C) return false;
+  var r = dropRow(board, c); if (r < 0) return false;
+  board[r][c] = turn; lastMove = [r, c];
+  var w = lines(board, r, c);
+  if (w) { winner = turn; winCells = w; score[turn]++; }
+  else if (full(board)) winner = 3;
+  else turn = 3 - turn;
+  render();
+  if (winner && winner !== 3 && mode === "online" && winner === myColor) I3MP.submitScore(GAME, score[myColor], { board: "wins" });
+  maybeAI();
+  return true;
+}
+function canClick() {
+  if (winner || thinking) return false;
+  if (mode === "ai") return turn === 1;
+  if (mode === "online") return turn === myColor && room && room.players.length >= 2;
+  return true;
+}
+function clickCol(c) {
+  if (!canClick() || dropRow(board, c) < 0) return;
+  if (mode === "online") room.sendAll({ k: "mv", c: c, n: moveCount() });
+  else play(c);
+}
+function moveCount() { var n = 0; board.forEach(function (row) { row.forEach(function (x) { if (x) n++; }); }); return n; }
+
+// ---------- AI (alpha-beta) ----------
+function scoreWin(b, p) {
+  var s = 0, o = 3 - p;
+  for (var r = 0; r < R; r++) if (b[r][3] === p) s += 3;
+  var dirs = [[0, 1], [1, 0], [1, 1], [1, -1]];
+  for (var r2 = 0; r2 < R; r2++) for (var c = 0; c < C; c++) for (var d = 0; d < 4; d++) {
+    var mine = 0, theirs = 0, ok = true;
+    for (var k = 0; k < 4; k++) { var rr = r2 + dirs[d][0] * k, cc = c + dirs[d][1] * k; if (rr < 0 || rr >= R || cc < 0 || cc >= C) { ok = false; break; } if (b[rr][cc] === p) mine++; else if (b[rr][cc] === o) theirs++; }
+    if (!ok) continue;
+    if (mine && !theirs) s += mine === 3 ? 6 : mine === 2 ? 2 : 0;
+    if (theirs && !mine) s -= theirs === 3 ? 8 : theirs === 2 ? 2 : 0;
+  }
+  return s;
+}
+var ORDER = [3, 2, 4, 1, 5, 0, 6];
+function negamax(b, depth, a, beta, p) {
+  if (full(b)) return 0;
+  if (depth === 0) return scoreWin(b, p);
+  for (var i = 0; i < 7; i++) { var c = ORDER[i], r = dropRow(b, c); if (r < 0) continue; b[r][c] = p; var w = lines(b, r, c); b[r][c] = 0; if (w) return 1000 + depth; }
+  var best = -1e9;
+  for (var j = 0; j < 7; j++) {
+    var c2 = ORDER[j], r2 = dropRow(b, c2); if (r2 < 0) continue;
+    b[r2][c2] = p; var v = -negamax(b, depth - 1, -beta, -a, 3 - p); b[r2][c2] = 0;
+    if (v > best) best = v; if (v > a) a = v; if (a >= beta) break;
+  }
+  return best;
+}
+function aiMove() {
+  var depth = +$("lvl").value, best = -1e9, bestC = 3, b = board.map(function (r) { return r.slice(); });
+  var cands = [];
+  for (var i = 0; i < 7; i++) {
+    var c = ORDER[i], r = dropRow(b, c); if (r < 0) continue;
+    b[r][c] = 2; var v = lines(b, r, c) ? 2000 : -negamax(b, depth - 1, -1e9, 1e9, 1); b[r][c] = 0;
+    if (depth <= 2) v += Math.random() * 6;
+    cands.push([c, v]); if (v > best) { best = v; bestC = c; }
+  }
+  return bestC;
+}
+function maybeAI() {
+  if (mode !== "ai" || winner || turn !== 2) return;
+  thinking = true; render();
+  setTimeout(function () { var c = aiMove(); thinking = false; play(c); }, 350);
+}
+
+// ---------- render ----------
+var prevBoard = null;
+function render() {
+  var el = $("board"); el.innerHTML = "";
+  for (var r = 0; r < R; r++) for (var c = 0; c < C; c++) {
+    var cell = document.createElement("div"); cell.className = "cell"; cell.dataset.c = c;
+    var v = board[r][c];
+    if (v) {
+      var d = document.createElement("div"); d.className = "d " + (v === 1 ? "r" : "y");
+      if (lastMove && lastMove[0] === r && lastMove[1] === c) { d.classList.add("drop"); d.style.setProperty("--n", r + 1); }
+      cell.appendChild(d);
+    }
+    if (winCells.some(function (w) { return w[0] === r && w[1] === c; })) cell.classList.add("win");
+    cell.onclick = function () { clickCol(+this.dataset.c); };
+    cell.onmouseenter = function () { hover(+this.dataset.c); };
+    el.appendChild(cell);
+  }
+  el.onmouseleave = function () { hover(-1); };
+  var n1 = names[1], n2 = names[2];
+  $("names").innerHTML = "";
+  [1, 2].forEach(function (p) {
+    var w = document.createElement("span"); w.className = "who" + (turn === p && !winner ? " turn" : "");
+    w.innerHTML = '<span class="chip ' + (p === 1 ? "r" : "y") + '"></span>'; w.appendChild(document.createTextNode((p === 1 ? n1 : n2) + " · " + score[p]));
+    $("names").appendChild(w);
+  });
+  var st;
+  if (winner === 3) st = "It's a draw!";
+  else if (winner) st = (mode === "online" ? (winner === myColor ? "You win! 🎉" : names[winner] + " wins") : names[winner] + " wins! 🎉");
+  else if (mode === "online" && room && room.players.length < 2) st = "Waiting for an opponent… room code " + room.code;
+  else if (thinking) st = "Computer is thinking…";
+  else if (mode === "online") st = turn === myColor ? "Your turn" : names[turn] + "'s turn";
+  else st = mode === "ai" && turn === 1 ? "Your turn" : names[turn] + "'s turn";
+  $("status").textContent = st;
+  var bt = $("btns"); bt.innerHTML = "";
+  if (winner) {
+    var again = mkBtn(mode === "online" ? "Rematch" : "Play again", true);
+    again.onclick = function () { if (mode === "online") room.sendAll({ k: "again" }); else { first = 3 - first; reset(mode === "ai" ? 1 : first); } };
+    bt.appendChild(again);
+  }
+  var menu = mkBtn("Menu"); menu.onclick = function () { if (room) { room.leave(); room = null; } $("menu").style.display = "flex"; }; bt.appendChild(menu);
+}
+function hover(c) {
+  [].forEach.call(document.querySelectorAll(".ghost"), function (g) { g.remove(); });
+  if (c < 0 || !canClick()) return;
+  var r = dropRow(board, c); if (r < 0) return;
+  var cell = $("board").children[r * C + c];
+  var d = document.createElement("div"); d.className = "d ghost " + (turn === 1 ? "r" : "y"); cell.appendChild(d);
+}
+function mkBtn(t, p) { var b = document.createElement("button"); b.className = "btn" + (p ? " p" : ""); b.textContent = t; return b; }
+addEventListener("keydown", function (e) { var n = parseInt(e.key, 10); if (n >= 1 && n <= 7 && !/input/i.test(e.target.tagName)) clickCol(n - 1); });
+
+// ---------- modes ----------
+$("bAI").onclick = function () { mode = "ai"; names = ["", "You", "Computer"]; score = { 1: 0, 2: 0 }; $("menu").style.display = "none"; reset(1); };
+$("bLocal").onclick = function () { mode = "local"; names = ["", "Red", "Yellow"]; score = { 1: 0, 2: 0 }; first = 1; $("menu").style.display = "none"; reset(1); };
+$("bOnline").onclick = function () {
+  $("menu").style.display = "none";
+  I3MP.lobby({ game: GAME, title: "Four in a Row", max: 8, min: 2, startImmediately: true }).then(function (r) {
+    if (!r) { $("menu").style.display = "flex"; return; }
+    room = r; mode = "online"; score = { 1: 0, 2: 0 }; first = 1;
+    I3MP.hud(r);
+    function seats() {
+      // the two earliest players in the room play; anyone else watches
+      var ps = r.players.slice(0, 2);
+      names = ["", ps[0] ? ps[0].name : "Red", ps[1] ? ps[1].name : "Yellow"];
+      myColor = ps[0] && ps[0].id === r.me.id ? 1 : ps[1] && ps[1].id === r.me.id ? 2 : 0;
+    }
+    seats();
+    r.on("players", function () { seats(); render(); });
+    r.on("b", function (m) {
+      if (!m) return;
+      if (m.k === "mv") { if (m.n === moveCount()) play(m.c, true); }
+      else if (m.k === "again") { first = 3 - first; reset(first); }
+      else if (m.k === "sync" && m.board && moveCount() === 0) { board = m.board; turn = m.turn; winner = m.winner; score = m.score; first = m.first; winCells = []; render(); }
+    });
+    r.on("join", function () { if (r.isHost) r.sendAll({ k: "sync", board: board, turn: turn, winner: winner, score: score, first: first }); });
+    reset(1);
+  });
+};
+reset(1);
+if (/room=/.test(location.hash)) $("bOnline").click();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,659 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Air Hockey Duel</title>
+<style>
+  html,body{margin:0;height:100%;background:#05060c;overflow:hidden;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#fff;touch-action:none;user-select:none}
+  canvas{display:block;margin:0 auto;touch-action:none;cursor:none}
+  .scr{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 30%,#13204a,#05060c 70%);z-index:10}
+  .card{width:min(400px,92vw);text-align:center;padding:26px;background:#11162cdd;border:1px solid #263066;border-radius:16px}
+  h1{margin:0 0 6px;font-size:38px;background:linear-gradient(90deg,#3ff,#f5a);-webkit-background-clip:text;background-clip:text;color:transparent}
+  p{color:#9aa3c7}
+  .btn{display:block;width:100%;margin:8px 0;padding:13px;border-radius:10px;border:1px solid #344080;background:#1c2448;color:#fff;font-weight:700;font-size:16px;font-family:inherit;cursor:pointer}
+  .btn.p{background:linear-gradient(90deg,#16b6c9,#c34be0);border:0}
+  select{background:#0b1022;color:#fff;border:1px solid #344080;border-radius:8px;padding:6px}
+  #msg{position:fixed;left:0;right:0;top:44%;text-align:center;font-size:30px;font-weight:800;text-shadow:0 2px 12px #000;pointer-events:none;z-index:5}
+  #bar{position:fixed;left:8px;top:8px;z-index:6;display:none;gap:6px}
+  #bar button{background:#0008;border:1px solid #344080;color:#fff;border-radius:8px;padding:6px 10px;font-family:inherit;cursor:pointer}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="msg"></div>
+<div id="bar"><button id="bMenu">☰ Menu</button></div>
+<div class="scr" id="menu"><div class="card">
+  <h1>AIR HOCKEY DUEL</h1>
+  <p>First to 7 goals. Move with your mouse or finger.</p>
+  <button class="btn p" id="bOnline">🌐 Play online (1 vs 1)</button>
+  <button class="btn" id="bAI">🤖 Play vs computer</button>
+  <p>Computer <select id="lvl"><option value="0.6">Easy</option><option value="1" selected>Normal</option><option value="1.5">Hard</option></select>
+     Graphics <select id="gfx"><option value="low">Low</option><option value="high" selected>High</option></select></p>
+</div></div>
+<script id="i3mp">
+/* i3mp.js — tiny multiplayer client for i372847 games.
+   Talks to the i3hub Cloudflare Worker. Games inline a copy of this file so they
+   still work when opened through about:blank, blob: or data:.
+
+   const room = await I3MP.lobby({ game: "NeonTanks", title: "Neon Tanks", max: 8, min: 2 });
+   room.on("b", (data, from) => {...});   // messages from other players
+   room.send(data); room.sendAll(data); room.toHost(data); room.to(id, data);
+   room.isHost, room.me, room.players, room.state, room.setState(k, v)
+   room.on("join"|"leave"|"host"|"state"|"meta"|"chat"|"start"|"close", fn)
+*/
+(function (root) {
+  "use strict";
+  var API = root.I3MP_API || "https://i3hub.darkgamercolingrummons.workers.dev";
+  var WS = API.replace(/^http/, "ws");
+  var SITE = "https://uiygdfbbbbdbbd.github.io/i372847/";
+
+  function ls(k, v) {
+    try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; }
+  }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function defaultName() {
+    var acct = null;
+    try { acct = JSON.parse(ls("i3user") || "null"); } catch (e) {}
+    if (acct && acct.name) return acct.name;
+    var n = ls("i3name");
+    if (n) return n;
+    n = "Player" + Math.floor(100 + Math.random() * 900);
+    ls("i3name", n);
+    return n;
+  }
+  function roomFromUrl() {
+    try {
+      var m = (location.hash + "&" + location.search).match(/room=([A-Za-z0-9]{3,10})/);
+      if (m) return m[1].toUpperCase();
+    } catch (e) {}
+    try { var r = sessionStorage.getItem("i3joinroom"); if (r) { sessionStorage.removeItem("i3joinroom"); return r; } } catch (e) {}
+    return null;
+  }
+  function newCode() {
+    var c = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", s = "";
+    for (var i = 0; i < 5; i++) s += c[Math.floor(Math.random() * c.length)];
+    return s;
+  }
+
+  // ---------------- Room ----------------
+  function Room(opts) {
+    this.game = opts.game;
+    this.code = opts.code;
+    this.name = opts.name;
+    this.handlers = {};
+    this.players = [];
+    this.state = {};
+    this.meta = {};
+    this.me = null;
+    this.hostId = null;
+    this.ping = 0;
+    this.closed = false;
+    this.started = false;
+  }
+  Room.prototype.on = function (ev, fn) { (this.handlers[ev] = this.handlers[ev] || []).push(fn); return this; };
+  Room.prototype.off = function (ev, fn) { var h = this.handlers[ev] || []; var i = h.indexOf(fn); if (i >= 0) h.splice(i, 1); };
+  Room.prototype.emit = function (ev) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    (this.handlers[ev] || []).slice().forEach(function (fn) { try { fn.apply(null, args); } catch (e) { console.error(e); } });
+  };
+  Object.defineProperty(Room.prototype, "isHost", { get: function () { return !!this.me && this.me.id === this.hostId; } });
+  Room.prototype.player = function (id) { for (var i = 0; i < this.players.length; i++) if (this.players[i].id === id) return this.players[i]; return null; };
+  Room.prototype._send = function (o) { if (this.ws && this.ws.readyState === 1) this.ws.send(JSON.stringify(o)); };
+  Room.prototype.send = function (d) { this._send({ t: "b", d: d }); };
+  Room.prototype.sendAll = function (d) { this._send({ t: "a", d: d }); };
+  Room.prototype.toHost = function (d) { if (this.isHost) { var self = this; setTimeout(function () { self.emit("h", d, self.me.id); }, 0); } else this._send({ t: "h", d: d }); };
+  Room.prototype.to = function (id, d) { if (this.me && id === this.me.id) { var self = this; setTimeout(function () { self.emit("to", d, id); }, 0); } else this._send({ t: "to", p: id, d: d }); };
+  Room.prototype.setState = function (k, v) { this.state[k] = v; this._send({ t: "s", k: k, v: v }); };
+  Room.prototype.setMeta = function (m) { m.t = "meta"; this._send(m); };
+  Room.prototype.chat = function (text) { this._send({ t: "chat", text: text }); };
+  Room.prototype.kick = function (id) { this._send({ t: "kick", p: id }); };
+  Room.prototype.giveHost = function (id) { this._send({ t: "givehost", p: id }); };
+  Room.prototype.start = function (extra) {
+    if (!this.isHost) return;
+    this.setMeta({ started: true });
+    this.sendAll({ _start: true, extra: extra || null, players: this.players });
+  };
+  Room.prototype.leave = function () { this.closed = true; try { this.ws.close(); } catch (e) {} clearInterval(this._pingT); };
+  Room.prototype.inviteText = function () { return "Join my " + (this.title || this.game) + " room on i372847: code " + this.code; };
+
+  Room.prototype.connect = function () {
+    var self = this;
+    return new Promise(function (resolve, reject) {
+      var url = WS + "/room/" + self.code + "?game=" + encodeURIComponent(self.game) + "&name=" + encodeURIComponent(self.name) +
+        (self.isPrivate ? "&public=0" : "");
+      var ws;
+      try { ws = new WebSocket(url); } catch (e) { reject(e); return; }
+      self.ws = ws;
+      var welcomed = false;
+      var to = setTimeout(function () { if (!welcomed) { try { ws.close(); } catch (e) {} reject(new Error("Couldn't reach the game server. Your network may block it.")); } }, 9000);
+      ws.onmessage = function (e) {
+        var m; try { m = JSON.parse(e.data); } catch (x) { return; }
+        switch (m.t) {
+          case "welcome":
+            welcomed = true; clearTimeout(to);
+            self.me = m.you; self.hostId = m.host; self.players = m.players; self.state = m.state || {}; self.meta = m.meta || {};
+            self.started = !!self.meta.started;
+            self._pingT = setInterval(function () { self._send({ t: "ping", c: Date.now() }); }, 3000);
+            resolve(self);
+            break;
+          case "error":
+            clearTimeout(to);
+            self.emit("error", m.msg);
+            if (!welcomed) reject(new Error(m.msg));
+            break;
+          case "join": self.players.push(m.p); self.emit("join", m.p); self.emit("players", self.players); break;
+          case "leave":
+            self.players = self.players.filter(function (p) { return p.id !== m.id; });
+            var hostChanged = m.host && m.host !== self.hostId;
+            self.hostId = m.host;
+            self.emit("leave", m.id); self.emit("players", self.players);
+            if (hostChanged) self.emit("host", m.host);
+            break;
+          case "host": self.hostId = m.id; self.emit("host", m.id); self.emit("players", self.players); break;
+          case "b":
+            if (m.d && m.d._start) { self.started = true; self.emit("start", m.d.extra, m.f); break; }
+            if (m.d && m.d._end) { self.started = false; self.emit("end", m.d.extra, m.f); break; }
+            self.emit("b", m.d, m.f); self.emit("message", m.d, m.f); break;
+          case "h": self.emit("h", m.d, m.f); break;
+          case "to": self.emit("to", m.d, m.f); break;
+          case "s": if (m.v === null) delete self.state[m.k]; else self.state[m.k] = m.v; self.emit("state", m.k, m.v, m.f); break;
+          case "meta": self.meta = m.meta; self.emit("meta", m.meta); break;
+          case "chat": self.emit("chat", m); break;
+          case "pong": self.ping = Date.now() - m.c; self.emit("ping", self.ping); break;
+        }
+      };
+      ws.onclose = function () { clearInterval(self._pingT); if (!welcomed) { clearTimeout(to); reject(new Error("Couldn't connect to the room.")); } else if (!self.closed) self.emit("close"); };
+      ws.onerror = function () {};
+    });
+  };
+  Room.prototype.end = function (extra) { if (this.isHost) { this.setMeta({ started: false }); this.sendAll({ _end: true, extra: extra || null }); } };
+
+  // ---------------- API helpers ----------------
+  function api(path, opts) {
+    return fetch(API + path, opts).then(function (r) { return r.json(); });
+  }
+  function listRooms(game) { return api("/api/rooms?game=" + encodeURIComponent(game)).then(function (j) { return j.rooms || []; }); }
+  function join(game, code, opts) {
+    opts = opts || {};
+    var r = new Room({ game: game, code: code.toUpperCase(), name: opts.name || defaultName() });
+    r.isPrivate = !!opts.private;
+    r.title = opts.title;
+    return r.connect();
+  }
+  function submitScore(game, score, opts) {
+    opts = opts || {};
+    var tok = ls("i3token");
+    return api("/api/score", { method: "POST", headers: Object.assign({ "content-type": "application/json" }, tok ? { authorization: "Bearer " + tok } : {}),
+      body: JSON.stringify({ game: game, score: score, name: opts.name || defaultName(), board: opts.board || "" }) }).catch(function () { return {}; });
+  }
+  function topScores(game, opts) {
+    opts = opts || {};
+    return api("/api/scores?game=" + encodeURIComponent(game) + "&board=" + encodeURIComponent(opts.board || "") + (opts.asc ? "&order=asc" : "") + "&limit=" + (opts.limit || 10))
+      .then(function (j) { return j.scores || []; }).catch(function () { return []; });
+  }
+
+  // ---------------- Lobby UI ----------------
+  var CSS = "" +
+    ".i3mp-ov{position:fixed;inset:0;z-index:2147483000;background:rgba(8,10,20,.82);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#e8eaf0}" +
+    ".i3mp-box{width:min(560px,94vw);max-height:92vh;overflow:auto;background:#1b1d2a;border:1px solid #2e3248;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.5);padding:22px}" +
+    ".i3mp-box h2{margin:0 0 4px;font-size:22px}.i3mp-sub{color:#9aa0b8;margin:0 0 16px}" +
+    ".i3mp-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}" +
+    ".i3mp-in{flex:1;min-width:120px;background:#11131d;border:1px solid #33384f;border-radius:8px;color:#fff;padding:9px 11px;font:inherit;outline:none}" +
+    ".i3mp-in:focus{border-color:#6c7cff}" +
+    ".i3mp-b{background:#2a2e44;border:1px solid #3a3f5c;color:#fff;border-radius:8px;padding:9px 14px;font:inherit;cursor:pointer;font-weight:600}" +
+    ".i3mp-b:hover{background:#353a57}.i3mp-b.p{background:#5865f2;border-color:#5865f2}.i3mp-b.p:hover{background:#4752c4}.i3mp-b.g{background:#23a55a;border-color:#23a55a}" +
+    ".i3mp-b:disabled{opacity:.5;cursor:default}" +
+    ".i3mp-list{background:#11131d;border:1px solid #2a2e44;border-radius:10px;max-height:220px;overflow:auto;margin-top:8px}" +
+    ".i3mp-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid #22253a}.i3mp-item:last-child{border-bottom:0}" +
+    ".i3mp-item .n{flex:1}.i3mp-muted{color:#8a90a8;font-size:12px}" +
+    ".i3mp-code{font:700 26px ui-monospace,Menlo,Consolas,monospace;letter-spacing:4px;color:#fff;background:#11131d;border:1px dashed #4b5280;border-radius:10px;padding:6px 14px}" +
+    ".i3mp-dot{width:12px;height:12px;border-radius:50%;display:inline-block}" +
+    ".i3mp-err{color:#ff7b7b;min-height:1.3em;margin-top:6px}" +
+    ".i3mp-chatlog{height:110px;overflow:auto;background:#11131d;border:1px solid #2a2e44;border-radius:8px;padding:6px 9px;font-size:13px}" +
+    ".i3mp-tag{font-size:11px;background:#5865f2;border-radius:4px;padding:1px 5px;margin-left:6px}" +
+    ".i3mp-sep{display:flex;align-items:center;gap:10px;color:#6f758f;font-size:12px;margin:14px 0 4px}.i3mp-sep:before,.i3mp-sep:after{content:'';flex:1;height:1px;background:#2a2e44}" +
+    ".i3mp-hud{position:fixed;right:10px;bottom:10px;z-index:2147482000;font:12px system-ui,sans-serif;color:#fff;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none}" +
+    ".i3mp-hud .c{background:rgba(10,12,22,.7);border-radius:8px;padding:5px 9px;max-width:300px;pointer-events:auto}" +
+    ".i3mp-hud input{pointer-events:auto;background:rgba(10,12,22,.85);border:1px solid #3a3f5c;color:#fff;border-radius:8px;padding:6px 9px;width:240px;font:inherit}";
+
+  function injectCss() {
+    if (document.getElementById("i3mp-css")) return;
+    var s = document.createElement("style"); s.id = "i3mp-css"; s.textContent = CSS; document.head.appendChild(s);
+  }
+  function el(html) { var d = document.createElement("div"); d.innerHTML = html.trim(); return d.firstChild; }
+
+  // Shows the lobby and resolves with a Room once the host starts the game.
+  // opts: game, title, max, min, solo (adds a "Play solo" button that resolves with null),
+  //       startImmediately (resolve as soon as you're in a room, no waiting screen), modes: [..]
+  function lobby(opts) {
+    injectCss();
+    opts = opts || {};
+    var game = opts.game, title = opts.title || game, max = opts.max || 8, min = opts.min || 2;
+    return new Promise(function (resolve) {
+      var ov = el('<div class="i3mp-ov"><div class="i3mp-box"></div></div>');
+      document.body.appendChild(ov);
+      var box = ov.firstChild;
+      var room = null, refreshT = null;
+
+      function close(result) { clearInterval(refreshT); ov.remove(); resolve(result); }
+      function showErr(m) { var e = box.querySelector(".i3mp-err"); if (e) e.textContent = m || ""; }
+      function nameVal() { var n = (box.querySelector("#i3mp-name") || {}).value || defaultName(); n = n.trim().slice(0, 18) || defaultName(); ls("i3name", n); return n; }
+
+      function home() {
+        clearInterval(refreshT);
+        box.innerHTML =
+          '<h2>' + esc(title) + '</h2><p class="i3mp-sub">Play online with friends or anyone. Up to ' + max + ' players.</p>' +
+          '<div class="i3mp-row"><input id="i3mp-name" class="i3mp-in" maxlength="18" placeholder="Your name"></div>' +
+          '<div class="i3mp-row"><button class="i3mp-b p" id="i3mp-quick">⚡ Quick match</button><button class="i3mp-b" id="i3mp-create">＋ Create room</button>' +
+          '<label class="i3mp-muted"><input type="checkbox" id="i3mp-priv"> private</label>' +
+          (opts.solo ? '<button class="i3mp-b" id="i3mp-solo">Play solo</button>' : "") + '</div>' +
+          '<div class="i3mp-row"><input id="i3mp-code" class="i3mp-in" maxlength="8" placeholder="Room code" style="text-transform:uppercase;max-width:160px"><button class="i3mp-b" id="i3mp-join">Join</button></div>' +
+          '<div class="i3mp-err"></div>' +
+          '<div class="i3mp-sep">Open rooms</div><div class="i3mp-list" id="i3mp-rooms"><div class="i3mp-item i3mp-muted">Loading…</div></div>';
+        box.querySelector("#i3mp-name").value = defaultName();
+        box.querySelector("#i3mp-quick").onclick = quick;
+        box.querySelector("#i3mp-create").onclick = function () { enter(newCode(), box.querySelector("#i3mp-priv").checked); };
+        box.querySelector("#i3mp-join").onclick = function () { var c = box.querySelector("#i3mp-code").value.trim(); if (c) enter(c); };
+        box.querySelector("#i3mp-code").onkeydown = function (e) { if (e.key === "Enter") box.querySelector("#i3mp-join").click(); };
+        if (opts.solo) box.querySelector("#i3mp-solo").onclick = function () { close(null); };
+        loadRooms();
+        refreshT = setInterval(loadRooms, 5000);
+      }
+
+      function loadRooms() {
+        var list = box.querySelector("#i3mp-rooms");
+        if (!list) return;
+        listRooms(game).then(function (rooms) {
+          if (!box.querySelector("#i3mp-rooms")) return;
+          if (!rooms.length) { list.innerHTML = '<div class="i3mp-item i3mp-muted">No open rooms yet. Create one!</div>'; return; }
+          list.innerHTML = "";
+          rooms.forEach(function (r) {
+            var it = el('<div class="i3mp-item"><span class="n"><b></b> <span class="i3mp-muted"></span></span><span class="i3mp-muted"></span><button class="i3mp-b">Join</button></div>');
+            it.querySelector("b").textContent = (r.title || (r.host ? r.host + "'s room" : r.code));
+            it.querySelector(".n .i3mp-muted").textContent = r.mode ? "· " + r.mode : "";
+            it.children[1].textContent = r.players + "/" + r.max + (r.started ? " · playing" : "");
+            var btn = it.querySelector("button");
+            if (r.players >= r.max) btn.disabled = true;
+            btn.onclick = function () { enter(r.code); };
+            list.appendChild(it);
+          });
+        }).catch(function () { list.innerHTML = '<div class="i3mp-item i3mp-muted">Can\'t reach the game server right now.</div>'; });
+      }
+
+      function quick() {
+        showErr("Finding a room…");
+        api("/api/quickmatch?game=" + encodeURIComponent(game)).then(function (j) { enter(j.code || newCode()); })
+          .catch(function () { showErr("Can't reach the game server. Your network may block it."); });
+      }
+
+      function enter(code, priv) {
+        var n = nameVal();
+        showErr("Connecting…");
+        join(game, code, { name: n, private: priv, title: title }).then(function (r) {
+          room = r;
+          room.title = title;
+          if (room.isHost) room.setMeta({ max: max, public: !priv, title: n + "'s room" });
+          if (room.started && opts.joinInProgress !== false) { close(room); return; }
+          if (opts.startImmediately) { close(room); return; }
+          waiting();
+        }).catch(function (e) { showErr(e.message || "Couldn't join."); });
+      }
+
+      function waiting() {
+        clearInterval(refreshT);
+        box.innerHTML =
+          '<h2>' + esc(title) + '</h2><p class="i3mp-sub">Share this code so friends can join:</p>' +
+          '<div class="i3mp-row"><span class="i3mp-code">' + esc(room.code) + '</span><button class="i3mp-b" id="i3mp-copy">Copy</button>' +
+          '<span class="i3mp-muted" id="i3mp-ping"></span></div>' +
+          '<div class="i3mp-sep">Players</div><div class="i3mp-list" id="i3mp-players"></div>' +
+          (opts.modes ? '<div class="i3mp-row" id="i3mp-modes"></div>' : "") +
+          '<div class="i3mp-sep">Room chat</div><div class="i3mp-chatlog" id="i3mp-log"></div>' +
+          '<div class="i3mp-row"><input class="i3mp-in" id="i3mp-say" maxlength="200" placeholder="Say something"></div>' +
+          '<div class="i3mp-row"><button class="i3mp-b g" id="i3mp-start">▶ Start game</button><button class="i3mp-b" id="i3mp-leave">Leave</button><span class="i3mp-muted" id="i3mp-wait"></span></div>' +
+          '<div class="i3mp-err"></div>';
+        var log = box.querySelector("#i3mp-log");
+        box.querySelector("#i3mp-copy").onclick = function () {
+          try { navigator.clipboard.writeText(room.code); this.textContent = "Copied"; } catch (e) {}
+        };
+        box.querySelector("#i3mp-leave").onclick = function () { room.leave(); room = null; home(); };
+        box.querySelector("#i3mp-start").onclick = function () {
+          if (room.players.length < min) { showErr("Need at least " + min + " players."); return; }
+          room.start(room.state.mode ? { mode: room.state.mode } : null);
+        };
+        box.querySelector("#i3mp-say").onkeydown = function (e) { if (e.key === "Enter" && this.value.trim()) { room.chat(this.value.trim()); this.value = ""; } };
+        if (opts.modes) {
+          var mb = box.querySelector("#i3mp-modes");
+          opts.modes.forEach(function (md) {
+            var b = el('<button class="i3mp-b"></button>'); b.textContent = md; b.dataset.m = md;
+            b.onclick = function () { if (room.isHost) { room.setState("mode", md); room.setMeta({ mode: md }); } };
+            mb.appendChild(b);
+          });
+          if (room.isHost && !room.state.mode) { room.setState("mode", opts.modes[0]); room.setMeta({ mode: opts.modes[0] }); }
+        }
+        function render() {
+          var pl = box.querySelector("#i3mp-players");
+          if (!pl) return;
+          pl.innerHTML = "";
+          room.players.forEach(function (p) {
+            var it = el('<div class="i3mp-item"><span class="i3mp-dot"></span><span class="n"></span></div>');
+            it.firstChild.style.background = p.color;
+            it.children[1].textContent = p.name + (room.me && p.id === room.me.id ? " (you)" : "");
+            if (p.id === room.hostId) it.children[1].appendChild(el('<span class="i3mp-tag">HOST</span>'));
+            if (room.isHost && p.id !== room.me.id) {
+              var k = el('<button class="i3mp-b" style="padding:3px 8px;font-size:12px">Kick</button>');
+              k.onclick = function () { room.kick(p.id); };
+              it.appendChild(k);
+            }
+            pl.appendChild(it);
+          });
+          var st = box.querySelector("#i3mp-start");
+          st.style.display = room.isHost ? "" : "none";
+          box.querySelector("#i3mp-wait").textContent = room.isHost ? room.players.length + "/" + max + " players" : "Waiting for the host to start…";
+          if (opts.modes) [].forEach.call(box.querySelectorAll("#i3mp-modes button"), function (b) {
+            b.className = "i3mp-b" + (room.state.mode === b.dataset.m ? " p" : ""); b.disabled = !room.isHost;
+          });
+        }
+        room.on("players", render); room.on("host", render); room.on("state", render);
+        room.on("ping", function (ms) { var p = box.querySelector("#i3mp-ping"); if (p) p.textContent = ms + " ms"; });
+        room.on("chat", function (m) {
+          if (!log.isConnected) return;
+          var line = document.createElement("div");
+          var b = document.createElement("b"); b.style.color = m.color; b.textContent = m.name + ": ";
+          line.appendChild(b); line.appendChild(document.createTextNode(m.text));
+          log.appendChild(line); log.scrollTop = 1e9;
+        });
+        room.on("start", function () { if (ov.isConnected) close(room); });
+        room.on("error", function (msg) { showErr(msg); });
+        room.on("close", function () { if (ov.isConnected) { showErr("Disconnected."); setTimeout(home, 1200); } });
+        render();
+      }
+
+      var auto = roomFromUrl();
+      home();
+      if (auto) { box.querySelector("#i3mp-code").value = auto; enter(auto); }
+    });
+  }
+
+  // Small in-game overlay: player list, ping and chat (press Enter or T to chat).
+  function hud(room, opts) {
+    injectCss();
+    opts = opts || {};
+    var h = el('<div class="i3mp-hud"><div class="c" id="i3mp-hud-info"></div><div id="i3mp-hud-log" style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"></div></div>');
+    document.body.appendChild(h);
+    var info = h.querySelector("#i3mp-hud-info"), logEl = h.querySelector("#i3mp-hud-log");
+    function upd() { info.textContent = "Room " + room.code + " · " + room.players.length + " players · " + room.ping + " ms"; }
+    room.on("players", upd); room.on("ping", upd); upd();
+    function line(text, color) {
+      var d = el('<div class="c"></div>'); d.textContent = text; if (color) d.style.borderLeft = "3px solid " + color;
+      logEl.appendChild(d); setTimeout(function () { d.remove(); }, 8000);
+      while (logEl.children.length > 6) logEl.firstChild.remove();
+    }
+    room.on("chat", function (m) { line(m.name + ": " + m.text, m.color); });
+    room.on("join", function (p) { line(p.name + " joined", p.color); });
+    room.on("leave", function (id) { line("A player left"); });
+    room.on("close", function () { line("Disconnected from the room", "#f55"); });
+    var input = null;
+    if (opts.chat !== false) {
+      window.addEventListener("keydown", function (e) {
+        if (input) return;
+        if ((e.key === "Enter" || e.key === "t" || e.key === "T") && !/input|textarea/i.test((e.target || {}).tagName || "")) {
+          e.preventDefault(); e.stopPropagation();
+          input = el('<input maxlength="200" placeholder="Chat… (Enter to send, Esc to close)">');
+          h.appendChild(input); input.focus();
+          input.onkeydown = function (ev) {
+            ev.stopPropagation();
+            if (ev.key === "Enter") { if (input.value.trim()) room.chat(input.value.trim()); input.remove(); input = null; }
+            else if (ev.key === "Escape") { input.remove(); input = null; }
+          };
+          input.onkeyup = function (ev) { ev.stopPropagation(); };
+          input.onblur = function () { if (input) { input.remove(); input = null; } };
+        }
+      }, true);
+    }
+    return { el: h, line: line, remove: function () { h.remove(); } };
+  }
+
+  root.I3MP = { API: API, SITE: SITE, lobby: lobby, join: join, listRooms: listRooms, hud: hud, newCode: newCode,
+    defaultName: defaultName, submitScore: submitScore, topScores: topScores, Room: Room };
+})(typeof window !== "undefined" ? window : this);
+
+</script>
+<script>
+(function () {
+"use strict";
+var GAME = "AirHockeyDuel";
+var TW = 400, TH = 700, PR = 30, KR = 18, GOAL = 150, WIN = 7;
+var cv = document.getElementById("c"), ctx = cv.getContext("2d");
+var $ = function (id) { return document.getElementById(id); };
+var mode = null, room = null, isHost = true, flip = false;
+var puck, p1, p2, score = [0, 0], over = false, pauseUntil = 0, msgT = 0;
+var pointer = { x: TW / 2, y: TH - 80 };
+var scale = 1, ox = 0, oy = 0, DPR = 1;
+try { $("gfx").value = localStorage.getItem("ah_gfx") || "high"; } catch (e) {}
+$("gfx").onchange = function () { try { localStorage.setItem("ah_gfx", this.value); } catch (e) {} resize(); };
+
+function resize() {
+  DPR = $("gfx").value === "high" ? Math.min(2, devicePixelRatio || 1) : 1;
+  var h = innerHeight, w = innerWidth;
+  scale = Math.min(w / (TW + 40), h / (TH + 40));
+  cv.style.width = w + "px"; cv.style.height = h + "px";
+  cv.width = w * DPR; cv.height = h * DPR;
+  ox = (w - TW * scale) / 2; oy = (h - TH * scale) / 2;
+}
+addEventListener("resize", resize); resize();
+
+function resetPositions(serveTo) {
+  puck = { x: TW / 2, y: serveTo === 0 ? TH / 2 + 60 : TH / 2 - 60, vx: 0, vy: 0 };
+  p1 = p1 || { x: TW / 2, y: TH - 80, vx: 0, vy: 0 };
+  p2 = p2 || { x: TW / 2, y: 80, vx: 0, vy: 0 };
+}
+function newMatch() { score = [0, 0]; over = false; p1 = null; p2 = null; resetPositions(Math.random() < 0.5 ? 0 : 1); pauseUntil = Date.now() + 1200; say("Get ready!", 1100); }
+function say(t, ms) { $("msg").textContent = t; msgT = Date.now() + (ms || 1500); }
+
+// ---------- input (in table coords, own side always at the bottom on screen) ----------
+function toTable(cx, cy) {
+  var x = (cx - ox) / scale, y = (cy - oy) / scale;
+  if (flip) { x = TW - x; y = TH - y; }
+  return { x: x, y: y };
+}
+function setPointer(cx, cy) { var t = toTable(cx, cy); pointer.x = t.x; pointer.y = t.y; }
+cv.addEventListener("mousemove", function (e) { setPointer(e.clientX, e.clientY); });
+cv.addEventListener("touchstart", function (e) { e.preventDefault(); setPointer(e.touches[0].clientX, e.touches[0].clientY - 40); }, { passive: false });
+cv.addEventListener("touchmove", function (e) { e.preventDefault(); setPointer(e.touches[0].clientX, e.touches[0].clientY - 40); }, { passive: false });
+
+function clampPaddle(p, bottom) {
+  p.x = Math.max(PR, Math.min(TW - PR, p.x));
+  if (bottom) p.y = Math.max(TH / 2 + PR, Math.min(TH - PR, p.y));
+  else p.y = Math.max(PR, Math.min(TH / 2 - PR, p.y));
+}
+function movePaddle(p, tx, ty, dt, bottom, maxSp) {
+  var ox2 = p.x, oy2 = p.y;
+  var dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy), m = maxSp * dt;
+  if (d > m) { dx *= m / d; dy *= m / d; }
+  p.x += dx; p.y += dy; clampPaddle(p, bottom);
+  p.vx = (p.x - ox2) / dt; p.vy = (p.y - oy2) / dt;
+}
+
+// ---------- physics (host / solo) ----------
+function collide(p) {
+  var dx = puck.x - p.x, dy = puck.y - p.y, d = Math.hypot(dx, dy);
+  if (d < PR + KR && d > 0) {
+    var nx = dx / d, ny = dy / d;
+    puck.x = p.x + nx * (PR + KR); puck.y = p.y + ny * (PR + KR);
+    var rvx = puck.vx - p.vx, rvy = puck.vy - p.vy, vn = rvx * nx + rvy * ny;
+    if (vn < 0) { puck.vx -= 1.9 * vn * nx; puck.vy -= 1.9 * vn * ny; hitSnd(); }
+    var sp = Math.hypot(puck.vx, puck.vy), mx = 1400;
+    if (sp > mx) { puck.vx *= mx / sp; puck.vy *= mx / sp; }
+  }
+}
+function physics(dt) {
+  if (Date.now() < pauseUntil || over) return;
+  var steps = 4, h = dt / steps;
+  for (var i = 0; i < steps; i++) {
+    puck.x += puck.vx * h; puck.y += puck.vy * h;
+    if (puck.x < KR) { puck.x = KR; puck.vx = Math.abs(puck.vx) * 0.92; wallSnd(); }
+    if (puck.x > TW - KR) { puck.x = TW - KR; puck.vx = -Math.abs(puck.vx) * 0.92; wallSnd(); }
+    var inGoal = Math.abs(puck.x - TW / 2) < GOAL / 2;
+    if (puck.y < KR && !inGoal) { puck.y = KR; puck.vy = Math.abs(puck.vy) * 0.92; wallSnd(); }
+    if (puck.y > TH - KR && !inGoal) { puck.y = TH - KR; puck.vy = -Math.abs(puck.vy) * 0.92; wallSnd(); }
+    if (puck.y < -KR) { goal(0); return; }
+    if (puck.y > TH + KR) { goal(1); return; }
+    collide(p1); collide(p2);
+  }
+  puck.vx *= Math.pow(0.6, dt); puck.vy *= Math.pow(0.6, dt);
+}
+function goal(who) {
+  score[who]++;
+  if (score[who] >= WIN) over = true;
+  resetPositions(who === 0 ? 1 : 0);
+  pauseUntil = Date.now() + 1300;
+  event({ k: "goal", who: who, score: score.slice(), over: over });
+}
+function event(e) { handle(e); if (room) room.send({ k: "e", e: e }); }
+function handle(e) {
+  if (e.k === "goal") {
+    score = e.score; over = e.over; goalSnd();
+    var mine = mySide();
+    if (over) { say(e.who === mine ? "You win! 🎉" : "You lose", 100000); showEnd(e.who === mine); }
+    else say(e.who === mine ? "GOAL! " + score[mine] + " - " + score[1 - mine] : "They scored " + score[1 - mine] + " - " + score[mine], 1200);
+  }
+}
+function mySide() { return flip ? 1 : 0; }   // side 0 = bottom (host), side 1 = top
+
+// ---------- AI ----------
+function ai(dt) {
+  var lvl = +$("lvl").value;
+  var tx = TW / 2, ty = 70;
+  if (puck.y < TH / 2 + 40) {
+    if (puck.vy < 50 || puck.y < p2.y + 10) { tx = puck.x + (Math.random() - 0.5) * 10; ty = puck.y - 20; if (puck.y < p2.y) { tx = puck.x + (puck.x > TW / 2 ? 30 : -30); ty = puck.y - 40; } }
+    else { tx = puck.x; ty = Math.max(50, puck.y - 60); }
+  } else { tx = TW / 2 + (puck.x - TW / 2) * 0.5; ty = 70; }
+  movePaddle(p2, tx, ty, dt, false, 520 * lvl);
+}
+
+// ---------- sound ----------
+var ac = null;
+function tone(f, d, type, vol) { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); var o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + d); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d); } catch (e) {} }
+var lastHit = 0;
+function hitSnd() { if (Date.now() - lastHit < 60) return; lastHit = Date.now(); tone(520, 0.06, "square", 0.05); if (room) room.send({ k: "snd", s: "hit" }); }
+function wallSnd() { if (Date.now() - lastHit < 60) return; lastHit = Date.now(); tone(260, 0.05, "triangle", 0.05); }
+function goalSnd() { tone(660, 0.12, "sine", 0.08); setTimeout(function () { tone(880, 0.18, "sine", 0.08); }, 120); }
+
+// ---------- render ----------
+function trail() { return $("gfx").value === "high"; }
+var trailPts = [];
+function render() {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.fillStyle = "#05060c"; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.setTransform(DPR * scale, 0, 0, DPR * scale, DPR * ox, DPR * oy);
+  if (flip) { ctx.translate(TW, TH); ctx.rotate(Math.PI); }
+  var glow = trail();
+  // table
+  ctx.fillStyle = "#0c1330"; ctx.fillRect(0, 0, TW, TH);
+  ctx.strokeStyle = "#1d2a5c"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(0, TH / 2); ctx.lineTo(TW, TH / 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(TW / 2, TH / 2, 60, 0, 6.283); ctx.stroke();
+  ctx.beginPath(); ctx.arc(TW / 2, 0, 80, 0, Math.PI); ctx.stroke(); ctx.beginPath(); ctx.arc(TW / 2, TH, 80, Math.PI, 6.283); ctx.stroke();
+  if (glow) { ctx.shadowBlur = 14; }
+  ctx.lineWidth = 6;
+  ctx.shadowColor = ctx.strokeStyle = "#3ff";
+  ctx.beginPath(); ctx.moveTo(TW / 2 - GOAL / 2, TH); ctx.lineTo(0, TH); ctx.lineTo(0, TH / 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(TW / 2 + GOAL / 2, TH); ctx.lineTo(TW, TH); ctx.lineTo(TW, TH / 2); ctx.stroke();
+  ctx.shadowColor = ctx.strokeStyle = "#f5a";
+  ctx.beginPath(); ctx.moveTo(TW / 2 - GOAL / 2, 0); ctx.lineTo(0, 0); ctx.lineTo(0, TH / 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(TW / 2 + GOAL / 2, 0); ctx.lineTo(TW, 0); ctx.lineTo(TW, TH / 2); ctx.stroke();
+  // puck trail
+  if (glow) {
+    trailPts.push([puck.x, puck.y]); if (trailPts.length > 10) trailPts.shift();
+    trailPts.forEach(function (t, i) { ctx.globalAlpha = i / 30; ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(t[0], t[1], KR * i / 10, 0, 6.283); ctx.fill(); });
+    ctx.globalAlpha = 1;
+  }
+  // puck
+  ctx.shadowColor = "#fff"; ctx.fillStyle = "#f2f4ff"; ctx.beginPath(); ctx.arc(puck.x, puck.y, KR, 0, 6.283); ctx.fill();
+  ctx.fillStyle = "#c7cbe6"; ctx.beginPath(); ctx.arc(puck.x, puck.y, KR * 0.55, 0, 6.283); ctx.fill();
+  // paddles
+  [[p1, "#3ff"], [p2, "#f5a"]].forEach(function (q) {
+    var p = q[0];
+    ctx.shadowColor = q[1]; ctx.fillStyle = q[1]; ctx.beginPath(); ctx.arc(p.x, p.y, PR, 0, 6.283); ctx.fill();
+    ctx.fillStyle = "#0c1330"; ctx.beginPath(); ctx.arc(p.x, p.y, PR * 0.62, 0, 6.283); ctx.fill();
+    ctx.fillStyle = q[1]; ctx.beginPath(); ctx.arc(p.x, p.y, PR * 0.35, 0, 6.283); ctx.fill();
+  });
+  ctx.shadowBlur = 0;
+  // score (always readable)
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  var mine = mySide();
+  ctx.font = "800 " + Math.round(48 * scale) + "px system-ui"; ctx.textAlign = "right"; ctx.globalAlpha = 0.25;
+  ctx.fillStyle = mine === 0 ? "#3ff" : "#f5a"; ctx.fillText(score[mine], ox + TW * scale - 16 * scale, oy + TH * scale * 0.5 + 56 * scale);
+  ctx.fillStyle = mine === 0 ? "#f5a" : "#3ff"; ctx.fillText(score[1 - mine], ox + TW * scale - 16 * scale, oy + TH * scale * 0.5 - 16 * scale);
+  ctx.globalAlpha = 1;
+  if (Date.now() > msgT) $("msg").textContent = "";
+}
+
+// ---------- loop ----------
+var last = performance.now(), lastSend = 0, netPuck = null;
+function loop() {
+  requestAnimationFrame(loop);
+  var t = performance.now(), dt = Math.min(0.033, (t - last) / 1000); last = t;
+  if (!mode) return;
+  if (mode === "ai") { movePaddle(p1, pointer.x, pointer.y, dt, true, 2600); ai(dt); physics(dt); }
+  else if (mode === "online") {
+    if (isHost) {
+      movePaddle(p1, pointer.x, pointer.y, dt, true, 2600);
+      if (p2.tx !== undefined) movePaddle(p2, p2.tx, p2.ty, dt, false, 2600);
+      physics(dt);
+      if (Date.now() - lastSend > 33) { lastSend = Date.now(); room.send({ k: "s", p: [r1(puck.x), r1(puck.y), r1(puck.vx), r1(puck.vy)], a: [r1(p1.x), r1(p1.y)], sc: score, ps: pauseUntil - Date.now() }); }
+    } else {
+      movePaddle(p2, pointer.x, pointer.y, dt, false, 2600);
+      if (Date.now() - lastSend > 33) { lastSend = Date.now(); room.toHost({ k: "m", x: r1(p2.x), y: r1(p2.y) }); }
+      if (netPuck) {
+        // extrapolate from the last snapshot, then ease toward it
+        var age = (Date.now() - netPuck.at) / 1000;
+        var tx = netPuck.x + (netPuck.paused ? 0 : netPuck.vx * age), ty = netPuck.y + (netPuck.paused ? 0 : netPuck.vy * age);
+        puck.x += (tx - puck.x) * Math.min(1, dt * 20); puck.y += (ty - puck.y) * Math.min(1, dt * 20);
+      }
+      if (p1.tx !== undefined) { p1.x += (p1.tx - p1.x) * Math.min(1, dt * 18); p1.y += (p1.ty - p1.y) * Math.min(1, dt * 18); }
+    }
+  }
+  render();
+}
+function r1(v) { return Math.round(v * 10) / 10; }
+
+function showEnd(won) {
+  setTimeout(function () {
+    var b = $("bar"); b.style.display = "flex";
+    if (!$("bAgain")) { var a = document.createElement("button"); a.id = "bAgain"; a.textContent = "▶ Rematch"; a.onclick = function () { if (mode === "online") room.sendAll({ k: "again" }); else newMatch(); a.remove(); }; b.appendChild(a); }
+  }, 600);
+  if (won && mode === "ai") I3MP.submitScore(GAME, 1, { board: "aiwins-" + $("lvl").selectedOptions[0].text });
+}
+
+// ---------- menu ----------
+function start(m) { mode = m; $("menu").style.display = "none"; $("bar").style.display = "flex"; newMatch(); }
+$("bAI").onclick = function () { flip = false; isHost = true; start("ai"); };
+$("bMenu").onclick = function () { if (room) { room.leave(); room = null; } mode = null; $("menu").style.display = "flex"; $("bar").style.display = "none"; $("msg").textContent = ""; var a = $("bAgain"); if (a) a.remove(); };
+$("bOnline").onclick = function () {
+  $("menu").style.display = "none";
+  I3MP.lobby({ game: GAME, title: "Air Hockey Duel", max: 2, min: 2 }).then(function (r) {
+    if (!r) { $("menu").style.display = "flex"; return; }
+    room = r; isHost = r.isHost; flip = !isHost;
+    I3MP.hud(r);
+    r.on("h", function (m) { if (m && m.k === "m") { p2.tx = m.x; p2.ty = m.y; } });
+    r.on("b", function (m) {
+      if (!m) return;
+      if (m.k === "s" && !isHost) { netPuck = { x: m.p[0], y: m.p[1], vx: m.p[2], vy: m.p[3], at: Date.now(), paused: m.ps > 0 }; if (m.ps > 0) { puck.x = m.p[0]; puck.y = m.p[1]; } p1.tx = m.a[0]; p1.ty = m.a[1]; score = m.sc; }
+      else if (m.k === "e") handle(m.e);
+      else if (m.k === "snd") tone(520, 0.06, "square", 0.05);
+      else if (m.k === "again") { var a = $("bAgain"); if (a) a.remove(); newMatch(); }
+    });
+    r.on("leave", function () { over = true; say("Your opponent left. Open the menu to find a new match.", 100000); });
+    start("online");
+    if (!isHost) { pointer.x = TW / 2; pointer.y = 80; }
+  });
+};
+newMatch(); mode = null;
+loop();
+if (/room=/.test(location.hash)) $("bOnline").click();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+{
+  "name": "Four in a Row",
+  "description": "Drop discs and line up four. Play online against a friend with a room code, against the computer (easy to hard), or two players on one screen. Extra people in the room can watch.",
+  "image": "FourInARow.png",
+  "multiplayer": true,
+  "players": "1-2"
+}

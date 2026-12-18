@@ -1,0 +1,7 @@
+{
+  "name": "Air Hockey Duel",
+  "description": "Fast neon air hockey, first to 7 goals. Play a friend online 1 vs 1 with a room code, or take on the computer. Mouse or touch controls.",
+  "image": "AirHockeyDuel.png",
+  "multiplayer": true,
+  "players": "1-2"
+}
