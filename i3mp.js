@@ -410,7 +410,7 @@
     function setup(r) {
       ctl.room = r; btn.style.display = "none";
       hud(r);
-      panel = el('<div class="i3r-panel"></div>'); document.body.appendChild(panel);
+      panel = el('<div class="i3r-panel"></div>'); if (opts.panel) { var pc = opts.panel.split("-"); panel.style.left = panel.style.top = "auto"; panel.style[pc[0]] = "10px"; panel.style[pc[1]] = "10px"; } document.body.appendChild(panel);
       r.players.forEach(function (p) { ctl.others[p.id] = { name: p.name, color: p.color, s: 0, dead: true, x: null }; });
       r.on("join", function (p) { ctl.others[p.id] = { name: p.name, color: p.color, s: 0, dead: true, x: null }; draw(); });
       r.on("leave", function (id) { delete ctl.others[id]; draw(); checkEnd(); });

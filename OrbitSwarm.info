@@ -1,5 +1,7 @@
 {
   "name": "Orbit Swarm",
-  "description": "Top-down space survivor: fly through an endless alien swarm while your weapons fire on their own. Collect XP crystals, level up and build a loadout from 12 weapons (blasters, orbit blades, homing missiles, chain lightning, Ricochet Discs, Cryo Cannon and more), 12 modules and 12 weapon evolutions. Three sectors to unlock (Nebula, Asteroid Belt with breakable rocks, Red Giant with solar flares), a dash move, phantom and carrier enemies, three bosses, detailed ship models, 7 unlockable ships, permanent Hangar upgrades, and Low/Medium/High graphics settings.",
-  "image": "OrbitSwarm.png"
+  "description": "Top-down space survivor: fly through an endless alien swarm while your weapons fire on their own. Collect XP crystals, level up and build a loadout from 12 weapons (blasters, orbit blades, homing missiles, chain lightning, Ricochet Discs, Cryo Cannon and more), 12 modules and 12 weapon evolutions. Three sectors to unlock (Nebula, Asteroid Belt with breakable rocks, Red Giant with solar flares), a dash move, phantom and carrier enemies, three bosses, detailed ship models, 7 unlockable ships, permanent Hangar upgrades, and Low/Medium/High graphics settings. New: Race online, where everyone flies the same swarm and the best score (kills, time and bosses) wins.",
+  "image": "OrbitSwarm.png",
+  "multiplayer": true,
+  "players": "1-8"
 }
