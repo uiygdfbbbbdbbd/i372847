@@ -1,0 +1,7 @@
+{
+  "name": "Sky Hopper",
+  "description": "Bounce a little bird up the clouds as high as you can. Springs launch you, cracked clouds break and some clouds slide. Race friends online on the same sky and see them hopping beside you.",
+  "image": "SkyHopper.png",
+  "multiplayer": true,
+  "players": "1-8"
+}

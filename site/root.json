@@ -306,6 +306,14 @@
 "players": "1-8"
 },
 {
+"file": "SkyHopper.html",
+"name": "Sky Hopper",
+"description": "Bounce a little bird up the clouds as high as you can. Springs launch you, cracked clouds break and some clouds slide. Race friends online on the same sky and see them hopping beside you.",
+"image": "SkyHopper.png",
+"multiplayer": true,
+"players": "1-8"
+},
+{
 "file": "StickmanBrawl.html",
 "name": "Stickman Brawl",
 "description": "Fast stickman fighting game with smart bots. Combos, blocking and parries, specials and an ultimate, ragdoll knockdowns, weapons and power-ups across six arenas. Play 1v1, free for all, teams, survival waves, 2 player, training, or just watch the bots fight. Play Online: fight up to 5 friends with a room code in free for all, teams, or co-op against bots.",
