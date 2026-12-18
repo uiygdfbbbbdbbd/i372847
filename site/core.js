@@ -3,7 +3,7 @@
   "use strict";
   var API = window.I3MP_API || "https://i3hub.darkgamercolingrummons.workers.dev";
   var SITE = "https://uiygdfbbbbdbbd.github.io/i372847/";
-  var BASE = /^(https?|file):$/.test(location.protocol) ? "" : SITE;
+  var BASE = typeof window.I3_ASSET_BASE === "string" ? window.I3_ASSET_BASE : (/^https?:$/.test(location.protocol) ? "" : SITE);
   var AVATARS = ["😀","😎","🤖","👾","🐱","🐶","🦊","🐸","🐼","🐵","🦄","🐲","🐙","🦈","🐧","🦉","🍕","🍩","⚽","🏀","🎮","🚀","⭐","🔥","⚡","🌈","💎","👻","🎃","🧠","🥷","🧙","🐢","🦖","🐝","🍀","🌙","☄️","🎧","🏆","🎯","🛸","🐻","🐯","🦁","🐨","🐰","🦋"];
   var COLORS = ["#5865f2","#57f287","#fee75c","#eb459e","#ed4245","#f0b232","#3ba55d","#00a8fc","#9b59b6","#e67e22","#1abc9c","#ff73fa"];
 
