@@ -260,6 +260,14 @@
 "players": "1-8"
 },
 {
+"file": "ReflexRumble.html",
+"name": "Reflex Rumble",
+"description": "Wait for green, then tap faster than everyone else. Tap on red and you lose the round, and watch out for blue fake-outs. First to 5 wins. Play bots, practice your reaction time, or race up to 8 friends online.",
+"image": "ReflexRumble.png",
+"multiplayer": true,
+"players": "1-8"
+},
+{
 "file": "RestaurantEmpire.html",
 "name": "Restaurant Empire",
 "description": "Build a cozy 3D restaurant from a corner stand to a food empire. Place tables, booths and kitchen stations, set your menu and prices, hire and train staff, research 81 recipes including BBQ and noodle menus, run ads, read reviews, handle surprise events, earn awards, expand into bigger buildings and five cities that each have their own streets, then sell the empire for Legacy Stars. Online: an 8 minute money race where everyone starts fresh; your own save comes back after.",

@@ -1,0 +1,7 @@
+{
+  "name": "Reflex Rumble",
+  "description": "Wait for green, then tap faster than everyone else. Tap on red and you lose the round, and watch out for blue fake-outs. First to 5 wins. Play bots, practice your reaction time, or race up to 8 friends online.",
+  "image": "ReflexRumble.png",
+  "multiplayer": true,
+  "players": "1-8"
+}
