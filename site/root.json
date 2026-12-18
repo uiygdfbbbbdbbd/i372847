@@ -32,8 +32,10 @@
 {
 "file": "AirportTycoon.html",
 "name": "Airport Tycoon",
-"description": "Build and run your own 3D airport, from a grass airstrip to a global mega hub. Lay runways, taxiways, gates and terminals, sign 20 airlines flying 13 detailed plane models, open routes to 25 cities, hire staff, research upgrades and watch planes land, taxi, board, refuel and take off through day, night and weather over hills, rivers, towns and forests. Add wind turbines, an aviation museum and a spotters' deck, host air shows, earn 50+ achievements, and sell the airport for Legacy Wings to start again stronger.",
-"image": "AirportTycoon.png"
+"description": "Build and run your own 3D airport, from a grass airstrip to a global mega hub. Lay runways, taxiways, gates and terminals, sign 20 airlines flying 13 detailed plane models, open routes to 25 cities, hire staff, research upgrades and watch planes land, taxi, board, refuel and take off through day, night and weather over hills, rivers, towns and forests. Add wind turbines, an aviation museum and a spotters' deck, host air shows, earn 50+ achievements, and sell the airport for Legacy Wings to start again stronger. Online: an 8 minute money race where everyone starts fresh; your own save comes back after.",
+"image": "AirportTycoon.png",
+"multiplayer": true,
+"players": "1-8"
 },
 {
 "file": "ArenaShooter.html",
@@ -136,8 +138,10 @@
 {
 "file": "MallEmpire.html",
 "name": "Mall Empire",
-"description": "Build a tiny mall into a shopping empire in a living 3D city. Lease stores to 47 kinds of shops and attractions, from candy shops and gyms to escape rooms and a rooftop coaster, stack up to 8 floors plus a basement and a rooftop, decorate the halls with fountains, carousels and koi ponds, hire staff, run campaigns, research upgrades, chase a 5-star rating and expand to new cities. Autosave and graphics settings.",
-"image": "MallEmpire.png"
+"description": "Build a tiny mall into a shopping empire in a living 3D city. Lease stores to 47 kinds of shops and attractions, from candy shops and gyms to escape rooms and a rooftop coaster, stack up to 8 floors plus a basement and a rooftop, decorate the halls with fountains, carousels and koi ponds, hire staff, run campaigns, research upgrades, chase a 5-star rating and expand to new cities. Autosave and graphics settings. Online: an 8 minute money race where everyone starts fresh; your own save comes back after.",
+"image": "MallEmpire.png",
+"multiplayer": true,
+"players": "1-8"
 },
 {
 "file": "MazeRunner3D.html",
@@ -162,8 +166,10 @@
 {
 "file": "NeonGetaway3D.html",
 "name": "Neon Getaway 3D",
-"description": "3D neon city getaway driver: grab hot cargo, drift and boost through a rainy cyberpunk city, and outrun police drones as the heat climbs. Smash roadblocks, use EMP, ghost and decoy power-ups, then spend your cash on car upgrades and new rides.",
-"image": "NeonGetaway3D.png"
+"description": "3D neon city getaway driver: grab hot cargo, drift and boost through a rainy cyberpunk city, and outrun police drones as the heat climbs. Smash roadblocks, use EMP, ghost and decoy power-ups, then spend your cash on car upgrades and new rides. Online: a 3 minute heist race where the most cash banked wins.",
+"image": "NeonGetaway3D.png",
+"multiplayer": true,
+"players": "1-8"
 },
 {
 "file": "NeonSnake.html",
@@ -210,8 +216,10 @@
 {
 "file": "RestaurantEmpire.html",
 "name": "Restaurant Empire",
-"description": "Build a cozy 3D restaurant from a corner stand to a food empire. Place tables, booths and kitchen stations, set your menu and prices, hire and train staff, research 81 recipes including BBQ and noodle menus, run ads, read reviews, handle surprise events, earn awards, expand into bigger buildings and five cities that each have their own streets, then sell the empire for Legacy Stars.",
-"image": "RestaurantEmpire.png"
+"description": "Build a cozy 3D restaurant from a corner stand to a food empire. Place tables, booths and kitchen stations, set your menu and prices, hire and train staff, research 81 recipes including BBQ and noodle menus, run ads, read reviews, handle surprise events, earn awards, expand into bigger buildings and five cities that each have their own streets, then sell the empire for Legacy Stars. Online: an 8 minute money race where everyone starts fresh; your own save comes back after.",
+"image": "RestaurantEmpire.png",
+"multiplayer": true,
+"players": "1-8"
 },
 {
 "file": "SandPhysicsSandbox.html",
@@ -238,8 +246,10 @@
 {
 "file": "StoreTycoon.html",
 "name": "Store Tycoon",
-"description": "Start with a tiny corner shop in a busy little town and grow it into a giant retail empire. Stock shelves, set prices, hire cashiers, stockers and greeters, run a deli counter, book racks, claw machines and kiddie rides, expand from a corner store to a mega mall, open stores across cities, run warehouses and marketing, research upgrades and sell the chain for legacy perks.",
-"image": "StoreTycoon.png"
+"description": "Start with a tiny corner shop in a busy little town and grow it into a giant retail empire. Stock shelves, set prices, hire cashiers, stockers and greeters, run a deli counter, book racks, claw machines and kiddie rides, expand from a corner store to a mega mall, open stores across cities, run warehouses and marketing, research upgrades and sell the chain for legacy perks. Online: an 8 minute money race where everyone starts fresh; your own save comes back after.",
+"image": "StoreTycoon.png",
+"multiplayer": true,
+"players": "1-8"
 },
 {
 "file": "TowerDefense3D.html",

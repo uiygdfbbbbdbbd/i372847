@@ -1,5 +1,1 @@
-{
-  "name": "Store Tycoon",
-  "description": "Start with a tiny corner shop in a busy little town and grow it into a giant retail empire. Stock shelves, set prices, hire cashiers, stockers and greeters, run a deli counter, book racks, claw machines and kiddie rides, expand from a corner store to a mega mall, open stores across cities, run warehouses and marketing, research upgrades and sell the chain for legacy perks.",
-  "image": "StoreTycoon.png"
-}
+{"name": "Store Tycoon", "description": "Start with a tiny corner shop in a busy little town and grow it into a giant retail empire. Stock shelves, set prices, hire cashiers, stockers and greeters, run a deli counter, book racks, claw machines and kiddie rides, expand from a corner store to a mega mall, open stores across cities, run warehouses and marketing, research upgrades and sell the chain for legacy perks. Online: an 8 minute money race where everyone starts fresh; your own save comes back after.", "image": "StoreTycoon.png", "multiplayer": true, "players": "1-8"}
