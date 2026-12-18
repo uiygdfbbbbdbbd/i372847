@@ -1,5 +1,7 @@
 {
   "name": "Snake",
-  "description": "Classic snake — eat apples, dodge yourself. Arrow keys or WASD.",
-  "image": "snake.ong.webp"
+  "description": "Classic snake — eat apples, dodge yourself. Arrow keys or WASD. Press Play online to race friends: the longest snake when the 3 minutes end wins.",
+  "image": "snake.ong.webp",
+  "multiplayer": true,
+  "players": "1-8"
 }

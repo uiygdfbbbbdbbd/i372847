@@ -40,14 +40,18 @@
 {
 "file": "ArenaShooter.html",
 "name": "Arena Shooter",
-"description": "Top-down wave shooter: WASD to move, mouse to aim, Space to dash. Pick an upgrade between waves, toggle auto-fire, and beat the bosses.",
-"image": "ArenaShooter.png"
+"description": "Top-down wave shooter: WASD to move, mouse to aim, Space to dash. Pick an upgrade between waves, toggle auto-fire, and beat the bosses. Press Play online to race friends: everyone fights the same arena for 4 minutes and the top score wins.",
+"image": "ArenaShooter.png",
+"multiplayer": true,
+"players": "1-8"
 },
 {
 "file": "BrickBreaker.html",
 "name": "Brick Breaker",
-"description": "Paddle, ball and bricks with multiball, lasers, wide paddle, slow ball and extra-life power-ups across patterned levels.",
-"image": "BrickBreaker.png"
+"description": "Paddle, ball and bricks with multiball, lasers, wide paddle, slow ball and extra-life power-ups across patterned levels. Press Play online to race friends: everyone starts together and the best score after 4 minutes wins.",
+"image": "BrickBreaker.png",
+"multiplayer": true,
+"players": "1-8"
 },
 {
 "file": "BrickyardStudio.html",
@@ -299,7 +303,9 @@
 {
 "file": "snake.html",
 "name": "Snake",
-"description": "Classic snake — eat apples, dodge yourself. Arrow keys or WASD.",
-"image": "snake.ong.webp"
+"description": "Classic snake — eat apples, dodge yourself. Arrow keys or WASD. Press Play online to race friends: the longest snake when the 3 minutes end wins.",
+"image": "snake.ong.webp",
+"multiplayer": true,
+"players": "1-8"
 }
 ]

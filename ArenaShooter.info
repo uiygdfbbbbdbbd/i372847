@@ -1,5 +1,7 @@
 {
   "name": "Arena Shooter",
-  "description": "Top-down wave shooter: WASD to move, mouse to aim, Space to dash. Pick an upgrade between waves, toggle auto-fire, and beat the bosses.",
-  "image": "ArenaShooter.png"
+  "description": "Top-down wave shooter: WASD to move, mouse to aim, Space to dash. Pick an upgrade between waves, toggle auto-fire, and beat the bosses. Press Play online to race friends: everyone fights the same arena for 4 minutes and the top score wins.",
+  "image": "ArenaShooter.png",
+  "multiplayer": true,
+  "players": "1-8"
 }
