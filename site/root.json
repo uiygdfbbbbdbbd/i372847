@@ -236,6 +236,14 @@
 "players": "1-8"
 },
 {
+"file": "PaintPanic.html",
+"name": "Paint Panic",
+"description": "Race around the floor painting tiles your color in 90 seconds. Grab bombs to splash big areas and lightning for speed. Play against bots or online with up to 8 friends.",
+"image": "PaintPanic.png",
+"multiplayer": true,
+"players": "1-8"
+},
+{
 "file": "ParksideTycoon.html",
 "name": "Parkside Tycoon",
 "description": "3D theme park builder and business sim. Shape the land and water, lay paths and queue lines, and fill themed areas with scenery, including Wild West and Candy Land themes, in a detailed 3D world with textured hills, swaying grass and flowers, clouds and animated walking guests. Place 25+ rides, from carousels, teacups, a helter skelter, hot-air balloons and a 4D cinema to a Star Flyer, Top Spin and water rides, and design your own roller coasters (including Wild Mouse and Hyper coasters) and flumes piece by piece with hills, loops, corkscrews, banked turns and chain lifts; every track has to pass a test run before it opens, then you can ride it in ride-cam. Add food, drink and souvenir stalls, toilets and info kiosks. Hundreds of guests each have their own money, hunger, thirst, energy and taste for thrills, show what they think in thought bubbles and can be followed in the guest inspector. Set ride and entry prices, hire handymen, mechanics, security and entertainers, deal with breakdowns, weather, day and night and seasons, run marketing campaigns and night-time fireworks shows, handle special events like festivals, celebrity visits, coach parties and the park critic, unlock 21 achievements, take loans, research new rides and watch your finances graph and park rating. Six scenarios with goals and a sandbox on five maps: Green Meadows, Pinewood Lake, Red Mesa, Gull Coast and Rolling Hills. Camera controls, speed control up to 4x, graphics and guest-limit settings for normal laptops, saves in the browser and a step-by-step tutorial. Online: an 8 minute money race on the same land for everyone; your own park comes back after.",

@@ -1,0 +1,7 @@
+{
+  "name": "Paint Panic",
+  "description": "Race around the floor painting tiles your color in 90 seconds. Grab bombs to splash big areas and lightning for speed. Play against bots or online with up to 8 friends.",
+  "image": "PaintPanic.png",
+  "multiplayer": true,
+  "players": "1-8"
+}
