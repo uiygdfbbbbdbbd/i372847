@@ -41,7 +41,7 @@ export class GameRoom extends DurableObject {
       meta = { code, game, max: 8, public: url.searchParams.get("public") !== "0", started: false, mode: "", title: "", created: now() };
       await this.ctx.storage.put("meta", meta);
       await this.ctx.storage.delete("state");
-      await this.ctx.storage.delete("host");
+      await this.setHost(null);
       await this.ctx.storage.delete("seq");
     }
     const [client, server] = Object.values(new WebSocketPair());
@@ -71,8 +71,8 @@ export class GameRoom extends DurableObject {
     const color = COLORS.find((c) => !usedColors.has(c)) || COLORS[seq % COLORS.length];
     const me = { id: "p" + seq, name, color, joined: now(), uid: Number(url.searchParams.get("uid")) || 0 };
     server.serializeAttachment(me);
-    let host = await this.ctx.storage.get("host");
-    if (!host || !ps.some((p) => p.id === host)) { host = me.id; await this.ctx.storage.put("host", host); }
+    let host = await this.getHost();
+    if (!host || !ps.some((p) => p.id === host)) { host = me.id; await this.setHost(host); }
     const state = (await this.ctx.storage.get("state")) || {};
     server.send(JSON.stringify({ t: "welcome", you: me, host, meta, state,
       players: ps.map((p) => ({ id: p.id, name: p.name, color: p.color })).concat([{ id: me.id, name: me.name, color: me.color }]) }));
@@ -91,7 +91,7 @@ export class GameRoom extends DurableObject {
       const meta = await this.meta();
       if (!meta) return;
       const ps = this.players();
-      const host = await this.ctx.storage.get("host");
+      const host = await this.getHost();
       const hostP = ps.find((p) => p.id === host);
       const body = ps.length === 0 ? { code: meta.code, closed: true } : {
         code: meta.code, game: meta.game, players: ps.length, max: meta.max, public: !!meta.public && !meta.locked,
@@ -100,6 +100,15 @@ export class GameRoom extends DurableObject {
       const stub = this.env.LOBBY.get(this.env.LOBBY.idFromName("main"));
       await stub.fetch("https://lobby/update", { method: "POST", body: JSON.stringify(body) });
     } catch (e) {}
+  }
+
+  async getHost() {
+    if (this._host === undefined) this._host = (await this.ctx.storage.get("host")) || null;
+    return this._host;
+  }
+  async setHost(id) {
+    this._host = id || null;
+    if (id) await this.ctx.storage.put("host", id); else await this.ctx.storage.delete("host");
   }
 
   async webSocketMessage(ws, raw) {
@@ -112,7 +121,7 @@ export class GameRoom extends DurableObject {
     const mc = this.msgCount.get(me.id);
     if (mc && mc.s === sec) { if (++mc.n > 120) return; } else this.msgCount.set(me.id, { s: sec, n: 1 });
     let m; try { m = JSON.parse(raw); } catch { return; }
-    const host = await this.ctx.storage.get("host");
+    const host = await this.getHost();
     switch (m.t) {
       case "b": // broadcast to everyone else
         this.broadcast({ t: "b", f: me.id, d: m.d }, ws);
@@ -171,7 +180,7 @@ export class GameRoom extends DurableObject {
       case "givehost": {
         if (me.id !== host) break;
         const tp = this.players().find((p) => p.id === m.p);
-        if (tp) { await this.ctx.storage.put("host", tp.id); this.broadcast({ t: "host", id: tp.id }); this.ctx.waitUntil(this.report()); }
+        if (tp) { await this.setHost(tp.id); this.broadcast({ t: "host", id: tp.id }); this.ctx.waitUntil(this.report()); }
         break;
       }
       case "ping":
@@ -188,16 +197,17 @@ export class GameRoom extends DurableObject {
     try { ws.close(); } catch {}
     if (!me) return;
     const rest = this.players().filter((p) => p.ws !== ws);
-    let host = await this.ctx.storage.get("host");
+    let host = await this.getHost();
     if (host === me.id) {
       const next = rest.sort((a, b) => a.joined - b.joined)[0];
       host = next ? next.id : null;
-      await this.ctx.storage.put("host", host);
+      await this.setHost(host);
     }
     this.broadcast({ t: "leave", id: me.id, host }, ws);
     if (rest.length === 0) {
       const meta = await this.meta();
       await this.ctx.storage.deleteAll();
+      this._host = null;
       const stub = this.env.LOBBY.get(this.env.LOBBY.idFromName("main"));
       if (meta) try { await stub.fetch("https://lobby/update", { method: "POST", body: JSON.stringify({ code: meta.code, closed: true }) }); } catch {}
     } else {

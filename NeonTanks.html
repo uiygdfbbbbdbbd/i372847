@@ -1,0 +1,1116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Neon Tanks</title>
+<style>
+  html,body{margin:0;height:100%;background:#06070d;overflow:hidden;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#e8eaf0;touch-action:none;user-select:none;-webkit-user-select:none}
+  canvas{display:block;width:100vw;height:100vh;cursor:crosshair}
+  .scr{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 30%,#141a36,#06070d 70%);z-index:10}
+  .card{width:min(460px,92vw);text-align:center;padding:26px;background:rgba(20,22,36,.9);border:1px solid #2b3050;border-radius:16px;box-shadow:0 20px 60px #0008}
+  h1{margin:0 0 6px;font-size:44px;letter-spacing:2px;background:linear-gradient(90deg,#3ff,#a6f,#f5a);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 30px #3ff3}
+  .sub{color:#99a0bf;margin:0 0 18px}
+  .btn{display:block;width:100%;margin:8px 0;padding:13px;border-radius:10px;border:1px solid #3a4070;background:#232846;color:#fff;font:600 16px inherit;font-family:inherit;cursor:pointer}
+  .btn:hover{background:#2e3560}.btn.p{background:linear-gradient(90deg,#1fb8c8,#6a5cff);border:0}
+  .row{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:10px 0;text-align:left}
+  select,input[type=text]{background:#11131d;border:1px solid #33384f;border-radius:8px;color:#fff;padding:8px;font:inherit}
+  .keys{color:#8a90a8;font-size:13px;margin-top:14px;line-height:1.6}
+  #hud{position:fixed;left:0;right:0;top:0;pointer-events:none;display:none;z-index:5}
+  #top{display:flex;justify-content:center;gap:14px;padding:8px;font-weight:700;text-shadow:0 2px 6px #000}
+  #top span{background:rgba(10,12,24,.65);padding:5px 12px;border-radius:8px}
+  #feed{position:fixed;right:10px;top:10px;font-size:13px;display:flex;flex-direction:column;gap:4px;align-items:flex-end;pointer-events:none;z-index:5}
+  #feed div{background:rgba(10,12,24,.7);padding:4px 9px;border-radius:6px}
+  #me{position:fixed;left:12px;bottom:12px;z-index:5;pointer-events:none;display:none}
+  #hpbar{width:220px;height:14px;background:#222639;border-radius:8px;overflow:hidden;border:1px solid #3a4070}
+  #hpfill{height:100%;width:100%;background:linear-gradient(90deg,#2f8,#3ff);transition:width .15s}
+  #pw{margin-top:6px;font-size:13px;font-weight:600;color:#ffd75a;text-shadow:0 1px 4px #000}
+  #board{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:8;pointer-events:none}
+  #board .card{pointer-events:auto}
+  table{width:100%;border-collapse:collapse;margin-top:8px}td,th{padding:6px;border-bottom:1px solid #2a2e48;text-align:left}th{color:#8a90a8;font-size:12px}
+  #center{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);font-size:28px;font-weight:800;text-shadow:0 2px 10px #000;pointer-events:none;z-index:6;text-align:center}
+  #touch{position:fixed;inset:0;z-index:4;display:none}
+  .stick{position:fixed;width:120px;height:120px;border-radius:50%;border:2px solid #fff3;background:#fff1;display:none;pointer-events:none;z-index:6}
+  .knob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#fff4}
+  #menuBtn{position:fixed;left:10px;top:10px;z-index:7;display:none;pointer-events:auto;background:rgba(10,12,24,.7);border:1px solid #3a4070;color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer;font:inherit}
+  #fps{position:fixed;left:10px;bottom:50px;font:12px monospace;color:#8f8;z-index:6;display:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud"><div id="top"><span id="tTime">3:00</span><span id="tScore"></span></div></div>
+<div id="feed"></div>
+<div id="me"><div id="hpbar"><div id="hpfill"></div></div><div id="pw"></div></div>
+<div id="center"></div>
+<div id="fps"></div>
+<button id="menuBtn">☰</button>
+<div id="touch"></div>
+<div class="stick" id="stickL"><div class="knob"></div></div>
+<div class="stick" id="stickR"><div class="knob"></div></div>
+
+<div class="scr" id="menu"><div class="card">
+  <h1>NEON TANKS</h1>
+  <p class="sub">Top-down arena battles. Bouncing shots, power-ups, up to 8 players.</p>
+  <button class="btn p" id="bOnline">🌐 Play online</button>
+  <button class="btn" id="bBots">🤖 Play vs bots</button>
+  <button class="btn" id="bSettings">⚙️ Settings</button>
+  <div class="keys">WASD / arrows to drive · mouse to aim · click or Space to fire<br>Tab for scores · Enter to chat (online) · phone: left stick drives, right stick aims and fires</div>
+</div></div>
+
+<div class="scr" id="settings" style="display:none"><div class="card">
+  <h1 style="font-size:30px">Settings</h1>
+  <div class="row"><span>Graphics</span><select id="sGfx"><option value="low">Low (fast)</option><option value="med">Medium</option><option value="high">High (glow)</option></select></div>
+  <div class="row"><span>Sound</span><select id="sSnd"><option value="1">On</option><option value="0">Off</option></select></div>
+  <div class="row"><span>Show FPS</span><select id="sFps"><option value="0">No</option><option value="1">Yes</option></select></div>
+  <div class="row"><span>Bots (vs bots)</span><select id="sBots"><option>3</option><option selected>5</option><option>7</option></select></div>
+  <div class="row"><span>Bot skill</span><select id="sSkill"><option value="0.6">Easy</option><option value="1" selected>Normal</option><option value="1.5">Hard</option></select></div>
+  <button class="btn p" id="sBack">Done</button>
+</div></div>
+
+<div id="board"><div class="card"><h1 style="font-size:28px" id="bTitle">Scores</h1><table id="bTable"></table><div id="bBtns"></div></div></div>
+
+<script id="i3mp">
+/* i3mp.js — tiny multiplayer client for i372847 games.
+   Talks to the i3hub Cloudflare Worker. Games inline a copy of this file so they
+   still work when opened through about:blank, blob: or data:.
+
+   const room = await I3MP.lobby({ game: "NeonTanks", title: "Neon Tanks", max: 8, min: 2 });
+   room.on("b", (data, from) => {...});   // messages from other players
+   room.send(data); room.sendAll(data); room.toHost(data); room.to(id, data);
+   room.isHost, room.me, room.players, room.state, room.setState(k, v)
+   room.on("join"|"leave"|"host"|"state"|"meta"|"chat"|"start"|"close", fn)
+*/
+(function (root) {
+  "use strict";
+  var API = root.I3MP_API || "https://i3hub.darkgamercolingrummons.workers.dev";
+  var WS = API.replace(/^http/, "ws");
+  var SITE = "https://uiygdfbbbbdbbd.github.io/i372847/";
+
+  function ls(k, v) {
+    try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; }
+  }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function defaultName() {
+    var acct = null;
+    try { acct = JSON.parse(ls("i3user") || "null"); } catch (e) {}
+    if (acct && acct.name) return acct.name;
+    var n = ls("i3name");
+    if (n) return n;
+    n = "Player" + Math.floor(100 + Math.random() * 900);
+    ls("i3name", n);
+    return n;
+  }
+  function roomFromUrl() {
+    try {
+      var m = (location.hash + "&" + location.search).match(/room=([A-Za-z0-9]{3,10})/);
+      if (m) return m[1].toUpperCase();
+    } catch (e) {}
+    try { var r = sessionStorage.getItem("i3joinroom"); if (r) { sessionStorage.removeItem("i3joinroom"); return r; } } catch (e) {}
+    return null;
+  }
+  function newCode() {
+    var c = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", s = "";
+    for (var i = 0; i < 5; i++) s += c[Math.floor(Math.random() * c.length)];
+    return s;
+  }
+
+  // ---------------- Room ----------------
+  function Room(opts) {
+    this.game = opts.game;
+    this.code = opts.code;
+    this.name = opts.name;
+    this.handlers = {};
+    this.players = [];
+    this.state = {};
+    this.meta = {};
+    this.me = null;
+    this.hostId = null;
+    this.ping = 0;
+    this.closed = false;
+    this.started = false;
+  }
+  Room.prototype.on = function (ev, fn) { (this.handlers[ev] = this.handlers[ev] || []).push(fn); return this; };
+  Room.prototype.off = function (ev, fn) { var h = this.handlers[ev] || []; var i = h.indexOf(fn); if (i >= 0) h.splice(i, 1); };
+  Room.prototype.emit = function (ev) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    (this.handlers[ev] || []).slice().forEach(function (fn) { try { fn.apply(null, args); } catch (e) { console.error(e); } });
+  };
+  Object.defineProperty(Room.prototype, "isHost", { get: function () { return !!this.me && this.me.id === this.hostId; } });
+  Room.prototype.player = function (id) { for (var i = 0; i < this.players.length; i++) if (this.players[i].id === id) return this.players[i]; return null; };
+  Room.prototype._send = function (o) { if (this.ws && this.ws.readyState === 1) this.ws.send(JSON.stringify(o)); };
+  Room.prototype.send = function (d) { this._send({ t: "b", d: d }); };
+  Room.prototype.sendAll = function (d) { this._send({ t: "a", d: d }); };
+  Room.prototype.toHost = function (d) { if (this.isHost) { var self = this; setTimeout(function () { self.emit("h", d, self.me.id); }, 0); } else this._send({ t: "h", d: d }); };
+  Room.prototype.to = function (id, d) { if (this.me && id === this.me.id) { var self = this; setTimeout(function () { self.emit("to", d, id); }, 0); } else this._send({ t: "to", p: id, d: d }); };
+  Room.prototype.setState = function (k, v) { this.state[k] = v; this._send({ t: "s", k: k, v: v }); };
+  Room.prototype.setMeta = function (m) { m.t = "meta"; this._send(m); };
+  Room.prototype.chat = function (text) { this._send({ t: "chat", text: text }); };
+  Room.prototype.kick = function (id) { this._send({ t: "kick", p: id }); };
+  Room.prototype.giveHost = function (id) { this._send({ t: "givehost", p: id }); };
+  Room.prototype.start = function (extra) {
+    if (!this.isHost) return;
+    this.setMeta({ started: true });
+    this.sendAll({ _start: true, extra: extra || null, players: this.players });
+  };
+  Room.prototype.leave = function () { this.closed = true; try { this.ws.close(); } catch (e) {} clearInterval(this._pingT); };
+  Room.prototype.inviteText = function () { return "Join my " + (this.title || this.game) + " room on i372847: code " + this.code; };
+
+  Room.prototype.connect = function () {
+    var self = this;
+    return new Promise(function (resolve, reject) {
+      var url = WS + "/room/" + self.code + "?game=" + encodeURIComponent(self.game) + "&name=" + encodeURIComponent(self.name) +
+        (self.isPrivate ? "&public=0" : "");
+      var ws;
+      try { ws = new WebSocket(url); } catch (e) { reject(e); return; }
+      self.ws = ws;
+      var welcomed = false;
+      var to = setTimeout(function () { if (!welcomed) { try { ws.close(); } catch (e) {} reject(new Error("Couldn't reach the game server. Your network may block it.")); } }, 9000);
+      ws.onmessage = function (e) {
+        var m; try { m = JSON.parse(e.data); } catch (x) { return; }
+        switch (m.t) {
+          case "welcome":
+            welcomed = true; clearTimeout(to);
+            self.me = m.you; self.hostId = m.host; self.players = m.players; self.state = m.state || {}; self.meta = m.meta || {};
+            self.started = !!self.meta.started;
+            self._pingT = setInterval(function () { self._send({ t: "ping", c: Date.now() }); }, 3000);
+            resolve(self);
+            break;
+          case "error":
+            clearTimeout(to);
+            self.emit("error", m.msg);
+            if (!welcomed) reject(new Error(m.msg));
+            break;
+          case "join": self.players.push(m.p); self.emit("join", m.p); self.emit("players", self.players); break;
+          case "leave":
+            self.players = self.players.filter(function (p) { return p.id !== m.id; });
+            var hostChanged = m.host && m.host !== self.hostId;
+            self.hostId = m.host;
+            self.emit("leave", m.id); self.emit("players", self.players);
+            if (hostChanged) self.emit("host", m.host);
+            break;
+          case "host": self.hostId = m.id; self.emit("host", m.id); self.emit("players", self.players); break;
+          case "b":
+            if (m.d && m.d._start) { self.started = true; self.emit("start", m.d.extra, m.f); break; }
+            if (m.d && m.d._end) { self.started = false; self.emit("end", m.d.extra, m.f); break; }
+            self.emit("b", m.d, m.f); self.emit("message", m.d, m.f); break;
+          case "h": self.emit("h", m.d, m.f); break;
+          case "to": self.emit("to", m.d, m.f); break;
+          case "s": if (m.v === null) delete self.state[m.k]; else self.state[m.k] = m.v; self.emit("state", m.k, m.v, m.f); break;
+          case "meta": self.meta = m.meta; self.emit("meta", m.meta); break;
+          case "chat": self.emit("chat", m); break;
+          case "pong": self.ping = Date.now() - m.c; self.emit("ping", self.ping); break;
+        }
+      };
+      ws.onclose = function () { clearInterval(self._pingT); if (!welcomed) { clearTimeout(to); reject(new Error("Couldn't connect to the room.")); } else if (!self.closed) self.emit("close"); };
+      ws.onerror = function () {};
+    });
+  };
+  Room.prototype.end = function (extra) { if (this.isHost) { this.setMeta({ started: false }); this.sendAll({ _end: true, extra: extra || null }); } };
+
+  // ---------------- API helpers ----------------
+  function api(path, opts) {
+    return fetch(API + path, opts).then(function (r) { return r.json(); });
+  }
+  function listRooms(game) { return api("/api/rooms?game=" + encodeURIComponent(game)).then(function (j) { return j.rooms || []; }); }
+  function join(game, code, opts) {
+    opts = opts || {};
+    var r = new Room({ game: game, code: code.toUpperCase(), name: opts.name || defaultName() });
+    r.isPrivate = !!opts.private;
+    r.title = opts.title;
+    return r.connect();
+  }
+  function submitScore(game, score, opts) {
+    opts = opts || {};
+    var tok = ls("i3token");
+    return api("/api/score", { method: "POST", headers: Object.assign({ "content-type": "application/json" }, tok ? { authorization: "Bearer " + tok } : {}),
+      body: JSON.stringify({ game: game, score: score, name: opts.name || defaultName(), board: opts.board || "" }) }).catch(function () { return {}; });
+  }
+  function topScores(game, opts) {
+    opts = opts || {};
+    return api("/api/scores?game=" + encodeURIComponent(game) + "&board=" + encodeURIComponent(opts.board || "") + (opts.asc ? "&order=asc" : "") + "&limit=" + (opts.limit || 10))
+      .then(function (j) { return j.scores || []; }).catch(function () { return []; });
+  }
+
+  // ---------------- Lobby UI ----------------
+  var CSS = "" +
+    ".i3mp-ov{position:fixed;inset:0;z-index:2147483000;background:rgba(8,10,20,.82);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#e8eaf0}" +
+    ".i3mp-box{width:min(560px,94vw);max-height:92vh;overflow:auto;background:#1b1d2a;border:1px solid #2e3248;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.5);padding:22px}" +
+    ".i3mp-box h2{margin:0 0 4px;font-size:22px}.i3mp-sub{color:#9aa0b8;margin:0 0 16px}" +
+    ".i3mp-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}" +
+    ".i3mp-in{flex:1;min-width:120px;background:#11131d;border:1px solid #33384f;border-radius:8px;color:#fff;padding:9px 11px;font:inherit;outline:none}" +
+    ".i3mp-in:focus{border-color:#6c7cff}" +
+    ".i3mp-b{background:#2a2e44;border:1px solid #3a3f5c;color:#fff;border-radius:8px;padding:9px 14px;font:inherit;cursor:pointer;font-weight:600}" +
+    ".i3mp-b:hover{background:#353a57}.i3mp-b.p{background:#5865f2;border-color:#5865f2}.i3mp-b.p:hover{background:#4752c4}.i3mp-b.g{background:#23a55a;border-color:#23a55a}" +
+    ".i3mp-b:disabled{opacity:.5;cursor:default}" +
+    ".i3mp-list{background:#11131d;border:1px solid #2a2e44;border-radius:10px;max-height:220px;overflow:auto;margin-top:8px}" +
+    ".i3mp-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid #22253a}.i3mp-item:last-child{border-bottom:0}" +
+    ".i3mp-item .n{flex:1}.i3mp-muted{color:#8a90a8;font-size:12px}" +
+    ".i3mp-code{font:700 26px ui-monospace,Menlo,Consolas,monospace;letter-spacing:4px;color:#fff;background:#11131d;border:1px dashed #4b5280;border-radius:10px;padding:6px 14px}" +
+    ".i3mp-dot{width:12px;height:12px;border-radius:50%;display:inline-block}" +
+    ".i3mp-err{color:#ff7b7b;min-height:1.3em;margin-top:6px}" +
+    ".i3mp-chatlog{height:110px;overflow:auto;background:#11131d;border:1px solid #2a2e44;border-radius:8px;padding:6px 9px;font-size:13px}" +
+    ".i3mp-tag{font-size:11px;background:#5865f2;border-radius:4px;padding:1px 5px;margin-left:6px}" +
+    ".i3mp-sep{display:flex;align-items:center;gap:10px;color:#6f758f;font-size:12px;margin:14px 0 4px}.i3mp-sep:before,.i3mp-sep:after{content:'';flex:1;height:1px;background:#2a2e44}" +
+    ".i3mp-hud{position:fixed;right:10px;bottom:10px;z-index:2147482000;font:12px system-ui,sans-serif;color:#fff;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none}" +
+    ".i3mp-hud .c{background:rgba(10,12,22,.7);border-radius:8px;padding:5px 9px;max-width:300px;pointer-events:auto}" +
+    ".i3mp-hud input{pointer-events:auto;background:rgba(10,12,22,.85);border:1px solid #3a3f5c;color:#fff;border-radius:8px;padding:6px 9px;width:240px;font:inherit}";
+
+  function injectCss() {
+    if (document.getElementById("i3mp-css")) return;
+    var s = document.createElement("style"); s.id = "i3mp-css"; s.textContent = CSS; document.head.appendChild(s);
+  }
+  function el(html) { var d = document.createElement("div"); d.innerHTML = html.trim(); return d.firstChild; }
+
+  // Shows the lobby and resolves with a Room once the host starts the game.
+  // opts: game, title, max, min, solo (adds a "Play solo" button that resolves with null),
+  //       startImmediately (resolve as soon as you're in a room, no waiting screen), modes: [..]
+  function lobby(opts) {
+    injectCss();
+    opts = opts || {};
+    var game = opts.game, title = opts.title || game, max = opts.max || 8, min = opts.min || 2;
+    return new Promise(function (resolve) {
+      var ov = el('<div class="i3mp-ov"><div class="i3mp-box"></div></div>');
+      document.body.appendChild(ov);
+      var box = ov.firstChild;
+      var room = null, refreshT = null;
+
+      function close(result) { clearInterval(refreshT); ov.remove(); resolve(result); }
+      function showErr(m) { var e = box.querySelector(".i3mp-err"); if (e) e.textContent = m || ""; }
+      function nameVal() { var n = (box.querySelector("#i3mp-name") || {}).value || defaultName(); n = n.trim().slice(0, 18) || defaultName(); ls("i3name", n); return n; }
+
+      function home() {
+        clearInterval(refreshT);
+        box.innerHTML =
+          '<h2>' + esc(title) + '</h2><p class="i3mp-sub">Play online with friends or anyone. Up to ' + max + ' players.</p>' +
+          '<div class="i3mp-row"><input id="i3mp-name" class="i3mp-in" maxlength="18" placeholder="Your name"></div>' +
+          '<div class="i3mp-row"><button class="i3mp-b p" id="i3mp-quick">⚡ Quick match</button><button class="i3mp-b" id="i3mp-create">＋ Create room</button>' +
+          '<label class="i3mp-muted"><input type="checkbox" id="i3mp-priv"> private</label>' +
+          (opts.solo ? '<button class="i3mp-b" id="i3mp-solo">Play solo</button>' : "") + '</div>' +
+          '<div class="i3mp-row"><input id="i3mp-code" class="i3mp-in" maxlength="8" placeholder="Room code" style="text-transform:uppercase;max-width:160px"><button class="i3mp-b" id="i3mp-join">Join</button></div>' +
+          '<div class="i3mp-err"></div>' +
+          '<div class="i3mp-sep">Open rooms</div><div class="i3mp-list" id="i3mp-rooms"><div class="i3mp-item i3mp-muted">Loading…</div></div>';
+        box.querySelector("#i3mp-name").value = defaultName();
+        box.querySelector("#i3mp-quick").onclick = quick;
+        box.querySelector("#i3mp-create").onclick = function () { enter(newCode(), box.querySelector("#i3mp-priv").checked); };
+        box.querySelector("#i3mp-join").onclick = function () { var c = box.querySelector("#i3mp-code").value.trim(); if (c) enter(c); };
+        box.querySelector("#i3mp-code").onkeydown = function (e) { if (e.key === "Enter") box.querySelector("#i3mp-join").click(); };
+        if (opts.solo) box.querySelector("#i3mp-solo").onclick = function () { close(null); };
+        loadRooms();
+        refreshT = setInterval(loadRooms, 5000);
+      }
+
+      function loadRooms() {
+        var list = box.querySelector("#i3mp-rooms");
+        if (!list) return;
+        listRooms(game).then(function (rooms) {
+          if (!box.querySelector("#i3mp-rooms")) return;
+          if (!rooms.length) { list.innerHTML = '<div class="i3mp-item i3mp-muted">No open rooms yet. Create one!</div>'; return; }
+          list.innerHTML = "";
+          rooms.forEach(function (r) {
+            var it = el('<div class="i3mp-item"><span class="n"><b></b> <span class="i3mp-muted"></span></span><span class="i3mp-muted"></span><button class="i3mp-b">Join</button></div>');
+            it.querySelector("b").textContent = (r.title || (r.host ? r.host + "'s room" : r.code));
+            it.querySelector(".n .i3mp-muted").textContent = r.mode ? "· " + r.mode : "";
+            it.children[1].textContent = r.players + "/" + r.max + (r.started ? " · playing" : "");
+            var btn = it.querySelector("button");
+            if (r.players >= r.max) btn.disabled = true;
+            btn.onclick = function () { enter(r.code); };
+            list.appendChild(it);
+          });
+        }).catch(function () { list.innerHTML = '<div class="i3mp-item i3mp-muted">Can\'t reach the game server right now.</div>'; });
+      }
+
+      function quick() {
+        showErr("Finding a room…");
+        api("/api/quickmatch?game=" + encodeURIComponent(game)).then(function (j) { enter(j.code || newCode()); })
+          .catch(function () { showErr("Can't reach the game server. Your network may block it."); });
+      }
+
+      function enter(code, priv) {
+        var n = nameVal();
+        showErr("Connecting…");
+        join(game, code, { name: n, private: priv, title: title }).then(function (r) {
+          room = r;
+          room.title = title;
+          if (room.isHost) room.setMeta({ max: max, public: !priv, title: n + "'s room" });
+          if (room.started && opts.joinInProgress !== false) { close(room); return; }
+          if (opts.startImmediately) { close(room); return; }
+          waiting();
+        }).catch(function (e) { showErr(e.message || "Couldn't join."); });
+      }
+
+      function waiting() {
+        clearInterval(refreshT);
+        box.innerHTML =
+          '<h2>' + esc(title) + '</h2><p class="i3mp-sub">Share this code so friends can join:</p>' +
+          '<div class="i3mp-row"><span class="i3mp-code">' + esc(room.code) + '</span><button class="i3mp-b" id="i3mp-copy">Copy</button>' +
+          '<span class="i3mp-muted" id="i3mp-ping"></span></div>' +
+          '<div class="i3mp-sep">Players</div><div class="i3mp-list" id="i3mp-players"></div>' +
+          (opts.modes ? '<div class="i3mp-row" id="i3mp-modes"></div>' : "") +
+          '<div class="i3mp-sep">Room chat</div><div class="i3mp-chatlog" id="i3mp-log"></div>' +
+          '<div class="i3mp-row"><input class="i3mp-in" id="i3mp-say" maxlength="200" placeholder="Say something"></div>' +
+          '<div class="i3mp-row"><button class="i3mp-b g" id="i3mp-start">▶ Start game</button><button class="i3mp-b" id="i3mp-leave">Leave</button><span class="i3mp-muted" id="i3mp-wait"></span></div>' +
+          '<div class="i3mp-err"></div>';
+        var log = box.querySelector("#i3mp-log");
+        box.querySelector("#i3mp-copy").onclick = function () {
+          try { navigator.clipboard.writeText(room.code); this.textContent = "Copied"; } catch (e) {}
+        };
+        box.querySelector("#i3mp-leave").onclick = function () { room.leave(); room = null; home(); };
+        box.querySelector("#i3mp-start").onclick = function () {
+          if (room.players.length < min) { showErr("Need at least " + min + " players."); return; }
+          room.start(room.state.mode ? { mode: room.state.mode } : null);
+        };
+        box.querySelector("#i3mp-say").onkeydown = function (e) { if (e.key === "Enter" && this.value.trim()) { room.chat(this.value.trim()); this.value = ""; } };
+        if (opts.modes) {
+          var mb = box.querySelector("#i3mp-modes");
+          opts.modes.forEach(function (md) {
+            var b = el('<button class="i3mp-b"></button>'); b.textContent = md; b.dataset.m = md;
+            b.onclick = function () { if (room.isHost) { room.setState("mode", md); room.setMeta({ mode: md }); } };
+            mb.appendChild(b);
+          });
+          if (room.isHost && !room.state.mode) { room.setState("mode", opts.modes[0]); room.setMeta({ mode: opts.modes[0] }); }
+        }
+        function render() {
+          var pl = box.querySelector("#i3mp-players");
+          if (!pl) return;
+          pl.innerHTML = "";
+          room.players.forEach(function (p) {
+            var it = el('<div class="i3mp-item"><span class="i3mp-dot"></span><span class="n"></span></div>');
+            it.firstChild.style.background = p.color;
+            it.children[1].textContent = p.name + (room.me && p.id === room.me.id ? " (you)" : "");
+            if (p.id === room.hostId) it.children[1].appendChild(el('<span class="i3mp-tag">HOST</span>'));
+            if (room.isHost && p.id !== room.me.id) {
+              var k = el('<button class="i3mp-b" style="padding:3px 8px;font-size:12px">Kick</button>');
+              k.onclick = function () { room.kick(p.id); };
+              it.appendChild(k);
+            }
+            pl.appendChild(it);
+          });
+          var st = box.querySelector("#i3mp-start");
+          st.style.display = room.isHost ? "" : "none";
+          box.querySelector("#i3mp-wait").textContent = room.isHost ? room.players.length + "/" + max + " players" : "Waiting for the host to start…";
+          if (opts.modes) [].forEach.call(box.querySelectorAll("#i3mp-modes button"), function (b) {
+            b.className = "i3mp-b" + (room.state.mode === b.dataset.m ? " p" : ""); b.disabled = !room.isHost;
+          });
+        }
+        room.on("players", render); room.on("host", render); room.on("state", render);
+        room.on("ping", function (ms) { var p = box.querySelector("#i3mp-ping"); if (p) p.textContent = ms + " ms"; });
+        room.on("chat", function (m) {
+          if (!log.isConnected) return;
+          var line = document.createElement("div");
+          var b = document.createElement("b"); b.style.color = m.color; b.textContent = m.name + ": ";
+          line.appendChild(b); line.appendChild(document.createTextNode(m.text));
+          log.appendChild(line); log.scrollTop = 1e9;
+        });
+        room.on("start", function () { if (ov.isConnected) close(room); });
+        room.on("error", function (msg) { showErr(msg); });
+        room.on("close", function () { if (ov.isConnected) { showErr("Disconnected."); setTimeout(home, 1200); } });
+        render();
+      }
+
+      var auto = roomFromUrl();
+      home();
+      if (auto) { box.querySelector("#i3mp-code").value = auto; enter(auto); }
+    });
+  }
+
+  // Small in-game overlay: player list, ping and chat (press Enter or T to chat).
+  function hud(room, opts) {
+    injectCss();
+    opts = opts || {};
+    var h = el('<div class="i3mp-hud"><div class="c" id="i3mp-hud-info"></div><div id="i3mp-hud-log" style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"></div></div>');
+    document.body.appendChild(h);
+    var info = h.querySelector("#i3mp-hud-info"), logEl = h.querySelector("#i3mp-hud-log");
+    function upd() { info.textContent = "Room " + room.code + " · " + room.players.length + " players · " + room.ping + " ms"; }
+    room.on("players", upd); room.on("ping", upd); upd();
+    function line(text, color) {
+      var d = el('<div class="c"></div>'); d.textContent = text; if (color) d.style.borderLeft = "3px solid " + color;
+      logEl.appendChild(d); setTimeout(function () { d.remove(); }, 8000);
+      while (logEl.children.length > 6) logEl.firstChild.remove();
+    }
+    room.on("chat", function (m) { line(m.name + ": " + m.text, m.color); });
+    room.on("join", function (p) { line(p.name + " joined", p.color); });
+    room.on("leave", function (id) { line("A player left"); });
+    room.on("close", function () { line("Disconnected from the room", "#f55"); });
+    var input = null;
+    if (opts.chat !== false) {
+      window.addEventListener("keydown", function (e) {
+        if (input) return;
+        if ((e.key === "Enter" || e.key === "t" || e.key === "T") && !/input|textarea/i.test((e.target || {}).tagName || "")) {
+          e.preventDefault(); e.stopPropagation();
+          input = el('<input maxlength="200" placeholder="Chat… (Enter to send, Esc to close)">');
+          h.appendChild(input); input.focus();
+          input.onkeydown = function (ev) {
+            ev.stopPropagation();
+            if (ev.key === "Enter") { if (input.value.trim()) room.chat(input.value.trim()); input.remove(); input = null; }
+            else if (ev.key === "Escape") { input.remove(); input = null; }
+          };
+          input.onkeyup = function (ev) { ev.stopPropagation(); };
+          input.onblur = function () { if (input) { input.remove(); input = null; } };
+        }
+      }, true);
+    }
+    return { el: h, line: line, remove: function () { h.remove(); } };
+  }
+
+  root.I3MP = { API: API, SITE: SITE, lobby: lobby, join: join, listRooms: listRooms, hud: hud, newCode: newCode,
+    defaultName: defaultName, submitScore: submitScore, topScores: topScores, Room: Room };
+})(typeof window !== "undefined" ? window : this);
+
+</script>
+<script>
+(function () {
+"use strict";
+var GAME = "NeonTanks";
+var cv = document.getElementById("c"), ctx = cv.getContext("2d");
+var $ = function (id) { return document.getElementById(id); };
+var W = 2400, H = 1600, TR = 20, BR = 6;
+var COLORS = ["#3ff", "#f5a", "#ff5", "#7f7", "#a8f", "#fa5", "#5af", "#f55", "#5fc", "#fff"];
+var TEAMC = ["#38f", "#f54"];
+var PW = { shield: "#5af", triple: "#ff5", speed: "#7f7", heal: "#f5a", rapid: "#fa5" };
+var PWN = { shield: "Shield", triple: "Triple shot", speed: "Speed boost", heal: "Repair", rapid: "Rapid fire" };
+
+// ---------- settings ----------
+var S = { gfx: "med", snd: "1", fps: "0", bots: "5", skill: "1" };
+try { Object.assign(S, JSON.parse(localStorage.getItem("nt_settings") || "{}")); } catch (e) {}
+function saveS() { try { localStorage.setItem("nt_settings", JSON.stringify(S)); } catch (e) {} }
+["Gfx", "Snd", "Fps", "Bots", "Skill"].forEach(function (k) {
+  var e = $("s" + k), key = k.toLowerCase(); e.value = S[key];
+  e.onchange = function () { S[key] = e.value; saveS(); applyS(); };
+});
+function applyS() { $("fps").style.display = S.fps === "1" ? "block" : "none"; resize(); }
+
+// ---------- sound ----------
+var ac = null;
+function snd(type) {
+  if (S.snd !== "1") return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    var o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+    o.connect(g); g.connect(ac.destination);
+    if (type === "shot") { o.type = "square"; o.frequency.setValueAtTime(520, t); o.frequency.exponentialRampToValueAtTime(140, t + 0.09); g.gain.setValueAtTime(0.05, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.1); o.start(t); o.stop(t + 0.1); }
+    else if (type === "boom") { o.type = "sawtooth"; o.frequency.setValueAtTime(160, t); o.frequency.exponentialRampToValueAtTime(30, t + 0.4); g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.45); o.start(t); o.stop(t + 0.45); }
+    else if (type === "hit") { o.type = "triangle"; o.frequency.setValueAtTime(300, t); g.gain.setValueAtTime(0.06, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.07); o.start(t); o.stop(t + 0.08); }
+    else if (type === "pick") { o.type = "sine"; o.frequency.setValueAtTime(500, t); o.frequency.exponentialRampToValueAtTime(1200, t + 0.15); g.gain.setValueAtTime(0.07, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18); o.start(t); o.stop(t + 0.18); }
+  } catch (e) {}
+}
+
+// ---------- canvas ----------
+var DPR = 1, VW = 0, VH = 0, zoom = 1;
+function resize() {
+  DPR = S.gfx === "low" ? 1 : Math.min(window.devicePixelRatio || 1, S.gfx === "high" ? 2 : 1.5);
+  VW = innerWidth; VH = innerHeight;
+  cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR);
+  zoom = Math.max(0.55, Math.min(1.1, Math.min(VW / 1300, VH / 820)));
+}
+addEventListener("resize", resize);
+
+// ---------- seeded rng + map ----------
+function rng(seed) { var s = seed >>> 0 || 1; return function () { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
+function makeMap(seed) {
+  var r = rng(seed), walls = [];
+  var t = 30;
+  walls.push([0, 0, W, t], [0, H - t, W, t], [0, 0, t, H], [W - t, 0, t, H]);
+  var n = 9 + Math.floor(r() * 5);
+  for (var i = 0; i < n; i++) {
+    var horiz = r() < 0.5, w = horiz ? 160 + r() * 260 : 34, h = horiz ? 34 : 160 + r() * 260;
+    if (r() < 0.25) { w = 90 + r() * 70; h = 90 + r() * 70; }
+    var x = 140 + r() * (W / 2 - 220 - w), y = 120 + r() * (H - 240 - h);
+    walls.push([x, y, w, h], [W - x - w, H - y - h, w, h]); // point-symmetric for fairness
+  }
+  walls.push([W / 2 - 60, H / 2 - 60, 120, 120]);
+  return walls;
+}
+
+// ---------- state ----------
+var room = null, isHost = true, myId = "me", mode = "FFA", walls = [], seed = 1;
+var tanks = {};        // id -> tank
+var bullets = [];      // host: full objects; client: rendered from snapshot
+var pickups = [];
+var parts = [];
+var feed = [];
+var roundEnd = 0, killTarget = 15, running = false, over = false, results = null;
+var bid = 1, pid = 1, lastSnap = 0, lastPos = 0, nextPick = 0;
+var me = null;
+var keys = {}, mouse = { x: 0, y: 0, down: false }, touchMove = { x: 0, y: 0, on: false }, touchAim = { a: 0, on: false };
+var camX = W / 2, camY = H / 2;
+
+function newTank(id, name, color, bot, team) {
+  return { id: id, name: name, color: color, bot: !!bot, team: team || 0, x: W / 2, y: H / 2, a: 0, t: 0, hp: 100, alive: false,
+    respawnAt: 0, kills: 0, deaths: 0, shield: 0, pw: "", pwUntil: 0, lastFire: 0, tx: W / 2, ty: H / 2, rx: W / 2, ry: H / 2 };
+}
+function now() { return performance.now(); }
+
+// ---------- collision ----------
+function circRect(x, y, r, w) { var cx = Math.max(w[0], Math.min(x, w[0] + w[2])), cy = Math.max(w[1], Math.min(y, w[1] + w[3])); var dx = x - cx, dy = y - cy; return dx * dx + dy * dy < r * r; }
+function hitWall(x, y, r) { for (var i = 0; i < walls.length; i++) if (circRect(x, y, r, walls[i])) return walls[i]; return null; }
+function moveTank(tk, dx, dy) {
+  if (!hitWall(tk.x + dx, tk.y, TR)) tk.x += dx;
+  if (!hitWall(tk.x, tk.y + dy, TR)) tk.y += dy;
+}
+function los(x1, y1, x2, y2) {
+  var d = Math.hypot(x2 - x1, y2 - y1), n = Math.ceil(d / 20);
+  for (var i = 1; i < n; i++) { var x = x1 + (x2 - x1) * i / n, y = y1 + (y2 - y1) * i / n; if (hitWall(x, y, 3)) return false; }
+  return true;
+}
+function spawnPoint() {
+  var best = null, bestD = -1;
+  for (var tries = 0; tries < 40; tries++) {
+    var x = 80 + Math.random() * (W - 160), y = 80 + Math.random() * (H - 160);
+    if (hitWall(x, y, TR + 10)) continue;
+    var md = 1e9;
+    for (var k in tanks) { var o = tanks[k]; if (o.alive) md = Math.min(md, Math.hypot(o.x - x, o.y - y)); }
+    if (md > bestD) { bestD = md; best = [x, y]; }
+  }
+  return best || [100, 100];
+}
+
+// ---------- particles / feed ----------
+function burst(x, y, color, n, sp) {
+  var lim = S.gfx === "low" ? 0.4 : 1;
+  n = Math.round(n * lim);
+  for (var i = 0; i < n; i++) { var a = Math.random() * 6.283, v = (0.3 + Math.random()) * (sp || 4); parts.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, c: color, s: 2 + Math.random() * 3 }); }
+}
+function addFeed(text, color) {
+  var d = document.createElement("div"); d.textContent = text; if (color) d.style.borderLeft = "3px solid " + color;
+  $("feed").appendChild(d); setTimeout(function () { d.remove(); }, 5000);
+  while ($("feed").children.length > 5) $("feed").firstChild.remove();
+}
+function center(text, ms) { $("center").textContent = text; clearTimeout(center.t); if (ms) center.t = setTimeout(function () { $("center").textContent = ""; }, ms); }
+
+// ---------- host logic ----------
+function hostSpawn(tk) {
+  var p = spawnPoint(); tk.x = p[0]; tk.y = p[1]; tk.hp = 100; tk.alive = true; tk.shield = Date.now() + 2000; tk.pw = ""; tk.pwUntil = 0;
+  tk.rx = tk.x; tk.ry = tk.y;
+  ev({ k: "rs", id: tk.id, x: tk.x, y: tk.y });
+}
+function hostFire(tk, x, y, ang) {
+  if (!tk.alive) return;
+  var t = Date.now(), cd = tk.pw === "rapid" && tk.pwUntil > t ? 170 : 380;
+  if (t - tk.lastFire < cd - 40) return;
+  tk.lastFire = t;
+  var angs = tk.pw === "triple" && tk.pwUntil > t ? [ang - 0.18, ang, ang + 0.18] : [ang];
+  angs.forEach(function (a) {
+    var bx = x + Math.cos(a) * (TR + 8), by = y + Math.sin(a) * (TR + 8);
+    if (hitWall(bx, by, BR)) return;
+    bullets.push({ id: bid++, x: bx, y: by, vx: Math.cos(a) * 11, vy: Math.sin(a) * 11, owner: tk.id, bounces: 1, life: 110 });
+  });
+  ev({ k: "sh", id: tk.id });
+}
+function damage(tk, amt, by) {
+  if (!tk.alive || tk.shield > Date.now()) return;
+  if (mode === "Teams" && tanks[by] && tanks[by].team === tk.team && by !== tk.id) return;
+  tk.hp -= amt;
+  ev({ k: "hit", id: tk.id });
+  if (tk.hp <= 0) {
+    tk.alive = false; tk.hp = 0; tk.deaths++; tk.respawnAt = Date.now() + 2500;
+    var killer = tanks[by];
+    if (killer && killer !== tk) killer.kills++;
+    ev({ k: "die", id: tk.id, by: by, x: tk.x, y: tk.y });
+    checkWin();
+  }
+}
+function teamKills(t) { var s = 0; for (var k in tanks) if (tanks[k].team === t) s += tanks[k].kills; return s; }
+function checkWin() {
+  var done = Date.now() >= roundEnd;
+  if (mode === "Teams") { if (teamKills(0) >= killTarget * 2 || teamKills(1) >= killTarget * 2) done = true; }
+  else for (var k in tanks) if (tanks[k].kills >= killTarget) done = true;
+  if (done && !over) {
+    var list = Object.keys(tanks).map(function (k) { var t = tanks[k]; return [t.name, t.kills, t.deaths, t.color, t.team, t.id]; })
+      .sort(function (a, b) { return b[1] - a[1] || a[2] - b[2]; });
+    ev({ k: "over", list: list, mode: mode, t0: teamKills(0), t1: teamKills(1) });
+  }
+}
+function botThink(tk, dt) {
+  var skill = +S.skill;
+  if (!tk.alive) return;
+  var target = null, td = 1e9;
+  for (var k in tanks) {
+    var o = tanks[k];
+    if (o === tk || !o.alive) continue;
+    if (mode === "Teams" && o.team === tk.team) continue;
+    var d = Math.hypot(o.x - tk.x, o.y - tk.y);
+    if (d < td) { td = d; target = o; }
+  }
+  // grab nearby pickups
+  var goal = target ? { x: target.x, y: target.y } : { x: W / 2, y: H / 2 };
+  pickups.forEach(function (p) { var d = Math.hypot(p.x - tk.x, p.y - tk.y); if (d < 300 && d < td * 0.8) goal = p; });
+  tk.thinkT = (tk.thinkT || 0) - dt;
+  if (tk.thinkT <= 0) {
+    tk.thinkT = 0.25 + Math.random() * 0.25;
+    var want = Math.atan2(goal.y - tk.y, goal.x - tk.x);
+    if (target && td < 260 && goal === target) want += Math.PI / 2 * (tk.strafe || 1);
+    if (Math.random() < 0.1) tk.strafe = -(tk.strafe || 1);
+    // steer around walls
+    var best = want, bestScore = -1e9;
+    for (var i = -4; i <= 4; i++) {
+      var a = want + i * 0.4, ok = 0;
+      for (var s = 1; s <= 4; s++) if (!hitWall(tk.x + Math.cos(a) * 30 * s, tk.y + Math.sin(a) * 30 * s, TR)) ok++; else break;
+      var sc = ok * 10 - Math.abs(i) * 3;
+      if (sc > bestScore) { bestScore = sc; best = a; }
+    }
+    tk.moveA = best;
+  }
+  var sp = (tk.pw === "speed" && tk.pwUntil > Date.now() ? 260 : 175) * (0.8 + 0.2 * skill);
+  moveTank(tk, Math.cos(tk.moveA || 0) * sp * dt, Math.sin(tk.moveA || 0) * sp * dt);
+  tk.a = tk.moveA || 0;
+  if (target) {
+    var lead = td / 660 * 0.6 * skill;
+    var tvx = (target.x - (target.px || target.x)) / Math.max(dt, 0.001), tvy = (target.y - (target.py || target.y)) / Math.max(dt, 0.001);
+    var aim = Math.atan2(target.y + tvy * lead - tk.y, target.x + tvx * lead - tk.x) + (Math.random() - 0.5) * 0.25 / skill;
+    tk.t = aim;
+    if (td < 700 && los(tk.x, tk.y, target.x, target.y) && Math.random() < 0.06 * skill) hostFire(tk, tk.x, tk.y, tk.t);
+  }
+}
+function hostTick(dt) {
+  var t = Date.now();
+  for (var k in tanks) {
+    var tk = tanks[k];
+    if (!tk.alive && tk.respawnAt && t >= tk.respawnAt && !over) { tk.respawnAt = 0; hostSpawn(tk); }
+    if (tk.bot) botThink(tk, dt);
+    if (tk.pw && tk.pwUntil < t) { tk.pw = ""; }
+  }
+  // bullets
+  for (var i = bullets.length - 1; i >= 0; i--) {
+    var b = bullets[i], dead = false;
+    var steps = 2;
+    for (var s = 0; s < steps && !dead; s++) {
+      var nx = b.x + b.vx / steps * dt * 60, ny = b.y + b.vy / steps * dt * 60;
+      var w = hitWall(nx, ny, BR);
+      if (w) {
+        if (b.bounces-- <= 0) { dead = true; ev({ k: "pop", x: b.x, y: b.y }); break; }
+        if (hitWall(nx, b.y, BR)) b.vx = -b.vx; else b.vy = -b.vy;
+        if (hitWall(nx, b.y, BR) && hitWall(b.x, ny, BR)) { b.vx = -b.vx; b.vy = -b.vy; }
+      } else { b.x = nx; b.y = ny; }
+      for (var k2 in tanks) {
+        var tk2 = tanks[k2];
+        if (!tk2.alive) continue;
+        if (tk2.id === b.owner && b.life > 100) continue;
+        if (Math.hypot(tk2.x - b.x, tk2.y - b.y) < TR + BR) { damage(tk2, 25, b.owner); dead = true; ev({ k: "pop", x: b.x, y: b.y }); break; }
+      }
+    }
+    if (--b.life <= 0) dead = true;
+    if (dead) bullets.splice(i, 1);
+  }
+  // pickups
+  if (t > nextPick && pickups.length < 5) {
+    nextPick = t + 6000;
+    for (var tries = 0; tries < 20; tries++) {
+      var x = 100 + Math.random() * (W - 200), y = 100 + Math.random() * (H - 200);
+      if (!hitWall(x, y, 30)) { var types = Object.keys(PW); pickups.push({ id: pid++, x: x, y: y, type: types[Math.floor(Math.random() * types.length)] }); break; }
+    }
+  }
+  for (var j = pickups.length - 1; j >= 0; j--) {
+    var p = pickups[j];
+    for (var k3 in tanks) {
+      var tk3 = tanks[k3];
+      if (tk3.alive && Math.hypot(tk3.x - p.x, tk3.y - p.y) < TR + 16) {
+        if (p.type === "heal") tk3.hp = Math.min(100, tk3.hp + 50);
+        else if (p.type === "shield") tk3.shield = t + 5000;
+        else { tk3.pw = p.type; tk3.pwUntil = t + 9000; }
+        pickups.splice(j, 1);
+        ev({ k: "pick", id: tk3.id, type: p.type, x: p.x, y: p.y });
+        break;
+      }
+    }
+  }
+  if (!over && t >= roundEnd) checkWin();
+  for (var k4 in tanks) { tanks[k4].px = tanks[k4].x; tanks[k4].py = tanks[k4].y; }
+}
+function snapshot() {
+  var t = Date.now();
+  return { k: "s",
+    p: Object.keys(tanks).map(function (k) { var o = tanks[k]; return [o.id, Math.round(o.x), Math.round(o.y), +o.a.toFixed(2), +o.t.toFixed(2), o.hp, o.alive ? 1 : 0, Math.max(0, o.shield - t), o.pw, Math.max(0, o.pwUntil - t), o.kills, o.deaths, o.team, o.name, o.color, o.bot ? 1 : 0]; }),
+    b: bullets.map(function (b) { return [b.id, Math.round(b.x), Math.round(b.y), +b.vx.toFixed(2), +b.vy.toFixed(2)]; }),
+    u: pickups.map(function (p) { return [p.id, Math.round(p.x), Math.round(p.y), p.type]; }),
+    left: Math.max(0, roundEnd - t), mode: mode };
+}
+// events: applied locally on host, sent to everyone else
+function ev(e) { handleEv(e); if (room) room.send({ k: "e", e: e }); }
+
+// ---------- events (all) ----------
+function handleEv(e) {
+  var tk = tanks[e.id];
+  if (e.k === "rs") {
+    if (tk) { tk.x = tk.rx = e.x; tk.y = tk.ry = e.y; tk.alive = true; tk.hp = 100; }
+    if (e.id === myId) { center("", 0); }
+  } else if (e.k === "sh") { if (tk) { tk.recoil = 1; if (Math.hypot(tk.rx - camX, tk.ry - camY) < 900) snd("shot"); } }
+  else if (e.k === "hit") { if (tk) { tk.flash = 1; if (e.id === myId) snd("hit"); } }
+  else if (e.k === "pop") burst(e.x, e.y, "#fff", 6, 2);
+  else if (e.k === "die") {
+    burst(e.x, e.y, tk ? tk.color : "#fff", 40, 6); burst(e.x, e.y, "#fa5", 20, 3); snd("boom");
+    if (tk) { tk.alive = false; tk.hp = 0; }
+    var k = tanks[e.by];
+    var kn = k ? k.name : "?", vn = tk ? tk.name : "?";
+    addFeed(e.by === e.id ? vn + " blew themselves up" : kn + " ➜ " + vn, k ? k.color : "#fff");
+    if (e.id === myId) center(e.by === e.id ? "Oops! Respawning…" : "Destroyed by " + kn + ". Respawning…", 2400);
+    if (e.by === myId && e.id !== myId) center("You got " + vn + "!", 1200);
+  } else if (e.k === "pick") {
+    burst(e.x, e.y, PW[e.type], 14, 3);
+    if (e.id === myId) { snd("pick"); center(PWN[e.type] + "!", 1000); }
+  } else if (e.k === "over") { gameOver(e); }
+}
+
+// ---------- start / end ----------
+function startRound(opts) {
+  seed = opts.seed; mode = opts.mode || "FFA"; walls = makeMap(seed);
+  roundEnd = opts.roundEnd; over = false; results = null; running = true;
+  bullets = []; pickups = []; parts = []; nextPick = Date.now() + 2000;
+  $("menu").style.display = "none"; $("settings").style.display = "none"; $("board").style.display = "none";
+  $("hud").style.display = "block"; $("me").style.display = "block"; $("menuBtn").style.display = "block";
+  if (matchMedia("(pointer:coarse)").matches) $("touch").style.display = "block";
+  center(mode === "Teams" ? "Team battle! First team to " + killTarget * 2 + " kills" : "First to " + killTarget + " kills wins", 2500);
+}
+function hostNewRound() {
+  var o = { seed: Math.floor(Math.random() * 1e9), mode: mode, roundEnd: Date.now() + 180000 };
+  for (var k in tanks) { var t = tanks[k]; t.kills = 0; t.deaths = 0; t.alive = false; t.respawnAt = 0; }
+  if (mode === "Teams") assignTeams();
+  startRound(o);
+  for (var k2 in tanks) hostSpawn(tanks[k2]);
+  if (tanks[myId]) { camX = tanks[myId].x; camY = tanks[myId].y; }
+  if (room) room.send({ k: "init", o: initPayload() });
+}
+function initPayload() {
+  var pos = {}; for (var k in tanks) { var t = tanks[k]; pos[k] = [Math.round(t.x), Math.round(t.y), t.alive ? 1 : 0]; }
+  return { seed: seed, mode: mode, roundEnd: roundEnd, left: roundEnd - Date.now(), pos: pos };
+}
+function clientInit(o) {
+  startRound({ seed: o.seed, mode: o.mode, roundEnd: Date.now() + o.left });
+  for (var k in (o.pos || {})) { var t = tanks[k], p = o.pos[k]; if (!t) continue; t.x = t.rx = t.tx = p[0]; t.y = t.ry = t.ty = p[1]; t.alive = !!p[2]; }
+  var m2 = tanks[myId]; if (m2) { camX = m2.x; camY = m2.y; }
+}
+function assignTeams() {
+  var ids = Object.keys(tanks).sort(); var c = [0, 0];
+  ids.forEach(function (id, i) { var t = tanks[id]; t.team = c[0] <= c[1] ? 0 : 1; c[t.team]++; t.color = t.bot ? t.color : t.color; });
+}
+function gameOver(e) {
+  over = true; running = true;
+  results = e;
+  var mine = e.list.filter(function (r) { return r[5] === myId; })[0];
+  if (mine && mine[1] > 0) I3MP.submitScore(GAME, mine[1], { board: room ? "online" : "bots" });
+  var title;
+  if (e.mode === "Teams") title = e.t0 === e.t1 ? "Draw!" : (e.t0 > e.t1 ? "Blue team wins!" : "Red team wins!");
+  else title = (e.list[0] ? e.list[0][0] : "?") + " wins!";
+  showBoard(title, true);
+}
+function showBoard(title, final) {
+  var list = final && results ? results.list : Object.keys(tanks).map(function (k) { var t = tanks[k]; return [t.name, t.kills, t.deaths, t.color, t.team, t.id]; })
+    .sort(function (a, b) { return b[1] - a[1] || a[2] - b[2]; });
+  $("bTitle").textContent = title;
+  var html = "<tr><th>#</th><th>Player</th>" + (mode === "Teams" ? "<th>Team</th>" : "") + "<th>Kills</th><th>Deaths</th></tr>";
+  list.forEach(function (r, i) {
+    html += "<tr><td>" + (i + 1) + "</td><td style='color:" + r[3] + "'>" + esc(r[0]) + (r[5] === myId ? " (you)" : "") + "</td>" +
+      (mode === "Teams" ? "<td style='color:" + TEAMC[r[4]] + "'>" + (r[4] ? "Red" : "Blue") + "</td>" : "") + "<td>" + r[1] + "</td><td>" + r[2] + "</td></tr>";
+  });
+  $("bTable").innerHTML = html;
+  var bb = $("bBtns"); bb.innerHTML = "";
+  if (final) {
+    if (isHost) { var a = mkBtn("Play again", true); a.onclick = function () { hostNewRound(); }; bb.appendChild(a); }
+    else bb.appendChild(Object.assign(document.createElement("p"), { className: "sub", textContent: "Waiting for the host to start the next round…" }));
+    var q = mkBtn("Quit to menu"); q.onclick = quit; bb.appendChild(q);
+  }
+  $("board").style.display = "flex";
+}
+function mkBtn(t, p) { var b = document.createElement("button"); b.className = "btn" + (p ? " p" : ""); b.textContent = t; return b; }
+function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
+function quit() {
+  if (room) { room.leave(); room = null; }
+  running = false; over = false; tanks = {}; bullets = []; pickups = [];
+  if (hudCtl) { hudCtl.remove(); hudCtl = null; }
+  $("board").style.display = "none"; $("hud").style.display = "none"; $("me").style.display = "none"; $("menuBtn").style.display = "none"; $("touch").style.display = "none";
+  $("menu").style.display = "flex"; center("", 0);
+  try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+}
+$("menuBtn").onclick = function () { if (confirmQuit()) quit(); };
+function confirmQuit() { return true; }
+
+// ---------- solo ----------
+$("bBots").onclick = function () {
+  room = null; isHost = true; myId = "me"; tanks = {};
+  var name = I3MP.defaultName();
+  tanks.me = newTank("me", name, "#3ff", false, 0);
+  var botNames = ["Bolt", "Rivet", "Sprocket", "Gizmo", "Torque", "Piston", "Widget", "Cog"];
+  for (var i = 0; i < +S.bots; i++) tanks["bot" + i] = newTank("bot" + i, botNames[i] + " 🤖", COLORS[(i + 1) % COLORS.length], true, 0);
+  mode = "FFA";
+  hostNewRound();
+};
+$("bSettings").onclick = function () { $("settings").style.display = "flex"; };
+$("sBack").onclick = function () { $("settings").style.display = "none"; };
+
+// ---------- online ----------
+var hudCtl = null;
+$("bOnline").onclick = function () {
+  $("menu").style.display = "none";
+  I3MP.lobby({ game: GAME, title: "Neon Tanks", max: 8, min: 1, modes: ["FFA", "Teams", "FFA + bots", "Teams + bots"] }).then(function (r) {
+    if (!r) { $("menu").style.display = "flex"; return; }
+    goOnline(r);
+  });
+};
+function goOnline(r) {
+  room = r; myId = r.me.id; isHost = r.isHost; tanks = {};
+  r.players.forEach(function (p) { tanks[p.id] = newTank(p.id, p.name, p.color, false, 0); });
+  hudCtl = I3MP.hud(r);
+  r.on("join", function (p) { if (!tanks[p.id]) tanks[p.id] = newTank(p.id, p.name, p.color, false, 0); addFeed(p.name + " joined", p.color); if (isHost && running && !over) { if (mode === "Teams") tanks[p.id].team = teamKillsCount(); tanks[p.id].respawnAt = Date.now() + 500; } });
+  r.on("leave", function (id) { var t = tanks[id]; if (t) addFeed(t.name + " left", t.color); delete tanks[id]; });
+  r.on("host", function (id) {
+    var was = isHost; isHost = id === myId;
+    if (isHost && !was) { addFeed("You are now the host", "#ff5"); takeOver(); }
+  });
+  r.on("start", function (extra) { /* a new lobby start (unused after first) */ });
+  r.on("b", function (d, from) {
+    if (!d) return;
+    if (d.k === "s" && !isHost) applySnap(d);
+    else if (d.k === "e" && !isHost) handleEv(d.e);
+    else if (d.k === "init" && !isHost) clientInit(d.o);
+  });
+  r.on("to", function (d) { if (d && d.k === "init" && !isHost) clientInit(d.o); });
+  r.on("h", function (d, from) {
+    if (!isHost || !d) return;
+    var tk = tanks[from];
+    if (d.k === "hello") { if (running) r.to(from, { k: "init", o: initPayload() }); return; }
+    if (!tk) return;
+    if (d.k === "p") { tk.x = d.x; tk.y = d.y; tk.a = d.a; tk.t = d.t; }
+    else if (d.k === "f") hostFire(tk, d.x, d.y, d.t);
+  });
+  var m = (r.state && r.state.mode) || "FFA";
+  if (isHost) {
+    mode = m.indexOf("Teams") === 0 ? "Teams" : "FFA";
+    if (m.indexOf("bots") > 0) {
+      var botNames = ["Bolt", "Rivet", "Sprocket", "Gizmo", "Torque", "Piston"];
+      var n = Math.max(0, 6 - r.players.length);
+      for (var i = 0; i < n; i++) tanks["bot" + i] = newTank("bot" + i, botNames[i] + " 🤖", COLORS[(i + 3) % COLORS.length], true, 0);
+    }
+    hostNewRound();
+  } else {
+    center("Joining…", 0);
+    r.toHost({ k: "hello" });
+  }
+}
+function teamKillsCount() { var c = [0, 0]; for (var k in tanks) c[tanks[k].team]++; return c[0] <= c[1] ? 0 : 1; }
+var lastSnapData = null;
+function applySnap(d) {
+  lastSnapData = d;
+  if (!running) return;
+  mode = d.mode;
+  roundEnd = Date.now() + d.left;
+  var seen = {};
+  d.p.forEach(function (a) {
+    var id = a[0]; seen[id] = 1;
+    var t = tanks[id] || (tanks[id] = newTank(id, a[13], a[14], !!a[15], a[12]));
+    t.name = a[13]; t.color = a[14]; t.bot = !!a[15];
+    if (id !== myId) { t.tx = a[1]; t.ty = a[2]; t.a = a[3]; t.t = a[4]; if (!t.alive && a[6]) { t.rx = t.x = a[1]; t.ry = t.y = a[2]; } }
+    t.hp = a[5]; t.alive = !!a[6]; t.shield = a[7] ? Date.now() + a[7] : 0; t.pw = a[8]; t.pwUntil = a[9] ? Date.now() + a[9] : 0;
+    t.kills = a[10]; t.deaths = a[11]; t.team = a[12];
+  });
+  for (var k in tanks) if (!seen[k] && tanks[k].bot) delete tanks[k];
+  bullets = d.b.map(function (b) { return { id: b[0], x: b[1], y: b[2], vx: b[3], vy: b[4] }; });
+  pickups = d.u.map(function (p) { return { id: p[0], x: p[1], y: p[2], type: p[3] }; });
+}
+function takeOver() {
+  // the old host left: keep the match going from the last snapshot
+  if (!running) return;
+  var t = Date.now();
+  for (var k in tanks) { var o = tanks[k]; if (k === myId) continue; o.x = o.rx = o.tx; o.y = o.ry = o.ty; if (!o.alive) o.respawnAt = t + 1500; }
+  bullets = bullets.map(function (b) { return { id: bid++, x: b.x, y: b.y, vx: b.vx, vy: b.vy, owner: "", bounces: 0, life: 40 }; });
+  nextPick = t + 4000;
+}
+
+// ---------- input ----------
+addEventListener("keydown", function (e) {
+  if (/input|textarea|select/i.test(e.target.tagName)) return;
+  keys[e.code] = true;
+  if (e.code === "Tab") { e.preventDefault(); if (running && !over) showBoard("Scores", false); }
+  if (e.code === "Space") e.preventDefault();
+});
+addEventListener("keyup", function (e) { keys[e.code] = false; if (e.code === "Tab" && !over) $("board").style.display = "none"; });
+cv.addEventListener("mousemove", function (e) { mouse.x = e.clientX; mouse.y = e.clientY; });
+cv.addEventListener("mousedown", function (e) { mouse.down = true; mouse.x = e.clientX; mouse.y = e.clientY; });
+addEventListener("mouseup", function () { mouse.down = false; });
+addEventListener("blur", function () { keys = {}; mouse.down = false; });
+// touch: left half = move stick, right half = aim + fire stick
+var tids = {};
+function stick(elId, x, y, dx, dy) { var s = $(elId); s.style.display = "block"; s.style.left = (x - 60) + "px"; s.style.top = (y - 60) + "px"; var m = Math.min(1, Math.hypot(dx, dy) / 50) * 35, a = Math.atan2(dy, dx); s.firstChild.style.transform = "translate(" + Math.cos(a) * m + "px," + Math.sin(a) * m + "px)"; }
+$("touch").addEventListener("touchstart", function (e) {
+  e.preventDefault();
+  [].forEach.call(e.changedTouches, function (t) { tids[t.identifier] = { side: t.clientX < VW / 2 ? "L" : "R", x: t.clientX, y: t.clientY }; stick("stick" + tids[t.identifier].side, t.clientX, t.clientY, 0, 0); });
+}, { passive: false });
+$("touch").addEventListener("touchmove", function (e) {
+  e.preventDefault();
+  [].forEach.call(e.changedTouches, function (t) {
+    var s = tids[t.identifier]; if (!s) return;
+    var dx = t.clientX - s.x, dy = t.clientY - s.y;
+    stick("stick" + s.side, s.x, s.y, dx, dy);
+    if (s.side === "L") { var m = Math.hypot(dx, dy); touchMove.on = m > 8; touchMove.x = dx / Math.max(m, 40); touchMove.y = dy / Math.max(m, 40); }
+    else if (Math.hypot(dx, dy) > 12) { touchAim.on = true; touchAim.a = Math.atan2(dy, dx); }
+  });
+}, { passive: false });
+function tend(e) {
+  [].forEach.call(e.changedTouches, function (t) {
+    var s = tids[t.identifier]; if (!s) return;
+    $("stick" + s.side).style.display = "none";
+    if (s.side === "L") touchMove.on = false; else touchAim.on = false;
+    delete tids[t.identifier];
+  });
+}
+$("touch").addEventListener("touchend", tend); $("touch").addEventListener("touchcancel", tend);
+
+// ---------- local player ----------
+var lastFireLocal = 0;
+function localControl(dt) {
+  me = tanks[myId];
+  if (!me || !me.alive || over) return;
+  var mx = 0, my = 0;
+  if (keys.KeyW || keys.ArrowUp) my -= 1; if (keys.KeyS || keys.ArrowDown) my += 1;
+  if (keys.KeyA || keys.ArrowLeft) mx -= 1; if (keys.KeyD || keys.ArrowRight) mx += 1;
+  if (touchMove.on) { mx = touchMove.x; my = touchMove.y; }
+  var m = Math.hypot(mx, my);
+  var t = Date.now();
+  var sp = me.pw === "speed" && me.pwUntil > t ? 270 : 185;
+  if (m > 0.05) {
+    mx /= Math.max(1, m); my /= Math.max(1, m);
+    moveTank(me, mx * sp * dt, my * sp * dt);
+    var want = Math.atan2(my, mx), da = Math.atan2(Math.sin(want - me.a), Math.cos(want - me.a));
+    me.a += da * Math.min(1, dt * 12);
+  }
+  // aim
+  if (touchAim.on) me.t = touchAim.a;
+  else { var sx = (me.x - camX) * zoom + VW / 2, sy = (me.y - camY) * zoom + VH / 2; me.t = Math.atan2(mouse.y - sy, mouse.x - sx); }
+  me.rx = me.x; me.ry = me.y;
+  var firing = mouse.down || keys.Space || touchAim.on;
+  var cd = me.pw === "rapid" && me.pwUntil > t ? 170 : 380;
+  if (firing && t - lastFireLocal > cd) {
+    lastFireLocal = t;
+    if (isHost) hostFire(me, me.x, me.y, me.t);
+    else room.toHost({ k: "f", x: Math.round(me.x), y: Math.round(me.y), t: +me.t.toFixed(3) });
+  }
+  if (!isHost && t - lastPos > 66) { lastPos = t; room.toHost({ k: "p", x: Math.round(me.x), y: Math.round(me.y), a: +me.a.toFixed(2), t: +me.t.toFixed(2) }); }
+}
+
+// ---------- render ----------
+function drawTank(tk) {
+  var x = tk.rx, y = tk.ry, t = Date.now();
+  var col = mode === "Teams" ? TEAMC[tk.team] : tk.color;
+  ctx.save(); ctx.translate(x, y);
+  if (S.gfx === "high") { ctx.shadowColor = col; ctx.shadowBlur = 16; }
+  ctx.rotate(tk.a);
+  ctx.fillStyle = "#0c0f1c"; ctx.strokeStyle = col; ctx.lineWidth = 3;
+  ctx.beginPath(); roundRect(-22, -17, 44, 34, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = col; ctx.globalAlpha = 0.35; ctx.fillRect(-22, -17, 44, 6); ctx.fillRect(-22, 11, 44, 6); ctx.globalAlpha = 1;
+  ctx.rotate(tk.t - tk.a);
+  var rc = (tk.recoil || 0) * 6;
+  ctx.fillStyle = col; ctx.fillRect(4 - rc, -4, 26, 8);
+  ctx.beginPath(); ctx.arc(0, 0, 10, 0, 6.283); ctx.fillStyle = "#0c0f1c"; ctx.fill(); ctx.stroke();
+  ctx.restore();
+  if (tk.flash > 0) { ctx.fillStyle = "rgba(255,255,255," + (tk.flash * 0.6) + ")"; ctx.beginPath(); ctx.arc(x, y, TR + 2, 0, 6.283); ctx.fill(); }
+  if (tk.shield > t) { ctx.strokeStyle = "rgba(90,170,255," + (0.5 + 0.3 * Math.sin(t / 90)) + ")"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, TR + 9, 0, 6.283); ctx.stroke(); }
+  // name + hp
+  ctx.font = "600 13px system-ui,sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#fff";
+  ctx.fillText(tk.name, x, y - 34);
+  ctx.fillStyle = "#222639"; ctx.fillRect(x - 22, y - 29, 44, 5);
+  ctx.fillStyle = tk.hp > 50 ? "#3f8" : tk.hp > 25 ? "#fd4" : "#f55"; ctx.fillRect(x - 22, y - 29, 44 * tk.hp / 100, 5);
+  if (tk.pw && tk.pwUntil > t) { ctx.fillStyle = PW[tk.pw]; ctx.beginPath(); ctx.arc(x + 28, y - 27, 4, 0, 6.283); ctx.fill(); }
+}
+function roundRect(x, y, w, h, r) { ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+var gridCanvas = null;
+function render(dt) {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.fillStyle = "#06070d"; ctx.fillRect(0, 0, VW, VH);
+  if (!running) return;
+  var focus = tanks[myId];
+  if (focus) { camX += (focus.rx - camX) * Math.min(1, dt * 8); camY += (focus.ry - camY) * Math.min(1, dt * 8); }
+  ctx.setTransform(DPR * zoom, 0, 0, DPR * zoom, DPR * (VW / 2 - camX * zoom), DPR * (VH / 2 - camY * zoom));
+  // floor grid
+  ctx.fillStyle = "#0a0c18"; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = "#151a30"; ctx.lineWidth = 1; ctx.beginPath();
+  var x0 = Math.max(0, Math.floor((camX - VW / 2 / zoom) / 80) * 80), x1 = Math.min(W, camX + VW / 2 / zoom), y0 = Math.max(0, Math.floor((camY - VH / 2 / zoom) / 80) * 80), y1 = Math.min(H, camY + VH / 2 / zoom);
+  for (var gx = x0; gx <= x1; gx += 80) { ctx.moveTo(gx, y0); ctx.lineTo(gx, y1); }
+  for (var gy = y0; gy <= y1; gy += 80) { ctx.moveTo(x0, gy); ctx.lineTo(x1, gy); }
+  ctx.stroke();
+  // walls
+  if (S.gfx === "high") { ctx.shadowColor = "#a6f"; ctx.shadowBlur = 18; }
+  ctx.fillStyle = "#151231"; ctx.strokeStyle = "#a6f"; ctx.lineWidth = 2.5;
+  walls.forEach(function (w) { ctx.fillRect(w[0], w[1], w[2], w[3]); ctx.strokeRect(w[0] + 1, w[1] + 1, w[2] - 2, w[3] - 2); });
+  ctx.shadowBlur = 0;
+  // pickups
+  var t = Date.now();
+  pickups.forEach(function (p) {
+    var bob = Math.sin(t / 200 + p.id) * 3;
+    ctx.fillStyle = PW[p.type]; ctx.globalAlpha = 0.25; ctx.beginPath(); ctx.arc(p.x, p.y + bob, 18, 0, 6.283); ctx.fill(); ctx.globalAlpha = 1;
+    ctx.strokeStyle = PW[p.type]; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y + bob, 13, 0, 6.283); ctx.stroke();
+    ctx.fillStyle = "#fff"; ctx.font = "bold 13px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText({ shield: "S", triple: "3", speed: "»", heal: "+", rapid: "R" }[p.type], p.x, p.y + bob + 1);
+    ctx.textBaseline = "alphabetic";
+  });
+  // bullets
+  bullets.forEach(function (b) {
+    var o = tanks[b.owner]; var c = o ? (mode === "Teams" ? TEAMC[o.team] : o.color) : "#fff";
+    if (!isHost) { b.x += b.vx * dt * 60; b.y += b.vy * dt * 60; if (hitWall(b.x, b.y, BR)) { b.x -= b.vx * dt * 60; b.y -= b.vy * dt * 60; } }
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(b.x, b.y, BR - 1, 0, 6.283); ctx.fill();
+    if (S.gfx !== "low") { ctx.strokeStyle = "rgba(255,255,255,.25)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - b.vx * 2, b.y - b.vy * 2); ctx.stroke(); }
+  });
+  // tanks
+  for (var k in tanks) {
+    var tk = tanks[k];
+    if (k === myId && tk.alive) { tk.rx = tk.x; tk.ry = tk.y; }
+    else if (isHost) {
+      if (tk.bot || !room) { tk.rx = tk.x; tk.ry = tk.y; }
+      else { tk.rx += (tk.x - tk.rx) * Math.min(1, dt * 14); tk.ry += (tk.y - tk.ry) * Math.min(1, dt * 14); }
+    } else { tk.rx += (tk.tx - tk.rx) * Math.min(1, dt * 14); tk.ry += (tk.ty - tk.ry) * Math.min(1, dt * 14); }
+    tk.recoil = Math.max(0, (tk.recoil || 0) - dt * 6); tk.flash = Math.max(0, (tk.flash || 0) - dt * 5);
+    if (tk.alive) drawTank(tk);
+  }
+  // particles
+  for (var i = parts.length - 1; i >= 0; i--) {
+    var p = parts[i]; p.x += p.vx; p.y += p.vy; p.vx *= 0.94; p.vy *= 0.94; p.life -= dt * 1.6;
+    if (p.life <= 0) { parts.splice(i, 1); continue; }
+    ctx.globalAlpha = p.life; ctx.fillStyle = p.c; ctx.fillRect(p.x - p.s / 2, p.y - p.s / 2, p.s, p.s);
+  }
+  ctx.globalAlpha = 1;
+  // minimap
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  var mw = Math.min(180, VW * 0.28), mh = mw * H / W, mx = 12, my = 52;
+  ctx.fillStyle = "rgba(10,12,24,.7)"; ctx.fillRect(mx, my, mw, mh); ctx.strokeStyle = "#3a4070"; ctx.lineWidth = 1; ctx.strokeRect(mx, my, mw, mh);
+  ctx.fillStyle = "#3b2f70";
+  walls.forEach(function (w) { ctx.fillRect(mx + w[0] / W * mw, my + w[1] / H * mh, Math.max(1, w[2] / W * mw), Math.max(1, w[3] / H * mh)); });
+  for (var k2 in tanks) { var o2 = tanks[k2]; if (!o2.alive) continue; ctx.fillStyle = k2 === myId ? "#fff" : (mode === "Teams" ? TEAMC[o2.team] : o2.color); ctx.beginPath(); ctx.arc(mx + o2.rx / W * mw, my + o2.ry / H * mh, k2 === myId ? 3.5 : 2.5, 0, 6.283); ctx.fill(); }
+}
+
+// ---------- HUD ----------
+var hudT = 0;
+function updHud() {
+  var me2 = tanks[myId]; if (!me2) return;
+  var left = Math.max(0, roundEnd - Date.now()), s = Math.ceil(left / 1000);
+  $("tTime").textContent = Math.floor(s / 60) + ":" + ("0" + s % 60).slice(-2);
+  if (mode === "Teams") $("tScore").innerHTML = "<span style='color:" + TEAMC[0] + "'>Blue " + teamKills(0) + "</span> · <span style='color:" + TEAMC[1] + "'>Red " + teamKills(1) + "</span>";
+  else {
+    var best = 0; for (var k in tanks) best = Math.max(best, tanks[k].kills);
+    $("tScore").textContent = "Kills " + me2.kills + " · Leader " + best + "/" + killTarget;
+  }
+  $("hpfill").style.width = me2.hp + "%";
+  $("pw").textContent = me2.pw && me2.pwUntil > Date.now() ? PWN[me2.pw] + " " + Math.ceil((me2.pwUntil - Date.now()) / 1000) + "s" : (me2.shield > Date.now() ? "Shielded" : "");
+}
+
+// ---------- loop ----------
+var last = now(), acc = 0, fpsN = 0, fpsT = 0;
+function loop() {
+  requestAnimationFrame(loop);
+  var t = now(), dt = Math.min(0.05, (t - last) / 1000); last = t;
+  if (running) {
+    localControl(dt);
+    if (isHost) {
+      acc += dt;
+      while (acc >= 1 / 60) { hostTick(1 / 60); acc -= 1 / 60; }
+      if (room && Date.now() - lastSnap > 66) { lastSnap = Date.now(); room.send(snapshot()); }
+    }
+    if ((hudT += dt) > 0.2) { hudT = 0; updHud(); }
+  }
+  render(dt);
+  fpsN++; fpsT += dt; if (fpsT > 0.5) { $("fps").textContent = Math.round(fpsN / fpsT) + " fps"; fpsN = 0; fpsT = 0; }
+}
+resize(); applyS(); loop();
+
+// auto-join a shared room link (#room=CODE)
+if (/room=/.test(location.hash) || (function () { try { return sessionStorage.getItem("i3joinroom"); } catch (e) { return null; } })()) $("bOnline").click();
+})();
+</script>
+</body>
+</html>

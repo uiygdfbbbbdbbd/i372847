@@ -1,0 +1,7 @@
+{
+  "name": "Neon Tanks",
+  "description": "Online multiplayer tank arena for up to 8 players, or play vs bots. Bouncing shots, power-ups, free-for-all and team battles. Share the room code to play with a friend.",
+  "image": "NeonTanks.png",
+  "multiplayer": true,
+  "players": "1-8"
+}
