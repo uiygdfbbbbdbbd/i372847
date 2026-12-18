@@ -1,5 +1,7 @@
 {
   "name": "Neon Snake",
-  "description": "Classic grid snake with a neon glow, speed ramp and power-ups: slow-mo, double score, ghost mode and shrink. Arrow keys/WASD or swipe.",
-  "image": "NeonSnake.png"
+  "description": "Classic grid snake with a neon glow, speed ramp and power-ups: slow-mo, double score, ghost mode and shrink. Arrow keys/WASD or swipe. Race online: same food spots for everyone, highest score wins.",
+  "image": "NeonSnake.png",
+  "multiplayer": true,
+  "players": "1-8"
 }

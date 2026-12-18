@@ -1,5 +1,7 @@
 {
   "name": "Merge 2048",
-  "description": "Slide and merge tiles to reach 2048. Switch between Numbers, Planets and Animals tile themes. Includes undo and best score.",
-  "image": "Merge2048.png"
+  "description": "Slide and merge tiles to reach 2048. Switch between Numbers, Planets and Animals tile themes. Includes undo and best score. Race online: same tiles for everyone, best score in 2 minutes wins.",
+  "image": "Merge2048.png",
+  "multiplayer": true,
+  "players": "1-8"
 }

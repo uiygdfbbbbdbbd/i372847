@@ -1,5 +1,7 @@
 {
   "name": "Flap Runner",
-  "description": "One-button flapper: tap, click or press Space to fly through the gaps. Moving pipes, day-to-night sky, medals and a high-score chase.",
-  "image": "FlapRunner.png"
+  "description": "One-button flapper: tap, click or press Space to fly through the gaps. Moving pipes, day-to-night sky, medals and a high-score chase. Race online: everyone gets the same pipes, see friends as ghost birds.",
+  "image": "FlapRunner.png",
+  "multiplayer": true,
+  "players": "1-8"
 }

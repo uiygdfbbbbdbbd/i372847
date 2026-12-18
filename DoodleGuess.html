@@ -447,7 +447,119 @@
     return { el: h, line: line, remove: function () { h.remove(); } };
   }
 
-  root.I3MP = { API: API, SITE: SITE, lobby: lobby, join: join, listRooms: listRooms, hud: hud, newCode: newCode,
+
+  // ---------------- Score race (adds online play to single-player games) ----------------
+  // var race = I3MP.race({ game, title, onStart(seed), onGo(), corner: "top-right" });
+  // race.live is true while a race runs. Call race.update(score, extra) while playing
+  // and race.over(score) when you die. race.random() is a seeded RNG so everyone
+  // gets the same level. race.others = { id: { name, color, s, x, dead } }.
+  function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  var RCSS = ".i3r-btn{position:fixed;z-index:2147481000;background:#5865f2;color:#fff;border:0;border-radius:10px;padding:8px 12px;font:600 13px system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px #0006}" +
+    ".i3r-btn:hover{background:#4752c4}" +
+    ".i3r-panel{position:fixed;left:10px;top:10px;z-index:2147481000;background:rgba(12,14,26,.86);color:#fff;border:1px solid #2e3248;border-radius:10px;padding:8px 10px;font:12px system-ui,sans-serif;min-width:170px;max-width:230px}" +
+    ".i3r-panel b{font-size:13px}.i3r-row{display:flex;gap:6px;align-items:center;padding:2px 0}.i3r-row .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
+    ".i3r-row.dead{opacity:.5;text-decoration:line-through}.i3r-panel button{margin-top:6px;width:100%;background:#23a55a;border:0;color:#fff;border-radius:6px;padding:6px;font:600 12px system-ui;cursor:pointer}" +
+    ".i3r-count{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:2147481500;pointer-events:none;font:900 120px system-ui,sans-serif;color:#fff;text-shadow:0 6px 30px #000}";
+  function race(opts) {
+    opts = opts || {};
+    injectCss();
+    if (!document.getElementById("i3r-css")) { var st = document.createElement("style"); st.id = "i3r-css"; st.textContent = RCSS; document.head.appendChild(st); }
+    var ctl = { live: false, room: null, others: {}, seed: 1, round: 0, random: Math.random, myScore: 0, dead: false };
+    var btn = el('<button class="i3r-btn">🌐 Race online</button>');
+    var corner = (opts.corner || "top-right").split("-");
+    btn.style[corner[0]] = "10px"; btn.style[corner[1]] = "10px";
+    document.body.appendChild(btn);
+    var panel = null, lastSend = 0;
+    btn.onclick = function () {
+      btn.blur();
+      lobby({ game: opts.game, title: (opts.title || opts.game) + " · Race", max: opts.max || 8, min: 1 }).then(function (r) { if (r) setup(r); });
+    };
+    function setup(r) {
+      ctl.room = r; btn.style.display = "none";
+      hud(r);
+      panel = el('<div class="i3r-panel"></div>'); document.body.appendChild(panel);
+      r.players.forEach(function (p) { ctl.others[p.id] = { name: p.name, color: p.color, s: 0, dead: true, x: null }; });
+      r.on("join", function (p) { ctl.others[p.id] = { name: p.name, color: p.color, s: 0, dead: true, x: null }; draw(); });
+      r.on("leave", function (id) { delete ctl.others[id]; draw(); checkEnd(); });
+      r.on("host", draw);
+      r.on("b", function (m, from) {
+        if (!m || !m._r) return;
+        var o = ctl.others[from];
+        if (m._r === "go") go(m.seed, m.round);
+        else if (m._r === "u" && o) { o.s = m.s; o.x = m.x; o.dead = false; draw(); }
+        else if (m._r === "dead" && o) { o.s = m.s; o.dead = true; o.x = null; draw(); checkEnd(); }
+      });
+      r.on("close", function () { ctl.live = false; draw(); });
+      if (r.isHost) hostGo(); else { panel.innerHTML = "<b>Race</b><div>Waiting for the next race…</div>"; }
+    }
+    function hostGo() { ctl.room.sendAll({ _r: "go", seed: Math.floor(Math.random() * 2e9), round: ctl.round + 1 }); }
+    function go(seed, round) {
+      ctl.seed = seed; ctl.round = round; ctl.endsAt = 0; ctl.random = mulberry(seed); ctl.myScore = 0; ctl.dead = false; ctl.ended = false;
+      Object.keys(ctl.others).forEach(function (k) { var o = ctl.others[k]; o.s = 0; o.dead = false; o.x = null; });
+      ctl.live = true;
+      if (opts.onStart) opts.onStart(seed);
+      draw();
+      var n = 3, c = el('<div class="i3r-count">3</div>'); document.body.appendChild(c);
+      var t = setInterval(function () {
+        n--; if (n > 0) c.textContent = n; else if (n === 0) c.textContent = "GO!";
+        else { clearInterval(t); c.remove(); }
+        if (n === 0 && opts.onGo) opts.onGo();
+        if (n === 0 && opts.timeLimit) { ctl.endsAt = Date.now() + opts.timeLimit * 1000; clearInterval(ctl._tl); ctl._tl = setInterval(function () {
+          if (!ctl.live) { clearInterval(ctl._tl); return; }
+          if (Date.now() >= ctl.endsAt) { clearInterval(ctl._tl); if (opts.onTimeUp) opts.onTimeUp(); ctl.over(ctl.myScore); } else draw();
+        }, 1000); }
+      }, 800);
+    }
+    ctl.update = function (score, extra) {
+      if (!ctl.live || ctl.dead || !ctl.room) return;
+      ctl.myScore = score;
+      var me = ctl.others[ctl.room.me.id]; if (me) me.s = score;
+      var t = Date.now();
+      if (t - lastSend < 140) return;
+      lastSend = t;
+      ctl.room.send({ _r: "u", s: score, x: extra === undefined ? null : extra });
+      draw();
+    };
+    ctl.over = function (score) {
+      if (!ctl.live || ctl.dead || !ctl.room) return;
+      ctl.dead = true; ctl.myScore = score;
+      var me = ctl.others[ctl.room.me.id]; if (me) { me.s = score; me.dead = true; }
+      ctl.room.send({ _r: "dead", s: score });
+      if (score > 0) submitScore(opts.game, score, { board: "race" });
+      draw(); checkEnd();
+    };
+    function checkEnd() {
+      if (!ctl.live) return;
+      var all = Object.keys(ctl.others).every(function (k) { return ctl.others[k].dead; });
+      if (all) { ctl.live = false; ctl.ended = true; if (opts.onEnd) opts.onEnd(); draw(); }
+    }
+    function draw() {
+      if (!panel || !ctl.room) return;
+      var r = ctl.room;
+      var ids = Object.keys(ctl.others).sort(function (a, b) { return ctl.others[b].s - ctl.others[a].s; });
+      var h = "<b>" + (ctl.live ? "Race " + ctl.round + (ctl.endsAt && ctl.endsAt > Date.now() ? " · " + Math.ceil((ctl.endsAt - Date.now()) / 1000) + "s" : " · live") : ctl.ended ? "Race " + ctl.round + " results" : "Race") + "</b> <span class='i3mp-muted'>" + esc(r.code) + "</span>";
+      ids.forEach(function (id, i) {
+        var o = ctl.others[id];
+        h += '<div class="i3r-row' + (o.dead && ctl.live ? " dead" : "") + '"><span class="i3mp-dot" style="background:' + o.color + '"></span><span class="n">' +
+          (ctl.ended && i === 0 ? "🏆 " : "") + esc(o.name) + (id === r.me.id ? " (you)" : "") + "</span><b>" + o.s + "</b></div>";
+      });
+      panel.innerHTML = h;
+      if (!ctl.live && r.isHost) {
+        var b = el("<button>▶ " + (ctl.round ? "Next race" : "Start race") + "</button>");
+        b.onclick = function () { hostGo(); };
+        panel.appendChild(b);
+      } else if (!ctl.live) panel.appendChild(el('<div class="i3mp-muted" style="margin-top:4px">Waiting for the host…</div>'));
+      var lv = el('<button style="background:#3a3f5c">Leave race</button>');
+      lv.onclick = function () { r.leave(); ctl.room = null; ctl.live = false; panel.remove(); panel = null; btn.style.display = ""; document.querySelectorAll(".i3mp-hud").forEach(function (x) { x.remove(); }); if (opts.onLeave) opts.onLeave(); };
+      panel.appendChild(lv);
+    }
+    var autoRoom = false;
+    try { autoRoom = /room=/.test(location.hash) || !!sessionStorage.getItem("i3joinroom"); } catch (e) {}
+    if (autoRoom) setTimeout(function () { btn.click(); }, 50);
+    return ctl;
+  }
+
+  root.I3MP = { API: API, race: race, SITE: SITE, lobby: lobby, join: join, listRooms: listRooms, hud: hud, newCode: newCode,
     defaultName: defaultName, submitScore: submitScore, topScores: topScores, Room: Room };
 })(typeof window !== "undefined" ? window : this);
 
