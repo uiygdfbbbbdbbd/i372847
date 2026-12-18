@@ -1,5 +1,1 @@
-{
-  "name": "Gravity Golf 3D",
-  "description": "3D mini golf across tiny planets where every planet pulls on your ball. Putts curve, hop between worlds, slingshot around heavy planets, dodge suns and black holes, fly through wormholes and boost rings, and bounce off repulsor crystals. 24 holes over 4 worlds, 3 gold stars to grab on every hole that unlock new golf balls, full tour or single-world courses, Low/Medium/High graphics settings, a shot preview, scorecard and saved best scores.",
-  "image": "GravityGolf3D.png"
-}
+{"name": "Gravity Golf 3D", "description": "3D mini golf across tiny planets where every planet pulls on your ball. Putts curve, hop between worlds, slingshot around heavy planets, dodge suns and black holes, fly through wormholes and boost rings, and bounce off repulsor crystals. 24 holes over 4 worlds, 3 gold stars to grab on every hole that unlock new golf balls, full tour or single-world courses, Low/Medium/High graphics settings, a shot preview, scorecard and saved best scores. Online: play a 3 hole match with friends on the same holes, scored in points (par 2, birdie 3, eagle 4).", "image": "GravityGolf3D.png", "multiplayer": true, "players": "1-8"}
