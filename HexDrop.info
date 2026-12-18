@@ -1,0 +1,7 @@
+{
+  "name": "Hex Drop",
+  "description": "Every hex you step on falls away a moment later, so keep moving. Drop through the top floor to the bottom one, fall off that and you're out. Hop gaps with Space. Last one standing wins the round. Play bots or up to 8 friends online.",
+  "image": "HexDrop.png",
+  "multiplayer": true,
+  "players": "1-8"
+}

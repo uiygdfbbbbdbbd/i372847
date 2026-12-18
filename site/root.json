@@ -154,6 +154,14 @@
 "players": "1-8"
 },
 {
+"file": "HexDrop.html",
+"name": "Hex Drop",
+"description": "Every hex you step on falls away a moment later, so keep moving. Drop through the top floor to the bottom one, fall off that and you're out. Hop gaps with Space. Last one standing wins the round. Play bots or up to 8 friends online.",
+"image": "HexDrop.png",
+"multiplayer": true,
+"players": "1-8"
+},
+{
 "file": "IdleClicker.html",
 "name": "Stardust Forge",
 "description": "Click the star to forge stardust, buy generators and upgrades, catch golden meteors, and go Supernova to prestige. Auto-saves, with offline progress. Press Race online for a 5-minute race from zero against friends: the most stardust forged wins, and your own save comes back after.",
