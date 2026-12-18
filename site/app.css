@@ -291,3 +291,16 @@ body.theme-light .dc-m .tx .mn{color:#4752c4}
   .acct-btn{padding:4px !important}
 }
 .i3-modal.xwide .x,.i3-modal.wide .x{z-index:3;background:rgba(0,0,0,.55);border-radius:50%;width:34px;height:34px;padding:0;color:#fff;right:-14px;top:-14px}
+
+/* game of the day */
+.gotd{display:flex;gap:18px;align-items:stretch;background:linear-gradient(135deg,rgba(88,101,242,.22),rgba(235,69,158,.14));border:1px solid var(--border,#333);border-radius:14px;padding:14px;margin:6px 0 18px}
+.gotd-img{flex:0 0 260px;min-height:150px;border-radius:10px;background-size:cover;background-position:center}
+.gotd-txt{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}
+.gotd-k{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#fee75c}
+.gotd-n{font-size:24px;font-weight:800;margin:4px 0}
+.gotd-d{font-size:13px;opacity:.85;line-height:1.45}
+@media(max-width:640px){.gotd{flex-direction:column}.gotd-img{flex-basis:140px}}
+/* snow */
+#i3-snow{position:fixed;inset:0;pointer-events:none;z-index:5}
+.nav-fun{background:none;border:0;color:inherit;font-size:16px;cursor:pointer;padding:4px 6px;opacity:.75}.nav-fun:hover{opacity:1}
+#i3-confetti{position:fixed;inset:0;pointer-events:none;z-index:2147483000}

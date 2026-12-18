@@ -68,9 +68,40 @@
       list.forEach(function (g) { r.appendChild(card(g)); });
       box.appendChild(r);
     }
+    var gd = gameOfDay();
+    if (gd) {
+      var sk = dayStreak();
+      var h = el('<div class="gotd"><div class="gotd-img" style="' + I.thumbStyle(gd) + '"></div><div class="gotd-txt"><div class="gotd-k">🌟 Game of the day</div><div class="gotd-n"></div><div class="gotd-d"></div>' +
+        '<div class="row" style="margin-top:10px;gap:8px;align-items:center"><button class="btn pri gotd-p">▶ Play</button><span class="muted small gotd-s"></span></div></div></div>');
+      $(".gotd-n", h).textContent = gd.name;
+      $(".gotd-d", h).textContent = (gd.description || "").slice(0, 170) + ((gd.description || "").length > 170 ? "…" : "");
+      $(".gotd-s", h).textContent = sk.today ? "Played today. Streak: " + sk.n + " day" + (sk.n === 1 ? "" : "s") + " 🔥" : sk.n ? "Play today to keep your " + sk.n + " day streak" : "Play it every day to build a streak";
+      $(".gotd-p", h).onclick = function () { markDay(); I.play(gd); };
+      box.appendChild(h);
+    }
     if (rc.length) row("Keep playing", rc);
     row('👥 Play with friends <span class="pill mp">online</span>', mp);
     box.appendChild(el('<div class="gsec">All games</div>'));
+  }
+
+  // Game of the day: the same pick for everyone, changes at midnight.
+  function dayKey(d) { d = d || new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
+  function gameOfDay() {
+    var pool = games.filter(function (g) { return g.official && g.image && (g.description || "").length > 80 && !/^(1v1|1\.|3\.|-3|ashfall|breachline|geometry|embed)/i.test(g.file); });
+    if (!pool.length) return null;
+    var k = dayKey(), h = 0; for (var i = 0; i < k.length; i++) h = (h * 131 + k.charCodeAt(i)) >>> 0;
+    pool.sort(function (a, b) { return a.file < b.file ? -1 : 1; });
+    return pool[h % pool.length];
+  }
+  function dayStreak() {
+    var s = I.lsj("i3gotd", { last: "", n: 0 }), today = dayKey(), y = dayKey(new Date(Date.now() - 864e5));
+    return { today: s.last === today, n: s.last === today || s.last === y ? s.n : 0 };
+  }
+  function markDay() {
+    var s = I.lsj("i3gotd", { last: "", n: 0 }), today = dayKey(), y = dayKey(new Date(Date.now() - 864e5));
+    if (s.last === today) return;
+    s.n = s.last === y ? s.n + 1 : 1; s.last = today; I.ls("i3gotd", JSON.stringify(s));
+    if (s.n > 1) I.toast("🔥 " + s.n + " day streak!");
   }
 
   function details(g) {
