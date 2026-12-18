@@ -1,0 +1,7 @@
+{
+  "name": "Keyboard Blitz",
+  "description": "A typing race. Type the words as fast and clean as you can and watch your speed graph. Pick 15 to 100 words with easy words, punctuation or numbers. Press Play online to race friends on the same text; the cars show where everyone is.",
+  "image": "KeyboardBlitz.png",
+  "multiplayer": true,
+  "players": "1-8"
+}

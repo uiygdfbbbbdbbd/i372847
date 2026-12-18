@@ -136,6 +136,14 @@
 "image": "IdleClicker.png"
 },
 {
+"file": "KeyboardBlitz.html",
+"name": "Keyboard Blitz",
+"description": "A typing race. Type the words as fast and clean as you can and watch your speed graph. Pick 15 to 100 words with easy words, punctuation or numbers. Press Play online to race friends on the same text; the cars show where everyone is.",
+"image": "KeyboardBlitz.png",
+"multiplayer": true,
+"players": "1-8"
+},
+{
 "file": "LaneRunner3D.html",
 "name": "Lane Runner 3D",
 "description": "Endless 3D three-lane runner built with Three.js. Switch lanes, jump low barriers, slide under bars and collect coins as the speed ramps up. Press Play online to race friends: everyone runs at once and the longest run in 3 minutes wins.",
