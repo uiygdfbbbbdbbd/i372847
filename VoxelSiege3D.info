@@ -1,5 +1,7 @@
 {
   "name": "Voxel Siege 3D",
-  "description": "Build a voxel castle from wood, stone, iron, glass and water barrels, hide your gold king among decoys, then trade catapult shots across the river until one king falls. Aim against the wind with boulders, fire pots, black powder, scatter shot, iron bolts and the new quake shell while walls crack, burn and collapse in real time. Fight a 5-battle campaign up to Queen Cinder in the volcano, pick from five lands including Autumn, play a friend on one device, or watch two bots fight. Graphics settings (Auto, Low, Medium, High) keep it smooth on any PC.",
-  "image": "VoxelSiege3D.png"
+  "description": "Build a voxel castle from wood, stone, iron, glass and water barrels, hide your gold king among decoys, then trade catapult shots across the river until one king falls. Aim against the wind with boulders, fire pots, black powder, scatter shot, iron bolts and the new quake shell while walls crack, burn and collapse in real time. Fight a 5-battle campaign up to Queen Cinder in the volcano, pick from five lands including Autumn, play a friend on one device, or watch two bots fight. Graphics settings (Auto, Low, Medium, High) keep it smooth on any PC. Press Play online to duel a friend over the internet: you both build in secret, then take turns firing.",
+  "image": "VoxelSiege3D.png",
+  "multiplayer": true,
+  "players": "1-2"
 }
