@@ -83,4 +83,86 @@
   // ---------- confetti when a streak grows ----------
   var _toast = I.toast;
   I.toast = function (t, bad) { _toast(t, bad); if (!bad && /day streak!/.test(t)) confetti(120); };
+
+  // ---------- badges: little goals that unlock as you use the site (kept in this browser only) ----------
+  var BADGES = [
+    ["first", "🎮", "First game", "Play any game"],
+    ["explore", "🧭", "Explorer", "Play 10 different games"],
+    ["hopper", "🦘", "Game hopper", "Play 30 different games"],
+    ["regular", "⭐", "Regular", "Start 25 games"],
+    ["superfan", "🏆", "Superfan", "Start 100 games"],
+    ["online", "🌐", "Better together", "Start a game in an online room"],
+    ["collector", "💖", "Collector", "Save 5 games to Favorites"],
+    ["roll", "🔥", "On a roll", "Play the game of the day 3 days in a row"],
+    ["week", "📅", "Full week", "Play the game of the day 7 days in a row"],
+    ["popcorn", "🍿", "Movie night", "Open the Movies or Videos tab"],
+    ["hello", "💬", "Say hi", "Open the Chat tab"],
+    ["snow", "☃️", "Snow day", "Turn the snow on or off"],
+    ["owl", "🦉", "Night owl", "Play a game between midnight and 5 AM"],
+    ["lucky", "🎲", "Feeling lucky", "Press the random game button"],
+    ["visitor", "🗓️", "Coming back", "Visit the site on 5 different days"],
+    ["secret", "🕹️", "Code breaker", "Find the secret code"]
+  ];
+  function got() { return I.lsj("i3badges", {}); }
+  function unlock(id) {
+    var g = got(); if (g[id]) return;
+    var b = BADGES.filter(function (x) { return x[0] === id; })[0]; if (!b) return;
+    g[id] = Date.now(); I.ls("i3badges", JSON.stringify(g));
+    _toast("🏅 Badge unlocked: " + b[1] + " " + b[2]); confetti(90); paintBtn();
+  }
+  I.badge = unlock;
+  function bump(k) { var n = I.lsj(k, 0) + 1; I.ls(k, JSON.stringify(n)); return n; }
+  function check() {
+    var r = I.recents().length, plays = I.lsj("i3plays", 0), fav = I.lsj("i3favs", []).length, gd = I.lsj("i3gotd", { n: 0 }).n || 0;
+    if (r >= 1 || plays >= 1) unlock("first");
+    if (r >= 10) unlock("explore");
+    if (r >= 30) unlock("hopper");
+    if (plays >= 25) unlock("regular");
+    if (plays >= 100) unlock("superfan");
+    if (fav >= 5) unlock("collector");
+    if (gd >= 3) unlock("roll");
+    if (gd >= 7) unlock("week");
+    if (I.lsj("i3secret", 0) > 0) unlock("secret");
+    if ((I.lsj("i3days", []) || []).length >= 5) unlock("visitor");
+  }
+  var _play = I.play;
+  I.play = function (g, hash) {
+    var n = bump("i3plays");
+    if (hash && /room=/.test(hash)) unlock("online");
+    var h = new Date().getHours(); if (h < 5) unlock("owl");
+    var out = _play.apply(this, arguments);
+    setTimeout(check, 300); return out;
+  };
+  var rnd = document.getElementById("g-rand"); if (rnd) rnd.addEventListener("click", function () { unlock("lucky"); });
+  document.addEventListener("click", function (e) { var t = e.target; if (t && t.id === "g-rand") unlock("lucky"); if (t && t.classList && t.classList.contains("nav-fun") && t.textContent === "❄") unlock("snow"); }, true);
+  I.onPage("movies", function () { unlock("popcorn"); }); I.onPage("videos", function () { unlock("popcorn"); }); I.onPage("chat", function () { unlock("hello"); });
+  (function () { var d = new Date(), k = d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(), days = I.lsj("i3days", []); if (days.indexOf(k) < 0) { days.push(k); I.ls("i3days", JSON.stringify(days.slice(-60))); } })();
+  var bbtn = null;
+  function paintBtn() { if (bbtn) { var n = Object.keys(got()).length; bbtn.textContent = "🏅" + (n ? " " + n : ""); } }
+  function showBadges() {
+    var g = got(), wrap = document.createElement("div"); wrap.className = "i3-badges";
+    var head = document.createElement("p"); head.className = "muted"; head.textContent = Object.keys(g).length + " of " + BADGES.length + " unlocked. Badges are saved in this browser.";
+    wrap.appendChild(head);
+    var grid = document.createElement("div"); grid.className = "bgrid";
+    BADGES.forEach(function (b) {
+      var c = document.createElement("div"); c.className = "bcell" + (g[b[0]] ? " on" : "");
+      var ic = document.createElement("div"); ic.className = "bic"; ic.textContent = g[b[0]] ? b[1] : "🔒";
+      var nm = document.createElement("b"); nm.textContent = b[2];
+      var ds = document.createElement("small"); ds.textContent = b[3];
+      c.append(ic, nm, ds); grid.appendChild(c);
+    });
+    wrap.appendChild(grid);
+    I.modal({ title: "Badges", body: wrap });
+  }
+  if (right) {
+    bbtn = document.createElement("button"); bbtn.className = "nav-fun"; bbtn.title = "Your badges"; bbtn.onclick = showBadges;
+    right.insertBefore(bbtn, right.firstChild); paintBtn();
+  }
+  var bst = document.createElement("style");
+  bst.textContent = ".i3-badges .bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:10px}" +
+    ".i3-badges .bcell{border:1px solid rgba(127,127,127,.25);border-radius:12px;padding:10px;text-align:center;opacity:.55}" +
+    ".i3-badges .bcell.on{opacity:1;border-color:#f5c542;box-shadow:0 0 0 1px #f5c54255 inset}" +
+    ".i3-badges .bic{font-size:30px}.i3-badges b{display:block;margin-top:4px;font-size:13px}.i3-badges small{display:block;opacity:.75;font-size:11px;margin-top:2px}";
+  document.head.appendChild(bst);
+  setTimeout(check, 1200);
 })();
