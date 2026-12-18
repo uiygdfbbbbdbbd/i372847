@@ -1,0 +1,7 @@
+{
+  "name": "Putt Party",
+  "description": "Mini golf with 9 holes: walls, sand traps, water, sliding doors and an island green. Drag back and let go to putt. Play solo for your best score, or online with up to 8 friends where everyone plays the same hole at once.",
+  "image": "PuttParty.png",
+  "multiplayer": true,
+  "players": "1-8"
+}
