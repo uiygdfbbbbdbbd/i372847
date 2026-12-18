@@ -1,0 +1,7 @@
+{
+  "name": "Kart Dash",
+  "description": "Top-down kart racing on a new track every race. Three laps, boost pads, drifting skid marks and a minimap. Race 3 or 5 bots, or race up to 8 friends online in real time.",
+  "image": "KartDash.png",
+  "multiplayer": true,
+  "players": "1-8"
+}
