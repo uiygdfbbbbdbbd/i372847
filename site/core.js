@@ -406,12 +406,15 @@
     var p = $("#i3-player");
     if (!p) {
       p = el('<div id="i3-player"><div class="pbar"><button id="pl-back">← Back to site</button><b id="pl-t" style="margin-left:6px"></b><span class="grow"></span>' +
-        '<button id="pl-rate">★ Rate</button><button id="pl-re">Restart</button><button id="pl-fs">Fullscreen</button></div><iframe allow="autoplay; fullscreen; gamepad; clipboard-write" allowfullscreen></iframe></div>');
+        '<button id="pl-rate">★ Rate</button><button id="pl-re">Restart</button><button id="pl-tab">Open in new tab</button><button id="pl-help">Not loading?</button><button id="pl-fs">Fullscreen</button></div><iframe allow="autoplay; fullscreen; gamepad; clipboard-write" allowfullscreen></iframe></div>');
       document.body.appendChild(p);
       $("#pl-back", p).onclick = closePlayer;
       $("#pl-re", p).onclick = function () { var f = $("iframe", p); f.src = f.src; };
       $("#pl-fs", p).onclick = function () { var f = $("iframe", p); (f.requestFullscreen || f.webkitRequestFullscreen || function () {}).call(f); };
       $("#pl-rate", p).onclick = function () { if (playing) rateBox(playing); };
+      $("#pl-tab", p).onclick = function () { var u = $("iframe", p).src; if (u && u !== "about:blank") window.open(u, "_blank", "noopener"); };
+      $("#pl-help", p).onclick = function () { loadHelp($("iframe", p).src); };
+      document.addEventListener("keydown", function (e) { if (e.key === "Escape" && playing && !document.querySelector(".i3-modal-bg")) closePlayer(); });
     }
     playing = g;
     $("#pl-t", p).textContent = g.name;
@@ -428,6 +431,14 @@
     document.body.style.overflow = "";
     playing = null;
     if (window.I3Chat) I3Chat.setPlaying("");
+  }
+  // shown when a game, movie or video stays black
+  function loadHelp(url) {
+    var m = modal({ title: "Still a black screen?", body:
+      '<p>Big games can take 10 to 20 seconds to load on slower laptops, so give it a moment first.</p>' +
+      '<p>If it stays black, try <b>Open in new tab</b>. On a school or work Chromebook, the device or its network can block games, movies and videos, and only whoever manages the device can change that.</p>' +
+      (url && url !== "about:blank" ? '<p class="nl-help"><a target="_blank" rel="noopener" id="nl-open">Open in new tab</a></p>' : "") });
+    var a = $("#nl-open", m.body); if (a) a.href = url;
   }
   function rateBox(g) {
     var mine = (stats.mine || {})[g.id] || 0;
@@ -465,7 +476,7 @@
     onAuth: onAuth, showAuth: showAuth, needAuth: needAuth, logout: logout, refreshMe: refreshMe, avatar: avatar, profileCard: profileCard,
     editProfile: editProfile, level: level, go: go, onPage: onPage, tabBadge: tabBadge, loadGames: loadGames, loadStats: loadStats,
     stats: function () { return stats; }, thumbStyle: thumbStyle, initials: initials, gameId: gameId, favs: favs, isFav: isFav, toggleFav: toggleFav,
-    recents: recents, play: play, closePlayer: closePlayer, rateBox: rateBox, banner: banner, applyTheme: applyTheme };
+    recents: recents, play: play, closePlayer: closePlayer, loadHelp: loadHelp, rateBox: rateBox, banner: banner, applyTheme: applyTheme };
 
   function boot() {
     applyTheme(ls("i3theme") || "dark");

@@ -7,10 +7,19 @@
     var m = String(s || "").match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/))([A-Za-z0-9_-]{11})/);
     return m ? m[1] : /^[A-Za-z0-9_-]{11}$/.test(String(s || "").trim()) ? String(s).trim() : null;
   }
+  // "Not loading?" line under a player: open it in a new tab, or read why it may be black
+  function nlLink(m, url) {
+    var d = document.createElement("div"); d.className = "nl-help";
+    d.innerHTML = 'Black screen? <a target="_blank" rel="noopener">Open in new tab</a> · <a href="#" class="nl-why">Why is it black?</a>';
+    d.querySelector("a").href = url;
+    d.querySelector(".nl-why").onclick = function (e) { e.preventDefault(); I.loadHelp(url); };
+    m.body.appendChild(d);
+  }
   function ytPlayer(id, title, extra) {
     var m = I.modal({ title: "", cls: "xwide", body: '<div class="vplayer"><iframe allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><div style="font-size:18px;font-weight:700;margin-top:10px" id="vp-t"></div><div id="vp-x"></div>' });
     $("iframe", m.body).src = "https://www.youtube-nocookie.com/embed/" + id + "?autoplay=1&rel=0";
     $("#vp-t", m.body).textContent = title || "";
+    nlLink(m, "https://www.youtube.com/watch?v=" + id);
     if (extra) extra($("#vp-x", m.body), m);
     return m;
   }
@@ -113,6 +122,7 @@
       '<button class="btn" id="th-l">' + (watchlist().indexOf(id) >= 0 ? "✓ On my list" : "+ My list") + "</button></div>" });
     $("iframe", m.body).src = "https://archive.org/embed/" + encodeURIComponent(id);
     $("#th-t", m.body).textContent = title + (year ? " (" + year + ")" : "");
+    nlLink(m, "https://archive.org/details/" + encodeURIComponent(id));
     $("#th-l", m.body).onclick = function (e) {
       var w = watchlist(), i = w.indexOf(id);
       if (i >= 0) w.splice(i, 1); else w.unshift(id);
