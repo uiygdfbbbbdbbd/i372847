@@ -1,0 +1,7 @@
+{
+  "name": "Mega Tac Toe",
+  "description": "Tic tac toe with nine boards inside one big board. Every move sends your opponent to a different little board, so plan ahead. Play an easy or tricky bot, two players on one screen, or a friend online.",
+  "image": "MegaTacToe.png",
+  "multiplayer": true,
+  "players": "1-2"
+}
