@@ -1,0 +1,7 @@
+{
+  "name": "Gobble Hole",
+  "description": "You're a hole in the ground. Slide under things to swallow them and grow, then gobble smaller holes too. Biggest hole after 2 minutes wins. Play bots or up to 8 friends online.",
+  "image": "GobbleHole.png",
+  "multiplayer": true,
+  "players": "1-8"
+}

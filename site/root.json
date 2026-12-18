@@ -130,6 +130,14 @@
 "players": "1-2"
 },
 {
+"file": "GobbleHole.html",
+"name": "Gobble Hole",
+"description": "You're a hole in the ground. Slide under things to swallow them and grow, then gobble smaller holes too. Biggest hole after 2 minutes wins. Play bots or up to 8 friends online.",
+"image": "GobbleHole.png",
+"multiplayer": true,
+"players": "1-8"
+},
+{
 "file": "GraphBotWar.html",
 "name": "Graph Bot War",
 "description": "Neural-network bots solve equations to shoot each other across a graph. Lines, parabolas, sine waves and cubics bend through wind and terrain while the bots trash-talk, evolve their brains between rounds, and learn to aim. Watch, heckle, train them for hundreds of generations, or type your own f(x) and join the fight. New: Online battle for 2 to 4 friends, each typing their own equations, with bots filling the rest.",
