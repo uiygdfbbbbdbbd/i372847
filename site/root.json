@@ -170,6 +170,14 @@
 "players": "1-8"
 },
 {
+"file": "HotPotato.html",
+"name": "Hot Potato",
+"description": "Pass the bomb before it blows! One player holds a bomb with a hidden fuse, and touching someone passes it on. Dash to escape, dodge around the pillars, and be the last one standing. First to 3 round wins. Play against bots or online with up to 8 friends.",
+"image": "HotPotato.png",
+"multiplayer": true,
+"players": "1-8"
+},
+{
 "file": "IdleClicker.html",
 "name": "Stardust Forge",
 "description": "Click the star to forge stardust, buy generators and upgrades, catch golden meteors, and go Supernova to prestige. Auto-saves, with offline progress. Press Race online for a 5-minute race from zero against friends: the most stardust forged wins, and your own save comes back after.",
