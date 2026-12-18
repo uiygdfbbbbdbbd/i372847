@@ -1,0 +1,7 @@
+{
+  "name": "Fleet Strike",
+  "description": "Hide your five ships on the grid, then take turns firing to sink the enemy fleet first. Play the computer or a friend online.",
+  "image": "FleetStrike.png",
+  "multiplayer": true,
+  "players": "1-2"
+}

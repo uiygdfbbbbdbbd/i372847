@@ -114,6 +114,14 @@
 "players": "1-8"
 },
 {
+"file": "FleetStrike.html",
+"name": "Fleet Strike",
+"description": "Hide your five ships on the grid, then take turns firing to sink the enemy fleet first. Play the computer or a friend online.",
+"image": "FleetStrike.png",
+"multiplayer": true,
+"players": "1-2"
+},
+{
 "file": "FourInARow.html",
 "name": "Four in a Row",
 "description": "Drop discs and line up four. Play online against a friend with a room code, against the computer (easy to hard), or two players on one screen. Extra people in the room can watch.",
