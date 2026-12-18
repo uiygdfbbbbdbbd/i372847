@@ -1,5 +1,7 @@
 {
   "name": "Stardust Forge",
-  "description": "Click the star to forge stardust, buy generators and upgrades, catch golden meteors, and go Supernova to prestige. Auto-saves, with offline progress.",
-  "image": "IdleClicker.png"
+  "description": "Click the star to forge stardust, buy generators and upgrades, catch golden meteors, and go Supernova to prestige. Auto-saves, with offline progress. Press Race online for a 5-minute race from zero against friends: the most stardust forged wins, and your own save comes back after.",
+  "image": "IdleClicker.png",
+  "multiplayer": true,
+  "players": "1-8"
 }
