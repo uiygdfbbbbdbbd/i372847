@@ -1,0 +1,7 @@
+{
+  "name": "Doodle Guess",
+  "description": "Online drawing party game for 2-10 players. Take turns drawing a secret word while everyone races to guess it. Make a room and share the code with friends. Also has a free drawing pad.",
+  "image": "DoodleGuess.png",
+  "multiplayer": true,
+  "players": "2-10"
+}

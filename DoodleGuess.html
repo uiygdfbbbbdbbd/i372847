@@ -1,0 +1,794 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Doodle Guess</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#f3efe6;font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;color:#25202e}
+  body{display:flex;flex-direction:column}
+  header{display:flex;align-items:center;gap:12px;padding:8px 14px;background:#2b2140;color:#fff}
+  header h1{margin:0;font-size:22px;letter-spacing:1px}
+  #word{flex:1;text-align:center;font:700 24px ui-monospace,Consolas,monospace;letter-spacing:6px}
+  #timer{min-width:64px;text-align:center;font-weight:800;font-size:20px;background:#ffcf3f;color:#2b2140;border-radius:20px;padding:3px 10px}
+  #round{opacity:.8;font-size:13px}
+  main{flex:1;display:grid;grid-template-columns:200px 1fr 280px;gap:10px;padding:10px;min-height:0}
+  .panel{background:#fff;border-radius:12px;box-shadow:0 2px 10px #0001;overflow:hidden;display:flex;flex-direction:column;min-height:0}
+  #players{overflow:auto}
+  .pl{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid #eee}
+  .pl .dot{width:12px;height:12px;border-radius:50%}
+  .pl .n{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pl.got{background:#d9f7d6}.pl.drawing .n:after{content:" ✏️"}
+  .pl .s{font-weight:700;color:#6b5}
+  #stage{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:0}
+  #cwrap{position:relative;width:100%;flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+  canvas{background:#fff;border-radius:12px;box-shadow:0 2px 10px #0002;touch-action:none;max-width:100%;max-height:100%;cursor:crosshair}
+  #overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(43,33,64,.82);border-radius:12px;color:#fff;text-align:center;flex-direction:column;gap:10px;padding:20px}
+  #overlay h2{margin:0;font-size:26px}
+  .choice{display:inline-block;margin:6px;padding:12px 18px;border-radius:12px;border:0;background:#ffcf3f;color:#2b2140;font-weight:700;font-size:18px;font-family:inherit;cursor:pointer}
+  .choice:hover{background:#ffe07a}
+  #tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center}
+  .sw{width:28px;height:28px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #ccc;cursor:pointer}
+  .sw.on{box-shadow:0 0 0 3px #2b2140}
+  .tb{padding:6px 10px;border-radius:8px;border:1px solid #ccc;background:#fff;cursor:pointer;font-weight:600;font-size:14px;font-family:inherit}
+  .tb.on{background:#2b2140;color:#fff;border-color:#2b2140}
+  #log{flex:1;overflow:auto;padding:8px 10px;font-size:14px}
+  #log div{padding:3px 0;word-wrap:break-word}
+  #log .ok{color:#2a9d2a;font-weight:700}#log .close{color:#c98a00;font-weight:600}#log .sys{color:#7a6f8c;font-style:italic}
+  #guess{border:0;border-top:1px solid #eee;padding:12px;font-size:15px;font-family:inherit;outline:none}
+  .scr{position:fixed;inset:0;background:radial-gradient(circle at 50% 20%,#4a3670,#1e1630);display:flex;align-items:center;justify-content:center;z-index:20}
+  .card{background:#fff;border-radius:18px;padding:28px;width:min(440px,92vw);text-align:center;box-shadow:0 20px 50px #0006}
+  .card h1{margin:0;font-size:42px;color:#2b2140}.card p{color:#6a6078}
+  .btn{display:block;width:100%;margin:8px 0;padding:13px;border:0;border-radius:12px;background:#ece6f7;color:#2b2140;font-weight:700;font-size:16px;font-family:inherit;cursor:pointer}
+  .btn.p{background:#ffcf3f}
+  @media (max-width:820px){main{grid-template-columns:1fr;grid-template-rows:auto 1fr 200px}#players{display:flex;overflow-x:auto}.pl{border:0;flex:0 0 auto}}
+</style>
+</head>
+<body>
+<header><h1>✏️ Doodle Guess</h1><span id="round"></span><div id="word"></div><div id="timer">--</div></header>
+<main>
+  <div class="panel" id="players"></div>
+  <div id="stage">
+    <div id="cwrap"><canvas id="cv" width="800" height="600"></canvas><div id="overlay"></div></div>
+    <div id="tools"></div>
+  </div>
+  <div class="panel"><div id="log"></div><input id="guess" maxlength="60" placeholder="Type your guess here…" autocomplete="off"></div>
+</main>
+
+<div class="scr" id="menu"><div class="card">
+  <h1>Doodle Guess</h1>
+  <p>Take turns drawing a word while everyone else races to guess it. 2 to 10 players.</p>
+  <button class="btn p" id="bPlay">🌐 Play with friends</button>
+  <button class="btn" id="bPad">🎨 Free drawing (solo)</button>
+  <p style="font-size:13px">Make a room and share the code. The host picks how many rounds.</p>
+</div></div>
+
+<script id="i3mp">
+/* i3mp.js — tiny multiplayer client for i372847 games.
+   Talks to the i3hub Cloudflare Worker. Games inline a copy of this file so they
+   still work when opened through about:blank, blob: or data:.
+
+   const room = await I3MP.lobby({ game: "NeonTanks", title: "Neon Tanks", max: 8, min: 2 });
+   room.on("b", (data, from) => {...});   // messages from other players
+   room.send(data); room.sendAll(data); room.toHost(data); room.to(id, data);
+   room.isHost, room.me, room.players, room.state, room.setState(k, v)
+   room.on("join"|"leave"|"host"|"state"|"meta"|"chat"|"start"|"close", fn)
+*/
+(function (root) {
+  "use strict";
+  var API = root.I3MP_API || "https://i3hub.darkgamercolingrummons.workers.dev";
+  var WS = API.replace(/^http/, "ws");
+  var SITE = "https://uiygdfbbbbdbbd.github.io/i372847/";
+
+  function ls(k, v) {
+    try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; }
+  }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function defaultName() {
+    var acct = null;
+    try { acct = JSON.parse(ls("i3user") || "null"); } catch (e) {}
+    if (acct && acct.name) return acct.name;
+    var n = ls("i3name");
+    if (n) return n;
+    n = "Player" + Math.floor(100 + Math.random() * 900);
+    ls("i3name", n);
+    return n;
+  }
+  function roomFromUrl() {
+    try {
+      var m = (location.hash + "&" + location.search).match(/room=([A-Za-z0-9]{3,10})/);
+      if (m) return m[1].toUpperCase();
+    } catch (e) {}
+    try { var r = sessionStorage.getItem("i3joinroom"); if (r) { sessionStorage.removeItem("i3joinroom"); return r; } } catch (e) {}
+    return null;
+  }
+  function newCode() {
+    var c = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", s = "";
+    for (var i = 0; i < 5; i++) s += c[Math.floor(Math.random() * c.length)];
+    return s;
+  }
+
+  // ---------------- Room ----------------
+  function Room(opts) {
+    this.game = opts.game;
+    this.code = opts.code;
+    this.name = opts.name;
+    this.handlers = {};
+    this.players = [];
+    this.state = {};
+    this.meta = {};
+    this.me = null;
+    this.hostId = null;
+    this.ping = 0;
+    this.closed = false;
+    this.started = false;
+  }
+  Room.prototype.on = function (ev, fn) { (this.handlers[ev] = this.handlers[ev] || []).push(fn); return this; };
+  Room.prototype.off = function (ev, fn) { var h = this.handlers[ev] || []; var i = h.indexOf(fn); if (i >= 0) h.splice(i, 1); };
+  Room.prototype.emit = function (ev) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    (this.handlers[ev] || []).slice().forEach(function (fn) { try { fn.apply(null, args); } catch (e) { console.error(e); } });
+  };
+  Object.defineProperty(Room.prototype, "isHost", { get: function () { return !!this.me && this.me.id === this.hostId; } });
+  Room.prototype.player = function (id) { for (var i = 0; i < this.players.length; i++) if (this.players[i].id === id) return this.players[i]; return null; };
+  Room.prototype._send = function (o) { if (this.ws && this.ws.readyState === 1) this.ws.send(JSON.stringify(o)); };
+  Room.prototype.send = function (d) { this._send({ t: "b", d: d }); };
+  Room.prototype.sendAll = function (d) { this._send({ t: "a", d: d }); };
+  Room.prototype.toHost = function (d) { if (this.isHost) { var self = this; setTimeout(function () { self.emit("h", d, self.me.id); }, 0); } else this._send({ t: "h", d: d }); };
+  Room.prototype.to = function (id, d) { if (this.me && id === this.me.id) { var self = this; setTimeout(function () { self.emit("to", d, id); }, 0); } else this._send({ t: "to", p: id, d: d }); };
+  Room.prototype.setState = function (k, v) { this.state[k] = v; this._send({ t: "s", k: k, v: v }); };
+  Room.prototype.setMeta = function (m) { m.t = "meta"; this._send(m); };
+  Room.prototype.chat = function (text) { this._send({ t: "chat", text: text }); };
+  Room.prototype.kick = function (id) { this._send({ t: "kick", p: id }); };
+  Room.prototype.giveHost = function (id) { this._send({ t: "givehost", p: id }); };
+  Room.prototype.start = function (extra) {
+    if (!this.isHost) return;
+    this.setMeta({ started: true });
+    this.sendAll({ _start: true, extra: extra || null, players: this.players });
+  };
+  Room.prototype.leave = function () { this.closed = true; try { this.ws.close(); } catch (e) {} clearInterval(this._pingT); };
+  Room.prototype.inviteText = function () { return "Join my " + (this.title || this.game) + " room on i372847: code " + this.code; };
+
+  Room.prototype.connect = function () {
+    var self = this;
+    return new Promise(function (resolve, reject) {
+      var url = WS + "/room/" + self.code + "?game=" + encodeURIComponent(self.game) + "&name=" + encodeURIComponent(self.name) +
+        (self.isPrivate ? "&public=0" : "");
+      var ws;
+      try { ws = new WebSocket(url); } catch (e) { reject(e); return; }
+      self.ws = ws;
+      var welcomed = false;
+      var to = setTimeout(function () { if (!welcomed) { try { ws.close(); } catch (e) {} reject(new Error("Couldn't reach the game server. Your network may block it.")); } }, 9000);
+      ws.onmessage = function (e) {
+        var m; try { m = JSON.parse(e.data); } catch (x) { return; }
+        switch (m.t) {
+          case "welcome":
+            welcomed = true; clearTimeout(to);
+            self.me = m.you; self.hostId = m.host; self.players = m.players; self.state = m.state || {}; self.meta = m.meta || {};
+            self.started = !!self.meta.started;
+            self._pingT = setInterval(function () { self._send({ t: "ping", c: Date.now() }); }, 3000);
+            resolve(self);
+            break;
+          case "error":
+            clearTimeout(to);
+            self.emit("error", m.msg);
+            if (!welcomed) reject(new Error(m.msg));
+            break;
+          case "join": self.players.push(m.p); self.emit("join", m.p); self.emit("players", self.players); break;
+          case "leave":
+            self.players = self.players.filter(function (p) { return p.id !== m.id; });
+            var hostChanged = m.host && m.host !== self.hostId;
+            self.hostId = m.host;
+            self.emit("leave", m.id); self.emit("players", self.players);
+            if (hostChanged) self.emit("host", m.host);
+            break;
+          case "host": self.hostId = m.id; self.emit("host", m.id); self.emit("players", self.players); break;
+          case "b":
+            if (m.d && m.d._start) { self.started = true; self.emit("start", m.d.extra, m.f); break; }
+            if (m.d && m.d._end) { self.started = false; self.emit("end", m.d.extra, m.f); break; }
+            self.emit("b", m.d, m.f); self.emit("message", m.d, m.f); break;
+          case "h": self.emit("h", m.d, m.f); break;
+          case "to": self.emit("to", m.d, m.f); break;
+          case "s": if (m.v === null) delete self.state[m.k]; else self.state[m.k] = m.v; self.emit("state", m.k, m.v, m.f); break;
+          case "meta": self.meta = m.meta; self.emit("meta", m.meta); break;
+          case "chat": self.emit("chat", m); break;
+          case "pong": self.ping = Date.now() - m.c; self.emit("ping", self.ping); break;
+        }
+      };
+      ws.onclose = function () { clearInterval(self._pingT); if (!welcomed) { clearTimeout(to); reject(new Error("Couldn't connect to the room.")); } else if (!self.closed) self.emit("close"); };
+      ws.onerror = function () {};
+    });
+  };
+  Room.prototype.end = function (extra) { if (this.isHost) { this.setMeta({ started: false }); this.sendAll({ _end: true, extra: extra || null }); } };
+
+  // ---------------- API helpers ----------------
+  function api(path, opts) {
+    return fetch(API + path, opts).then(function (r) { return r.json(); });
+  }
+  function listRooms(game) { return api("/api/rooms?game=" + encodeURIComponent(game)).then(function (j) { return j.rooms || []; }); }
+  function join(game, code, opts) {
+    opts = opts || {};
+    var r = new Room({ game: game, code: code.toUpperCase(), name: opts.name || defaultName() });
+    r.isPrivate = !!opts.private;
+    r.title = opts.title;
+    return r.connect();
+  }
+  function submitScore(game, score, opts) {
+    opts = opts || {};
+    var tok = ls("i3token");
+    return api("/api/score", { method: "POST", headers: Object.assign({ "content-type": "application/json" }, tok ? { authorization: "Bearer " + tok } : {}),
+      body: JSON.stringify({ game: game, score: score, name: opts.name || defaultName(), board: opts.board || "" }) }).catch(function () { return {}; });
+  }
+  function topScores(game, opts) {
+    opts = opts || {};
+    return api("/api/scores?game=" + encodeURIComponent(game) + "&board=" + encodeURIComponent(opts.board || "") + (opts.asc ? "&order=asc" : "") + "&limit=" + (opts.limit || 10))
+      .then(function (j) { return j.scores || []; }).catch(function () { return []; });
+  }
+
+  // ---------------- Lobby UI ----------------
+  var CSS = "" +
+    ".i3mp-ov{position:fixed;inset:0;z-index:2147483000;background:rgba(8,10,20,.82);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#e8eaf0}" +
+    ".i3mp-box{width:min(560px,94vw);max-height:92vh;overflow:auto;background:#1b1d2a;border:1px solid #2e3248;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.5);padding:22px}" +
+    ".i3mp-box h2{margin:0 0 4px;font-size:22px}.i3mp-sub{color:#9aa0b8;margin:0 0 16px}" +
+    ".i3mp-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}" +
+    ".i3mp-in{flex:1;min-width:120px;background:#11131d;border:1px solid #33384f;border-radius:8px;color:#fff;padding:9px 11px;font:inherit;outline:none}" +
+    ".i3mp-in:focus{border-color:#6c7cff}" +
+    ".i3mp-b{background:#2a2e44;border:1px solid #3a3f5c;color:#fff;border-radius:8px;padding:9px 14px;font:inherit;cursor:pointer;font-weight:600}" +
+    ".i3mp-b:hover{background:#353a57}.i3mp-b.p{background:#5865f2;border-color:#5865f2}.i3mp-b.p:hover{background:#4752c4}.i3mp-b.g{background:#23a55a;border-color:#23a55a}" +
+    ".i3mp-b:disabled{opacity:.5;cursor:default}" +
+    ".i3mp-list{background:#11131d;border:1px solid #2a2e44;border-radius:10px;max-height:220px;overflow:auto;margin-top:8px}" +
+    ".i3mp-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid #22253a}.i3mp-item:last-child{border-bottom:0}" +
+    ".i3mp-item .n{flex:1}.i3mp-muted{color:#8a90a8;font-size:12px}" +
+    ".i3mp-code{font:700 26px ui-monospace,Menlo,Consolas,monospace;letter-spacing:4px;color:#fff;background:#11131d;border:1px dashed #4b5280;border-radius:10px;padding:6px 14px}" +
+    ".i3mp-dot{width:12px;height:12px;border-radius:50%;display:inline-block}" +
+    ".i3mp-err{color:#ff7b7b;min-height:1.3em;margin-top:6px}" +
+    ".i3mp-chatlog{height:110px;overflow:auto;background:#11131d;border:1px solid #2a2e44;border-radius:8px;padding:6px 9px;font-size:13px}" +
+    ".i3mp-tag{font-size:11px;background:#5865f2;border-radius:4px;padding:1px 5px;margin-left:6px}" +
+    ".i3mp-sep{display:flex;align-items:center;gap:10px;color:#6f758f;font-size:12px;margin:14px 0 4px}.i3mp-sep:before,.i3mp-sep:after{content:'';flex:1;height:1px;background:#2a2e44}" +
+    ".i3mp-hud{position:fixed;right:10px;bottom:10px;z-index:2147482000;font:12px system-ui,sans-serif;color:#fff;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none}" +
+    ".i3mp-hud .c{background:rgba(10,12,22,.7);border-radius:8px;padding:5px 9px;max-width:300px;pointer-events:auto}" +
+    ".i3mp-hud input{pointer-events:auto;background:rgba(10,12,22,.85);border:1px solid #3a3f5c;color:#fff;border-radius:8px;padding:6px 9px;width:240px;font:inherit}";
+
+  function injectCss() {
+    if (document.getElementById("i3mp-css")) return;
+    var s = document.createElement("style"); s.id = "i3mp-css"; s.textContent = CSS; document.head.appendChild(s);
+  }
+  function el(html) { var d = document.createElement("div"); d.innerHTML = html.trim(); return d.firstChild; }
+
+  // Shows the lobby and resolves with a Room once the host starts the game.
+  // opts: game, title, max, min, solo (adds a "Play solo" button that resolves with null),
+  //       startImmediately (resolve as soon as you're in a room, no waiting screen), modes: [..]
+  function lobby(opts) {
+    injectCss();
+    opts = opts || {};
+    var game = opts.game, title = opts.title || game, max = opts.max || 8, min = opts.min || 2;
+    return new Promise(function (resolve) {
+      var ov = el('<div class="i3mp-ov"><div class="i3mp-box"></div></div>');
+      document.body.appendChild(ov);
+      var box = ov.firstChild;
+      var room = null, refreshT = null;
+
+      function close(result) { clearInterval(refreshT); ov.remove(); resolve(result); }
+      function showErr(m) { var e = box.querySelector(".i3mp-err"); if (e) e.textContent = m || ""; }
+      function nameVal() { var n = (box.querySelector("#i3mp-name") || {}).value || defaultName(); n = n.trim().slice(0, 18) || defaultName(); ls("i3name", n); return n; }
+
+      function home() {
+        clearInterval(refreshT);
+        box.innerHTML =
+          '<h2>' + esc(title) + '</h2><p class="i3mp-sub">Play online with friends or anyone. Up to ' + max + ' players.</p>' +
+          '<div class="i3mp-row"><input id="i3mp-name" class="i3mp-in" maxlength="18" placeholder="Your name"></div>' +
+          '<div class="i3mp-row"><button class="i3mp-b p" id="i3mp-quick">⚡ Quick match</button><button class="i3mp-b" id="i3mp-create">＋ Create room</button>' +
+          '<label class="i3mp-muted"><input type="checkbox" id="i3mp-priv"> private</label>' +
+          (opts.solo ? '<button class="i3mp-b" id="i3mp-solo">Play solo</button>' : "") + '</div>' +
+          '<div class="i3mp-row"><input id="i3mp-code" class="i3mp-in" maxlength="8" placeholder="Room code" style="text-transform:uppercase;max-width:160px"><button class="i3mp-b" id="i3mp-join">Join</button></div>' +
+          '<div class="i3mp-err"></div>' +
+          '<div class="i3mp-sep">Open rooms</div><div class="i3mp-list" id="i3mp-rooms"><div class="i3mp-item i3mp-muted">Loading…</div></div>';
+        box.querySelector("#i3mp-name").value = defaultName();
+        box.querySelector("#i3mp-quick").onclick = quick;
+        box.querySelector("#i3mp-create").onclick = function () { enter(newCode(), box.querySelector("#i3mp-priv").checked); };
+        box.querySelector("#i3mp-join").onclick = function () { var c = box.querySelector("#i3mp-code").value.trim(); if (c) enter(c); };
+        box.querySelector("#i3mp-code").onkeydown = function (e) { if (e.key === "Enter") box.querySelector("#i3mp-join").click(); };
+        if (opts.solo) box.querySelector("#i3mp-solo").onclick = function () { close(null); };
+        loadRooms();
+        refreshT = setInterval(loadRooms, 5000);
+      }
+
+      function loadRooms() {
+        var list = box.querySelector("#i3mp-rooms");
+        if (!list) return;
+        listRooms(game).then(function (rooms) {
+          if (!box.querySelector("#i3mp-rooms")) return;
+          if (!rooms.length) { list.innerHTML = '<div class="i3mp-item i3mp-muted">No open rooms yet. Create one!</div>'; return; }
+          list.innerHTML = "";
+          rooms.forEach(function (r) {
+            var it = el('<div class="i3mp-item"><span class="n"><b></b> <span class="i3mp-muted"></span></span><span class="i3mp-muted"></span><button class="i3mp-b">Join</button></div>');
+            it.querySelector("b").textContent = (r.title || (r.host ? r.host + "'s room" : r.code));
+            it.querySelector(".n .i3mp-muted").textContent = r.mode ? "· " + r.mode : "";
+            it.children[1].textContent = r.players + "/" + r.max + (r.started ? " · playing" : "");
+            var btn = it.querySelector("button");
+            if (r.players >= r.max) btn.disabled = true;
+            btn.onclick = function () { enter(r.code); };
+            list.appendChild(it);
+          });
+        }).catch(function () { list.innerHTML = '<div class="i3mp-item i3mp-muted">Can\'t reach the game server right now.</div>'; });
+      }
+
+      function quick() {
+        showErr("Finding a room…");
+        api("/api/quickmatch?game=" + encodeURIComponent(game)).then(function (j) { enter(j.code || newCode()); })
+          .catch(function () { showErr("Can't reach the game server. Your network may block it."); });
+      }
+
+      function enter(code, priv) {
+        var n = nameVal();
+        showErr("Connecting…");
+        join(game, code, { name: n, private: priv, title: title }).then(function (r) {
+          room = r;
+          room.title = title;
+          if (room.isHost) room.setMeta({ max: max, public: !priv, title: n + "'s room" });
+          if (room.started && opts.joinInProgress !== false) { close(room); return; }
+          if (opts.startImmediately) { close(room); return; }
+          waiting();
+        }).catch(function (e) { showErr(e.message || "Couldn't join."); });
+      }
+
+      function waiting() {
+        clearInterval(refreshT);
+        box.innerHTML =
+          '<h2>' + esc(title) + '</h2><p class="i3mp-sub">Share this code so friends can join:</p>' +
+          '<div class="i3mp-row"><span class="i3mp-code">' + esc(room.code) + '</span><button class="i3mp-b" id="i3mp-copy">Copy</button>' +
+          '<span class="i3mp-muted" id="i3mp-ping"></span></div>' +
+          '<div class="i3mp-sep">Players</div><div class="i3mp-list" id="i3mp-players"></div>' +
+          (opts.modes ? '<div class="i3mp-row" id="i3mp-modes"></div>' : "") +
+          '<div class="i3mp-sep">Room chat</div><div class="i3mp-chatlog" id="i3mp-log"></div>' +
+          '<div class="i3mp-row"><input class="i3mp-in" id="i3mp-say" maxlength="200" placeholder="Say something"></div>' +
+          '<div class="i3mp-row"><button class="i3mp-b g" id="i3mp-start">▶ Start game</button><button class="i3mp-b" id="i3mp-leave">Leave</button><span class="i3mp-muted" id="i3mp-wait"></span></div>' +
+          '<div class="i3mp-err"></div>';
+        var log = box.querySelector("#i3mp-log");
+        box.querySelector("#i3mp-copy").onclick = function () {
+          try { navigator.clipboard.writeText(room.code); this.textContent = "Copied"; } catch (e) {}
+        };
+        box.querySelector("#i3mp-leave").onclick = function () { room.leave(); room = null; home(); };
+        box.querySelector("#i3mp-start").onclick = function () {
+          if (room.players.length < min) { showErr("Need at least " + min + " players."); return; }
+          room.start(room.state.mode ? { mode: room.state.mode } : null);
+        };
+        box.querySelector("#i3mp-say").onkeydown = function (e) { if (e.key === "Enter" && this.value.trim()) { room.chat(this.value.trim()); this.value = ""; } };
+        if (opts.modes) {
+          var mb = box.querySelector("#i3mp-modes");
+          opts.modes.forEach(function (md) {
+            var b = el('<button class="i3mp-b"></button>'); b.textContent = md; b.dataset.m = md;
+            b.onclick = function () { if (room.isHost) { room.setState("mode", md); room.setMeta({ mode: md }); } };
+            mb.appendChild(b);
+          });
+          if (room.isHost && !room.state.mode) { room.setState("mode", opts.modes[0]); room.setMeta({ mode: opts.modes[0] }); }
+        }
+        function render() {
+          var pl = box.querySelector("#i3mp-players");
+          if (!pl) return;
+          pl.innerHTML = "";
+          room.players.forEach(function (p) {
+            var it = el('<div class="i3mp-item"><span class="i3mp-dot"></span><span class="n"></span></div>');
+            it.firstChild.style.background = p.color;
+            it.children[1].textContent = p.name + (room.me && p.id === room.me.id ? " (you)" : "");
+            if (p.id === room.hostId) it.children[1].appendChild(el('<span class="i3mp-tag">HOST</span>'));
+            if (room.isHost && p.id !== room.me.id) {
+              var k = el('<button class="i3mp-b" style="padding:3px 8px;font-size:12px">Kick</button>');
+              k.onclick = function () { room.kick(p.id); };
+              it.appendChild(k);
+            }
+            pl.appendChild(it);
+          });
+          var st = box.querySelector("#i3mp-start");
+          st.style.display = room.isHost ? "" : "none";
+          box.querySelector("#i3mp-wait").textContent = room.isHost ? room.players.length + "/" + max + " players" : "Waiting for the host to start…";
+          if (opts.modes) [].forEach.call(box.querySelectorAll("#i3mp-modes button"), function (b) {
+            b.className = "i3mp-b" + (room.state.mode === b.dataset.m ? " p" : ""); b.disabled = !room.isHost;
+          });
+        }
+        room.on("players", render); room.on("host", render); room.on("state", render);
+        room.on("ping", function (ms) { var p = box.querySelector("#i3mp-ping"); if (p) p.textContent = ms + " ms"; });
+        room.on("chat", function (m) {
+          if (!log.isConnected) return;
+          var line = document.createElement("div");
+          var b = document.createElement("b"); b.style.color = m.color; b.textContent = m.name + ": ";
+          line.appendChild(b); line.appendChild(document.createTextNode(m.text));
+          log.appendChild(line); log.scrollTop = 1e9;
+        });
+        room.on("start", function () { if (ov.isConnected) close(room); });
+        room.on("error", function (msg) { showErr(msg); });
+        room.on("close", function () { if (ov.isConnected) { showErr("Disconnected."); setTimeout(home, 1200); } });
+        render();
+      }
+
+      var auto = roomFromUrl();
+      home();
+      if (auto) { box.querySelector("#i3mp-code").value = auto; enter(auto); }
+    });
+  }
+
+  // Small in-game overlay: player list, ping and chat (press Enter or T to chat).
+  function hud(room, opts) {
+    injectCss();
+    opts = opts || {};
+    var h = el('<div class="i3mp-hud"><div class="c" id="i3mp-hud-info"></div><div id="i3mp-hud-log" style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"></div></div>');
+    document.body.appendChild(h);
+    var info = h.querySelector("#i3mp-hud-info"), logEl = h.querySelector("#i3mp-hud-log");
+    function upd() { info.textContent = "Room " + room.code + " · " + room.players.length + " players · " + room.ping + " ms"; }
+    room.on("players", upd); room.on("ping", upd); upd();
+    function line(text, color) {
+      var d = el('<div class="c"></div>'); d.textContent = text; if (color) d.style.borderLeft = "3px solid " + color;
+      logEl.appendChild(d); setTimeout(function () { d.remove(); }, 8000);
+      while (logEl.children.length > 6) logEl.firstChild.remove();
+    }
+    room.on("chat", function (m) { line(m.name + ": " + m.text, m.color); });
+    room.on("join", function (p) { line(p.name + " joined", p.color); });
+    room.on("leave", function (id) { line("A player left"); });
+    room.on("close", function () { line("Disconnected from the room", "#f55"); });
+    var input = null;
+    if (opts.chat !== false) {
+      window.addEventListener("keydown", function (e) {
+        if (input) return;
+        if ((e.key === "Enter" || e.key === "t" || e.key === "T") && !/input|textarea/i.test((e.target || {}).tagName || "")) {
+          e.preventDefault(); e.stopPropagation();
+          input = el('<input maxlength="200" placeholder="Chat… (Enter to send, Esc to close)">');
+          h.appendChild(input); input.focus();
+          input.onkeydown = function (ev) {
+            ev.stopPropagation();
+            if (ev.key === "Enter") { if (input.value.trim()) room.chat(input.value.trim()); input.remove(); input = null; }
+            else if (ev.key === "Escape") { input.remove(); input = null; }
+          };
+          input.onkeyup = function (ev) { ev.stopPropagation(); };
+          input.onblur = function () { if (input) { input.remove(); input = null; } };
+        }
+      }, true);
+    }
+    return { el: h, line: line, remove: function () { h.remove(); } };
+  }
+
+  root.I3MP = { API: API, SITE: SITE, lobby: lobby, join: join, listRooms: listRooms, hud: hud, newCode: newCode,
+    defaultName: defaultName, submitScore: submitScore, topScores: topScores, Room: Room };
+})(typeof window !== "undefined" ? window : this);
+
+</script>
+<script>
+(function () {
+"use strict";
+var GAME = "DoodleGuess";
+var WORDS = ("apple banana pizza burger donut cookie cake icecream carrot pineapple watermelon cheese egg sandwich popcorn taco " +
+  "cat dog fish bird horse cow pig sheep chicken duck frog snake turtle rabbit mouse lion tiger elephant giraffe monkey zebra bear penguin " +
+  "owl shark whale octopus crab snail butterfly bee spider ant dinosaur dragon unicorn ghost robot alien zombie wizard pirate ninja " +
+  "car bus train plane boat bicycle rocket helicopter tractor truck skateboard submarine motorcycle " +
+  "house castle bridge tower tent igloo lighthouse windmill pyramid school church hospital " +
+  "tree flower cactus mushroom leaf mountain volcano island beach river rainbow cloud sun moon star snowman lightning tornado " +
+  "chair table bed lamp clock door window key lock phone computer keyboard television camera guitar piano drum trumpet " +
+  "book pencil scissors backpack glasses hat shoe sock shirt crown ring umbrella balloon kite candle gift ladder hammer " +
+  "ball football basketball trophy medal sword shield bow arrow map compass anchor treasure " +
+  "toothbrush bathtub toilet fridge oven spoon fork knife cup bottle bucket broom " +
+  "heart skull eye nose ear hand foot tooth brain smile " +
+  "fire ice rain snow wave fireworks campfire spaceship planet earth astronaut " +
+  "bread hotdog fries noodles sushi pancake lollipop cupcake strawberry grapes cherry lemon " +
+  "mermaid vampire king queen clown cowboy chef doctor firefighter police " +
+  "snowflake candy cane christmas tree pumpkin bat spiderweb present " +
+  "minecraft controller headphones laptop battery magnet microscope telescope").split(" ").filter(Boolean);
+// "candy cane" / "christmas tree" split above; join two-word ones back
+WORDS = WORDS.filter(function (w) { return ["candy", "cane", "christmas", "tree"].indexOf(w) < 0; }).concat(["candy cane", "christmas tree", "tree", "ice cream", "traffic light", "roller coaster", "hot air balloon", "palm tree"]);
+
+var $ = function (id) { return document.getElementById(id); };
+var cv = $("cv"), ctx = cv.getContext("2d");
+var room = null, myId = null, isHost = false, solo = false;
+var strokes = [];            // [{id, c, s, p:[x,y,...]}] or {id, fill:[x,y,c]}
+var cur = null, color = "#222", size = 6, tool = "pen", sid = 0, pendingPts = [], lastSend = 0;
+var st = { phase: "lobby" };  // shared state from host
+var H = null;                 // host-only data
+var rounds = 3;
+
+function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
+function log(html, cls) { var d = document.createElement("div"); if (cls) d.className = cls; d.innerHTML = html; $("log").appendChild(d); $("log").scrollTop = 1e9; while ($("log").children.length > 120) $("log").firstChild.remove(); }
+function pname(id) { var p = room && room.player(id); return p ? p.name : "?"; }
+function pcolor(id) { var p = room && room.player(id); return p ? p.color : "#888"; }
+function amDrawer() { return solo || (st.phase === "draw" && st.drawer === myId); }
+
+// ---------- tools ----------
+var PAL = ["#222", "#fff", "#888", "#e53935", "#ff8f00", "#fdd835", "#43a047", "#00acc1", "#1e88e5", "#5e35b1", "#d81b60", "#6d4c41", "#ffccbc", "#a5d6a7", "#90caf9"];
+function buildTools() {
+  var t = $("tools"); t.innerHTML = "";
+  PAL.forEach(function (c) { var s = document.createElement("div"); s.className = "sw" + (c === color ? " on" : ""); s.style.background = c; s.onclick = function () { color = c; if (tool === "eraser") tool = "pen"; buildTools(); }; t.appendChild(s); });
+  [["S", 3], ["M", 6], ["L", 14], ["XL", 30]].forEach(function (b) { var e = mk("tb" + (size === b[1] ? " on" : ""), b[0]); e.onclick = function () { size = b[1]; buildTools(); }; t.appendChild(e); });
+  [["✏️ Pen", "pen"], ["🪣 Fill", "fill"], ["🧽 Eraser", "eraser"]].forEach(function (b) { var e = mk("tb" + (tool === b[1] ? " on" : ""), b[0]); e.onclick = function () { tool = b[1]; buildTools(); }; t.appendChild(e); });
+  var u = mk("tb", "↶ Undo"); u.onclick = undo; t.appendChild(u);
+  var c2 = mk("tb", "🗑 Clear"); c2.onclick = clearAll; t.appendChild(c2);
+  t.style.visibility = amDrawer() ? "visible" : "hidden";
+}
+function mk(cls, txt) { var e = document.createElement("button"); e.className = cls; e.textContent = txt; return e; }
+
+// ---------- drawing ----------
+function redraw() {
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, 800, 600);
+  strokes.forEach(drawStroke);
+}
+function drawStroke(s) {
+  if (s.fill) { flood(s.fill[0], s.fill[1], s.fill[2]); return; }
+  var p = s.p; if (!p.length) return;
+  ctx.strokeStyle = s.c; ctx.fillStyle = s.c; ctx.lineWidth = s.s; ctx.lineCap = "round"; ctx.lineJoin = "round";
+  if (p.length === 2) { ctx.beginPath(); ctx.arc(p[0], p[1], s.s / 2, 0, 6.283); ctx.fill(); return; }
+  ctx.beginPath(); ctx.moveTo(p[0], p[1]);
+  for (var i = 2; i < p.length; i += 2) ctx.lineTo(p[i], p[i + 1]);
+  ctx.stroke();
+}
+function seg(s, from) { // draw only the new part of a stroke
+  var p = s.p;
+  ctx.strokeStyle = s.c; ctx.lineWidth = s.s; ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.beginPath(); ctx.moveTo(p[Math.max(0, from - 2)], p[Math.max(1, from - 1)]);
+  for (var i = from; i < p.length; i += 2) ctx.lineTo(p[i], p[i + 1]);
+  ctx.stroke();
+  if (p.length === 2) { ctx.fillStyle = s.c; ctx.beginPath(); ctx.arc(p[0], p[1], s.s / 2, 0, 6.283); ctx.fill(); }
+}
+function hex(c) { var e = document.createElement("canvas").getContext("2d"); e.fillStyle = c; var h = e.fillStyle; return [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16)]; }
+function flood(x, y, c) {
+  x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= 800 || y >= 600) return;
+  var img = ctx.getImageData(0, 0, 800, 600), d = img.data, rgb = hex(c);
+  var i0 = (y * 800 + x) * 4, tr = d[i0], tg = d[i0 + 1], tb = d[i0 + 2];
+  if (Math.abs(tr - rgb[0]) + Math.abs(tg - rgb[1]) + Math.abs(tb - rgb[2]) < 10) return;
+  var tol = 60, stack = [x, y], seen = new Uint8Array(800 * 600);
+  function match(i) { return Math.abs(d[i] - tr) + Math.abs(d[i + 1] - tg) + Math.abs(d[i + 2] - tb) < tol; }
+  while (stack.length) {
+    var py = stack.pop(), px = stack.pop(), idx = py * 800 + px;
+    if (seen[idx]) continue;
+    var lx = px; while (lx > 0 && !seen[py * 800 + lx - 1] && match((py * 800 + lx - 1) * 4)) lx--;
+    var rx = px; while (rx < 799 && !seen[py * 800 + rx + 1] && match((py * 800 + rx + 1) * 4)) rx++;
+    for (var xx = lx; xx <= rx; xx++) {
+      var k = py * 800 + xx; seen[k] = 1; d[k * 4] = rgb[0]; d[k * 4 + 1] = rgb[1]; d[k * 4 + 2] = rgb[2]; d[k * 4 + 3] = 255;
+      if (py > 0 && !seen[k - 800] && match((k - 800) * 4)) stack.push(xx, py - 1);
+      if (py < 599 && !seen[k + 800] && match((k + 800) * 4)) stack.push(xx, py + 1);
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+function pos(e) { var r = cv.getBoundingClientRect(); return [Math.round((e.clientX - r.left) / r.width * 800), Math.round((e.clientY - r.top) / r.height * 600)]; }
+cv.addEventListener("pointerdown", function (e) {
+  if (!amDrawer()) return;
+  cv.setPointerCapture(e.pointerId);
+  var p = pos(e);
+  if (tool === "fill") { var s = { id: myId + ":" + (++sid), fill: [p[0], p[1], color] }; strokes.push(s); drawStroke(s); net({ k: "f", s: s }); return; }
+  cur = { id: myId + ":" + (++sid), c: tool === "eraser" ? "#fff" : color, s: tool === "eraser" ? Math.max(size, 20) : size, p: [p[0], p[1]] };
+  strokes.push(cur); seg(cur, 0);
+  pendingPts = [p[0], p[1]];
+  net({ k: "ds", id: cur.id, c: cur.c, s: cur.s, p: [p[0], p[1]] });
+  pendingPts = [];
+});
+cv.addEventListener("pointermove", function (e) {
+  if (!cur) return;
+  var p = pos(e), n = cur.p.length;
+  if (Math.abs(p[0] - cur.p[n - 2]) + Math.abs(p[1] - cur.p[n - 1]) < 2) return;
+  cur.p.push(p[0], p[1]); seg(cur, n);
+  pendingPts.push(p[0], p[1]);
+  if (Date.now() - lastSend > 50) flushPts();
+});
+function endStroke() { if (cur) { flushPts(); cur = null; } }
+cv.addEventListener("pointerup", endStroke); cv.addEventListener("pointercancel", endStroke);
+function flushPts() { if (!cur || !pendingPts.length) return; lastSend = Date.now(); net({ k: "dp", id: cur.id, p: pendingPts }); pendingPts = []; }
+function undo() {
+  if (!amDrawer()) return;
+  var mine = strokes.filter(function (s) { return s.id.indexOf(myId + ":") === 0; });
+  var last = mine[mine.length - 1]; if (!last) return;
+  strokes = strokes.filter(function (s) { return s !== last; }); redraw(); net({ k: "undo", id: last.id });
+}
+function clearAll() { if (!amDrawer()) return; strokes = []; redraw(); net({ k: "clear" }); }
+function net(m) { if (room) room.send(m); }
+function onDraw(m, from) {
+  if (from !== st.drawer) return;
+  if (m.k === "ds") { var s = { id: m.id, c: m.c, s: m.s, p: m.p.slice() }; strokes.push(s); seg(s, 0); }
+  else if (m.k === "dp") { var s2 = find(m.id); if (s2) { var n = s2.p.length; Array.prototype.push.apply(s2.p, m.p); seg(s2, n); } }
+  else if (m.k === "f") { strokes.push(m.s); drawStroke(m.s); }
+  else if (m.k === "undo") { strokes = strokes.filter(function (s) { return s.id !== m.id; }); redraw(); }
+  else if (m.k === "clear") { strokes = []; redraw(); }
+}
+function find(id) { for (var i = strokes.length - 1; i >= 0; i--) if (strokes[i].id === id) return strokes[i]; return null; }
+
+// ---------- host game logic ----------
+function hostStart(nRounds) {
+  H = { order: room.players.map(function (p) { return p.id; }), turn: -1, round: 1, rounds: nRounds, word: "", scores: {}, guessed: {}, choices: [], used: {} };
+  room.players.forEach(function (p) { H.scores[p.id] = 0; });
+  hostNextTurn();
+}
+function pick3() {
+  var out = [];
+  while (out.length < 3) { var w = WORDS[Math.floor(Math.random() * WORDS.length)]; if (out.indexOf(w) < 0 && !H.used[w]) out.push(w); }
+  return out;
+}
+function present(id) { return !!room.player(id); }
+function hostNextTurn() {
+  // find next drawer still here
+  for (var guard = 0; guard < 40; guard++) {
+    H.turn++;
+    if (H.turn >= H.order.length) {
+      H.turn = 0; H.round++;
+      // new players join the order at the start of a round
+      room.players.forEach(function (p) { if (H.order.indexOf(p.id) < 0) H.order.push(p.id); });
+      if (H.round > H.rounds) { hostOver(); return; }
+    }
+    if (present(H.order[H.turn])) break;
+  }
+  var drawer = H.order[H.turn];
+  H.choices = pick3(); H.word = ""; H.guessed = {}; H.hint = [];
+  pushState({ phase: "choose", drawer: drawer, round: H.round, rounds: H.rounds, until: Date.now() + 15000, scores: H.scores, guessed: {} });
+  room.to(drawer, { k: "choices", w: H.choices });
+}
+function hostChoose(w) {
+  if (st.phase !== "choose" || H.choices.indexOf(w) < 0) return;
+  H.word = w; H.used[w] = 1;
+  H.hint = w.split("").map(function (ch) { return ch === " " ? " " : "_"; });
+  H.drawTime = 80000;
+  pushState({ phase: "draw", drawer: st.drawer, round: H.round, rounds: H.rounds, until: Date.now() + H.drawTime, start: Date.now(), hint: H.hint.join(""), scores: H.scores, guessed: {} });
+  room.to(st.drawer, { k: "word", w: w });
+}
+function hostReveal() {
+  pushState({ phase: "reveal", drawer: st.drawer, round: H.round, rounds: H.rounds, until: Date.now() + 5000, word: H.word, scores: H.scores, guessed: H.guessed });
+}
+function hostOver() { pushState({ phase: "over", scores: H.scores, until: 0 }); }
+function norm(s) { return String(s).toLowerCase().replace(/[^a-z0-9]/g, ""); }
+function lev(a, b) { var m = [], i, j; for (i = 0; i <= b.length; i++) m[i] = [i]; for (j = 0; j <= a.length; j++) m[0][j] = j; for (i = 1; i <= b.length; i++) for (j = 1; j <= a.length; j++) m[i][j] = b[i - 1] === a[j - 1] ? m[i - 1][j - 1] : Math.min(m[i - 1][j - 1] + 1, m[i][j - 1] + 1, m[i - 1][j] + 1); return m[b.length][a.length]; }
+function hostGuess(from, text) {
+  if (st.phase === "draw" && (from === st.drawer || H.guessed[from])) return;
+  if (st.phase !== "draw") { room.to(from, { k: "say", t: text }); return; }
+  var g = norm(text), w = norm(H.word);
+  if (g === w) {
+    var left = Math.max(0, st.until - Date.now());
+    var n = Object.keys(H.guessed).length;
+    var pts = 60 + Math.round(240 * left / H.drawTime) - n * 10;
+    H.scores[from] = (H.scores[from] || 0) + Math.max(40, pts);
+    H.scores[st.drawer] = (H.scores[st.drawer] || 0) + 40;
+    H.guessed[from] = 1;
+    room.sendAll({ k: "correct", id: from });
+    var guessers = room.players.filter(function (p) { return p.id !== st.drawer; }).length;
+    if (Object.keys(H.guessed).length >= guessers) hostReveal();
+    else pushState(Object.assign({}, st, { scores: H.scores, guessed: H.guessed }));
+  } else {
+    if (w.length > 3 && lev(g, w) === 1) room.to(from, { k: "close", t: text });
+    room.to(from, { k: "say", t: text });
+  }
+}
+function hostTick() {
+  if (!H || !isHost) return;
+  var t = Date.now();
+  if (st.phase === "choose" && (t > st.until || !present(st.drawer))) { if (!present(st.drawer)) { hostNextTurn(); return; } hostChoose(H.choices[0]); return; }
+  if (st.phase === "draw") {
+    if (!present(st.drawer)) { hostReveal(); return; }
+    if (t > st.until) { hostReveal(); return; }
+    // reveal letters at 50% and 75% of the time
+    var frac = (t - st.start) / H.drawTime, letters = H.word.replace(/ /g, "").length;
+    var want = frac > 0.75 ? Math.min(2, letters - 2) : frac > 0.5 ? Math.min(1, letters - 2) : 0;
+    var shown = H.hint.filter(function (c) { return c !== "_" && c !== " "; }).length;
+    if (shown < want) {
+      var idx = []; H.hint.forEach(function (c, i) { if (c === "_") idx.push(i); });
+      var i2 = idx[Math.floor(Math.random() * idx.length)]; H.hint[i2] = H.word[i2];
+      pushState(Object.assign({}, st, { hint: H.hint.join("") }));
+    }
+  }
+  if (st.phase === "reveal" && t > st.until) hostNextTurn();
+}
+setInterval(hostTick, 300);
+function pushState(s) { room.sendAll({ k: "st", s: s }); }
+
+// ---------- client state ----------
+function applyState(s) {
+  var prev = st; st = s;
+  if (s.phase === "choose" && (prev.phase !== "choose" || prev.drawer !== s.drawer)) {
+    strokes = []; redraw(); log(esc(pname(s.drawer)) + " is choosing a word…", "sys");
+  }
+  if (s.phase === "draw" && prev.phase !== "draw") { strokes = []; redraw(); if (s.drawer !== myId) log(esc(pname(s.drawer)) + " is drawing now!", "sys"); }
+  if (s.phase === "reveal" && prev.phase !== "reveal") log("The word was <b>" + esc(s.word) + "</b>", "sys");
+  if (s.phase === "over") showOver();
+  renderAll();
+}
+var myWord = "";
+function renderAll() {
+  var pl = $("players"); pl.innerHTML = "";
+  var ps = (room ? room.players : []).slice().sort(function (a, b) { return ((st.scores || {})[b.id] || 0) - ((st.scores || {})[a.id] || 0); });
+  ps.forEach(function (p) {
+    var d = document.createElement("div");
+    d.className = "pl" + ((st.guessed || {})[p.id] ? " got" : "") + (st.drawer === p.id && (st.phase === "draw" || st.phase === "choose") ? " drawing" : "");
+    d.innerHTML = '<span class="dot" style="background:' + p.color + '"></span><span class="n"></span><span class="s">' + ((st.scores || {})[p.id] || 0) + "</span>";
+    d.querySelector(".n").textContent = p.name + (p.id === myId ? " (you)" : "") + (room.hostId === p.id ? " 👑" : "");
+    pl.appendChild(d);
+  });
+  $("round").textContent = st.round ? "Round " + st.round + " of " + st.rounds : "";
+  var w = $("word");
+  if (st.phase === "draw") w.textContent = st.drawer === myId ? myWord.toUpperCase() : (st.hint || "").replace(/_/g, "_ ").toUpperCase();
+  else if (st.phase === "reveal") w.textContent = (st.word || "").toUpperCase();
+  else w.textContent = "";
+  var ov = $("overlay");
+  if (st.phase === "choose") {
+    ov.style.display = "flex";
+    if (st.drawer === myId && myChoices.length) {
+      ov.innerHTML = "<h2>Pick a word to draw</h2><div></div>";
+      myChoices.forEach(function (c) { var b = mk("choice", c); b.onclick = function () { room.toHost({ k: "choose", w: c }); ov.innerHTML = "<h2>Get ready…</h2>"; }; ov.lastChild.appendChild(b); });
+    } else ov.innerHTML = "<h2>" + esc(pname(st.drawer)) + " is picking a word…</h2>";
+  } else if (st.phase === "reveal") { ov.style.display = "flex"; ov.innerHTML = "<h2>The word was</h2><div style='font-size:34px;font-weight:800;color:#ffcf3f'>" + esc(st.word) + "</div>"; }
+  else if (st.phase === "lobby") { ov.style.display = "flex"; ov.innerHTML = "<h2>Waiting…</h2>"; }
+  else ov.style.display = "none";
+  $("guess").disabled = !room;
+  $("guess").placeholder = amDrawer() ? "You're drawing! Chat is off for you this turn." : (st.phase === "draw" && (st.guessed || {})[myId]) ? "You got it! Wait for the next drawing." : "Type your guess here…";
+  buildTools();
+}
+var myChoices = [];
+setInterval(function () {
+  if (!st.until) { $("timer").textContent = "--"; return; }
+  var s = Math.max(0, Math.ceil((st.until - Date.now()) / 1000));
+  $("timer").textContent = s;
+}, 250);
+function showOver() {
+  var ps = (room ? room.players : []).slice().sort(function (a, b) { return (st.scores[b.id] || 0) - (st.scores[a.id] || 0); });
+  var ov = $("overlay"); ov.style.display = "flex";
+  var medals = ["🥇", "🥈", "🥉"];
+  ov.innerHTML = "<h2>Game over!</h2>" + ps.map(function (p, i) { return "<div style='font-size:20px'>" + (medals[i] || (i + 1) + ".") + " " + esc(p.name) + " · " + (st.scores[p.id] || 0) + "</div>"; }).join("");
+  if (isHost) { var b = mk("choice", "Play again"); b.onclick = function () { hostStart(rounds); }; ov.appendChild(b); }
+  else { var w = document.createElement("div"); w.textContent = "Waiting for the host to start again…"; ov.appendChild(w); }
+  var mine = st.scores[myId]; if (mine) I3MP.submitScore(GAME, mine, {});
+}
+
+// ---------- guess box ----------
+$("guess").addEventListener("keydown", function (e) {
+  if (e.key !== "Enter") return;
+  var t = this.value.trim(); this.value = "";
+  if (!t || !room) return;
+  if (st.phase === "draw" && (st.drawer === myId || (st.guessed || {})[myId])) { log("Chat opens again when this drawing ends, so nobody gives the word away.", "sys"); return; }
+  if (st.phase === "draw") room.toHost({ k: "guess", t: t });
+  else room.chat(t);
+});
+
+// ---------- networking ----------
+function online(r) {
+  room = r; myId = r.me.id; isHost = r.isHost;
+  rounds = parseInt((r.state.mode || "3 rounds"), 10) || 3;
+  $("menu").style.display = "none";
+  log("You're in room <b>" + esc(r.code) + "</b>. Share the code with friends!", "sys");
+  r.on("chat", function (m) { log("<b style='color:" + m.color + "'>" + esc(m.name) + ":</b> " + esc(m.text)); });
+  r.on("join", function (p) { log(esc(p.name) + " joined", "sys"); renderAll(); if (isHost && H) { H.scores[p.id] = H.scores[p.id] || 0; pushState(Object.assign({}, st, { scores: H.scores })); r.to(p.id, { k: "sync", strokes: strokes }); } });
+  r.on("leave", function () { renderAll(); });
+  r.on("host", function () { var was = isHost; isHost = r.isHost; if (isHost && !was) { log("You are now the host.", "sys"); H = { order: r.players.map(function (p) { return p.id; }), turn: -1, round: st.round || 1, rounds: st.rounds || rounds, scores: st.scores || {}, guessed: {}, used: {}, choices: [] }; if (st.phase !== "over") hostNextTurn(); } renderAll(); });
+  r.on("b", function (m, from) {
+    if (!m) return;
+    if (m.k === "st") applyState(m.s);
+    else if (m.k === "correct") { log("<span class='ok'>" + esc(pname(m.id)) + " guessed the word!</span>"); if (m.id === myId) $("guess").placeholder = "You got it! Chat with others who got it too."; }
+    else onDraw(m, from);
+  });
+  r.on("to", function (m, from) {
+    if (!m) return;
+    if (m.k === "choices") { myChoices = m.w; renderAll(); }
+    else if (m.k === "word") { myWord = m.w; myChoices = []; renderAll(); }
+    else if (m.k === "close") log("'" + esc(m.t) + "' is close!", "close");
+    else if (m.k === "say") room.chat(m.t);
+    else if (m.k === "sync") { strokes = m.strokes || []; redraw(); }
+  });
+  r.on("h", function (m, from) {
+    if (!isHost || !m) return;
+    if (m.k === "choose" && from === st.drawer) hostChoose(m.w);
+    else if (m.k === "guess") hostGuess(from, String(m.t).slice(0, 60));
+    else if (m.k === "hello") { r.to(from, { k: "sync", strokes: strokes }); if (H) r.to(from, { k: "st", s: st }); }
+  });
+  r.on("close", function () { log("Disconnected from the room.", "sys"); });
+  if (isHost) hostStart(rounds);
+  else { r.toHost({ k: "hello" }); }
+  renderAll();
+}
+
+$("bPlay").onclick = function () {
+  $("menu").style.display = "none";
+  I3MP.lobby({ game: GAME, title: "Doodle Guess", max: 10, min: 2, modes: ["3 rounds", "2 rounds", "5 rounds"] }).then(function (r) {
+    if (!r) { $("menu").style.display = "flex"; return; }
+    r.on("to", function (m) { if (m && m.k === "st") applyState(m.s); });
+    online(r);
+  });
+};
+$("bPad").onclick = function () { solo = true; $("menu").style.display = "none"; st = { phase: "solo" }; $("guess").disabled = true; $("guess").placeholder = "Free drawing mode"; $("overlay").style.display = "none"; buildTools(); redraw(); };
+function fit() { var w = $("cwrap"), r = w.getBoundingClientRect(), k = Math.min(r.width / 800, r.height / 600); if (k > 0) { cv.style.width = Math.floor(800 * k) + "px"; cv.style.height = Math.floor(600 * k) + "px"; } }
+addEventListener("resize", fit); setTimeout(fit, 0);
+redraw(); buildTools();
+if (/room=/.test(location.hash)) $("bPlay").click();
+})();
+</script>
+</body>
+</html>
