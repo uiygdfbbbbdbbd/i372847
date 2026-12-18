@@ -430,7 +430,8 @@
     if (opts.chat !== false) {
       window.addEventListener("keydown", function (e) {
         if (input) return;
-        if ((e.key === "Enter" || e.key === "t" || e.key === "T") && !/input|textarea/i.test((e.target || {}).tagName || "")) {
+        var ks = opts.chatKeys || ["Enter", "t", "T"];
+        if (ks.indexOf(e.key) >= 0 && !/input|textarea/i.test((e.target || {}).tagName || "") && (!opts.chatWhen || opts.chatWhen())) {
           e.preventDefault(); e.stopPropagation();
           input = el('<input maxlength="200" placeholder="Chat… (Enter to send, Esc to close)">');
           h.appendChild(input); input.focus();
