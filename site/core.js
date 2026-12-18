@@ -399,38 +399,50 @@
   function addRecent(id) { var r = recents().filter(function (x) { return x !== id; }); r.unshift(id); ls("i3recent", JSON.stringify(r.slice(0, 40))); }
 
   // in-page player
-  var playing = null;
+  // Every button works from the stored game address and swaps the frame for a new one,
+  // so it keeps working even if the browser or a device extension won't let the page touch the game frame.
+  var playing = null, playUrl = "";
+  function safe(fn, what) { return function (e) { try { fn(e); } catch (err) { toast((what || "That button") + " was blocked on this device: " + (err && err.message || err), true); } }; }
+  function newFrame(p, url) {
+    var old = $("iframe", p), f = document.createElement("iframe");
+    f.setAttribute("allow", "autoplay; fullscreen; gamepad; clipboard-write"); f.setAttribute("allowfullscreen", "");
+    try { if (old) old.parentNode.replaceChild(f, old); else p.appendChild(f); } catch (e) { try { if (old) old.remove(); } catch (e2) {} p.appendChild(f); }
+    if (url) try { f.src = url; } catch (e) { toast("This device blocked the game from loading: " + (e && e.message || e), true); }
+    return f;
+  }
   function play(g, hash) {
-    addRecent(g.id);
+    try { addRecent(g.id); } catch (e) {}
     api("/api/play", { body: { game: g.id }, auth: false }).catch(function () {});
     var p = $("#i3-player");
     if (!p) {
       p = el('<div id="i3-player"><div class="pbar"><button id="pl-back">← Back to site</button><b id="pl-t" style="margin-left:6px"></b><span class="grow"></span>' +
-        '<button id="pl-rate">★ Rate</button><button id="pl-re">Restart</button><button id="pl-tab">Open in new tab</button><button id="pl-help">Not loading?</button><button id="pl-fs">Fullscreen</button></div><iframe allow="autoplay; fullscreen; gamepad; clipboard-write" allowfullscreen></iframe></div>');
+        '<button id="pl-rate">★ Rate</button><button id="pl-re">Restart</button><button id="pl-tab">Open in new tab</button><button id="pl-help">Not loading?</button><button id="pl-fs">Fullscreen</button></div></div>');
       document.body.appendChild(p);
-      $("#pl-back", p).onclick = closePlayer;
-      $("#pl-re", p).onclick = function () { var f = $("iframe", p); f.src = f.src; };
-      $("#pl-fs", p).onclick = function () { var f = $("iframe", p); (f.requestFullscreen || f.webkitRequestFullscreen || function () {}).call(f); };
-      $("#pl-rate", p).onclick = function () { if (playing) rateBox(playing); };
-      $("#pl-tab", p).onclick = function () { var u = $("iframe", p).src; if (u && u !== "about:blank") window.open(u, "_blank", "noopener"); };
-      $("#pl-help", p).onclick = function () { loadHelp($("iframe", p).src); };
+      $("#pl-back", p).onclick = safe(closePlayer, "Back");
+      $("#pl-re", p).onclick = safe(function () { newFrame(p, playUrl); }, "Restart");
+      $("#pl-fs", p).onclick = safe(function () { var t = p; (t.requestFullscreen || t.webkitRequestFullscreen || function () {}).call(t); }, "Fullscreen");
+      $("#pl-rate", p).onclick = safe(function () { if (playing) rateBox(playing); }, "Rate");
+      $("#pl-tab", p).onclick = safe(function () { if (playUrl) window.open(playUrl, "_blank", "noopener"); }, "Open in new tab");
+      $("#pl-help", p).onclick = safe(function () { loadHelp(playUrl); }, "Not loading?");
       document.addEventListener("keydown", function (e) { if (e.key === "Escape" && playing && !document.querySelector(".i3-modal-bg")) closePlayer(); });
     }
     playing = g;
+    playUrl = BASE + g.file + (hash ? "#" + hash : "");
     $("#pl-t", p).textContent = g.name;
-    $("iframe", p).src = BASE + g.file + (hash ? "#" + hash : "");
     p.classList.add("on");
     document.body.style.overflow = "hidden";
-    if (window.I3Chat) I3Chat.setPlaying(g.name);
-    setTimeout(function () { try { $("iframe", p).focus(); } catch (e) {} }, 300);
+    var f = newFrame(p, playUrl);
+    try { if (window.I3Chat) I3Chat.setPlaying(g.name); } catch (e) {}
+    setTimeout(function () { try { f.focus(); } catch (e) {} }, 300);
   }
   function closePlayer() {
     var p = $("#i3-player"); if (!p) return;
-    $("iframe", p).src = "about:blank";
     p.classList.remove("on");
     document.body.style.overflow = "";
-    playing = null;
-    if (window.I3Chat) I3Chat.setPlaying("");
+    playing = null; playUrl = "";
+    try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen(); } catch (e) {}
+    try { var f = $("iframe", p); if (f) f.parentNode.removeChild(f); } catch (e) {}
+    try { if (window.I3Chat) I3Chat.setPlaying(""); } catch (e) {}
   }
   // shown when a game, movie or video stays black
   function loadHelp(url) {

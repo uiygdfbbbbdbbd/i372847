@@ -17,7 +17,7 @@
   }
   function ytPlayer(id, title, extra) {
     var m = I.modal({ title: "", cls: "xwide", body: '<div class="vplayer"><iframe allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><div style="font-size:18px;font-weight:700;margin-top:10px" id="vp-t"></div><div id="vp-x"></div>' });
-    $("iframe", m.body).src = "https://www.youtube-nocookie.com/embed/" + id + "?autoplay=1&rel=0";
+    try { $("iframe", m.body).src = "https://www.youtube-nocookie.com/embed/" + id + "?autoplay=1&rel=0"; } catch (e) { I.toast("This device blocked the video from loading: " + (e && e.message || e), true); }
     $("#vp-t", m.body).textContent = title || "";
     nlLink(m, "https://www.youtube.com/watch?v=" + id);
     if (extra) extra($("#vp-x", m.body), m);
@@ -120,7 +120,7 @@
     var m = I.modal({ title: "", cls: "xwide", body: '<div class="vplayer"><iframe allow="fullscreen" allowfullscreen webkitallowfullscreen mozallowfullscreen></iframe></div>' +
       '<div class="row" style="margin-top:10px"><div class="grow"><div style="font-size:20px;font-weight:700" id="th-t"></div><div class="muted small">Public domain film from the Internet Archive. Press play, then the fullscreen button in the player.</div></div>' +
       '<button class="btn" id="th-l">' + (watchlist().indexOf(id) >= 0 ? "✓ On my list" : "+ My list") + "</button></div>" });
-    $("iframe", m.body).src = "https://archive.org/embed/" + encodeURIComponent(id);
+    try { $("iframe", m.body).src = "https://archive.org/embed/" + encodeURIComponent(id); } catch (e) { I.toast("This device blocked the movie from loading: " + (e && e.message || e), true); }
     $("#th-t", m.body).textContent = title + (year ? " (" + year + ")" : "");
     nlLink(m, "https://archive.org/details/" + encodeURIComponent(id));
     $("#th-l", m.body).onclick = function (e) {
