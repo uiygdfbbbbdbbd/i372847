@@ -611,6 +611,7 @@
     renderTyping();
   }
   function insert(ta, t) { var a = ta.selectionStart || ta.value.length; ta.value = ta.value.slice(0, a) + t + ta.value.slice(ta.selectionEnd || a); ta.focus(); ta.selectionStart = ta.selectionEnd = a + t.length; ta.oninput(); }
+  var pollN = 0;
   function submit(ta) {
     var t = ta.value.trim(); if (!t || ta.disabled) return;
     if (t === "/shrug") t = "¯\\_(ツ)_/¯"; else if (t.indexOf("/shrug ") === 0) t = t.slice(7) + " ¯\\_(ツ)_/¯";
@@ -622,11 +623,12 @@
     else if (t.indexOf("/8ball") === 0) { var A8 = ["Yes.", "No.", "Maybe.", "Ask again later.", "Definitely.", "No way.", "Signs point to yes.", "Very doubtful.", "Without a doubt.", "Don't count on it."]; t = "🎱 " + (t.slice(6).trim() ? "\"" + t.slice(6).trim() + "\" " : "") + A8[Math.floor(Math.random() * A8.length)]; }
     else if (t.indexOf("/rps ") === 0) { var pk = t.slice(5).trim().toLowerCase(), RPS = ["rock", "paper", "scissors"]; if (RPS.indexOf(pk) < 0) { I.toast("Try /rps rock, /rps paper or /rps scissors", true); return; } var bt = RPS[Math.floor(Math.random() * 3)], wn = pk === bt ? "tie!" : (RPS.indexOf(pk) - RPS.indexOf(bt) + 3) % 3 === 1 ? "I win!" : "the bot wins!"; t = "✊ rock paper scissors: I picked " + pk + ", the bot picked " + bt + ". " + wn.charAt(0).toUpperCase() + wn.slice(1); }
     else if (t.indexOf("/pick ") === 0) { var opts = t.slice(6).split(/\s*(?:,|\bor\b)\s*/i).map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 20); if (opts.length < 2) { I.toast("Try /pick pizza, tacos, burgers", true); return; } t = "🤔 picking from " + opts.join(", ") + "... " + opts[Math.floor(Math.random() * opts.length)] + "!"; }
-    else if (t === "/game") { var PG = ["Kart Dash", "Blast Maze", "Snowball Brawl", "Hex Drop", "Gobble Hole", "Sumo Bumpers", "Paint Panic", "Reflex Rumble", "Letter Bomb", "Brain Buzz", "Keyboard Blitz", "Doodle Guess", "Neon Tanks", "Fleet Strike", "Mega Tac Toe"]; t = "🎮 Game night pick: " + PG[Math.floor(Math.random() * PG.length)] + "! Who's in?"; }
-    else if (t === "/help") { I.toast("Commands: /roll 20, /flip, /8ball question, /rps rock, /pick a, b, c, /game, /shrug, /tableflip, /unflip, /me text, /spoiler text"); return; }
+    else if (t === "/game") { var PG = ["Putt Party", "Hot Potato", "Quad Pong", "Kart Dash", "Blast Maze", "Snowball Brawl", "Hex Drop", "Gobble Hole", "Sumo Bumpers", "Paint Panic", "Reflex Rumble", "Letter Bomb", "Brain Buzz", "Keyboard Blitz", "Doodle Guess", "Neon Tanks", "Fleet Strike", "Mega Tac Toe"]; t = "🎮 Game night pick: " + PG[Math.floor(Math.random() * PG.length)] + "! Who's in?"; }
+    else if (t.indexOf("/poll ") === 0) { var pq = t.slice(6), qi = pq.indexOf("?"), pqs = qi >= 0 ? pq.slice(0, qi + 1).trim() : "", po = (qi >= 0 ? pq.slice(qi + 1) : pq).split(/\s*,\s*/).map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 6); if (!pqs || po.length < 2) { I.toast("Try /poll Pizza or tacos? pizza, tacos", true); return; } var KC = ["1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣", "6️⃣"]; pollN = po.length; t = "📊 Poll: " + pqs + "\n" + po.map(function (x, k) { return KC[k] + " " + x; }).join("\n") + "\nReact with a number to vote!"; }
+    else if (t === "/help") { I.toast("Commands: /roll 20, /flip, /8ball question, /rps rock, /pick a, b, c, /poll Question? a, b, /game, /shrug, /tableflip, /unflip, /me text, /spoiler text"); return; }
     if (t.length > 1500) { I.toast("Messages can be up to 1500 characters.", true); return; }
-    var key = cur.chan, rep = replyTo;
-    send({ op: "send", chan: key, text: t, reply: rep ? rep.id : 0 }).then(function () {}, function () { if (cur.chan === key && !ta.value) { ta.value = t; ta.oninput(); } });
+    var key = cur.chan, rep = replyTo, pn = pollN; pollN = 0;
+    send({ op: "send", chan: key, text: t, reply: rep ? rep.id : 0 }).then(function (r) { if (pn && r && r.id) ["1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣", "6️⃣"].slice(0, pn).forEach(function (em, k) { setTimeout(function () { fire({ op: "react", id: r.id, emoji: em }); }, 150 * k); }); }, function () { if (cur.chan === key && !ta.value) { ta.value = t; ta.oninput(); } });
     ta.value = ""; I.ls("dcDraft" + key, null); replyTo = null; typingSent = 0;
     if (rep) renderComposer(); else { autosize(ta); var ac = $(".dc-ac", root); if (ac) ac.remove(); }
   }
