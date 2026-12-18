@@ -1,0 +1,7 @@
+{
+  "name": "Boom Hills",
+  "description": "Turn-based tank artillery on wobbly hills. Pick a weapon, mind the wind and blast craters into the ground. Play vs bots or online with up to 4 friends.",
+  "image": "BoomHills.png",
+  "multiplayer": true,
+  "players": "1-4"
+}
