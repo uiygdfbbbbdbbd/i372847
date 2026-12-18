@@ -617,6 +617,11 @@
     else if (t === "/tableflip") t = "(╯°□°)╯︵ ┻━┻"; else if (t === "/unflip") t = "┬─┬ ノ( ゜-゜ノ)";
     else if (t.indexOf("/me ") === 0) t = "*" + t.slice(4) + "*";
     else if (t.indexOf("/spoiler ") === 0) t = "||" + t.slice(9) + "||";
+    else if (/^\/roll(\s+\d{1,4})?$/.test(t)) { var sd = Math.max(2, Math.min(1000, +(t.split(/\s+/)[1] || 6))); t = "🎲 rolled a " + (1 + Math.floor(Math.random() * sd)) + " (1 to " + sd + ")"; }
+    else if (t === "/flip") t = "🪙 flipped a coin: " + (Math.random() < 0.5 ? "heads" : "tails");
+    else if (t.indexOf("/8ball") === 0) { var A8 = ["Yes.", "No.", "Maybe.", "Ask again later.", "Definitely.", "No way.", "Signs point to yes.", "Very doubtful.", "Without a doubt.", "Don't count on it."]; t = "🎱 " + (t.slice(6).trim() ? "\"" + t.slice(6).trim() + "\" " : "") + A8[Math.floor(Math.random() * A8.length)]; }
+    else if (t.indexOf("/rps ") === 0) { var pk = t.slice(5).trim().toLowerCase(), RPS = ["rock", "paper", "scissors"]; if (RPS.indexOf(pk) < 0) { I.toast("Try /rps rock, /rps paper or /rps scissors", true); return; } var bt = RPS[Math.floor(Math.random() * 3)], wn = pk === bt ? "tie!" : (RPS.indexOf(pk) - RPS.indexOf(bt) + 3) % 3 === 1 ? "I win!" : "the bot wins!"; t = "✊ rock paper scissors: I picked " + pk + ", the bot picked " + bt + ". " + wn.charAt(0).toUpperCase() + wn.slice(1); }
+    else if (t === "/help") { I.toast("Commands: /roll 20, /flip, /8ball question, /rps rock, /shrug, /tableflip, /unflip, /me text, /spoiler text"); return; }
     if (t.length > 1500) { I.toast("Messages can be up to 1500 characters.", true); return; }
     var key = cur.chan, rep = replyTo;
     send({ op: "send", chan: key, text: t, reply: rep ? rep.id : 0 }).then(function () {}, function () { if (cur.chan === key && !ta.value) { ta.value = t; ta.oninput(); } });
