@@ -1,0 +1,287 @@
+[
+{
+"file": "1v1_lol.html",
+"name": "1v1.lol",
+"description": "fortnight but in html",
+"image": "1v1lolimg.png"
+},
+{
+"file": "3.html",
+"name": "-3",
+"description": "-3",
+"image": "3.png"
+},
+{
+"file": "ASHFALL.html",
+"name": "Ashfall"
+},
+{
+"file": "AeroForge.html",
+"name": "AeroForge",
+"description": "3D plane builder with real flight physics. Snap together 20 parts (cockpits, wings, fins, prop, radial, jet and rocket engines, gear, floats, tanks, armor) and every part has its own lift, drag, mass and strength, so hard landings, overspeed and crashes tear planes apart and losing a wing makes the plane roll and fight you. Creative mode with infinite fuel and a ring course, Survival mode where your engines fail and you must land in first person from a 3D cockpit with a draggable throttle lever, and Sandbox mode with the full editor, part tuning, wind, storms and day, sunset or night. 5 maps including an aircraft carrier, plus Endless Islands: a never-ending generated world where you set how much is water, island size, mountains, trees, villages, beaches, seed and draw distance, with beaches, palms, forests, villages, lighthouses, sandbars and airstrips to find and land on, real water with rolling waves that grow with the wind and storms, buoyancy, wakes, spray and planes that float then sink when they ditch, boats and cars you can build from hulls, bows, outboard motors, water jets, rudders, driver seats, car engines and road wheels, ready-made planes, boats (speedboat, tug, airboat, amphibian) and cars (beach buggy, cargo truck), and save, name, load and share your own designs.",
+"image": "AeroForge.png"
+},
+{
+"file": "AirHockeyDuel.html",
+"name": "Air Hockey Duel",
+"description": "Fast neon air hockey, first to 7 goals. Play a friend online 1 vs 1 with a room code, or take on the computer. Mouse or touch controls.",
+"image": "AirHockeyDuel.png",
+"multiplayer": true,
+"players": "1-2"
+},
+{
+"file": "AirportTycoon.html",
+"name": "Airport Tycoon",
+"description": "Build and run your own 3D airport, from a grass airstrip to a global mega hub. Lay runways, taxiways, gates and terminals, sign 20 airlines flying 13 detailed plane models, open routes to 25 cities, hire staff, research upgrades and watch planes land, taxi, board, refuel and take off through day, night and weather over hills, rivers, towns and forests. Add wind turbines, an aviation museum and a spotters' deck, host air shows, earn 50+ achievements, and sell the airport for Legacy Wings to start again stronger.",
+"image": "AirportTycoon.png"
+},
+{
+"file": "ArenaShooter.html",
+"name": "Arena Shooter",
+"description": "Top-down wave shooter: WASD to move, mouse to aim, Space to dash. Pick an upgrade between waves, toggle auto-fire, and beat the bosses.",
+"image": "ArenaShooter.png"
+},
+{
+"file": "BrickBreaker.html",
+"name": "Brick Breaker",
+"description": "Paddle, ball and bricks with multiball, lasers, wide paddle, slow ball and extra-life power-ups across patterned levels.",
+"image": "BrickBreaker.png"
+},
+{
+"file": "BrickyardStudio.html",
+"name": "Brickyard Studio",
+"description": "Build your own 3D games in the browser. Place and shape parts, sculpt terrain, add fire, smoke, sparkles, rain and snow, script it all in Lua, then press Play to run, climb, drive and test. Starts from 8 templates including an obstacle course, racing track, tycoon, physics playground with bowling, island, village and winter peak. Saves in your browser or to a file.",
+"image": "BrickyardStudio.png"
+},
+{
+"file": "CheatChess.html",
+"name": "Cheat Chess",
+"description": "Chess against a trash-talking AI where you're allowed to cheat as much as you want. Use the God Hand to drag any piece anywhere, even off the board, then spawn pieces, plant timer bombs, call lightning, pour lava, freeze, bribe or mind-control the AI's army, swap in fairy pieces like the Amazon, Nightrider, Cannon, Ghost and Bomber, and resize the board. 50+ cheats, five setups, and an AI opponent that chats back, gets furious, and sometimes cheats too. New: Play a friend online, where every cheat works on both sides.",
+"image": "CheatChess.png",
+"multiplayer": true,
+"players": "1-2"
+},
+{
+"file": "CrumpleZone.html",
+"name": "Crumple Zone",
+"description": "3D soft-body car crash sandbox. Every vehicle is a mesh of nodes and beams, so metal bends and folds where you hit it, doors, bumpers, hoods and wheels tear off, glass cracks, and damage changes how it drives. Each vehicle has a real engine that can overheat, leak oil, stall, backfire and blow up for good if you keep abusing it. 25 vehicles: 15 cars from hatchback, SUV, rally car and taxi to pickup, semi truck, bus and police cruiser, plus 10 funny ones: a hot dog car, shopping cart, RV, golf cart, ice cream truck, monster truck, go-kart, motorized couch, ride-on mower and a bathtub on wheels. AI traffic, derby rivals and chase suspects can drive the funny vehicles too. A first-person cockpit view with a working steering wheel. Six maps full of life: farms with barns and cows, towns with houses, lakes with jetties, forests with autumn trees, wind turbines, a ferris wheel, rock arches, funny billboards and a blimp, across Harbor City, Ridge Pass, the desert, the highway, the Proving Grounds and Thunder Speedway. Modes: free roam with a spawn menu, 15 crash tests with star ratings, demolition derby, police chases (escape or pursue), and 18 stunts with medals. Keyboard, mouse and gamepad, several cameras, slow-motion replay, and graphics settings for normal laptops. Progress and settings are saved.",
+"image": "CrumpleZone.png"
+},
+{
+"file": "DiceDungeon.html",
+"name": "Dice Dungeon",
+"description": "Dice roguelike: every step, swing and spell is a roll. Explore procedurally generated floors with pillared halls, rugs, torchlight and themed decor, then when monsters spot you, roll your dice pouch and spend each die to move, attack, guard or cast spells that need patterns like pairs, straights and three of a kind. Play as a Knight, Wizard, Gambler or Rogue, level up into bigger and elemental dice (fire, frost, venom, holy, storm, midas), learn 18 spells, collect 25 relics, shop with the Dice Merchant, and survive mimics, web-spinning spiders, exploding goblin bombers and gold-ringed elite foes. Beat the Bone King and the Dicemaster Lich, then face the Dice Dragon in endless mode. Daily seed, autosave out of combat, and Low/Medium/High graphics settings. Race online: everyone gets the same dungeon seed, deepest floor wins.",
+"image": "DiceDungeon.png",
+"multiplayer": true,
+"players": "1-8"
+},
+{
+"file": "DoodleGuess.html",
+"name": "Doodle Guess",
+"description": "Online drawing party game for 2-10 players. Take turns drawing a secret word while everyone races to guess it. Make a room and share the code with friends. Also has a free drawing pad.",
+"image": "DoodleGuess.png",
+"multiplayer": true,
+"players": "2-10"
+},
+{
+"file": "DriftRacer3D.html",
+"name": "Drift Racer 3D",
+"description": "Low-poly 3D drift racing on a looping track with lap timer, skid marks and a ghost car that replays your best lap. Three.js.",
+"image": "DriftRacer3D.png"
+},
+{
+"file": "FlapRunner.html",
+"name": "Flap Runner",
+"description": "One-button flapper: tap, click or press Space to fly through the gaps. Moving pipes, day-to-night sky, medals and a high-score chase. Race online: everyone gets the same pipes, see friends as ghost birds.",
+"image": "FlapRunner.png",
+"multiplayer": true,
+"players": "1-8"
+},
+{
+"file": "FourInARow.html",
+"name": "Four in a Row",
+"description": "Drop discs and line up four. Play online against a friend with a room code, against the computer (easy to hard), or two players on one screen. Extra people in the room can watch.",
+"image": "FourInARow.png",
+"multiplayer": true,
+"players": "1-2"
+},
+{
+"file": "GraphBotWar.html",
+"name": "Graph Bot War",
+"description": "Neural-network bots solve equations to shoot each other across a graph. Lines, parabolas, sine waves and cubics bend through wind and terrain while the bots trash-talk, evolve their brains between rounds, and learn to aim. Watch, heckle, train them for hundreds of generations, or type your own f(x) and join the fight. New: Online battle for 2 to 4 friends, each typing their own equations, with bots filling the rest.",
+"image": "GraphBotWar.png",
+"multiplayer": true,
+"players": "1-4"
+},
+{
+"file": "GravityGolf3D.html",
+"name": "Gravity Golf 3D",
+"description": "3D mini golf across tiny planets where every planet pulls on your ball. Putts curve, hop between worlds, slingshot around heavy planets, dodge suns and black holes, fly through wormholes and boost rings, and bounce off repulsor crystals. 24 holes over 4 worlds, 3 gold stars to grab on every hole that unlock new golf balls, full tour or single-world courses, Low/Medium/High graphics settings, a shot preview, scorecard and saved best scores.",
+"image": "GravityGolf3D.png"
+},
+{
+"file": "IdleClicker.html",
+"name": "Stardust Forge",
+"description": "Click the star to forge stardust, buy generators and upgrades, catch golden meteors, and go Supernova to prestige. Auto-saves, with offline progress.",
+"image": "IdleClicker.png"
+},
+{
+"file": "LaneRunner3D.html",
+"name": "Lane Runner 3D",
+"description": "Endless 3D three-lane runner built with Three.js. Switch lanes, jump low barriers, slide under bars and collect coins as the speed ramps up.",
+"image": "LaneRunner3D.png"
+},
+{
+"file": "MallEmpire.html",
+"name": "Mall Empire",
+"description": "Build a tiny mall into a shopping empire in a living 3D city. Lease stores to 47 kinds of shops and attractions, from candy shops and gyms to escape rooms and a rooftop coaster, stack up to 8 floors plus a basement and a rooftop, decorate the halls with fountains, carousels and koi ponds, hire staff, run campaigns, research upgrades, chase a 5-star rating and expand to new cities. Autosave and graphics settings.",
+"image": "MallEmpire.png"
+},
+{
+"file": "MazeRunner3D.html",
+"name": "Maze Runner 3D",
+"description": "First-person 3D maze with procedurally generated levels, a fog-of-war minimap, a glowing exit and a timer. Mouse-look and WASD. Three.js.",
+"image": "MazeRunner3D.png"
+},
+{
+"file": "Merge2048.html",
+"name": "Merge 2048",
+"description": "Slide and merge tiles to reach 2048. Switch between Numbers, Planets and Animals tile themes. Includes undo and best score. Race online: same tiles for everyone, best score in 2 minutes wins.",
+"image": "Merge2048.png",
+"multiplayer": true,
+"players": "1-8"
+},
+{
+"file": "ModelMogul.html",
+"name": "Model Mogul",
+"description": "3D first-person AI company tycoon. Buy CPUs, GPUs, RAM, motherboards, PSUs, storage, coolers and cases in tiers from PartBay, carry the boxes to your workbench and build each PC by hand with a screwdriver, thermal paste, anti-static strap, cable ties, zip cutters and compressed air. Wrong tools and skipped steps cause real trouble: bent pins, shorts, no boot, overheating and fried parts. Then open the laptop: train models in the Trainer (dataset, model size and training time, limited by your machines' VRAM and compute), watch simulated users chat with your bot (smart answers from good models, hilarious nonsense from bad ones), set Free, Pro and Enterprise prices, and drag and drop your own website where layout and variety beat clutter. Pay electricity, rent, wages and part wear, keep PCs dusted and cool, fight five rival AI labs, survive GPU shortages, outages, surges, data leaks, lawsuits and viral moments, earn research and trophies, take freelance gigs for your models in the Gigs app, decorate with an aquarium, plants, a neon sign and an arcade cabinet (each with a perk), adopt the office cat, hire staff, run marketing, take loans, and grow from a detailed bedroom to a garage, office, server room and a full data center with server racks, on a street with neighbours, cars and trees. Tutorial for your first build, 3 save slots plus autosave, settings and a graphics quality option for normal laptops.",
+"image": "ModelMogul.png"
+},
+{
+"file": "NeonGetaway3D.html",
+"name": "Neon Getaway 3D",
+"description": "3D neon city getaway driver: grab hot cargo, drift and boost through a rainy cyberpunk city, and outrun police drones as the heat climbs. Smash roadblocks, use EMP, ghost and decoy power-ups, then spend your cash on car upgrades and new rides.",
+"image": "NeonGetaway3D.png"
+},
+{
+"file": "NeonSnake.html",
+"name": "Neon Snake",
+"description": "Classic grid snake with a neon glow, speed ramp and power-ups: slow-mo, double score, ghost mode and shrink. Arrow keys/WASD or swipe. Race online: same food spots for everyone, highest score wins.",
+"image": "NeonSnake.png",
+"multiplayer": true,
+"players": "1-8"
+},
+{
+"file": "NeonTanks.html",
+"name": "Neon Tanks",
+"description": "Online multiplayer tank arena for up to 8 players, or play vs bots. Bouncing shots, power-ups, free-for-all and team battles. Share the room code to play with a friend.",
+"image": "NeonTanks.png",
+"multiplayer": true,
+"players": "1-8"
+},
+{
+"file": "NeuralScratch.html",
+"name": "NeuralScratch",
+"description": "Build, train and watch neural networks think. Snap Scratch-style blocks together (loops, if/else, math, variables, training controls), train on images, text, audio or tables, and explore a live 3D visualiser with glowing neurons, signal traces and backprop flow.",
+"image": "NeuralScratch.png"
+},
+{
+"file": "NeuralTraffic.html",
+"name": "Neural Traffic",
+"description": "A 3D city where every car is driven by a neural network that sees through range-finder rays and reads traffic lights. Crank up the chaos and watch them crash, drive your own car, give the network orders, or drop cars in a sandbox.",
+"image": "NeuralTraffic.png"
+},
+{
+"file": "OrbitSwarm.html",
+"name": "Orbit Swarm",
+"description": "Top-down space survivor: fly through an endless alien swarm while your weapons fire on their own. Collect XP crystals, level up and build a loadout from 12 weapons (blasters, orbit blades, homing missiles, chain lightning, Ricochet Discs, Cryo Cannon and more), 12 modules and 12 weapon evolutions. Three sectors to unlock (Nebula, Asteroid Belt with breakable rocks, Red Giant with solar flares), a dash move, phantom and carrier enemies, three bosses, detailed ship models, 7 unlockable ships, permanent Hangar upgrades, and Low/Medium/High graphics settings. New: Race online, where everyone flies the same swarm and the best score (kills, time and bosses) wins.",
+"image": "OrbitSwarm.png",
+"multiplayer": true,
+"players": "1-8"
+},
+{
+"file": "ParksideTycoon.html",
+"name": "Parkside Tycoon",
+"description": "3D theme park builder and business sim. Shape the land and water, lay paths and queue lines, and fill themed areas with scenery, including Wild West and Candy Land themes, in a detailed 3D world with textured hills, swaying grass and flowers, clouds and animated walking guests. Place 25+ rides, from carousels, teacups, a helter skelter, hot-air balloons and a 4D cinema to a Star Flyer, Top Spin and water rides, and design your own roller coasters (including Wild Mouse and Hyper coasters) and flumes piece by piece with hills, loops, corkscrews, banked turns and chain lifts; every track has to pass a test run before it opens, then you can ride it in ride-cam. Add food, drink and souvenir stalls, toilets and info kiosks. Hundreds of guests each have their own money, hunger, thirst, energy and taste for thrills, show what they think in thought bubbles and can be followed in the guest inspector. Set ride and entry prices, hire handymen, mechanics, security and entertainers, deal with breakdowns, weather, day and night and seasons, run marketing campaigns and night-time fireworks shows, handle special events like festivals, celebrity visits, coach parties and the park critic, unlock 21 achievements, take loans, research new rides and watch your finances graph and park rating. Six scenarios with goals and a sandbox on five maps: Green Meadows, Pinewood Lake, Red Mesa, Gull Coast and Rolling Hills. Camera controls, speed control up to 4x, graphics and guest-limit settings for normal laptops, saves in the browser and a step-by-step tutorial.",
+"image": "ParksideTycoon.png"
+},
+{
+"file": "RestaurantEmpire.html",
+"name": "Restaurant Empire",
+"description": "Build a cozy 3D restaurant from a corner stand to a food empire. Place tables, booths and kitchen stations, set your menu and prices, hire and train staff, research 81 recipes including BBQ and noodle menus, run ads, read reviews, handle surprise events, earn awards, expand into bigger buildings and five cities that each have their own streets, then sell the empire for Legacy Stars.",
+"image": "RestaurantEmpire.png"
+},
+{
+"file": "SandPhysicsSandbox.html",
+"name": "Sand Physics Sandbox",
+"description": "A falling-sand physics sandbox with 60 materials, from sand, water, lava and acid to honey, concrete, bio goo, fireworks, growing trees, rain clouds and lightning. Everything heats, melts, burns, freezes, grows and reacts. Paint with 13 tools, play 22 challenges, explore 15 painted scenes like a volcano at dusk, a fireworks night, a winter village and a crystal cave, unlock discoveries and save your worlds.",
+"image": "SandPhysicsSandbox.png"
+},
+{
+"file": "Sideways.html",
+"name": "Sideways",
+"description": "3D drifting game: throw your car sideways on a night mountain pass, a sunset city circuit, a container port, a snowy ring, a desert lot, a cherry-blossom temple road and an airfield. Chain drifts for angle, speed and combo points in front of cheering crowds, finish 18 challenges for cash, then spend it on engine, turbo, tires, suspension, diff, weight and nitro upgrades, plus paint, liveries, rims, brake calipers, wings, kits and underglow. 15 vehicles including a hypercar, a pickup, a box truck, a city bus and a semi whose trailer can jackknife.",
+"image": "Sideways.png"
+},
+{
+"file": "StickmanBrawl.html",
+"name": "Stickman Brawl",
+"description": "Fast stickman fighting game with smart bots. Combos, blocking and parries, specials and an ultimate, ragdoll knockdowns, weapons and power-ups across six arenas. Play 1v1, free for all, teams, survival waves, 2 player, training, or just watch the bots fight. Play Online: fight up to 5 friends with a room code in free for all, teams, or co-op against bots.",
+"image": "StickmanBrawl.png",
+"multiplayer": true,
+"players": "1-6"
+},
+{
+"file": "StoreTycoon.html",
+"name": "Store Tycoon",
+"description": "Start with a tiny corner shop in a busy little town and grow it into a giant retail empire. Stock shelves, set prices, hire cashiers, stockers and greeters, run a deli counter, book racks, claw machines and kiddie rides, expand from a corner store to a mega mall, open stores across cities, run warehouses and marketing, research upgrades and sell the chain for legacy perks.",
+"image": "StoreTycoon.png"
+},
+{
+"file": "TowerDefense3D.html",
+"name": "Tower Defense 3D",
+"description": "3D tower defense with four tower types, upgrades, 20 waves of enemies and a boss every fifth wave. Rotate the camera with Q/E. Three.js.",
+"image": "TowerDefense3D.png"
+},
+{
+"file": "VoxelSiege3D.html",
+"name": "Voxel Siege 3D",
+"description": "Build a voxel castle from wood, stone, iron, glass and water barrels, hide your gold king among decoys, then trade catapult shots across the river until one king falls. Aim against the wind with boulders, fire pots, black powder, scatter shot, iron bolts and the new quake shell while walls crack, burn and collapse in real time. Fight a 5-battle campaign up to Queen Cinder in the volcano, pick from five lands including Autumn, play a friend on one device, or watch two bots fight. Graphics settings (Auto, Low, Medium, High) keep it smooth on any PC.",
+"image": "VoxelSiege3D.png"
+},
+{
+"file": "brawl_simulator_3d.html",
+"name": "Brawl Stars",
+"description": "Brawl Star Simulator",
+"image": "brawlsimulatorpng.png"
+},
+{
+"file": "breachline.html",
+"name": "Breachline"
+},
+{
+"file": "bridge_break.html",
+"name": "Bridge Break"
+},
+{
+"file": "embed.html",
+"name": "Embed"
+},
+{
+"file": "geometry-dash.html",
+"name": "geometry dash",
+"description": "geometry  dash to tired to make des"
+},
+{
+"file": "legs-v8.html",
+"name": "legs game",
+"description": "this is a obby game where you have to manually control your legs",
+"image": "legs-v8.png"
+},
+{
+"file": "snake.html",
+"name": "Snake",
+"description": "Classic snake — eat apples, dodge yourself. Arrow keys or WASD.",
+"image": "snake.ong.webp"
+}
+]

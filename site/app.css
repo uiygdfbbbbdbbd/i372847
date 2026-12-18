@@ -290,3 +290,4 @@ body.theme-light .dc-m .tx .mn{color:#4752c4}
   .acct-btn .av + span{display:none}
   .acct-btn{padding:4px !important}
 }
+.i3-modal.xwide .x,.i3-modal.wide .x{z-index:3;background:rgba(0,0,0,.55);border-radius:50%;width:34px;height:34px;padding:0;color:#fff;right:-14px;top:-14px}

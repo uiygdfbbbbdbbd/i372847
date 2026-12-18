@@ -350,29 +350,36 @@
   }
   function initials(n) { var w = String(n).replace(/[^A-Za-z0-9 ]/g, " ").trim().split(/\s+/); return ((w[0] || "?")[0] + ((w[1] || "")[0] || "")).toUpperCase(); }
   var SKIP = ["index.html", "games.html", "start.html", "browser2.html", "404.html"];
+  function fromInfo(file, i) {
+    var b = file.replace(/\.html?$/i, "");
+    return { file: file, name: i.name || b.replace(/[-_]+/g, " ").replace(/\b\w/g, function (c) { return c.toUpperCase(); }), description: i.description || "", image: i.image || "",
+      multiplayer: !!i.multiplayer, players: i.players || "", tags: [].concat(i.tags || (i.category ? [i.category] : [])), official: true };
+  }
   function loadGames() {
     if (gamesP) return gamesP;
-    gamesP = Promise.all([
-      fetch(BASE + "games.json").then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; }),
-      fetch("https://api.github.com/repos/uiygdfbbbbdbbd/i372847/contents?ref=main").then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; }),
-    ]).then(function (res) {
-      var man = Array.isArray(res[0]) ? res[0] : [], files = Array.isArray(res[1]) ? res[1] : [];
-      var htmls = files.filter(function (f) { return f.type === "file" && /\.html?$/i.test(f.name) && SKIP.indexOf(f.name.toLowerCase()) < 0; }).map(function (f) { return f.name; });
-      var infos = {};
-      files.forEach(function (f) { if (/\.info$/i.test(f.name)) infos[f.name.replace(/\.info$/i, "")] = true; });
-      return Promise.all(htmls.map(function (h) {
-        var b = h.replace(/\.html?$/i, "");
-        if (!infos[b]) return Promise.resolve({ file: h, name: b.replace(/[-_]+/g, " ").replace(/\b\w/g, function (c) { return c.toUpperCase(); }), official: true });
-        return fetch(BASE + b + ".info").then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }).then(function (i) {
-          return { file: h, name: i.name || b, description: i.description || "", image: i.image || "", multiplayer: !!i.multiplayer, players: i.players || "",
-            tags: [].concat(i.tags || (i.category ? [i.category] : [])), official: true };
-        });
-      })).then(function (off) {
+    function j(u) { return fetch(u).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); }
+    gamesP = Promise.all([j(BASE + "games.json"), j(BASE + "site/root.json?v=" + Math.floor(Date.now() / 6e5))]).then(function (res) {
+      var man = Array.isArray(res[0]) ? res[0] : [], root = Array.isArray(res[1]) ? res[1] : [];
+      var off = root.map(function (g) { return fromInfo(g.file, g); });
+      var known = {}; off.forEach(function (g) { known[g.file.toLowerCase()] = 1; });
+      // Games added to the repo after root.json was built: ask GitHub (best effort, it is rate limited).
+      var extra = j("https://api.github.com/repos/uiygdfbbbbdbbd/i372847/contents?ref=main").then(function (files) {
+        if (!Array.isArray(files)) return [];
+        var infos = {};
+        files.forEach(function (f) { if (/\.info$/i.test(f.name)) infos[f.name.replace(/\.info$/i, "")] = true; });
+        var add = files.filter(function (f) { return f.type === "file" && /\.html?$/i.test(f.name) && SKIP.indexOf(f.name.toLowerCase()) < 0 && !known[f.name.toLowerCase()]; });
+        return Promise.all(add.map(function (f) {
+          var b = f.name.replace(/\.html?$/i, "");
+          return (infos[b] ? j(BASE + b + ".info") : Promise.resolve(null)).then(function (i) { return fromInfo(f.name, i || {}); });
+        }));
+      });
+      var wait = root.length ? Promise.race([extra, new Promise(function (r) { setTimeout(function () { r([]); }, 2500); })]) : extra;
+      return wait.then(function (more) {
         var un = man.map(function (o) {
           var nm = String(o.name || "").replace(/^[^A-Za-z0-9]+(?=[A-Za-z0-9])/, "").trim();
           return { file: o.file, name: nm || o.file, description: o.description || "", image: o.image || "", official: false };
         });
-        var all = off.concat(un);
+        var all = more.concat(off).concat(un);
         all.forEach(function (g) { g.id = gameId(g.file); });
         return all;
       });
