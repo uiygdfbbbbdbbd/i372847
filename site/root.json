@@ -323,8 +323,10 @@
 {
 "file": "legs-v8.html",
 "name": "legs game",
-"description": "this is a obby game where you have to manually control your legs",
-"image": "legs-v8.png"
+"description": "this is a obby game where you have to manually control your legs. Press Play online co-op to share one body with a friend: you move the left leg and they move the right leg.",
+"image": "legs-v8.png",
+"multiplayer": true,
+"players": "1-2"
 },
 {
 "file": "snake.html",
