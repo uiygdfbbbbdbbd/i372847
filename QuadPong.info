@@ -1,0 +1,7 @@
+{
+  "name": "Quad Pong",
+  "description": "Four-player pong in a square arena. Guard your wall with your paddle, and every ball that slips past costs a life. More balls join the longer it goes. Last player standing wins. Play against 3 bots or online with up to 4 friends.",
+  "image": "QuadPong.png",
+  "multiplayer": true,
+  "players": "1-4"
+}

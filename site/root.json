@@ -308,6 +308,14 @@
 "players": "1-8"
 },
 {
+"file": "QuadPong.html",
+"name": "Quad Pong",
+"description": "Four-player pong in a square arena. Guard your wall with your paddle, and every ball that slips past costs a life. More balls join the longer it goes. Last player standing wins. Play against 3 bots or online with up to 4 friends.",
+"image": "QuadPong.png",
+"multiplayer": true,
+"players": "1-4"
+},
+{
 "file": "ReflexRumble.html",
 "name": "Reflex Rumble",
 "description": "Wait for green, then tap faster than everyone else. Tap on red and you lose the round, and watch out for blue fake-outs. First to 5 wins. Play bots, practice your reaction time, or race up to 8 friends online.",
