@@ -46,6 +46,14 @@
 "players": "1-8"
 },
 {
+"file": "BlastMaze.html",
+"name": "Blast Maze",
+"description": "Drop bombs in a maze, blow up crates and grab power-ups for more bombs, bigger blasts and more speed. Trap the others before they trap you. Last one standing wins the round. Play bots or up to 8 friends online.",
+"image": "BlastMaze.png",
+"multiplayer": true,
+"players": "1-8"
+},
+{
 "file": "BrainBuzz.html",
 "name": "Brain Buzz",
 "description": "A quick trivia party game with 130 questions about space, science, animals, places, games, tech and math. Answer right for 500 points plus a speed bonus. Press Play online with friends and everyone gets the same 10 questions at the same time.",

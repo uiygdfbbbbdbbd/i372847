@@ -1,0 +1,7 @@
+{
+  "name": "Blast Maze",
+  "description": "Drop bombs in a maze, blow up crates and grab power-ups for more bombs, bigger blasts and more speed. Trap the others before they trap you. Last one standing wins the round. Play bots or up to 8 friends online.",
+  "image": "BlastMaze.png",
+  "multiplayer": true,
+  "players": "1-8"
+}
