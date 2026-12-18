@@ -1,0 +1,7 @@
+{
+  "name": "Snowball Brawl",
+  "description": "Top-down snowball fight. Hide behind snow forts, stand still to pack more snowballs, and knock everyone out of the round. First to 3 round wins. Play against bots or online with up to 8 friends.",
+  "image": "SnowballBrawl.png",
+  "multiplayer": true,
+  "players": "1-8"
+}
