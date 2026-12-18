@@ -170,6 +170,14 @@
 "players": "1-8"
 },
 {
+"file": "LetterBomb.html",
+"name": "Letter Bomb",
+"description": "The bomb shows a few letters. Type a real word that has them before it blows up, then it passes to the next player. No repeats, and use every letter in the bar to earn a heart. Play bots or up to 8 friends online.",
+"image": "LetterBomb.png",
+"multiplayer": true,
+"players": "1-8"
+},
+{
 "file": "MallEmpire.html",
 "name": "Mall Empire",
 "description": "Build a tiny mall into a shopping empire in a living 3D city. Lease stores to 47 kinds of shops and attractions, from candy shops and gyms to escape rooms and a rooftop coaster, stack up to 8 floors plus a basement and a rooftop, decorate the halls with fountains, carousels and koi ponds, hire staff, run campaigns, research upgrades, chase a 5-star rating and expand to new cities. Autosave and graphics settings. Online: an 8 minute money race where everyone starts fresh; your own save comes back after.",

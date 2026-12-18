@@ -1,0 +1,7 @@
+{
+  "name": "Letter Bomb",
+  "description": "The bomb shows a few letters. Type a real word that has them before it blows up, then it passes to the next player. No repeats, and use every letter in the bar to earn a heart. Play bots or up to 8 friends online.",
+  "image": "LetterBomb.png",
+  "multiplayer": true,
+  "players": "1-8"
+}
