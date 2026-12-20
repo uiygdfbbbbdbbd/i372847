@@ -36,7 +36,7 @@ h1{margin:0;font-size:40px}h1 b{color:#ffd34d}
 <div id="count"></div>
 <div id="ui"><div class="panel">
   <h1>GEM <b>SWAP</b></h1>
-  <p>Swap two gems next to each other to line up 3 or more of the same kind. Chains and combos score big. How many points can you get in 90 seconds?</p>
+  <p>Swap two gems next to each other to line up 3 or more of the same kind. Chains and combos score big. Match 4 for a striped gem that clears a line, an L or T shape for a bomb, and 5 in a row for a rainbow gem that clears a whole colour. How many points can you get in 90 seconds?</p>
   <button class="big" id="dailyBtn">🏆 Daily challenge</button>
   <div id="dailyTop" style="font-size:13px;color:#d5e2ff;margin-top:6px;text-align:left"></div>
   <button class="big alt" id="soloBtn">Play 90 seconds</button>
@@ -44,6 +44,114 @@ h1{margin:0;font-size:40px}h1 b{color:#ffd34d}
   <button class="big alt" id="onlineBtn">Race friends online</button>
   <div class="row" id="gfxRow"><button data-v="hi" class="on">Fancy</button><button data-v="lo">Fast</button></div>
 </div></div>
+<script id="i3fx">
+/* i3fx: small shared kit for the i372847 games. Sounds made on the fly (no files), a mute button,
+   a win/loss record kept in this browser, confetti and a little screen shake.
+   Games carry their own copy inside a script tag with id "i3fx" (see tools/inline_fx.py). */
+(function (root) {
+  "use strict";
+  if (root.I3FX) return;
+  var ac = null, master = null, muted = false;
+  try { muted = localStorage.getItem("i3fx_mute") === "1"; } catch (e) {}
+  function ctx() {
+    if (ac) { if (ac.state === "suspended") try { ac.resume(); } catch (e) {} return ac; }
+    var A = root.AudioContext || root.webkitAudioContext; if (!A) return null;
+    try { ac = new A(); master = ac.createGain(); master.gain.value = 0.5; master.connect(ac.destination); } catch (e) { ac = null; }
+    return ac;
+  }
+  // unlock audio on the first tap or key, as browsers ask
+  ["pointerdown", "keydown", "touchstart"].forEach(function (ev) { root.addEventListener(ev, function () { ctx(); }, { once: true, passive: true }); });
+  function tone(f, dur, type, vol, slide, delay) {
+    var c = ctx(); if (!c || muted) return;
+    var t = c.currentTime + (delay || 0), o = c.createOscillator(), g = c.createGain();
+    o.type = type || "sine"; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, f * slide), t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.3, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
+  }
+  function noise(dur, vol, hp, delay) {
+    var c = ctx(); if (!c || muted) return;
+    var t = c.currentTime + (delay || 0), n = Math.floor(c.sampleRate * dur), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+    for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    var s = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter(); f.type = "highpass"; f.frequency.value = hp || 800;
+    s.buffer = b; g.gain.value = vol || 0.25; s.connect(f); f.connect(g); g.connect(master); s.start(t);
+  }
+  var SOUNDS = {
+    click: function () { tone(660, 0.05, "square", 0.08); },
+    tap: function () { tone(520, 0.06, "triangle", 0.18); },
+    place: function () { tone(330, 0.09, "triangle", 0.25, 0.7); noise(0.04, 0.08, 2000); },
+    flip: function () { tone(500, 0.07, "triangle", 0.18, 1.6); },
+    card: function () { noise(0.07, 0.18, 3000); },
+    capture: function () { tone(220, 0.12, "sawtooth", 0.15, 0.5); tone(440, 0.15, "triangle", 0.18, 1.5, 0.05); },
+    pop: function () { tone(880, 0.08, "sine", 0.22, 1.8); },
+    combo: function (n) { var b = 520 + Math.min(8, n || 1) * 60; tone(b, 0.1, "triangle", 0.2); tone(b * 1.5, 0.12, "triangle", 0.16, 1, 0.06); },
+    drop: function () { tone(180, 0.12, "sine", 0.3, 0.6); },
+    perfect: function () { tone(784, 0.1, "triangle", 0.2); tone(1175, 0.16, "triangle", 0.18, 1, 0.07); },
+    roll: function () { for (var i = 0; i < 5; i++) noise(0.03, 0.12, 2500, i * 0.05); },
+    shoot: function () { noise(0.06, 0.2, 400); tone(140, 0.08, "sine", 0.25, 0.5); },
+    hit: function (v) { tone(900 + (v || 0) * 400, 0.03, "square", Math.min(0.2, 0.05 + (v || 0) * 0.15)); },
+    pocket: function () { tone(160, 0.2, "sine", 0.3, 0.5); noise(0.08, 0.1, 300, 0.02); },
+    move: function () { tone(440, 0.05, "triangle", 0.12); },
+    boom: function () { noise(0.4, 0.35, 120); tone(90, 0.35, "sine", 0.35, 0.4); },
+    error: function () { tone(200, 0.12, "square", 0.12); tone(150, 0.16, "square", 0.12, 1, 0.1); },
+    tick: function () { tone(1200, 0.02, "square", 0.06); },
+    win: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.22, "triangle", 0.22, 1, i * 0.11); }); },
+    lose: function () { [392, 330, 262].forEach(function (f, i) { tone(f, 0.26, "sawtooth", 0.12, 0.97, i * 0.14); }); },
+    start: function () { tone(440, 0.1, "triangle", 0.2); tone(880, 0.16, "triangle", 0.2, 1, 0.1); }
+  };
+  function sound(name, arg) { if (muted) return; var f = SOUNDS[name]; if (f) try { f(arg); } catch (e) {} }
+  function setMuted(m) { muted = !!m; try { localStorage.setItem("i3fx_mute", muted ? "1" : "0"); } catch (e) {} if (btn) btn.textContent = muted ? "🔇" : "🔊"; }
+  var btn = null;
+  function muteButton(opts) {
+    opts = opts || {};
+    if (btn) return btn;
+    btn = document.createElement("button");
+    btn.textContent = muted ? "🔇" : "🔊"; btn.title = "Sound on or off (M)";
+    btn.style.cssText = "position:fixed;z-index:30;" + (opts.pos || "left:10px;bottom:10px") + ";width:38px;height:38px;border-radius:50%;border:0;background:#0007;color:#fff;font-size:18px;cursor:pointer;line-height:38px;padding:0";
+    btn.onclick = function (e) { e.stopPropagation(); setMuted(!muted); if (!muted) sound("tap"); };
+    btn.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+    (document.body || document.documentElement).appendChild(btn);
+    root.addEventListener("keydown", function (e) { var t = e.target; if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return; if (e.key === "m" || e.key === "M") setMuted(!muted); });
+    return btn;
+  }
+  // ---- win / loss record ----
+  function rec(game) { try { return JSON.parse(localStorage.getItem("i3fx_rec_" + game) || "null") || { w: 0, l: 0, d: 0, s: 0, b: 0 }; } catch (e) { return { w: 0, l: 0, d: 0, s: 0, b: 0 }; } }
+  function result(game, out) {
+    var r = rec(game);
+    if (out === "win") { r.w++; r.s = Math.max(0, r.s) + 1; r.b = Math.max(r.b, r.s); } else if (out === "loss") { r.l++; r.s = 0; } else r.d++;
+    try { localStorage.setItem("i3fx_rec_" + game, JSON.stringify(r)); } catch (e) {}
+    sound(out === "win" ? "win" : out === "loss" ? "lose" : "pop");
+    if (out === "win") confetti();
+    return r;
+  }
+  function recordText(game) { var r = rec(game); if (!r.w && !r.l && !r.d) return ""; return "Your record: " + r.w + " won · " + r.l + " lost" + (r.d ? " · " + r.d + " tied" : "") + (r.s > 1 ? " · on a " + r.s + " win streak 🔥" : "") + (r.b > 1 ? " · best streak " + r.b : ""); }
+  // ---- best scores kept in this browser ----
+  function best(game, score, lowWins) {
+    var k = "i3fx_best_" + game, old = null; try { old = localStorage.getItem(k); } catch (e) {}
+    old = old == null ? null : +old;
+    if (score == null) return old;
+    var better = old == null || (lowWins ? score < old : score > old);
+    if (better) try { localStorage.setItem(k, String(score)); } catch (e) {}
+    return { best: better ? score : old, isNew: better && old != null };
+  }
+  // ---- confetti and shake ----
+  function confetti(n) {
+    if (document.body && document.body.classList.contains("lo")) return;
+    var c = document.createElement("canvas"); c.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:40";
+    document.body.appendChild(c); var x = c.getContext("2d"), w = c.width = innerWidth, h = c.height = innerHeight, ps = [], cols = ["#ff5d6c", "#ffd34d", "#4cd964", "#4fa8ff", "#d7a6ff", "#ff9f43"], t0 = performance.now(), last = t0;
+    for (var i = 0; i < (n || 140); i++) ps.push({ x: w / 2 + (Math.random() - .5) * 80, y: h / 3, vx: (Math.random() - .5) * 900, vy: -Math.random() * 700 - 150, a: Math.random() * 6, va: (Math.random() - .5) * 12, c: cols[i % cols.length], s: 5 + Math.random() * 6 });
+    (function tick(t) { var dt = Math.min(0.05, (t - last) / 1000); last = t; x.clearRect(0, 0, w, h);
+      ps.forEach(function (p) { p.vy += 900 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.va * dt; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); });
+      if (t - t0 < 2800) requestAnimationFrame(tick); else c.remove(); })(t0);
+  }
+  function shake(el, px) {
+    el = el || document.body; if (!el || !el.animate || (document.body && document.body.classList.contains("lo"))) return;
+    var p = px || 6; el.animate([{ transform: "translate(0,0)" }, { transform: "translate(" + p + "px," + (-p / 2) + "px)" }, { transform: "translate(" + (-p) + "px," + (p / 2) + "px)" }, { transform: "translate(" + (p / 2) + "px,0)" }, { transform: "translate(0,0)" }], { duration: 260 });
+  }
+  function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms || 20); } catch (e) {} }
+  root.I3FX = { sound: sound, muteButton: muteButton, setMuted: setMuted, muted: function () { return muted; }, result: result, record: rec, recordText: recordText, best: best, confetti: confetti, shake: shake, buzz: buzz };
+})(window);
+
+</script>
 <script id="i3mp">
 /* i3mp.js — tiny multiplayer client for i372847 games.
    Talks to the i3hub Cloudflare Worker. Games inline a copy of this file so they
@@ -561,52 +669,100 @@ function newBoard(seed) {
   for (var y = 0; y < N; y++) { g.push([]); for (var x = 0; x < N; x++) { var t; do { t = Math.floor(rnd() * K); } while ((x >= 2 && g[y][x - 1].t === t && g[y][x - 2].t === t) || (y >= 2 && g[y - 1][x].t === t && g[y - 2][x].t === t)); g[y].push({ t: t, oy: 0 }); } }
   if (!findMove()) newBoard(seed + 1);
 }
+function same(c, d) { return c && d && c.t < K && c.t === d.t; }
 function matches() {
-  var hit = []; for (var y = 0; y < N; y++) { hit.push([]); for (var x = 0; x < N; x++) hit[y].push(false); }
+  var hit = [], runs = []; for (var y = 0; y < N; y++) { hit.push([]); for (var x = 0; x < N; x++) hit[y].push(false); }
   var groups = 0, big = 0;
-  for (y = 0; y < N; y++) for (x = 0; x < N;) { var e = x; while (e + 1 < N && g[y][e + 1] && g[y][x] && g[y][e + 1].t === g[y][x].t) e++; if (g[y][x] && e - x >= 2) { groups++; if (e - x >= 3) big++; for (var k = x; k <= e; k++) hit[y][k] = true; } x = e + 1; }
-  for (x = 0; x < N; x++) for (y = 0; y < N;) { var f = y; while (f + 1 < N && g[f + 1][x] && g[y][x] && g[f + 1][x].t === g[y][x].t) f++; if (g[y][x] && f - y >= 2) { groups++; if (f - y >= 3) big++; for (var j = y; j <= f; j++) hit[j][x] = true; } y = f + 1; }
-  return { hit: hit, groups: groups, big: big };
+  for (y = 0; y < N; y++) for (x = 0; x < N;) { var e = x; while (e + 1 < N && same(g[y][e + 1], g[y][x])) e++; if (g[y][x] && g[y][x].t < K && e - x >= 2) { groups++; if (e - x >= 3) big++; var cs = []; for (var k = x; k <= e; k++) { hit[y][k] = true; cs.push({ x: k, y: y }); } runs.push({ d: "h", cells: cs }); } x = e + 1; }
+  for (x = 0; x < N; x++) for (y = 0; y < N;) { var f = y; while (f + 1 < N && same(g[f + 1][x], g[y][x])) f++; if (g[y][x] && g[y][x].t < K && f - y >= 2) { groups++; if (f - y >= 3) big++; var cv2 = []; for (var j = y; j <= f; j++) { hit[j][x] = true; cv2.push({ x: x, y: j }); } runs.push({ d: "v", cells: cv2 }); } y = f + 1; }
+  return { hit: hit, groups: groups, big: big, runs: runs };
 }
 function swap(a, b) { var t = g[a.y][a.x]; g[a.y][a.x] = g[b.y][b.x]; g[b.y][b.x] = t; }
 function findMove() {
   for (var y = 0; y < N; y++) for (var x = 0; x < N; x++) {
     var dirs = [[1, 0], [0, 1]];
-    for (var d = 0; d < 2; d++) { var nx = x + dirs[d][0], ny = y + dirs[d][1]; if (nx >= N || ny >= N) continue; var a = { x: x, y: y }, b = { x: nx, y: ny }; swap(a, b); var m = matches().groups; swap(a, b); if (m) return [a, b]; }
+    for (var d = 0; d < 2; d++) { var nx = x + dirs[d][0], ny = y + dirs[d][1]; if (nx >= N || ny >= N) continue; var a = { x: x, y: y }, b = { x: nx, y: ny };
+      if ((g[y][x] && g[y][x].sp === 4) || (g[ny][nx] && g[ny][nx].sp === 4)) return [a, b];
+      swap(a, b); var m = matches().groups; swap(a, b); if (m) return [a, b]; }
   }
   return null;
 }
 function adj(a, b) { return Math.abs(a.x - b.x) + Math.abs(a.y - b.y) === 1; }
+function snd(n, v) { try { I3FX.sound(n, v); } catch (e) {} }
 function tryMove(a, b) {
   if (busy || !playing || !adj(a, b)) return;
-  busy = true; hint = null; lastMove = Date.now();
+  busy = true; hint = null; lastMove = Date.now(); snd("flip");
   swapAnim(a, b, function () {
     swap(a, b);
-    if (!matches().groups) { swapAnim(a, b, function () { swap(a, b); busy = false; draw(); }, true); return; }
-    combo = 0; resolve();
+    var A = g[a.y][a.x], B = g[b.y][b.x];
+    if (A.sp === 4 || B.sp === 4) { // rainbow gem: clears every gem of the colour it was swapped with
+      combo = 1; var hit = blank(), col = A.sp === 4 ? B.t : A.t, both = A.sp === 4 && B.sp === 4;
+      for (var y = 0; y < N; y++) for (var x = 0; x < N; x++) if (both || g[y][x].t === col) hit[y][x] = true;
+      hit[a.y][a.x] = true; hit[b.y][b.x] = true; snd("boom"); flashT = performance.now();
+      clearAndFall(hit, [], 0, 300); return;
+    }
+    if (!matches().groups) { snd("error"); swapAnim(a, b, function () { swap(a, b); busy = false; draw(); }, true); return; }
+    combo = 0; resolve([a, b]);
   });
 }
+function blank() { var h = []; for (var y = 0; y < N; y++) { h.push([]); for (var x = 0; x < N; x++) h[y].push(false); } return h; }
 function swapAnim(a, b, done, back) {
   var t0 = performance.now(), dur = lo() ? 60 : 140;
   anim = [{ a: a, b: b, t0: t0, dur: dur, back: !!back }];
   (function step(t) { var p = Math.min(1, (t - t0) / dur); anim[0].p = p; draw(); if (p < 1) requestAnimationFrame(step); else { anim = []; done(); } })(t0);
 }
-function resolve() {
+// Matching 4 makes a striped gem (clears its row or column), an L or T shape makes a bomb (3x3),
+// and 5 in a row makes a rainbow gem.
+function resolve(moved) {
   var m = matches();
   if (!m.groups) { busy = false; if (!findMove()) shuffle(); draw(); return; }
   combo++;
+  var make = [], inH = {}, inV = {};
+  m.runs.forEach(function (r) { r.cells.forEach(function (c) { (r.d === "h" ? inH : inV)[c.x + "," + c.y] = r; }); });
+  function anchor(r) { if (moved) for (var i = 0; i < moved.length; i++) for (var j = 0; j < r.cells.length; j++) if (r.cells[j].x === moved[i].x && r.cells[j].y === moved[i].y) return r.cells[j]; return r.cells[Math.floor(r.cells.length / 2)]; }
+  var used = {};
+  m.runs.forEach(function (r) {
+    var len = r.cells.length, cross = null;
+    r.cells.forEach(function (c) { var k = c.x + "," + c.y; if (inH[k] && inV[k]) cross = c; });
+    var at, sp = 0;
+    if (len >= 5) { at = anchor(r); sp = 4; }
+    else if (cross && r.d === "h") { at = cross; sp = 3; }
+    else if (len === 4) { at = anchor(r); sp = r.d === "h" ? 1 : 2; }
+    if (sp && !used[at.x + "," + at.y]) { used[at.x + "," + at.y] = 1; make.push({ x: at.x, y: at.y, t: sp === 4 ? K : g[at.y][at.x].t, sp: sp }); }
+  });
+  clearAndFall(m.hit, make, m.big * 50, 0);
+}
+var flashT = 0, blasts = [];
+function clearAndFall(hit, make, bonus, extra) {
+  // set off any special gems caught in the clear, and keep going while new ones get caught
+  var q = [], seen = {}, specials = 0, y, x;
+  for (y = 0; y < N; y++) for (x = 0; x < N; x++) if (hit[y][x] && g[y][x] && g[y][x].sp) q.push({ x: x, y: y });
+  var keep = {}; make.forEach(function (c) { keep[c.x + "," + c.y] = 1; });
+  while (q.length) {
+    var c = q.shift(), k = c.x + "," + c.y; if (seen[k]) continue; seen[k] = 1;
+    var cell = g[c.y][c.x]; if (!cell || !cell.sp) continue; specials++;
+    var add = [];
+    if (cell.sp === 1) for (x = 0; x < N; x++) add.push({ x: x, y: c.y });
+    else if (cell.sp === 2) for (y = 0; y < N; y++) add.push({ x: c.x, y: y });
+    else if (cell.sp === 3) for (y = c.y - 1; y <= c.y + 1; y++) for (x = c.x - 1; x <= c.x + 1; x++) { if (x >= 0 && y >= 0 && x < N && y < N) add.push({ x: x, y: y }); }
+    else if (cell.sp === 4) { var cnt = []; for (y = 0; y < N; y++) for (x = 0; x < N; x++) if (g[y][x] && g[y][x].t < K) cnt[g[y][x].t] = (cnt[g[y][x].t] || 0) + 1; var bt = 0; for (var i = 0; i < K; i++) if ((cnt[i] || 0) > (cnt[bt] || 0)) bt = i; for (y = 0; y < N; y++) for (x = 0; x < N; x++) if (g[y][x] && g[y][x].t === bt) add.push({ x: x, y: y }); }
+    blasts.push({ x: c.x, y: c.y, sp: cell.sp, t0: performance.now() });
+    add.forEach(function (a) { if (!hit[a.y][a.x]) { hit[a.y][a.x] = true; if (g[a.y][a.x] && g[a.y][a.x].sp) q.push(a); } });
+  }
   var n = 0, cx = 0, cy = 0;
-  for (var y = 0; y < N; y++) for (var x = 0; x < N; x++) if (m.hit[y][x]) { n++; cx += x; cy += y; g[y][x] = null; }
-  var pts = n * 10 * combo + m.big * 50;
+  for (y = 0; y < N; y++) for (x = 0; x < N; x++) if (hit[y][x]) { n++; cx += x; cy += y; if (!keep[x + "," + y]) g[y][x] = null; }
+  make.forEach(function (c) { g[c.y][c.x] = { t: c.t, sp: c.sp, oy: 0, born: performance.now() }; });
+  var pts = n * 10 * combo + bonus + specials * 120 + (extra || 0);
   if (playing) score += pts;
-  pops.push({ x: (cx / n + .5) * CS, y: (cy / n + .5) * CS, txt: "+" + pts + (combo > 1 ? " x" + combo : ""), t0: performance.now() });
-  // gravity + refill, with a fall offset for the animation
+  if (specials) { snd("boom"); try { I3FX.shake(cv, 5); } catch (e) {} } else snd("combo", combo);
+  if (make.length) snd("perfect");
+  if (n) pops.push({ x: (cx / n + .5) * CS, y: (cy / n + .5) * CS, txt: "+" + pts + (combo > 1 ? " x" + combo : ""), t0: performance.now() });
   for (x = 0; x < N; x++) {
     var w = N - 1;
-    for (y = N - 1; y >= 0; y--) if (g[y][x]) { var c = g[y][x]; if (w !== y) { c.oy = (w - y) * CS; g[w][x] = c; g[y][x] = null; } w--; }
+    for (y = N - 1; y >= 0; y--) if (g[y][x]) { var cc = g[y][x]; if (w !== y) { cc.oy = (w - y) * CS; g[w][x] = cc; g[y][x] = null; } w--; }
     var fill = 0; for (y = w; y >= 0; y--) { fill++; g[y][x] = { t: Math.floor(rnd() * K), oy: (w + 1) * CS + fill * 4 }; }
   }
-  fall(function () { setTimeout(resolve, lo() ? 20 : 60); });
+  fall(function () { setTimeout(function () { resolve(null); }, lo() ? 20 : 60); });
   ui();
 }
 function fall(done) {
@@ -618,9 +774,9 @@ function fall(done) {
   })(last);
 }
 function shuffle() {
-  var all = []; for (var y = 0; y < N; y++) for (var x = 0; x < N; x++) all.push(g[y][x].t);
+  var all = []; for (var y = 0; y < N; y++) for (var x = 0; x < N; x++) all.push(g[y][x]);
   var tries = 0;
-  do { for (var i = all.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), t = all[i]; all[i] = all[j]; all[j] = t; } var k = 0; for (y = 0; y < N; y++) for (x = 0; x < N; x++) g[y][x] = { t: all[k++], oy: 0 }; tries++; } while ((matches().groups || !findMove()) && tries < 200);
+  do { for (var i = all.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), t = all[i]; all[i] = all[j]; all[j] = t; } var k = 0; for (y = 0; y < N; y++) for (x = 0; x < N; x++) { g[y][x] = all[k++]; g[y][x].oy = 0; } tries++; } while ((matches().groups || !findMove()) && tries < 200);
   $("msg").textContent = "No moves left, so the gems were shuffled";
 }
 // ---------- drawing ----------
@@ -641,6 +797,31 @@ function gem(t, cx, cy, r) {
   ctx.closePath(); ctx.fill();
   if (!lo()) { ctx.fillStyle = "#ffffff55"; ctx.beginPath(); ctx.arc(cx - r * .3, cy - r * .3, r * .28, 0, 7); ctx.fill(); ctx.strokeStyle = "#0004"; ctx.lineWidth = 2; ctx.stroke(); }
 }
+function drawGem(c, px, py) {
+  var r = CS * .34, now = performance.now();
+  if (c.born && now - c.born < 300) r *= 0.6 + (now - c.born) / 750;
+  if (c.sp === 4) {
+    for (var i = 0; i < 6; i++) { ctx.fillStyle = COLS[i]; ctx.beginPath(); ctx.moveTo(px, py); ctx.arc(px, py, r * 1.05, i * Math.PI / 3 + now / 600, (i + 1) * Math.PI / 3 + now / 600); ctx.closePath(); ctx.fill(); }
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(px, py, r * .38, 0, 7); ctx.fill(); return;
+  }
+  gem(c.t, px, py, r);
+  if (c.sp === 1 || c.sp === 2) {
+    ctx.strokeStyle = "#ffffffd0"; ctx.lineWidth = Math.max(2, r * .14);
+    for (var k = -1; k <= 1; k++) { ctx.beginPath(); if (c.sp === 1) { ctx.moveTo(px - r * .8, py + k * r * .38); ctx.lineTo(px + r * .8, py + k * r * .38); } else { ctx.moveTo(px + k * r * .38, py - r * .8); ctx.lineTo(px + k * r * .38, py + r * .8); } ctx.stroke(); }
+  } else if (c.sp === 3) {
+    var pl = 1 + Math.sin(now / 150) * .12; ctx.strokeStyle = "#fff"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(px, py, r * 1.25 * pl, 0, 7); ctx.stroke();
+  }
+}
+function drawBlasts() {
+  var now = performance.now();
+  blasts = blasts.filter(function (b) { return now - b.t0 < 380; });
+  blasts.forEach(function (b) {
+    var k = (now - b.t0) / 380, a = 1 - k; ctx.fillStyle = "rgba(255,255,255," + (a * .75) + ")";
+    if (b.sp === 1) ctx.fillRect(0, b.y * CS + CS * (.5 - .5 * a), W, CS * a);
+    else if (b.sp === 2) ctx.fillRect(b.x * CS + CS * (.5 - .5 * a), 0, CS * a, W);
+    else { ctx.beginPath(); ctx.arc((b.x + .5) * CS, (b.y + .5) * CS, CS * (b.sp === 4 ? 4 : 1.6) * k + 4, 0, 7); ctx.fill(); }
+  });
+}
 function draw() {
   if (!g) return;
   ctx.clearRect(0, 0, W, W);
@@ -653,8 +834,9 @@ function draw() {
     var px = x * CS + CS / 2, py = y * CS + CS / 2 - c.oy;
     if (A) { var p = A.back ? 1 - A.p : A.p; if (A.a.x === x && A.a.y === y) { px += (A.b.x - x) * CS * p; py += (A.b.y - y) * CS * p; } else if (A.b.x === x && A.b.y === y) { px += (A.a.x - x) * CS * p; py += (A.a.y - y) * CS * p; } }
     if (py < -CS) continue;
-    gem(c.t, px, py, CS * .34);
+    drawGem(c, px, py);
   }
+  drawBlasts();
   var now = performance.now();
   pops = pops.filter(function (q) { return now - q.t0 < 900; });
   pops.forEach(function (q) { var k = (now - q.t0) / 900; ctx.globalAlpha = 1 - k; ctx.fillStyle = "#fff"; ctx.font = "900 " + Math.round(CS * .4) + "px system-ui"; ctx.textAlign = "center"; ctx.fillText(q.txt, q.x, q.y - k * CS); ctx.globalAlpha = 1; });
@@ -691,13 +873,17 @@ setInterval(function () {
   if (playing && mode !== "relax" && Date.now() >= endAt && !busy) finish();
   if (playing && !busy && !hint && Date.now() - lastMove > 7000) { hint = findMove(); }
   if (hint) draw();
+  if (playing && mode !== "relax") { var left = Math.ceil((endAt - Date.now()) / 1000); if (left <= 10 && left > 0 && left !== lastTick) { lastTick = left; snd("tick"); } }
   ui();
 }, 250);
+var lastTick = 0;
+(function anim2() { if (g && !busy && (blasts.length || hasSpecial())) draw(); requestAnimationFrame(anim2); })();
+function hasSpecial() { for (var y = 0; y < N; y++) for (var x = 0; x < N; x++) if (g[y][x] && (g[y][x].sp === 3 || g[y][x].sp === 4)) return true; return false; }
 var sendT = setInterval(function () { if (room && mode === "online" && playing) room.send({ k: "sc", s: score }); }, 1000);
 function begin(seed, m) {
   mode = m; score = 0; combo = 0; sel = null; hint = null; pops = []; newBoard(seed); $("ui").style.display = "none";
   var n = 3; $("count").style.display = "flex"; $("count").textContent = n; playing = false; busy = false; draw(); ui();
-  var t = setInterval(function () { n--; if (n > 0) $("count").textContent = n; else { clearInterval(t); $("count").style.display = "none"; playing = true; lastMove = Date.now(); endAt = Date.now() + LEN * 1000; $("msg").textContent = m === "relax" ? "No timer. Take your time." : "Go!"; ui(); } }, 700);
+  snd("tick"); var t = setInterval(function () { n--; if (n > 0) { $("count").textContent = n; snd("tick"); } else { clearInterval(t); $("count").style.display = "none"; playing = true; snd("start"); lastMove = Date.now(); endAt = Date.now() + LEN * 1000; $("msg").textContent = m === "relax" ? "No timer. Take your time." : "Go!"; ui(); } }, 700);
 }
 function dayKey() { var d = new Date(); return d.getFullYear() + ("0" + (d.getMonth() + 1)).slice(-2) + ("0" + d.getDate()).slice(-2); }
 function daySeed() { var k = dayKey(), h = 2166136261; for (var i = 0; i < k.length; i++) { h ^= k.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h || 99; }
@@ -711,6 +897,8 @@ function showTop(el, title) {
 function finish() {
   playing = false; sel = null; hint = null;
   var best = +(localStorage.getItem("gemswap_best") || 0); if (score > best) localStorage.setItem("gemswap_best", score);
+  if (mode !== "online") { if (score > best && best > 0) { snd("win"); try { I3FX.confetti(); } catch (e) {} } else snd("pop"); }
+  else setTimeout(function () { var mine = score, beat = Object.keys(others).every(function (id) { return mine >= others[id].s; }); try { I3FX.result(GAME, beat ? "win" : "loss"); } catch (e) {} }, 1500);
   try { var sp = I3MP.submitScore(GAME, score, { board: mode === "daily" ? "d" + dayKey() : "90s" }); if (mode === "daily") { var dk = "gemswap_daily_" + dayKey(); localStorage.setItem(dk, Math.max(score, +(localStorage.getItem(dk) || 0))); Promise.resolve(sp).then(function () { $("rbox").style.display = ""; showTop($("ranks"), "Today's top"); }); } } catch (e) {}
   if (mode === "online" && room) { room.send({ k: "fin", s: score }); $("msg").textContent = "Time! Final scores are on the right."; }
   else if (mode === "daily") $("msg").textContent = "Time! You scored " + score + " on today's board. Come back tomorrow for a new one.";
@@ -743,9 +931,10 @@ $("onlineBtn").onclick = function () {
   });
 };
 newBoard(12345); layout(); ui();
+try { I3FX.muteButton(); } catch (e) {}
 if (/room=/.test(location.hash)) $("onlineBtn").click();
 else if (/daily/.test(location.hash)) $("dailyBtn").click();
-window.__gs = { daySeed: daySeed, state: function () { return { score: score, playing: playing, busy: busy, mode: mode, others: others, endAt: endAt }; }, move: function () { var m = findMove(); if (m) tryMove(m[0], m[1]); return !!m; }, len: function (s) { LEN = s; } };
+window.__gs = { board: function () { return g; }, blasts: function () { return blasts.length; }, daySeed: daySeed, state: function () { return { score: score, playing: playing, busy: busy, mode: mode, others: others, endAt: endAt }; }, move: function () { var m = findMove(); if (m) tryMove(m[0], m[1]); return !!m; }, len: function (s) { LEN = s; } };
 })();
 </script>
 </body>
