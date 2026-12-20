@@ -108,7 +108,32 @@
     ["Quicksand_clear", "Quicksand", 1950, "Mystery & thriller"],
     ["meet_john_doe", "Meet John Doe", 1941, "Drama"], ["royal_wedding", "Royal Wedding", 1951, "Drama"], ["Cyrano_DeBergerac", "Cyrano de Bergerac", 1950, "Drama"],
     ["GreatExpectations1946", "Great Expectations", 1946, "Drama"], ["AsYouLikeIt1936", "As You Like It", 1936, "Drama"], ["BattleshipPotemkin", "Battleship Potemkin", 1925, "Drama"],
-    ["abraham_lincoln", "Abraham Lincoln", 1930, "Drama"]
+    ["abraham_lincoln", "Abraham Lincoln", 1930, "Drama"],
+    // added Dec 20, 2026 from the Internet Archive's public domain feature films
+    ["CC_1916_05_15_TheFloorwalker", "The Floorwalker (Chaplin)", 1916, "Comedy"], ["CC_1916_12_04_TheRink", "The Rink (Chaplin)", 1916, "Comedy"],
+    ["CC_1917_04_16_TheCure", "The Cure (Chaplin)", 1917, "Comedy"], ["CC_1916_08_07_One_A_M", "One A.M. (Chaplin)", 1916, "Comedy"],
+    ["AfricaScreams", "Africa Screams (Abbott & Costello)", 1949, "Comedy"], ["disorder_in_the_court", "Disorder in the Court (Three Stooges)", 1936, "Comedy"],
+    ["sing_a_song_of_six_pants", "Sing a Song of Six Pants (Three Stooges)", 1947, "Comedy"], ["AtWarWithTheArmy", "At War with the Army (Martin & Lewis)", 1950, "Comedy"],
+    ["MyManGodfrey1936", "My Man Godfrey", 1936, "Comedy"], ["BeatTheDevil1953", "Beat the Devil", 1953, "Comedy"], ["behave_yourself_ipod", "Behave Yourself", 1951, "Comedy"],
+    ["private_snuffy_smith", "Private Snuffy Smith", 1942, "Comedy"], ["mr_robinson_crusoe", "Mr. Robinson Crusoe", 1932, "Comedy"],
+    ["cco_jackandthebeanstalk", "Jack and the Beanstalk (Abbott & Costello)", 1952, "Animation & family"],
+    ["angel_and_the_badman", "Angel and the Badman (John Wayne)", 1947, "Adventure"], ["SagebrushTrail", "Sagebrush Trail (John Wayne)", 1933, "Adventure"],
+    ["TheLuckyTexan", "The Lucky Texan (John Wayne)", 1934, "Adventure"], ["WarOfTheWildcats-JohnWayne1943", "War of the Wildcats (John Wayne)", 1943, "Adventure"],
+    ["Santa_Fe_Trail_movie", "Santa Fe Trail", 1940, "Adventure"], ["CaptainKidd_", "Captain Kidd", 1945, "Adventure"], ["cco_swordoflancelot", "Sword of Lancelot", 1963, "Adventure"],
+    ["amazing_adventure", "The Amazing Adventure", 1936, "Adventure"],
+    ["FirstSpaceshipOnVenusMPEG", "First Spaceship on Venus", 1960, "Sci-fi"], ["Phantom_Planet", "The Phantom Planet", 1961, "Sci-fi"],
+    ["Assignment_Outer_Space", "Assignment Outer Space", 1960, "Sci-fi"], ["planet_outlaws_ipod", "Planet Outlaws", 1953, "Sci-fi"],
+    ["ThePhantomCreeps", "The Phantom Creeps", 1939, "Sci-fi"], ["WarOfTheRobots", "War of the Robots", 1978, "Sci-fi"],
+    ["white_zombie", "White Zombie", 1932, "Horror"], ["Horror_Hotel", "Horror Hotel", 1960, "Horror"], ["ABucketofBlood", "A Bucket of Blood", 1959, "Horror"],
+    ["the_gorilla", "The Gorilla", 1939, "Horror"], ["cco_attackofthegiantleeches", "Attack of the Giant Leeches", 1959, "Horror"],
+    ["TheMostDangerousGame", "The Most Dangerous Game", 1932, "Mystery & thriller"], ["Hitchcock_Secret_Agent", "Secret Agent (Hitchcock)", 1936, "Mystery & thriller"],
+    ["YoungandInnocentTheGirlWasYoung", "Young and Innocent (Hitchcock)", 1937, "Mystery & thriller"], ["Hitch_Hiker", "The Hitch-Hiker", 1953, "Mystery & thriller"],
+    ["Please_Murder_Me_movie", "Please Murder Me", 1956, "Mystery & thriller"], ["Inner_Sanctum_movie", "Inner Sanctum", 1948, "Mystery & thriller"],
+    ["TheRedHouse", "The Red House", 1947, "Mystery & thriller"], ["BloodontheSun", "Blood on the Sun", 1945, "Mystery & thriller"],
+    ["Saint_Louis_Bank_Robbery", "The Saint Louis Bank Robbery", 1959, "Mystery & thriller"], ["BehindGreenLights_high_Q_mp4", "Behind Green Lights", 1946, "Mystery & thriller"],
+    ["penny_serenade", "Penny Serenade", 1941, "Drama"], ["AStarIsBorn", "A Star Is Born", 1937, "Drama"], ["Kilimanjaro", "The Snows of Kilimanjaro", 1952, "Drama"],
+    ["angel_on_my_shoulder", "Angel on My Shoulder", 1946, "Drama"], ["Intolerance", "Intolerance", 1916, "Drama"],
+    ["BerlinSymphonyofaGreatCity", "Berlin: Symphony of a Great City", 1927, "Drama"], ["ChelovekskinoapparatomManWithAMovieCamera", "Man with a Movie Camera", 1929, "Drama"]
   ];
   var GENRES = ["All", "Comedy", "Animation & family", "Adventure", "Sci-fi", "Horror", "Mystery & thriller", "Drama"];
   var mBuilt = false, genre = "All";
@@ -161,8 +186,8 @@
   }
   function buildMovies() {
     if (mBuilt) return; mBuilt = true;
-    $("#page-movies").innerHTML = '<div class="pg"><h2>Movies</h2><p class="sub">Free classic movies that are in the public domain, streamed from the Internet Archive.</p>' +
-      '<div class="row"><input class="field" id="m-q" placeholder="Search more public domain films" style="max-width:420px"><button class="btn" id="m-go">Search</button></div>' +
+    $("#page-movies").innerHTML = '<div class="pg"><h2>Movies</h2><p class="sub">' + MOVIES.length + ' free classic movies that are in the public domain, streamed from the Internet Archive. Every one can be downloaded too.</p>' +
+      '<div class="row"><input class="field" id="m-q" placeholder="Search more public domain films" style="max-width:420px"><button class="btn" id="m-go">Search</button><button class="btn" id="m-rand" title="Play a random movie">🎲 Random movie</button></div>' +
       '<div class="chipbar" id="m-g"></div><div class="vgrid" id="m-grid"></div></div>';
     GENRES.concat(["My list"]).forEach(function (gn) {
       var b = el('<button class="chip"></button>'); b.textContent = gn; b.dataset.g = gn; if (gn === genre) b.classList.add("on");
@@ -170,6 +195,7 @@
     });
     $("#m-g").onclick = function (e) { var b = e.target.closest("[data-g]"); if (!b) return; genre = b.dataset.g; $("#m-g").querySelectorAll(".chip").forEach(function (x) { x.classList.toggle("on", x === b); }); renderMovies(); };
     $("#m-go").onclick = search;
+    $("#m-rand").onclick = function () { var pool = genre !== "All" && genre !== "My list" ? MOVIES.filter(function (m) { return m[3] === genre; }) : MOVIES; var m = pool[Math.floor(Math.random() * pool.length)]; theater(m[0], m[1], m[2]); };
     $("#m-q").onkeydown = function (e) { if (e.key === "Enter") search(); };
     renderMovies();
   }
