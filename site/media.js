@@ -20,6 +20,10 @@
     try { $("iframe", m.body).src = "https://www.youtube-nocookie.com/embed/" + id + "?autoplay=1&rel=0"; } catch (e) { I.toast("This device blocked the video from loading: " + (e && e.message || e), true); }
     $("#vp-t", m.body).textContent = title || "";
     nlLink(m, "https://www.youtube.com/watch?v=" + id);
+    var vb = el('<div class="row" style="margin-top:8px;gap:8px"><a class="btn" target="_blank" rel="noopener">▶ Watch on YouTube</a><button class="btn" data-k="copy">Copy link</button><span class="muted small">YouTube videos can\'t be downloaded here. YouTube\'s own app can save them for offline.</span></div>');
+    $("a", vb).href = "https://www.youtube.com/watch?v=" + id;
+    $("[data-k=copy]", vb).onclick = function () { I.copyText("https://www.youtube.com/watch?v=" + id); };
+    m.body.appendChild(vb);
     if (extra) extra($("#vp-x", m.body), m);
     return m;
   }
@@ -119,10 +123,11 @@
   function theater(id, title, year) {
     var m = I.modal({ title: "", cls: "xwide", body: '<div class="vplayer"><iframe allow="fullscreen" allowfullscreen webkitallowfullscreen mozallowfullscreen></iframe></div>' +
       '<div class="row" style="margin-top:10px"><div class="grow"><div style="font-size:20px;font-weight:700" id="th-t"></div><div class="muted small">Public domain film from the Internet Archive. Press play, then the fullscreen button in the player.</div></div>' +
-      '<button class="btn" id="th-l">' + (watchlist().indexOf(id) >= 0 ? "✓ On my list" : "+ My list") + "</button></div>" });
+      '<button class="btn" id="th-dl" title="Save the movie file">⬇ Download</button><button class="btn" id="th-l">' + (watchlist().indexOf(id) >= 0 ? "✓ On my list" : "+ My list") + "</button></div>" });
     try { $("iframe", m.body).src = "https://archive.org/embed/" + encodeURIComponent(id); } catch (e) { I.toast("This device blocked the movie from loading: " + (e && e.message || e), true); }
     $("#th-t", m.body).textContent = title + (year ? " (" + year + ")" : "");
     nlLink(m, "https://archive.org/details/" + encodeURIComponent(id));
+    $("#th-dl", m.body).onclick = function () { movieDownload(id, title); };
     $("#th-l", m.body).onclick = function (e) {
       var w = watchlist(), i = w.indexOf(id);
       if (i >= 0) w.splice(i, 1); else w.unshift(id);
@@ -133,6 +138,27 @@
     var seen = I.lsj("i3moviehist", []).filter(function (x) { return x !== id; }); seen.unshift(id); I.ls("i3moviehist", JSON.stringify(seen.slice(0, 30)));
   }
   function watchlist() { return I.lsj("i3movies", []); }
+  // Public domain films can be saved: list the Internet Archive's video files for this film.
+  function fmtSize(b) { b = +b || 0; return b > 1e9 ? (b / 1e9).toFixed(1) + " GB" : b > 1e6 ? Math.round(b / 1e6) + " MB" : b ? Math.round(b / 1e3) + " KB" : ""; }
+  function movieDownload(id, title) {
+    var m = I.modal({ title: "Download " + title, body: '<p class="muted">This film is in the public domain, so it\'s free to save and keep.</p><div id="md-list" class="muted">Finding the movie files…</div>' +
+      '<p class="muted small">Big files can take a while. If a file opens in a player instead of saving, use the player\'s ⋮ menu and pick Download.</p><p class="small"><a target="_blank" rel="noopener" id="md-all">All download options on the Internet Archive</a></p>' });
+    $("#md-all", m.body).href = "https://archive.org/details/" + encodeURIComponent(id) + "#download";
+    var box = $("#md-list", m.body);
+    fetch("https://archive.org/metadata/" + encodeURIComponent(id) + "/files").then(function (r) { return r.json(); }).then(function (j) {
+      var files = (j.result || []).filter(function (f) { return /\.(mp4|m4v|ogv|webm|mkv|avi|mpe?g)$/i.test(f.name || "") && f.source !== "metadata"; });
+      files.sort(function (a, b) { var pa = /\.mp4$/i.test(a.name) ? 0 : 1, pb = /\.mp4$/i.test(b.name) ? 0 : 1; return pa - pb || (+a.size || 0) - (+b.size || 0); });
+      files = files.slice(0, 6);
+      if (!files.length) { box.textContent = "No separate video file is listed for this one. Try the Internet Archive link below."; return; }
+      box.className = ""; box.innerHTML = "";
+      files.forEach(function (f) {
+        var r = el('<div class="row" style="justify-content:space-between;gap:8px;margin:6px 0"><span class="grow small"></span><a class="btn" target="_blank" rel="noopener">⬇ Save</a></div>');
+        $("span", r).textContent = f.name.replace(/^.*\//, "") + (f.size ? " · " + fmtSize(f.size) : "") + (f.format ? " · " + f.format : "");
+        var a = $("a", r); a.href = "https://archive.org/download/" + encodeURIComponent(id) + "/" + f.name.split("/").map(encodeURIComponent).join("/"); a.setAttribute("download", "");
+        box.appendChild(r);
+      });
+    }).catch(function () { box.textContent = "Couldn't reach the Internet Archive from here. The link below has every download option."; });
+  }
   function buildMovies() {
     if (mBuilt) return; mBuilt = true;
     $("#page-movies").innerHTML = '<div class="pg"><h2>Movies</h2><p class="sub">Free classic movies that are in the public domain, streamed from the Internet Archive.</p>' +

@@ -165,4 +165,8 @@
     ".i3-badges .bic{font-size:30px}.i3-badges b{display:block;margin-top:4px;font-size:13px}.i3-badges small{display:block;opacity:.75;font-size:11px;margin-top:2px}";
   document.head.appendChild(bst);
   setTimeout(check, 1200);
+  // About page: back up / restore saves
+  var abx = document.getElementById("ab-export"), abi = document.getElementById("ab-import");
+  if (abx) abx.onclick = function () { I.exportSaves(); };
+  if (abi) abi.onclick = function () { I.importSaves(); };
 })();

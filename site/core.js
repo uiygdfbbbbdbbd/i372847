@@ -416,7 +416,7 @@
     var p = $("#i3-player");
     if (!p) {
       p = el('<div id="i3-player"><div class="pbar"><button id="pl-back">← Back to site</button><b id="pl-t" style="margin-left:6px"></b><span class="grow"></span>' +
-        '<button id="pl-rate">★ Rate</button><button id="pl-re">Restart</button><button id="pl-tab">Open in new tab</button><button id="pl-help">Not loading?</button><button id="pl-fs">Fullscreen</button></div></div>');
+        '<button id="pl-rate">★ Rate</button><button id="pl-re">Restart</button><button id="pl-tab">Open in new tab</button><button id="pl-help">Not loading?</button><button id="pl-dl" title="Save this game as a file">⬇ Download</button><button id="pl-fs">Fullscreen</button></div></div>');
       document.body.appendChild(p);
       $("#pl-back", p).onclick = safe(closePlayer, "Back");
       $("#pl-re", p).onclick = safe(function () { newFrame(p, playUrl); }, "Restart");
@@ -424,6 +424,7 @@
       $("#pl-rate", p).onclick = safe(function () { if (playing) rateBox(playing); }, "Rate");
       $("#pl-tab", p).onclick = safe(function () { if (playUrl) window.open(playUrl, "_blank", "noopener"); }, "Open in new tab");
       $("#pl-help", p).onclick = safe(function () { loadHelp(playUrl); }, "Not loading?");
+      $("#pl-dl", p).onclick = safe(function () { if (playing) downloadGame(playing); }, "Download");
       document.addEventListener("keydown", function (e) { if (e.key === "Escape" && playing && !document.querySelector(".i3-modal-bg")) closePlayer(); });
     }
     playing = g;
@@ -444,6 +445,59 @@
     try { var f = $("iframe", p); if (f) f.parentNode.removeChild(f); } catch (e) {}
     try { if (window.I3Chat) I3Chat.setPlaying(""); } catch (e) {}
   }
+  // ---------- downloads ----------
+  // Save text as a file (works on Chromebooks too: the file lands in Downloads).
+  function saveFile(name, text, type) {
+    try {
+      var b = new Blob([text], { type: type || "text/plain" }), u = URL.createObjectURL(b), a = document.createElement("a");
+      a.href = u; a.download = name; a.style.display = "none"; document.body.appendChild(a); a.click();
+      setTimeout(function () { a.remove(); URL.revokeObjectURL(u); }, 4000);
+      return true;
+    } catch (e) { toast("This device blocked the download: " + (e && e.message || e), true); return false; }
+  }
+  function safeName(n) { return String(n || "game").replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "_").slice(0, 60) || "game"; }
+  // Download a game as one HTML file you can open later from your files. Files it loads by a relative
+  // path still come from the site, so the copy points them at the live site with a <base> tag.
+  function downloadGame(g) {
+    var url = (BASE || SITE) + g.file;
+    toast("Getting " + g.name + " ready to download…");
+    return fetch(url).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); }).then(function (html) {
+      var dir = url.replace(/[^\/]*$/, "");
+      var rel = /\s(?:src|href)\s*=\s*["'](?!https?:|data:|blob:|#|\/\/|mailto:|javascript:)[^"'\s>]+\.(?:js|css|png|jpe?g|gif|webp|svg|json|mp3|ogg|wav|glb|gltf|woff2?)["']/i.test(html);
+      if (rel && !/<base\s/i.test(html)) html = html.replace(/<head([^>]*)>/i, '<head$1><base href="' + dir + '">');
+      var note = "<!-- Downloaded from i372847 games (" + SITE + "). Open this file in your browser to play. Online modes still need the internet. -->\n";
+      if (saveFile(safeName(g.name) + ".html", note + html, "text/html")) toast("Saved " + g.name + ". Open it from your Downloads folder.");
+    }).catch(function (e) {
+      toast("Couldn't download " + g.name + " (" + (e && e.message || e) + "). Opening it in a new tab instead.", true);
+      try { window.open(url, "_blank", "noopener"); } catch (e2) {}
+    });
+  }
+  // Back up and restore this site's saved stuff: favorites, recently played, movie list, badges, settings.
+  function exportSaves() {
+    var o = {}; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf("i3") === 0 && k !== "i3tok") o[k] = localStorage.getItem(k); } } catch (e) {}
+    if (!Object.keys(o).length) { toast("Nothing saved on this computer yet. Play, favorite or rate something first.", true); return; }
+    saveFile("i372847-backup-" + new Date().toISOString().slice(0, 10) + ".json", JSON.stringify({ site: "i372847", when: Date.now(), data: o }, null, 1), "application/json");
+  }
+  function importSaves() {
+    var inp = document.createElement("input"); inp.type = "file"; inp.accept = ".json,application/json";
+    inp.onchange = function () {
+      var f = inp.files && inp.files[0]; if (!f) return;
+      var rd = new FileReader();
+      rd.onload = function () {
+        try {
+          var j = JSON.parse(rd.result), d = j && j.data; if (!d || j.site !== "i372847") throw new Error("not an i372847 backup");
+          var n = 0; Object.keys(d).forEach(function (k) { if (k.indexOf("i3") === 0 && k !== "i3tok" && typeof d[k] === "string") { ls(k, d[k]); n++; } });
+          toast("Restored " + n + " saved items. Reloading…"); setTimeout(function () { location.reload(); }, 900);
+        } catch (e) { toast("That file isn't a backup from this site.", true); }
+      };
+      rd.readAsText(f);
+    };
+    inp.click();
+  }
+  function copyText(t, label) {
+    (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast((label || "Link") + " copied"); }, function () { prompt2(label || "Link", "Copy this", t); });
+  }
+
   // shown when a game, movie or video stays black
   function loadHelp(url) {
     var m = modal({ title: "Still a black screen?", body:
@@ -488,7 +542,7 @@
     onAuth: onAuth, showAuth: showAuth, needAuth: needAuth, logout: logout, refreshMe: refreshMe, avatar: avatar, profileCard: profileCard,
     editProfile: editProfile, level: level, go: go, onPage: onPage, tabBadge: tabBadge, loadGames: loadGames, loadStats: loadStats,
     stats: function () { return stats; }, thumbStyle: thumbStyle, initials: initials, gameId: gameId, favs: favs, isFav: isFav, toggleFav: toggleFav,
-    recents: recents, play: play, closePlayer: closePlayer, loadHelp: loadHelp, rateBox: rateBox, banner: banner, applyTheme: applyTheme };
+    recents: recents, play: play, closePlayer: closePlayer, loadHelp: loadHelp, downloadGame: downloadGame, saveFile: saveFile, exportSaves: exportSaves, importSaves: importSaves, copyText: copyText, rateBox: rateBox, banner: banner, applyTheme: applyTheme };
 
   function boot() {
     applyTheme(ls("i3theme") || "dark");

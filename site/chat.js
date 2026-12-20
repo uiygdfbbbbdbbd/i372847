@@ -335,6 +335,12 @@
       }
       if (c) {
         h.appendChild(el('<button class="dc-ib" title="Pinned messages">📌</button>')).onclick = function (e) { pins(e); };
+        h.appendChild(el('<button class="dc-ib" title="Download the messages loaded in this chat as a text file">⬇</button>')).onclick = function () {
+          var list = msgs[cur.chan] || [], nm = c.dm ? U(c.uid).name : "#" + c.name;
+          if (!list.length) { I.toast("No messages to save yet."); return; }
+          var lines = list.map(function (x) { return "[" + new Date(x.ts).toLocaleString() + "] " + U(x.author).name + ": " + (x.text || (x.deleted ? "(deleted)" : "")); });
+          I.saveFile(("chat_" + nm).replace(/[^\w\- #]+/g, "").replace(/[\s#]+/g, "_") + ".txt", "Chat log: " + nm + "\nSaved " + new Date().toLocaleString() + "\n\n" + lines.join("\n"), "text/plain");
+        };
         if (!c.dm) { var mb = el('<button class="dc-ib' + (showMembers ? " on" : "") + '" title="Member list">👥</button>'); mb.onclick = function () { showMembers = !showMembers; I.ls("dcMembers", showMembers ? "1" : "0"); root.classList.toggle("mem-open", showMembers); renderHead(); renderMembers(); }; h.appendChild(mb); }
         var si = el('<input placeholder="Search">'); si.onkeydown = function (e) { if (e.key === "Enter" && si.value.trim()) search(si.value.trim(), e); }; h.appendChild(si);
       }

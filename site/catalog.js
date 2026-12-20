@@ -122,7 +122,7 @@
       '<div class="row" style="margin-top:12px"><button class="btn pri" id="d-play" style="flex:1;padding:10px">▶ Play</button>' +
       (g.multiplayer ? '<button class="btn" id="d-mp" style="flex:1;padding:10px">👥 Play online</button>' : "") +
       '<button class="btn" id="d-fav">' + (I.isFav(g.id) ? "★ Saved" : "☆ Save") + "</button></div>" +
-      '<div class="row small muted" style="margin-top:8px"><span>▶ ' + I.num(plays) + " plays</span><span>★ " + (r ? r.avg + " (" + r.n + ")" : "not rated yet") + '</span><button class="chip" id="d-rate">Rate it</button><button class="chip" id="d-share">Copy link</button></div>' +
+      '<div class="row small muted" style="margin-top:8px"><span>▶ ' + I.num(plays) + " plays</span><span>★ " + (r ? r.avg + " (" + r.n + ")" : "not rated yet") + '</span><button class="chip" id="d-rate">Rate it</button><button class="chip" id="d-share">Copy link</button><button class="chip" id="d-dl" title="Save this game as a file you can open later">⬇ Download</button><button class="chip" id="d-tab">Open in new tab</button></div>' +
       '<div id="d-top"></div></div>' +
       '<div><div style="font-size:22px;font-weight:700" id="d-n"></div><div class="row" style="margin:6px 0">' + (g.multiplayer ? '<span class="pill mp">👥 ' + esc(g.players || "Online") + " players</span>" : "") + (g.official ? '<span class="pill new">Featured</span>' : "") + "</div>" +
       '<p class="muted" id="d-desc" style="white-space:pre-wrap"></p>' +
@@ -134,6 +134,8 @@
     if (g.multiplayer) $("#d-mp", m.body).onclick = function () { m.close(); I.go("online"); setTimeout(function () { openOnlineFor(g); }, 50); };
     $("#d-fav", m.body).onclick = function (e) { var on = I.toggleFav(g.id); e.target.textContent = on ? "★ Saved" : "☆ Save"; };
     $("#d-rate", m.body).onclick = function () { I.rateBox(g); };
+    $("#d-dl", m.body).onclick = function () { I.downloadGame(g); };
+    $("#d-tab", m.body).onclick = function () { try { window.open((I.BASE || I.SITE) + g.file, "_blank", "noopener"); } catch (e) { I.toast("This device blocked opening a new tab.", true); } };
     $("#d-share", m.body).onclick = function () {
       var url = I.SITE + "#game=" + encodeURIComponent(g.id);
       (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function () { I.toast("Link copied"); }, function () { I.prompt("Game link", "Copy this link", url); });
@@ -311,13 +313,18 @@
     var t = $("#b-table"); t.innerHTML = '<div class="muted">Loading…</div>';
     I.api("/api/scores?game=" + encodeURIComponent(b.game) + "&board=" + encodeURIComponent(b.board || "") + "&limit=50", { auth: false }).then(function (j) {
       var me = I.me();
-      var h = '<div class="row"><div class="gsec grow" style="margin:0"></div>' + (g ? '<button class="btn sm pri" id="b-play">Play</button>' : "") + '</div><table class="sc"><tr><th>#</th><th>Player</th><th>Score</th><th>When</th></tr>';
+      var h = '<div class="row"><div class="gsec grow" style="margin:0"></div>' + (g ? '<button class="btn sm pri" id="b-play">Play</button>' : "") + '<button class="btn sm" id="b-csv" title="Save this leaderboard as a spreadsheet file">⬇ CSV</button></div><table class="sc"><tr><th>#</th><th>Player</th><th>Score</th><th>When</th></tr>';
       j.scores.forEach(function (s, i) {
         h += "<tr" + (me && me.name === s.name ? ' style="background:rgba(88,101,242,.15)"' : "") + "><td>" + (i + 1) + "</td><td>" + esc(s.name) + "</td><td>" + esc(Number(s.score).toLocaleString()) + "</td><td class='muted'>" + esc(I.ago(s.ts)) + "</td></tr>";
       });
       t.innerHTML = h + "</table>";
       $(".gsec", t).textContent = nm;
       if (g) $("#b-play").onclick = function () { I.play(g); };
+      $("#b-csv").onclick = function () {
+        var q = function (v) { v = String(v == null ? "" : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+        var rows = [["rank", "player", "score", "date"]].concat(j.scores.map(function (s, i) { return [i + 1, s.name, s.score, new Date(s.ts).toISOString()]; }));
+        I.saveFile(nm.replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "_") + "_scores.csv", rows.map(function (r) { return r.map(q).join(","); }).join("\n"), "text/csv");
+      };
     });
   }
   I.onPage("scores", buildBoards);
