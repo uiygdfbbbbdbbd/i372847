@@ -22,12 +22,24 @@
     return c;
   }
 
+  // Kinds of game, guessed from each game's name and description
+  var KINDS = {
+    "Racing": /\b(rac(e|er|ing)|kart|drift|drive|driving|cars?|speed|lap)\b/i,
+    "Shooter": /\b(shoot\w*|guns?|tanks?|sniper|fps|blast\w*|bullets?|laser|siege|arena)\b/i,
+    "Puzzle": /\b(puzzles?|match|2048|sudoku|words?|maze|logic|blocks?|merge|memory|tetr\w*)\b/i,
+    "Board & cards": /\b(chess|checkers|board|cards?|reversi|mancala|dots|tac|domino\w*|dice|boxes|seeds)\b/i,
+    "Sports": /\b(soccer|football|basket\w*|golf|hockey|tennis|pong|bowling|sumo|putt|ball)\b/i,
+    "Tycoon & idle": /\b(tycoon|idle|clicker|empire|build\w*|craft\w*|forge|shop|store|restaurant|mall|park\w*)\b/i,
+    "3D": /\b3d\b/i,
+    "Arcade": /\b(arcade|runner|run|jump\w*|snake|flap\w*|retro|platform\w*|dodge|brick)\b/i
+  };
   function list() {
     var st = I.stats(), q = query.toLowerCase(), out = games;
     if (filter === "mp") out = out.filter(function (g) { return g.multiplayer; });
     else if (filter === "orig") out = out.filter(function (g) { return g.official; });
     else if (filter === "favs") { var f = I.favs(); out = f.map(function (id) { return byId[id]; }).filter(Boolean); }
     else if (filter === "recent") { var rc = I.recents(); out = rc.map(function (id) { return byId[id]; }).filter(Boolean); }
+    else if (filter.indexOf("k:") === 0 && KINDS[filter.slice(2)]) { var rx = KINDS[filter.slice(2)]; out = out.filter(function (g) { return rx.test(g.name + " " + (g.description || "") + " " + (g.tags || []).join(" ")); }); }
     if (q) out = out.filter(function (g) { return g.name.toLowerCase().indexOf(q) >= 0 || (g.description || "").toLowerCase().indexOf(q) >= 0; });
     if (filter !== "favs" && filter !== "recent") {
       out = out.slice();
@@ -184,6 +196,7 @@
       '<button class="btn" id="g-rand" title="Play a random game">🎲 Surprise me</button></div>' +
       '<div class="chipbar" id="g-f"><button class="chip on" data-f="all">All</button><button class="chip" data-f="mp">👥 Multiplayer</button><button class="chip" data-f="orig">Featured</button>' +
       '<button class="chip" data-f="favs">★ Favorites</button><button class="chip" data-f="recent">🕘 Recently played</button></div>' +
+      '<div class="chipbar kinds" id="g-k">' + Object.keys(KINDS).map(function (k) { return '<button class="chip" data-f="k:' + esc(k) + '">' + esc(k) + '</button>'; }).join("") + '</div>' +
       '<div id="g-rows"></div><div class="ggrid" id="g-grid"></div><div style="text-align:center;margin:20px"><button class="btn" id="g-more" style="display:none">Show more</button></div></div>';
     var t = 0;
     $("#g-q").oninput = function (e) { clearTimeout(t); t = setTimeout(function () { query = e.target.value.trim(); rows(); render(); }, 150); };
@@ -193,6 +206,15 @@
       var b = e.target.closest("[data-f]"); if (!b) return;
       filter = b.dataset.f;
       $("#g-f").querySelectorAll(".chip").forEach(function (x) { x.classList.toggle("on", x === b); });
+      $("#g-k").querySelectorAll(".chip").forEach(function (x) { x.classList.remove("on"); });
+      rows(); render();
+    };
+    $("#g-k").onclick = function (e) {
+      var b = e.target.closest("[data-f]"); if (!b) return;
+      var off = filter === b.dataset.f;
+      filter = off ? "all" : b.dataset.f;
+      $("#g-k").querySelectorAll(".chip").forEach(function (x) { x.classList.toggle("on", !off && x === b); });
+      $("#g-f").querySelectorAll(".chip").forEach(function (x) { x.classList.toggle("on", off && x.dataset.f === "all"); });
       rows(); render();
     };
     Promise.all([I.loadGames(), I.loadStats()]).then(function (res) {

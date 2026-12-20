@@ -101,7 +101,10 @@
     ["owl", "🦉", "Night owl", "Play a game between midnight and 5 AM"],
     ["lucky", "🎲", "Feeling lucky", "Press the random game button"],
     ["visitor", "🗓️", "Coming back", "Visit the site on 5 different days"],
-    ["secret", "🕹️", "Code breaker", "Find the secret code"]
+    ["secret", "🕹️", "Code breaker", "Find the secret code"],
+    ["party", "🎉", "Watch party", "Join or start a movie watch party"],
+    ["hour", "⏱️", "One hour in", "Play games for an hour in total"],
+    ["finder", "🔍", "Quick finder", "Open quick search with Ctrl+K or 🔍"]
   ];
   function got() { return I.lsj("i3badges", {}); }
   function unlock(id) {

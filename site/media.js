@@ -148,11 +148,20 @@
   function theater(id, title, year) {
     var m = I.modal({ title: "", cls: "xwide", body: '<div class="vplayer"><iframe allow="fullscreen" allowfullscreen webkitallowfullscreen mozallowfullscreen></iframe></div>' +
       '<div class="row" style="margin-top:10px"><div class="grow"><div style="font-size:20px;font-weight:700" id="th-t"></div><div class="muted small">Public domain film from the Internet Archive. Press play, then the fullscreen button in the player.</div></div>' +
-      '<button class="btn" id="th-dl" title="Save the movie file">⬇ Download</button><button class="btn" id="th-l">' + (watchlist().indexOf(id) >= 0 ? "✓ On my list" : "+ My list") + "</button></div>" });
+      '<button class="btn" id="th-wp" title="Watch this movie in sync with friends">👥 Watch together</button><button class="btn" id="th-sp" title="Use a plain video player instead">▶ Simple player</button><button class="btn" id="th-dl" title="Save the movie file">⬇ Download</button><button class="btn" id="th-l">' + (watchlist().indexOf(id) >= 0 ? "✓ On my list" : "+ My list") + "</button></div>" });
     try { $("iframe", m.body).src = "https://archive.org/embed/" + encodeURIComponent(id); } catch (e) { I.toast("This device blocked the movie from loading: " + (e && e.message || e), true); }
     $("#th-t", m.body).textContent = title + (year ? " (" + year + ")" : "");
     nlLink(m, "https://archive.org/details/" + encodeURIComponent(id));
     $("#th-dl", m.body).onclick = function () { movieDownload(id, title); };
+    $("#th-wp", m.body).onclick = function () { m.close(); watchParty({ id: id, title: title, year: year }); };
+    $("#th-sp", m.body).onclick = function (e) {
+      var btn = e.target; btn.disabled = true; btn.textContent = "Loading…";
+      movieFile(id).then(function (f) {
+        var v = document.createElement("video"); v.controls = true; v.autoplay = true; v.setAttribute("playsinline", ""); v.src = f.url;
+        var box = $(".vplayer", m.body); box.innerHTML = ""; box.appendChild(v);
+        btn.textContent = "Simple player on";
+      }).catch(function (er) { btn.disabled = false; btn.textContent = "▶ Simple player"; I.toast(er.message, true); });
+    };
     $("#th-l", m.body).onclick = function (e) {
       var w = watchlist(), i = w.indexOf(id);
       if (i >= 0) w.splice(i, 1); else w.unshift(id);
@@ -163,6 +172,123 @@
     var seen = I.lsj("i3moviehist", []).filter(function (x) { return x !== id; }); seen.unshift(id); I.ls("i3moviehist", JSON.stringify(seen.slice(0, 30)));
   }
   function watchlist() { return I.lsj("i3movies", []); }
+  // The smallest MP4 the Internet Archive has for a film, for the plain player and watch parties.
+  var fileCache = {};
+  function movieFile(id) {
+    if (fileCache[id]) return Promise.resolve(fileCache[id]);
+    return fetch("https://archive.org/metadata/" + encodeURIComponent(id) + "/files").then(function (r) { return r.json(); }).then(function (j) {
+      var mp4 = (j.result || []).filter(function (f) { return /\.mp4$/i.test(f.name || "") && (+f.size || 0) > 5e6; });
+      mp4.sort(function (a, b) { return (+a.size || 0) - (+b.size || 0); });
+      if (!mp4.length) throw new Error("This film has no plain video file. The normal player still works.");
+      var f = mp4[0];
+      return (fileCache[id] = { url: "https://archive.org/download/" + encodeURIComponent(id) + "/" + f.name.split("/").map(encodeURIComponent).join("/"), size: +f.size || 0 });
+    }, function () { throw new Error("Couldn't reach the Internet Archive from here."); });
+  }
+
+  // ---------- Watch party: everyone in the room watches the same movie at the same moment ----------
+  // Uses the site's game rooms (private, so they don't show in the open rooms list). Anyone in the party can pause, play or skip.
+  var mpP = null;
+  function loadMp() {
+    if (window.I3MP) return Promise.resolve(window.I3MP);
+    if (mpP) return mpP;
+    mpP = new Promise(function (res, rej) {
+      if (!window.I3MP_API && I.API) window.I3MP_API = I.API;
+      var sc = document.createElement("script"); sc.src = (I.BASE || "") + "i3mp.js?v=" + (window.I3_V || "");
+      sc.onload = function () { window.I3MP ? res(window.I3MP) : rej(new Error("The party helper didn't load.")); };
+      sc.onerror = function () { mpP = null; rej(new Error("The party helper didn't load. Your network may block it.")); };
+      document.head.appendChild(sc);
+    });
+    return mpP;
+  }
+  function partyCode() { var c = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", s = ""; for (var i = 0; i < 5; i++) s += c[Math.floor(Math.random() * c.length)]; return s; }
+  function watchParty(o) {
+    var host = !!o.id, room = null, v = null, quiet = 0, syncT = 0, closed = false;
+    var me = I.me && I.me();
+    var name = (me && me.name) || I.ls("i3name") || ("Viewer" + Math.floor(100 + Math.random() * 900));
+    var m = I.modal({ title: "", cls: "xwide", onClose: function () { closed = true; clearInterval(syncT); if (v) try { v.pause(); } catch (e) {} if (room) room.leave(); },
+      body: '<div class="wp"><div class="wp-main"><div class="vplayer wp-v"><div class="wp-wait muted">Connecting to the party…</div></div>' +
+        '<div style="font-size:20px;font-weight:700;margin-top:10px" id="wp-t">Watch party</div><div class="muted small" id="wp-s"></div></div>' +
+        '<div class="wp-side"><div class="wp-code"><div class="muted small">Party code</div><b id="wp-c">…</b><div class="row" style="gap:6px;margin-top:6px"><button class="btn" id="wp-cp">Copy invite</button><button class="btn" id="wp-sy" title="Jump to where everyone else is">Sync me</button></div></div>' +
+        '<div class="muted small" style="margin-top:10px">Watching</div><div id="wp-ppl" class="wp-ppl"></div>' +
+        '<div class="wp-log" id="wp-log"></div><div class="row" style="gap:6px"><input class="field" id="wp-in" maxlength="200" placeholder="Say something"><button class="btn pri" id="wp-go">Send</button></div></div></div>' });
+    var log = $("#wp-log", m.body);
+    function line(who, text, color) {
+      var d = document.createElement("div"); d.className = "wp-line";
+      var b = document.createElement("b"); b.textContent = who ? who + ": " : ""; if (color) b.style.color = color;
+      var t = document.createElement("span"); t.textContent = text; if (!who) t.className = "muted";
+      d.append(b, t); log.appendChild(d); log.scrollTop = log.scrollHeight;
+      while (log.children.length > 120) log.removeChild(log.firstChild);
+    }
+    function status(t) { $("#wp-s", m.body).textContent = t; }
+    function ppl() {
+      var box = $("#wp-ppl", m.body); box.innerHTML = "";
+      (room ? room.players : []).forEach(function (p) {
+        var s = document.createElement("span"); s.className = "wp-p"; s.textContent = (p.id === room.hostId ? "★ " : "") + p.name + (room.me && p.id === room.me.id ? " (you)" : "");
+        if (p.color) s.style.borderColor = p.color; box.appendChild(s);
+      });
+    }
+    function state() { return { k: "sync", t: v ? v.currentTime : 0, p: v ? !v.paused : false, at: Date.now() }; }
+    function send(why) { if (room && v && Date.now() > quiet) room.sendAll(Object.assign(state(), { why: why || "" })); }
+    function apply(d, from) {
+      if (!v || !d) return;
+      var target = d.t + (d.p ? Math.max(0, Math.min(5, (Date.now() - d.at) / 1000)) : 0);
+      quiet = Date.now() + 700;
+      if (Math.abs(v.currentTime - target) > 1.5) { try { v.currentTime = target; } catch (e) {} }
+      if (d.p && v.paused) v.play().catch(function () { status("Tap play to catch up with the party."); });
+      else if (!d.p && !v.paused) v.pause();
+      if (d.why && from && room.player(from)) line("", room.player(from).name + (d.why === "pause" ? " paused" : d.why === "play" ? " pressed play" : " skipped to " + clock(d.t)));
+    }
+    function clock(t) { t = Math.floor(t || 0); var h = Math.floor(t / 3600), mn = Math.floor(t / 60) % 60, sc = t % 60; return (h ? h + ":" + (mn < 10 ? "0" : "") : "") + mn + ":" + (sc < 10 ? "0" : "") + sc; }
+    function setMovie(mv) {
+      if (!mv || v) return;
+      $("#wp-t", m.body).textContent = mv.title + (mv.year ? " (" + mv.year + ")" : "");
+      v = document.createElement("video"); v.controls = true; v.preload = "auto"; v.setAttribute("playsinline", ""); v.src = mv.url;
+      var box = $(".wp-v", m.body); box.innerHTML = ""; box.appendChild(v);
+      v.addEventListener("play", function () { send("play"); });
+      v.addEventListener("pause", function () { if (!v.ended) send("pause"); });
+      v.addEventListener("seeked", function () { send("seek"); });
+      v.addEventListener("error", function () { status("The movie file didn't load. Try another movie, or the normal player."); });
+      status(host ? "You started this party. Press play when everyone is here." : "You're in. The movie follows the party.");
+      if (!host) room.toHost({ k: "hello" });
+    }
+    var sc = o.code ? String(o.code).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8) : partyCode();
+    Promise.all([loadMp(), host ? movieFile(o.id) : Promise.resolve(null)]).then(function (res) {
+      if (closed) return;
+      return res[0].join("WatchParty", sc, { private: true, name: name, title: "Watch party" }).then(function (r) {
+        room = r; if (closed) { r.leave(); return; }
+        if (I.badge) I.badge("party");
+        $("#wp-c", m.body).textContent = sc;
+        if (host) {
+          var mv = { id: o.id, title: o.title, year: o.year || "", url: res[1].url };
+          if (!room.state.movie) room.setState("movie", mv);
+          room.setMeta({ max: 16, title: "Watch party" });
+          setMovie(room.state.movie || mv);
+          line("", "Party started. Send your friends the code " + sc + ".");
+        } else if (room.state.movie) setMovie(room.state.movie);
+        else line("", "Waiting for the host to pick a movie…");
+        ppl();
+        room.on("players", ppl); room.on("host", ppl);
+        room.on("join", function (p) { line("", p.name + " joined"); if (room.isHost && v) room.to(p.id, state()); });
+        room.on("leave", function () { ppl(); });
+        room.on("state", function (k, val) { if (k === "movie") setMovie(val); });
+        room.on("b", function (d, f) { if (d && d.k === "sync" && f !== room.me.id) apply(d, f); });
+        room.on("to", function (d) { if (d && d.k === "sync") apply(d); });
+        room.on("h", function (d, f) { if (d && d.k === "hello" && v) room.to(f, state()); });
+        room.on("chat", function (c) { line(c.name, c.text, c.color); });
+        room.on("close", function () { if (!closed) status("Lost the connection to the party. Close this and join again with the code."); });
+        room.on("error", function (e) { status(e); });
+        syncT = setInterval(function () { if (room && room.isHost && v && !v.paused) room.sendAll(state()); }, 5000);
+      });
+    }).catch(function (e) { if (!closed) { $(".wp-v", m.body).innerHTML = ""; var d = document.createElement("div"); d.className = "wp-wait"; d.textContent = e.message || String(e); $(".wp-v", m.body).appendChild(d); } });
+    function sendChat() { var i = $("#wp-in", m.body), t = i.value.trim(); if (!t || !room) return; room.chat(t); i.value = ""; }
+    $("#wp-go", m.body).onclick = sendChat;
+    $("#wp-in", m.body).onkeydown = function (e) { if (e.key === "Enter") sendChat(); };
+    $("#wp-cp", m.body).onclick = function () { I.copyText("Join my watch party on i372847! Open the Movies tab, press Join a party and type the code " + sc + ".", "Invite"); };
+    $("#wp-sy", m.body).onclick = function () { if (room && !room.isHost) room.toHost({ k: "hello" }); else I.toast("You're the host, so everyone follows you."); };
+  }
+  I.watchParty = watchParty;
+  I.movies = function () { return MOVIES.slice(); };
+  I.theater = function (id, title, year) { theater(id, title, year); };
   // Public domain films can be saved: list the Internet Archive's video files for this film.
   function fmtSize(b) { b = +b || 0; return b > 1e9 ? (b / 1e9).toFixed(1) + " GB" : b > 1e6 ? Math.round(b / 1e6) + " MB" : b ? Math.round(b / 1e3) + " KB" : ""; }
   function movieDownload(id, title) {
@@ -188,6 +314,7 @@
     if (mBuilt) return; mBuilt = true;
     $("#page-movies").innerHTML = '<div class="pg"><h2>Movies</h2><p class="sub">' + MOVIES.length + ' free classic movies that are in the public domain, streamed from the Internet Archive. Every one can be downloaded too.</p>' +
       '<div class="row"><input class="field" id="m-q" placeholder="Search more public domain films" style="max-width:420px"><button class="btn" id="m-go">Search</button><button class="btn" id="m-rand" title="Play a random movie">🎲 Random movie</button></div>' +
+      '<div class="row wp-join"><span class="muted small">👥 Watch with friends: open any movie and press Watch together, or join a party</span><input class="field" id="m-pc" maxlength="8" placeholder="Party code" style="max-width:140px;text-transform:uppercase"><button class="btn" id="m-pj">Join a party</button></div>' +
       '<div class="chipbar" id="m-g"></div><div class="vgrid" id="m-grid"></div></div>';
     GENRES.concat(["My list"]).forEach(function (gn) {
       var b = el('<button class="chip"></button>'); b.textContent = gn; b.dataset.g = gn; if (gn === genre) b.classList.add("on");
@@ -197,6 +324,8 @@
     $("#m-go").onclick = search;
     $("#m-rand").onclick = function () { var pool = genre !== "All" && genre !== "My list" ? MOVIES.filter(function (m) { return m[3] === genre; }) : MOVIES; var m = pool[Math.floor(Math.random() * pool.length)]; theater(m[0], m[1], m[2]); };
     $("#m-q").onkeydown = function (e) { if (e.key === "Enter") search(); };
+    $("#m-pj").onclick = function () { var c = $("#m-pc").value.trim(); if (c.length < 4) return I.toast("Type the party code first.", true); watchParty({ code: c }); };
+    $("#m-pc").onkeydown = function (e) { if (e.key === "Enter") $("#m-pj").click(); };
     renderMovies();
   }
   function renderMovies() {
