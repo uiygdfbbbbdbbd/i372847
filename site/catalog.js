@@ -135,7 +135,7 @@
       (g.multiplayer ? '<button class="btn" id="d-mp" style="flex:1;padding:10px">👥 Play online</button>' : "") +
       '<button class="btn" id="d-fav">' + (I.isFav(g.id) ? "★ Saved" : "☆ Save") + "</button></div>" +
       '<div class="row small muted" style="margin-top:8px"><span>▶ ' + I.num(plays) + " plays</span><span>★ " + (r ? r.avg + " (" + r.n + ")" : "not rated yet") + '</span><button class="chip" id="d-rate">Rate it</button><button class="chip" id="d-share">Copy link</button><button class="chip" id="d-dl" title="Save this game as a file you can open later">⬇ Download</button><button class="chip" id="d-tab">Open in new tab</button></div>' +
-      '<div id="d-top"></div></div>' +
+      '<div id="d-top"></div><div id="d-sim"></div></div>' +
       '<div><div style="font-size:22px;font-weight:700" id="d-n"></div><div class="row" style="margin:6px 0">' + (g.multiplayer ? '<span class="pill mp">👥 ' + esc(g.players || "Online") + " players</span>" : "") + (g.official ? '<span class="pill new">Featured</span>' : "") + "</div>" +
       '<p class="muted" id="d-desc" style="white-space:pre-wrap"></p>' +
       '<div class="gsec" style="margin-top:14px">Comments</div><div class="row"><input class="i3-in" id="d-cin" maxlength="400" placeholder="Say what you think…" style="flex:1"><button class="btn pri" id="d-cgo">Post</button></div>' +
@@ -178,6 +178,25 @@
     };
     $("#d-cin", m.body).onkeydown = function (e) { if (e.key === "Enter") $("#d-cgo", m.body).click(); };
     loadComments();
+    // More like this: games of the same kind, most played first
+    (function () {
+      var txt = function (x) { return x.name + " " + (x.description || "") + " " + (x.tags || []).join(" "); };
+      var mine = Object.keys(KINDS).filter(function (k) { return KINDS[k].test(txt(g)); });
+      if (!mine.length) return;
+      var plays = (I.stats().plays || {});
+      var sim = games.filter(function (x) { return x.id !== g.id && mine.some(function (k) { return KINDS[k].test(txt(x)); }); })
+        .map(function (x) { return { g: x, s: mine.filter(function (k) { return KINDS[k].test(txt(x)); }).length * 1000 + (plays[x.id] || 0) + (x.official ? 50 : 0) + (x.multiplayer === g.multiplayer ? 30 : 0) }; })
+        .sort(function (a, b) { return b.s - a.s; }).slice(0, 6);
+      if (!sim.length) return;
+      var box = $("#d-sim", m.body); box.appendChild(el('<div class="gsec">More like this</div>'));
+      var row = el('<div class="simrow"></div>'); box.appendChild(row);
+      sim.forEach(function (o) {
+        var c = el('<div class="simcard" tabindex="0"><div class="gthumb" style="' + I.thumbStyle(o.g) + '">' + (o.g.image ? "" : esc(I.initials(o.g.name))) + '</div><div class="simn"></div></div>');
+        $(".simn", c).textContent = o.g.name;
+        c.onclick = function () { m.close(); details(o.g); };
+        row.appendChild(c);
+      });
+    })();
     I.api("/api/scores?game=" + encodeURIComponent(g.id) + "&limit=5", { auth: false }).then(function (j) {
       if (!j.scores || !j.scores.length) return;
       var t = '<div class="gsec">Top scores</div><table class="sc"><tr><th>#</th><th>Player</th><th>Score</th></tr>';

@@ -37,7 +37,9 @@ h1{margin:0;font-size:40px}h1 b{color:#ffd34d}
 <div id="ui"><div class="panel">
   <h1>GEM <b>SWAP</b></h1>
   <p>Swap two gems next to each other to line up 3 or more of the same kind. Chains and combos score big. How many points can you get in 90 seconds?</p>
-  <button class="big" id="soloBtn">Play 90 seconds</button>
+  <button class="big" id="dailyBtn">🏆 Daily challenge</button>
+  <div id="dailyTop" style="font-size:13px;color:#d5e2ff;margin-top:6px;text-align:left"></div>
+  <button class="big alt" id="soloBtn">Play 90 seconds</button>
   <button class="big alt" id="relaxBtn">Relax mode (no timer)</button>
   <button class="big alt" id="onlineBtn">Race friends online</button>
   <div class="row" id="gfxRow"><button data-v="hi" class="on">Fancy</button><button data-v="lo">Fast</button></div>
@@ -683,7 +685,7 @@ function ui() {
     var list = [{ n: "You", s: score }]; Object.keys(others).forEach(function (id) { var o = others[id]; var p = room.player(id); list.push({ n: p ? p.name : o.n, s: o.s }); });
     list.sort(function (a, b) { return b.s - a.s; });
     var r = $("ranks"); r.innerHTML = ""; list.forEach(function (x, i) { var d = document.createElement("div"); var a = document.createElement("span"), b = document.createElement("b"); a.textContent = (i + 1) + ". " + x.n; b.textContent = x.s; d.append(a, b); r.appendChild(d); });
-  } else $("rbox").style.display = "none";
+  } else if (mode !== "daily") $("rbox").style.display = "none";
 }
 setInterval(function () {
   if (playing && mode !== "relax" && Date.now() >= endAt && !busy) finish();
@@ -697,19 +699,32 @@ function begin(seed, m) {
   var n = 3; $("count").style.display = "flex"; $("count").textContent = n; playing = false; busy = false; draw(); ui();
   var t = setInterval(function () { n--; if (n > 0) $("count").textContent = n; else { clearInterval(t); $("count").style.display = "none"; playing = true; lastMove = Date.now(); endAt = Date.now() + LEN * 1000; $("msg").textContent = m === "relax" ? "No timer. Take your time." : "Go!"; ui(); } }, 700);
 }
+function dayKey() { var d = new Date(); return d.getFullYear() + ("0" + (d.getMonth() + 1)).slice(-2) + ("0" + d.getDate()).slice(-2); }
+function daySeed() { var k = dayKey(), h = 2166136261; for (var i = 0; i < k.length; i++) { h ^= k.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h || 99; }
+function showTop(el, title) {
+  try { I3MP.topScores(GAME, { board: "d" + dayKey(), limit: 5 }).then(function (rows) {
+    el.innerHTML = ""; var h = document.createElement("b"); h.textContent = title; el.appendChild(h);
+    if (!rows.length) { var e = document.createElement("div"); e.textContent = "No scores yet today. Be the first!"; e.style.opacity = ".75"; el.appendChild(e); return; }
+    rows.forEach(function (r, i) { var d = document.createElement("div"); d.style.display = "flex"; d.style.justifyContent = "space-between"; var a = document.createElement("span"), b = document.createElement("b"); a.textContent = (i + 1) + ". " + r.name; b.textContent = r.score; d.append(a, b); el.appendChild(d); });
+  }); } catch (e) {}
+}
 function finish() {
   playing = false; sel = null; hint = null;
   var best = +(localStorage.getItem("gemswap_best") || 0); if (score > best) localStorage.setItem("gemswap_best", score);
-  try { I3MP.submitScore(GAME, score, { board: "90s" }); } catch (e) {}
+  try { var sp = I3MP.submitScore(GAME, score, { board: mode === "daily" ? "d" + dayKey() : "90s" }); if (mode === "daily") { var dk = "gemswap_daily_" + dayKey(); localStorage.setItem(dk, Math.max(score, +(localStorage.getItem(dk) || 0))); Promise.resolve(sp).then(function () { $("rbox").style.display = ""; showTop($("ranks"), "Today's top"); }); } } catch (e) {}
   if (mode === "online" && room) { room.send({ k: "fin", s: score }); $("msg").textContent = "Time! Final scores are on the right."; }
+  else if (mode === "daily") $("msg").textContent = "Time! You scored " + score + " on today's board. Come back tomorrow for a new one.";
   else $("msg").textContent = "Time! You scored " + score + (score > best ? ". New best! 🎉" : ". Your best is " + Math.max(best, score) + ".");
   var again = document.createElement("button"); again.className = "btn p"; again.textContent = mode === "online" ? "Race again" : "Play again"; again.id = "againB";
+  if (mode === "daily") again.textContent = "Try today's board again";
   again.onclick = function () { again.remove(); if (mode === "online") { if (room.isHost) room.sendAll({ k: "go", seed: Math.floor(Math.random() * 4e9) + 1 }); else $("msg").textContent = "Waiting for the host to start another race…"; } else begin(Math.floor(Math.random() * 4e9) + 1, mode); };
   var old = $("againB"); if (old) old.remove();
   $("menuB").parentNode.insertBefore(again, $("menuB"));
   ui();
 }
 function toMenu() { playing = false; if (room) { room.leave(); room = null; document.querySelectorAll(".i3mp-hud").forEach(function (x) { x.remove(); }); } var a = $("againB"); if (a) a.remove(); $("ui").style.display = "flex"; }
+$("dailyBtn").onclick = function () { $("rbox").style.display = "none"; begin(daySeed(), "daily"); };
+showTop($("dailyTop"), "Today's top scores");
 $("soloBtn").onclick = function () { begin(Math.floor(Math.random() * 4e9) + 1, "solo"); };
 $("relaxBtn").onclick = function () { begin(Math.floor(Math.random() * 4e9) + 1, "relax"); };
 $("onlineBtn").onclick = function () {
@@ -729,7 +744,8 @@ $("onlineBtn").onclick = function () {
 };
 newBoard(12345); layout(); ui();
 if (/room=/.test(location.hash)) $("onlineBtn").click();
-window.__gs = { state: function () { return { score: score, playing: playing, busy: busy, mode: mode, others: others, endAt: endAt }; }, move: function () { var m = findMove(); if (m) tryMove(m[0], m[1]); return !!m; }, len: function (s) { LEN = s; } };
+else if (/daily/.test(location.hash)) $("dailyBtn").click();
+window.__gs = { daySeed: daySeed, state: function () { return { score: score, playing: playing, busy: busy, mode: mode, others: others, endAt: endAt }; }, move: function () { var m = findMove(); if (m) tryMove(m[0], m[1]); return !!m; }, len: function (s) { LEN = s; } };
 })();
 </script>
 </body>

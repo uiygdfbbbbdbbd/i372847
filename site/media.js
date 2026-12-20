@@ -139,25 +139,45 @@
   var mBuilt = false, genre = "All";
   // Words that keep adult or upsetting titles out of the live search results.
   var BLOCK = /\b(sex|nud|naked|erotic|porn|strip|burlesque|teaserama|madness|exploitation|nazi|camp|lust|sin|vice|reefer|drug|gore|grindhouse)/i;
+  // Where you stopped in each movie (simple player and watch parties). Kept in this browser.
+  function resumes() { return I.lsj("i3mres", {}); }
+  function resumeAt(id) { var r = resumes()[id]; return r && r.t > 30 && (!r.d || r.t < r.d - Math.min(60, r.d * 0.1)) ? r : null; }
+  function trackResume(v, id, title, year, autoSeek) {
+    var lastSave = 0;
+    v.addEventListener("loadedmetadata", function () {
+      var r = resumeAt(id);
+      if (autoSeek && r && r.t < (v.duration || 1e9) - Math.min(30, (v.duration || 1e9) * 0.05)) { try { v.currentTime = r.t; I.toast("Picked up where you left off (" + clockT(r.t) + ")"); } catch (e) {} }
+    });
+    v.addEventListener("timeupdate", function () {
+      if (Date.now() - lastSave < 4000 || !v.duration) return; lastSave = Date.now();
+      var all = resumes(); all[id] = { t: Math.floor(v.currentTime), d: Math.floor(v.duration), n: title, y: year || "", at: Date.now() };
+      var ks = Object.keys(all).sort(function (a, b) { return all[b].at - all[a].at; }); if (ks.length > 40) ks.slice(40).forEach(function (k) { delete all[k]; });
+      I.ls("i3mres", JSON.stringify(all));
+    });
+  }
+  function clockT(t) { t = Math.floor(t || 0); var h = Math.floor(t / 3600), mn = Math.floor(t / 60) % 60, sc = t % 60; return (h ? h + ":" + (mn < 10 ? "0" : "") : "") + mn + ":" + (sc < 10 ? "0" : "") + sc; }
   function movieCard(id, title, year) {
     var c = el('<div class="vcard"><div class="vt" style="background-image:url(\'https://archive.org/services/img/' + encodeURIComponent(id) + '\');background-size:contain;background-color:#000">' + (year ? '<span class="yr">' + esc(year) + "</span>" : "") + '</div><div class="vn"></div></div>');
     $(".vn", c).textContent = title;
+    var rs = resumeAt(id); if (rs && rs.d) { var bar = el('<div class="mres"><i></i></div>'); bar.firstChild.style.width = Math.round(rs.t / rs.d * 100) + "%"; $(".vt", c).style.position = "relative"; $(".vt", c).appendChild(bar); }
     c.onclick = function () { theater(id, title, year); };
     return c;
   }
   function theater(id, title, year) {
     var m = I.modal({ title: "", cls: "xwide", body: '<div class="vplayer"><iframe allow="fullscreen" allowfullscreen webkitallowfullscreen mozallowfullscreen></iframe></div>' +
       '<div class="row" style="margin-top:10px"><div class="grow"><div style="font-size:20px;font-weight:700" id="th-t"></div><div class="muted small">Public domain film from the Internet Archive. Press play, then the fullscreen button in the player.</div></div>' +
-      '<button class="btn" id="th-wp" title="Watch this movie in sync with friends">👥 Watch together</button><button class="btn" id="th-sp" title="Use a plain video player instead">▶ Simple player</button><button class="btn" id="th-dl" title="Save the movie file">⬇ Download</button><button class="btn" id="th-l">' + (watchlist().indexOf(id) >= 0 ? "✓ On my list" : "+ My list") + "</button></div>" });
+      '<button class="btn" id="th-wp" title="Watch this movie in sync with friends">👥 Watch together</button><button class="btn" id="th-sp" title="Use a plain video player instead">▶ Simple player</button>' + (resumeAt(id) ? '<button class="btn pri" id="th-rs">▶ Resume ' + esc(clockT(resumeAt(id).t)) + '</button>' : '') + '<button class="btn" id="th-dl" title="Save the movie file">⬇ Download</button><button class="btn" id="th-l">' + (watchlist().indexOf(id) >= 0 ? "✓ On my list" : "+ My list") + "</button></div>" });
     try { $("iframe", m.body).src = "https://archive.org/embed/" + encodeURIComponent(id); } catch (e) { I.toast("This device blocked the movie from loading: " + (e && e.message || e), true); }
     $("#th-t", m.body).textContent = title + (year ? " (" + year + ")" : "");
     nlLink(m, "https://archive.org/details/" + encodeURIComponent(id));
     $("#th-dl", m.body).onclick = function () { movieDownload(id, title); };
     $("#th-wp", m.body).onclick = function () { m.close(); watchParty({ id: id, title: title, year: year }); };
+    if ($("#th-rs", m.body)) $("#th-rs", m.body).onclick = function (e) { e.target.remove(); $("#th-sp", m.body).click(); };
     $("#th-sp", m.body).onclick = function (e) {
       var btn = e.target; btn.disabled = true; btn.textContent = "Loading…";
       movieFile(id).then(function (f) {
         var v = document.createElement("video"); v.controls = true; v.autoplay = true; v.setAttribute("playsinline", ""); v.src = f.url;
+        trackResume(v, id, title, year, true);
         var box = $(".vplayer", m.body); box.innerHTML = ""; box.appendChild(v);
         btn.textContent = "Simple player on";
       }).catch(function (er) { btn.disabled = false; btn.textContent = "▶ Simple player"; I.toast(er.message, true); });
@@ -243,6 +263,7 @@
       if (!mv || v) return;
       $("#wp-t", m.body).textContent = mv.title + (mv.year ? " (" + mv.year + ")" : "");
       v = document.createElement("video"); v.controls = true; v.preload = "auto"; v.setAttribute("playsinline", ""); v.src = mv.url;
+      trackResume(v, mv.id, mv.title, mv.year, false);
       var box = $(".wp-v", m.body); box.innerHTML = ""; box.appendChild(v);
       v.addEventListener("play", function () { send("play"); });
       v.addEventListener("pause", function () { if (!v.ended) send("pause"); });
@@ -316,7 +337,7 @@
       '<div class="row"><input class="field" id="m-q" placeholder="Search more public domain films" style="max-width:420px"><button class="btn" id="m-go">Search</button><button class="btn" id="m-rand" title="Play a random movie">🎲 Random movie</button></div>' +
       '<div class="row wp-join"><span class="muted small">👥 Watch with friends: open any movie and press Watch together, or join a party</span><input class="field" id="m-pc" maxlength="8" placeholder="Party code" style="max-width:140px;text-transform:uppercase"><button class="btn" id="m-pj">Join a party</button></div>' +
       '<div class="chipbar" id="m-g"></div><div class="vgrid" id="m-grid"></div></div>';
-    GENRES.concat(["My list"]).forEach(function (gn) {
+    GENRES.concat(["My list", "Recently watched"]).forEach(function (gn) {
       var b = el('<button class="chip"></button>'); b.textContent = gn; b.dataset.g = gn; if (gn === genre) b.classList.add("on");
       $("#m-g").appendChild(b);
     });
@@ -336,7 +357,19 @@
       MOVIES.forEach(function (m) { map[m[0]] = m; });
       list = w.map(function (id) { return map[id] || [id, id.replace(/[_-]+/g, " "), 0]; });
       if (!list.length) { g.innerHTML = '<div class="muted">Add movies to your list with the + My list button.</div>'; return; }
+    } else if (genre === "Recently watched") {
+      var mapR = {}; MOVIES.forEach(function (m) { mapR[m[0]] = m; });
+      list = I.lsj("i3moviehist", []).map(function (id) { return mapR[id] || [id, (resumes()[id] || {}).n || id.replace(/[_-]+/g, " "), (resumes()[id] || {}).y || 0]; });
+      if (!list.length) { g.innerHTML = '<div class="muted">Movies you open show up here.</div>'; return; }
     } else if (genre !== "All") list = MOVIES.filter(function (m) { return m[3] === genre; });
+    if (genre === "All") {
+      var all = resumes(), cont = Object.keys(all).filter(function (k) { return resumeAt(k); }).sort(function (a, b) { return all[b].at - all[a].at; }).slice(0, 10);
+      if (cont.length) {
+        var wrap = el('<div style="grid-column:1/-1"><div class="mrow-t">▶ Continue watching</div><div class="mrow"></div></div>');
+        cont.forEach(function (k) { $(".mrow", wrap).appendChild(movieCard(k, all[k].n || k, all[k].y)); });
+        g.appendChild(wrap);
+      }
+    }
     list.forEach(function (m) { g.appendChild(movieCard(m[0], m[1], m[2])); });
   }
   function search() {

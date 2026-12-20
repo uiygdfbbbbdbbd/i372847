@@ -52,6 +52,7 @@
       ["🍿", "Watch a random movie", function () { var ms = I.movies ? I.movies() : []; if (ms.length) { var m = ms[Math.floor(Math.random() * ms.length)]; I.go("movies"); I.theater(m[0], m[1], m[2]); } }],
       ["👥", "Start or join a watch party", function () { I.go("movies"); setTimeout(function () { var c = $("#m-pc"); if (c) c.focus(); }, 80); }],
       ["📊", "Your stats", showStats],
+      ["🏆", "Daily challenge", function () { playDaily(); }],
       ["🏅", "Your badges", function () { var b = document.querySelector('.nav-fun[title="Your badges"]'); if (b) b.click(); }],
       ["⬇", "Back up my saves", function () { I.exportSaves(); }],
       ["⬆", "Restore saves from a backup", function () { I.importSaves(); }],
@@ -122,6 +123,27 @@
     var b = document.createElement("button"); b.className = "nav-fun"; b.title = "Quick search (Ctrl+K)"; b.textContent = "🔍";
     b.onclick = quickSearch; right.insertBefore(b, right.firstChild);
   }
+  // ---------- daily challenge: the same Gem Swap board for everyone today, with today's top scores ----------
+  function dayKey() { var d = new Date(); return d.getFullYear() + ("0" + (d.getMonth() + 1)).slice(-2) + ("0" + d.getDate()).slice(-2); }
+  function playDaily() { I.loadGames().then(function (gs) { var g = (gs || []).filter(function (x) { return x.id === "GemSwap"; })[0]; if (g) I.play(g, "daily"); else I.toast("The daily challenge game didn't load. Try again in a moment.", true); }); }
+  I.playDaily = playDaily;
+  function dailyBanner() {
+    var pg = document.getElementById("page-games"), rows = document.getElementById("g-rows");
+    if (!pg || !rows || document.getElementById("daily-ch")) return;
+    var d = el('<div class="daily" id="daily-ch"><div style="font-size:34px">🏆</div><div><div class="dk">Daily challenge</div><div class="dn">Today\'s Gem Swap board</div><div class="muted small">Same gems for everyone. 90 seconds. New board every day.</div></div>' +
+      '<div class="dtop">Loading today\'s top scores…</div><button class="btn pri" id="daily-go">▶ Play today\'s challenge</button></div>');
+    rows.parentNode.insertBefore(d, rows);
+    $("#daily-go", d).onclick = playDaily;
+    var mine = +(I.ls("gemswap_daily_" + dayKey()) || 0);
+    I.api("/api/scores?game=GemSwap&board=d" + dayKey() + "&limit=3", { auth: false }).then(function (j) {
+      var t = $(".dtop", d), list = (j.scores || []);
+      t.textContent = list.length ? "Today's top: " + list.map(function (r, i) { return (i + 1) + ". " + r.name + " " + r.score; }).join("  ·  ") : "No scores yet today. Be the first!";
+      if (mine) t.textContent += "  ·  Your best today: " + mine;
+    }).catch(function () { $(".dtop", d).textContent = mine ? "Your best today: " + mine : "Scores couldn't load right now."; });
+  }
+  I.onPage("games", function () { setTimeout(dailyBanner, 50); });
+  if (location.hash === "#games") setTimeout(dailyBanner, 600);
+
   // home page: a card for stats once the cards are built
   function homeCard() {
     var box = document.getElementById("home-extras"); if (!box || box.querySelector(".hc-stats")) return;
