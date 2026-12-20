@@ -92,7 +92,7 @@
       box.appendChild(h);
     }
     if (rc.length) row("Keep playing", rc);
-    var party = ["ReflexRumble", "HotPotato", "PuttParty", "QuadPong", "SnowballBrawl", "HexDrop", "KartDash", "BlastMaze", "KeyboardBlitz", "BrainBuzz", "SumoBumpers", "GobbleHole", "PaintPanic", "FleetStrike", "MegaTacToe", "MemoryDuel", "BoomHills", "NeonTrails", "BoxClaim", "FlipField", "JumpKings", "SeedSow", "LetterBomb", "DoodleGuess", "AirHockeyDuel", "FourInARow"];
+    var party = ["ReflexRumble", "HotPotato", "PuttParty", "QuadPong", "SnowballBrawl", "HexDrop", "KartDash", "BlastMaze", "KeyboardBlitz", "BrainBuzz", "SumoBumpers", "GobbleHole", "PaintPanic", "FleetStrike", "MegaTacToe", "MemoryDuel", "BoomHills", "NeonTrails", "BoxClaim", "FlipField", "JumpKings", "SeedSow", "EightsUp", "RaceHome", "GemSwap", "LetterBomb", "DoodleGuess", "AirHockeyDuel", "FourInARow"];
     var pl = party.map(function (n) { return games.filter(function (g) { return (g.file || "").replace(/\.html$/i, "") === n; })[0]; }).filter(Boolean);
     if (pl.length >= 3) {
       row('🎉 Party games <span class="pill mp">quick rounds with friends</span>', pl);

@@ -130,6 +130,14 @@
 "players": "1-8"
 },
 {
+"file": "EightsUp.html",
+"name": "Eights Up",
+"description": "A classic shedding card game. Match the top card by suit or number, play an 8 to change the suit, and be the first to empty your hand. Play 1 to 3 computer players, friends on one screen, or friends online with computer players filling empty seats.",
+"image": "EightsUp.png",
+"multiplayer": true,
+"players": "1-4"
+},
+{
 "file": "FlapRunner.html",
 "name": "Flap Runner",
 "description": "One-button flapper: tap, click or press Space to fly through the gaps. Moving pipes, day-to-night sky, medals and a high-score chase. Race online: everyone gets the same pipes, see friends as ghost birds.",
@@ -160,6 +168,14 @@
 "image": "FourInARow.png",
 "multiplayer": true,
 "players": "1-2"
+},
+{
+"file": "GemSwap.html",
+"name": "Gem Swap",
+"description": "Swap gems to line up 3 or more and set off chain combos. Score as much as you can in 90 seconds, chill in relax mode, or race friends online on the same board with live scores.",
+"image": "GemSwap.png",
+"multiplayer": true,
+"players": "1-8"
 },
 {
 "file": "GobbleHole.html",
@@ -376,6 +392,14 @@
 "name": "Quad Pong",
 "description": "Four-player pong in a square arena. Guard your wall with your paddle, and every ball that slips past costs a life. More balls join the longer it goes. Last player standing wins. Play against 3 bots or online with up to 4 friends.",
 "image": "QuadPong.png",
+"multiplayer": true,
+"players": "1-4"
+},
+{
+"file": "RaceHome.html",
+"name": "Race Home",
+"description": "A dice race board game for up to 4. Roll a 6 to bring a piece out, race around the track, send rivals back to base and get all four pieces home first. Play smart computer players, friends on one screen, or friends online.",
+"image": "RaceHome.png",
 "multiplayer": true,
 "players": "1-4"
 },

@@ -1,0 +1,7 @@
+{
+  "name": "Gem Swap",
+  "description": "Swap gems to line up 3 or more and set off chain combos. Score as much as you can in 90 seconds, chill in relax mode, or race friends online on the same board with live scores.",
+  "image": "GemSwap.png",
+  "multiplayer": true,
+  "players": "1-8"
+}

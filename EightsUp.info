@@ -1,0 +1,7 @@
+{
+  "name": "Eights Up",
+  "description": "A classic shedding card game. Match the top card by suit or number, play an 8 to change the suit, and be the first to empty your hand. Play 1 to 3 computer players, friends on one screen, or friends online with computer players filling empty seats.",
+  "image": "EightsUp.png",
+  "multiplayer": true,
+  "players": "1-4"
+}

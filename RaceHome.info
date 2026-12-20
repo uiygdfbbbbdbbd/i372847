@@ -1,0 +1,7 @@
+{
+  "name": "Race Home",
+  "description": "A dice race board game for up to 4. Roll a 6 to bring a piece out, race around the track, send rivals back to base and get all four pieces home first. Play smart computer players, friends on one screen, or friends online.",
+  "image": "RaceHome.png",
+  "multiplayer": true,
+  "players": "1-4"
+}
