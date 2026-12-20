@@ -6,7 +6,7 @@
 
   var S = null;            // state from "ready"
   var ws = null, rid = 0, pending = {}, tries = 0, timer = 0, pingT = 0, wantOpen = false, connected = false, lastPlaying = "";
-  var cur = { view: "home", sid: 0, chan: "", ftab: "online" };
+  var cur = { view: "home", sid: 0, chan: "", ftab: "online" }, firstReady = false;
   var msgs = {}, more = {}, members = {}, typing = {}, replyTo = null, showMembers = I.ls("dcMembers") !== "0" && window.innerWidth > 1000;
   var root = null;
 
@@ -87,6 +87,9 @@
         if (cur.view === "server" && !server(cur.sid)) { cur.view = "home"; cur.chan = ""; }
         if (cur.chan && !chanObj(cur.chan)) cur.chan = "";
         if (lastPlaying) fire({ op: "presence", playing: lastPlaying });
+        // first visit with no friends or DMs yet: open the main server's #general instead of an empty friends page
+        if (cur.view === "home" && !cur.chan && !firstReady && !(S.friends || []).length && !(S.dms || []).length && S.servers && S.servers.length) { firstReady = true; selectServer(S.servers[0].id); badges(); break; }
+        firstReady = true;
         render(); if (cur.chan) openChan(cur.chan, true);
         badges();
         break;

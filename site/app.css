@@ -288,6 +288,7 @@ body.theme-light .dc-m .tx .mn{color:#4752c4}
   .brand span{display:none}
   .tabs{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;min-width:0;flex:1}
   .tabs::-webkit-scrollbar{display:none}
+  .tabs{-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent);padding-right:24px}
   .tab{white-space:nowrap;flex:none}
   .nav-right > .muted{display:none}
   .acct-btn .av + span{display:none}
@@ -307,3 +308,4 @@ body.theme-light .dc-m .tx .mn{color:#4752c4}
 #i3-snow{position:fixed;top:0;left:0;right:0;bottom:0;pointer-events:none;z-index:5}
 .nav-fun{background:none;border:0;color:inherit;font-size:16px;cursor:pointer;padding:4px 6px;opacity:.75}.nav-fun:hover{opacity:1}
 #i3-confetti{position:fixed;top:0;left:0;right:0;bottom:0;pointer-events:none;z-index:2147483000}
+body.dc-on #i3-snow{display:none}

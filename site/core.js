@@ -474,7 +474,7 @@
   }
   // Back up and restore this site's saved stuff: favorites, recently played, movie list, badges, settings.
   function exportSaves() {
-    var o = {}; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf("i3") === 0 && k !== "i3tok") o[k] = localStorage.getItem(k); } } catch (e) {}
+    var o = {}; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf("i3") === 0 && k !== "i3token") o[k] = localStorage.getItem(k); } } catch (e) {}
     if (!Object.keys(o).length) { toast("Nothing saved on this computer yet. Play, favorite or rate something first.", true); return; }
     saveFile("i372847-backup-" + new Date().toISOString().slice(0, 10) + ".json", JSON.stringify({ site: "i372847", when: Date.now(), data: o }, null, 1), "application/json");
   }
@@ -486,7 +486,7 @@
       rd.onload = function () {
         try {
           var j = JSON.parse(rd.result), d = j && j.data; if (!d || j.site !== "i372847") throw new Error("not an i372847 backup");
-          var n = 0; Object.keys(d).forEach(function (k) { if (k.indexOf("i3") === 0 && k !== "i3tok" && typeof d[k] === "string") { ls(k, d[k]); n++; } });
+          var n = 0; Object.keys(d).forEach(function (k) { if (k.indexOf("i3") === 0 && k !== "i3token" && typeof d[k] === "string") { ls(k, d[k]); n++; } });
           toast("Restored " + n + " saved items. Reloading…"); setTimeout(function () { location.reload(); }, 900);
         } catch (e) { toast("That file isn't a backup from this site.", true); }
       };
