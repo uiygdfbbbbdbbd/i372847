@@ -402,6 +402,14 @@
 "image": "SandPhysicsSandbox.png"
 },
 {
+"file": "SeedSow.html",
+"name": "Seed Sow",
+"description": "A seed-sowing board game in the mancala family. Scoop up a pit and drop seeds around the board, land in your store to go again, and capture across from empty pits. Play the computer on three levels, a friend on one screen, or a friend online.",
+"image": "SeedSow.png",
+"multiplayer": true,
+"players": "1-2"
+},
+{
 "file": "Sideways.html",
 "name": "Sideways",
 "description": "3D drifting game: throw your car sideways on a night mountain pass, a sunset city circuit, a container port, a snowy ring, a desert lot, a cherry-blossom temple road and an airfield. Chain drifts for angle, speed and combo points in front of cheering crowds, finish 18 challenges for cash, then spend it on engine, turbo, tires, suspension, diff, weight and nitro upgrades, plus paint, liveries, rims, brake calipers, wings, kits and underglow. 15 vehicles including a hypercar, a pickup, a box truck, a city bus and a semi whose trailer can jackknife. Online: race friends in a 90 second drift battle on the same map.",

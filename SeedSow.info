@@ -1,0 +1,7 @@
+{
+  "name": "Seed Sow",
+  "description": "A seed-sowing board game in the mancala family. Scoop up a pit and drop seeds around the board, land in your store to go again, and capture across from empty pits. Play the computer on three levels, a friend on one screen, or a friend online.",
+  "image": "SeedSow.png",
+  "multiplayer": true,
+  "players": "1-2"
+}
