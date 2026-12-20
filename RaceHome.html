@@ -721,8 +721,9 @@ $("onlineBtn").onclick = function () {
     });
     r.on("join", function (p) { if (r.isHost && S) r.to(p.id, { k: "sync", seats: S.seats, log: log.slice() }); });
     r.on("to", function (m) { if (m && m.k === "sync") load(m.seats, m.log); });
+    r.on("h", function (m, f) { if (m && m.k === "hello" && r.isHost && S && f !== r.me.id) r.to(f, { k: "sync", seats: S.seats, log: log.slice() }); });
     r.on("players", render); r.on("host", later);
-    if (r.isHost) setTimeout(start, 300); else $("msg").textContent = "Waiting for the host…";
+    if (r.isHost) setTimeout(start, 300); else { $("msg").textContent = "Waiting for the host…"; setTimeout(function () { r.toHost({ k: "hello" }); }, 900); }
   });
 };
 newGame([{ name: "You" }, { name: "Maple", bot: true }, { name: "Pip", bot: true }, { name: "Juno", bot: true }]); layout();

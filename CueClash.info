@@ -1,0 +1,7 @@
+{
+  "name": "Cue Clash",
+  "description": "Top-down pool with 8-ball rules. Drag back to aim and set your power, sink your solids or stripes, then the 8 ball. Play the computer on three levels, a friend on one screen, or a friend online.",
+  "image": "CueClash.png",
+  "multiplayer": true,
+  "players": "1-2"
+}

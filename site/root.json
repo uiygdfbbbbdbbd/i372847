@@ -106,6 +106,14 @@
 "image": "CrumpleZone.png"
 },
 {
+"file": "CueClash.html",
+"name": "Cue Clash",
+"description": "Top-down pool with 8-ball rules. Drag back to aim and set your power, sink your solids or stripes, then the 8 ball. Play the computer on three levels, a friend on one screen, or a friend online.",
+"image": "CueClash.png",
+"multiplayer": true,
+"players": "1-2"
+},
+{
 "file": "DiceDungeon.html",
 "name": "Dice Dungeon",
 "description": "Dice roguelike: every step, swing and spell is a roll. Explore procedurally generated floors with pillared halls, rugs, torchlight and themed decor, then when monsters spot you, roll your dice pouch and spend each die to move, attack, guard or cast spells that need patterns like pairs, straights and three of a kind. Play as a Knight, Wizard, Gambler or Rogue, level up into bigger and elemental dice (fire, frost, venom, holy, storm, midas), learn 18 spells, collect 25 relics, shop with the Dice Merchant, and survive mimics, web-spinning spiders, exploding goblin bombers and gold-ringed elite foes. Beat the Bone King and the Dicemaster Lich, then face the Dice Dragon in endless mode. Daily seed, autosave out of combat, and Low/Medium/High graphics settings. Race online: everyone gets the same dungeon seed, deepest floor wins.",
@@ -454,6 +462,14 @@
 "name": "Snowball Brawl",
 "description": "Top-down snowball fight. Hide behind snow forts, stand still to pack more snowballs, and knock everyone out of the round. First to 3 round wins. Play against bots or online with up to 8 friends.",
 "image": "SnowballBrawl.png",
+"multiplayer": true,
+"players": "1-8"
+},
+{
+"file": "StackUp.html",
+"name": "Stack Up",
+"description": "Tap to drop each sliding block onto your tower. Anything hanging over the edge falls off, and perfect drops keep your block wide. Chase your best height or race friends online to build the tallest tower.",
+"image": "StackUp.png",
 "multiplayer": true,
 "players": "1-8"
 },

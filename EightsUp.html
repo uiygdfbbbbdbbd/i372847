@@ -719,9 +719,11 @@ $("onlineBtn").onclick = function () {
     });
     r.on("join", function (p) { if (r.isHost && S && log.length >= 0) r.to(p.id, { k: "sync", s: { seed: S.seed, seats: S.seats, log: log.slice() } }); });
     r.on("to", function (m) { if (m && m.k === "sync" && m.s) { deal(m.s.seed, m.s.seats); m.s.log.forEach(function (x) { apply(x); }); mySeat = -1; S.seats.forEach(function (st, i) { if (st.id === r.me.id) mySeat = i; }); render(); } });
+    r.on("h", function (m, f) { if (m && m.k === "hello" && r.isHost && S && f !== r.me.id) r.to(f, { k: "sync", s: { seed: S.seed, seats: S.seats, log: log.slice() } }); });
     r.on("players", function () { render(); });
     r.on("host", function () { later(); });
     if (r.started && !r.isHost) { $("msg").textContent = "Waiting for the next round…"; }
+    if (!r.isHost) setTimeout(function () { r.toHost({ k: "hello" }); }, 900);
     if (r.isHost) setTimeout(newRound, 300);
   });
 };

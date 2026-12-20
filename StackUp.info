@@ -1,0 +1,7 @@
+{
+  "name": "Stack Up",
+  "description": "Tap to drop each sliding block onto your tower. Anything hanging over the edge falls off, and perfect drops keep your block wide. Chase your best height or race friends online to build the tallest tower.",
+  "image": "StackUp.png",
+  "multiplayer": true,
+  "players": "1-8"
+}
