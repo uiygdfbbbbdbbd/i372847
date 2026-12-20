@@ -26,16 +26,33 @@ main{display:flex;gap:28px;justify-content:center;flex-wrap:wrap;padding:6px 12p
 .fleet span{padding:3px 8px;border-radius:999px;background:#12305a}.fleet span.dead{text-decoration:line-through;opacity:.5}
 #tools{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 #over{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#020a16cc;z-index:9}
-#over .p{background:#0f2747;border:1px solid #2a5b92;border-radius:18px;padding:26px 30px;text-align:center;min-width:280px}
+#over .p{max-width:520px;background:#0f2747;border:1px solid #2a5b92;border-radius:18px;padding:26px 30px;text-align:center;min-width:280px}
 #over h2{margin:0 0 6px;font-size:34px}
 #stats{font-size:13px;color:#8fb4e0;text-align:center}
 .i3r-btn{display:none!important}
+.board{transition:box-shadow .25s,opacity .25s}
+.board.live{box-shadow:0 0 0 2px #ffb347,0 0 22px #ffb34766}
+.board.wait{opacity:.82}
+.cell.splash::before{content:"";position:absolute;inset:10%;border-radius:50%;border:2px solid #bfe0ff;animation:splash .5s ease-out forwards;pointer-events:none}
+@keyframes splash{0%{transform:scale(.2);opacity:1}100%{transform:scale(1.6);opacity:0}}
+.cell.last{outline:2px solid #ffe066;outline-offset:-2px}
+.cell.scan{box-shadow:inset 0 0 0 2px #4cd9a0}
+.cell.scanc::before{content:attr(data-n);position:absolute;inset:0;display:grid;place-items:center;font:900 calc(var(--c)*.5) system-ui;color:#4cd9a0;text-shadow:0 0 6px #000}
+.enemy.arm .cell.can:hover{outline-color:#4cd9a0;background:#1f6b55}
+#playTools{display:none;gap:8px;flex-wrap:wrap;justify-content:center}
+#playTools .btn{padding:8px 12px}
+#diff{padding:9px 8px;border-radius:10px;border:0;background:#24456f;color:#e8f1ff;font:700 13px system-ui}
+#overS2{white-space:pre-line;font-size:13px;color:#8fb4e0;line-height:1.6;margin:0 0 12px}
+#streak{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);font:900 34px system-ui;color:#ffb347;text-shadow:0 3px 12px #000;pointer-events:none;opacity:0;z-index:8}
+#streak.go{animation:pop 1s ease-out}@keyframes pop{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}100%{opacity:0;transform:translate(-50%,-90%) scale(1)}}
+body.lo .cell.splash::before,body.lo #streak.go{animation:none}
 </style>
 </head>
 <body>
 <header>
   <h1>FLEET <b>STRIKE</b></h1>
   <div id="msg">Place your ships</div>
+  <select id="diff" title="How smart the computer is"><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option></select>
   <button class="btn alt" id="soloBtn">New game vs computer</button>
   <button class="btn" id="onlineBtn">Play online with a friend</button>
 </header>
@@ -44,10 +61,120 @@ main{display:flex;gap:28px;justify-content:center;flex-wrap:wrap;padding:6px 12p
     <div id="tools"><button class="btn alt" id="rotBtn">Rotate (R)</button><button class="btn alt" id="randBtn">Random</button><button class="btn" id="readyBtn">Ready</button></div>
   </div>
   <div class="side"><h2 id="enemyTitle">Enemy waters</h2><div class="board enemy" id="them"></div><div class="fleet" id="theirFleet"></div>
+    <div id="playTools"><button class="btn alt" id="sonarBtn" title="Scan a 3x3 area to count hidden ship squares. Uses your turn.">📡 Sonar</button></div>
     <div id="stats"></div>
   </div>
 </main>
-<div id="over"><div class="p"><h2 id="overT">You win!</h2><p id="overS"></p><button class="btn" id="againBtn">Play again</button></div></div>
+<div id="streak"></div>
+<div id="over"><div class="p"><h2 id="overT">You win!</h2><p id="overS"></p><p id="overS2"></p><button class="btn" id="againBtn">Play again</button></div></div>
+<script id="i3fx">
+/* i3fx: small shared kit for the i372847 games. Sounds made on the fly (no files), a mute button,
+   a win/loss record kept in this browser, confetti and a little screen shake.
+   Games carry their own copy inside a script tag with id "i3fx" (see tools/inline_fx.py). */
+(function (root) {
+  "use strict";
+  if (root.I3FX) return;
+  var ac = null, master = null, muted = false;
+  try { muted = localStorage.getItem("i3fx_mute") === "1"; } catch (e) {}
+  function ctx() {
+    if (ac) { if (ac.state === "suspended") try { ac.resume(); } catch (e) {} return ac; }
+    var A = root.AudioContext || root.webkitAudioContext; if (!A) return null;
+    try { ac = new A(); master = ac.createGain(); master.gain.value = 0.5; master.connect(ac.destination); } catch (e) { ac = null; }
+    return ac;
+  }
+  // unlock audio on the first tap or key, as browsers ask
+  ["pointerdown", "keydown", "touchstart"].forEach(function (ev) { root.addEventListener(ev, function () { ctx(); }, { once: true, passive: true }); });
+  function tone(f, dur, type, vol, slide, delay) {
+    var c = ctx(); if (!c || muted) return;
+    var t = c.currentTime + (delay || 0), o = c.createOscillator(), g = c.createGain();
+    o.type = type || "sine"; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, f * slide), t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.3, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
+  }
+  function noise(dur, vol, hp, delay) {
+    var c = ctx(); if (!c || muted) return;
+    var t = c.currentTime + (delay || 0), n = Math.floor(c.sampleRate * dur), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+    for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    var s = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter(); f.type = "highpass"; f.frequency.value = hp || 800;
+    s.buffer = b; g.gain.value = vol || 0.25; s.connect(f); f.connect(g); g.connect(master); s.start(t);
+  }
+  var SOUNDS = {
+    click: function () { tone(660, 0.05, "square", 0.08); },
+    tap: function () { tone(520, 0.06, "triangle", 0.18); },
+    place: function () { tone(330, 0.09, "triangle", 0.25, 0.7); noise(0.04, 0.08, 2000); },
+    flip: function () { tone(500, 0.07, "triangle", 0.18, 1.6); },
+    card: function () { noise(0.07, 0.18, 3000); },
+    capture: function () { tone(220, 0.12, "sawtooth", 0.15, 0.5); tone(440, 0.15, "triangle", 0.18, 1.5, 0.05); },
+    pop: function () { tone(880, 0.08, "sine", 0.22, 1.8); },
+    combo: function (n) { var b = 520 + Math.min(8, n || 1) * 60; tone(b, 0.1, "triangle", 0.2); tone(b * 1.5, 0.12, "triangle", 0.16, 1, 0.06); },
+    drop: function () { tone(180, 0.12, "sine", 0.3, 0.6); },
+    perfect: function () { tone(784, 0.1, "triangle", 0.2); tone(1175, 0.16, "triangle", 0.18, 1, 0.07); },
+    roll: function () { for (var i = 0; i < 5; i++) noise(0.03, 0.12, 2500, i * 0.05); },
+    shoot: function () { noise(0.06, 0.2, 400); tone(140, 0.08, "sine", 0.25, 0.5); },
+    hit: function (v) { tone(900 + (v || 0) * 400, 0.03, "square", Math.min(0.2, 0.05 + (v || 0) * 0.15)); },
+    pocket: function () { tone(160, 0.2, "sine", 0.3, 0.5); noise(0.08, 0.1, 300, 0.02); },
+    move: function () { tone(440, 0.05, "triangle", 0.12); },
+    boom: function () { noise(0.4, 0.35, 120); tone(90, 0.35, "sine", 0.35, 0.4); },
+    error: function () { tone(200, 0.12, "square", 0.12); tone(150, 0.16, "square", 0.12, 1, 0.1); },
+    tick: function () { tone(1200, 0.02, "square", 0.06); },
+    win: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.22, "triangle", 0.22, 1, i * 0.11); }); },
+    lose: function () { [392, 330, 262].forEach(function (f, i) { tone(f, 0.26, "sawtooth", 0.12, 0.97, i * 0.14); }); },
+    start: function () { tone(440, 0.1, "triangle", 0.2); tone(880, 0.16, "triangle", 0.2, 1, 0.1); }
+  };
+  function sound(name, arg) { if (muted) return; var f = SOUNDS[name]; if (f) try { f(arg); } catch (e) {} }
+  function setMuted(m) { muted = !!m; try { localStorage.setItem("i3fx_mute", muted ? "1" : "0"); } catch (e) {} if (btn) btn.textContent = muted ? "🔇" : "🔊"; }
+  var btn = null;
+  function muteButton(opts) {
+    opts = opts || {};
+    if (btn) return btn;
+    btn = document.createElement("button");
+    btn.textContent = muted ? "🔇" : "🔊"; btn.title = "Sound on or off (M)";
+    btn.style.cssText = "position:fixed;z-index:30;" + (opts.pos || "left:10px;bottom:10px") + ";width:38px;height:38px;border-radius:50%;border:0;background:#0007;color:#fff;font-size:18px;cursor:pointer;line-height:38px;padding:0";
+    btn.onclick = function (e) { e.stopPropagation(); setMuted(!muted); if (!muted) sound("tap"); };
+    btn.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+    (document.body || document.documentElement).appendChild(btn);
+    root.addEventListener("keydown", function (e) { var t = e.target; if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return; if (e.key === "m" || e.key === "M") setMuted(!muted); });
+    return btn;
+  }
+  // ---- win / loss record ----
+  function rec(game) { try { return JSON.parse(localStorage.getItem("i3fx_rec_" + game) || "null") || { w: 0, l: 0, d: 0, s: 0, b: 0 }; } catch (e) { return { w: 0, l: 0, d: 0, s: 0, b: 0 }; } }
+  function result(game, out) {
+    var r = rec(game);
+    if (out === "win") { r.w++; r.s = Math.max(0, r.s) + 1; r.b = Math.max(r.b, r.s); } else if (out === "loss") { r.l++; r.s = 0; } else r.d++;
+    try { localStorage.setItem("i3fx_rec_" + game, JSON.stringify(r)); } catch (e) {}
+    sound(out === "win" ? "win" : out === "loss" ? "lose" : "pop");
+    if (out === "win") confetti();
+    return r;
+  }
+  function recordText(game) { var r = rec(game); if (!r.w && !r.l && !r.d) return ""; return "Your record: " + r.w + " won · " + r.l + " lost" + (r.d ? " · " + r.d + " tied" : "") + (r.s > 1 ? " · on a " + r.s + " win streak 🔥" : "") + (r.b > 1 ? " · best streak " + r.b : ""); }
+  // ---- best scores kept in this browser ----
+  function best(game, score, lowWins) {
+    var k = "i3fx_best_" + game, old = null; try { old = localStorage.getItem(k); } catch (e) {}
+    old = old == null ? null : +old;
+    if (score == null) return old;
+    var better = old == null || (lowWins ? score < old : score > old);
+    if (better) try { localStorage.setItem(k, String(score)); } catch (e) {}
+    return { best: better ? score : old, isNew: better && old != null };
+  }
+  // ---- confetti and shake ----
+  function confetti(n) {
+    if (document.body && document.body.classList.contains("lo")) return;
+    var c = document.createElement("canvas"); c.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:40";
+    document.body.appendChild(c); var x = c.getContext("2d"), w = c.width = innerWidth, h = c.height = innerHeight, ps = [], cols = ["#ff5d6c", "#ffd34d", "#4cd964", "#4fa8ff", "#d7a6ff", "#ff9f43"], t0 = performance.now(), last = t0;
+    for (var i = 0; i < (n || 140); i++) ps.push({ x: w / 2 + (Math.random() - .5) * 80, y: h / 3, vx: (Math.random() - .5) * 900, vy: -Math.random() * 700 - 150, a: Math.random() * 6, va: (Math.random() - .5) * 12, c: cols[i % cols.length], s: 5 + Math.random() * 6 });
+    (function tick(t) { var dt = Math.min(0.05, (t - last) / 1000); last = t; x.clearRect(0, 0, w, h);
+      ps.forEach(function (p) { p.vy += 900 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.va * dt; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); });
+      if (t - t0 < 2800) requestAnimationFrame(tick); else c.remove(); })(t0);
+  }
+  function shake(el, px) {
+    el = el || document.body; if (!el || !el.animate || (document.body && document.body.classList.contains("lo"))) return;
+    var p = px || 6; el.animate([{ transform: "translate(0,0)" }, { transform: "translate(" + p + "px," + (-p / 2) + "px)" }, { transform: "translate(" + (-p) + "px," + (p / 2) + "px)" }, { transform: "translate(" + (p / 2) + "px,0)" }, { transform: "translate(0,0)" }], { duration: 260 });
+  }
+  function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms || 20); } catch (e) {} }
+  root.I3FX = { sound: sound, muteButton: muteButton, setMuted: setMuted, muted: function () { return muted; }, result: result, record: rec, recordText: recordText, best: best, confetti: confetti, shake: shake, buzz: buzz };
+})(window);
+
+</script>
 <script id="i3mp">
 /* i3mp.js — tiny multiplayer client for i372847 games.
    Talks to the i3hub Cloudflare Worker. Games inline a copy of this file so they
@@ -556,6 +683,11 @@ const N=10,SHIPS=[{n:'Carrier',l:5},{n:'Battleship',l:4},{n:'Cruiser',l:3},{n:'S
 const ST=JSON.parse(localStorage.getItem('fleet.stats')||'{"w":0,"l":0}');
 let mine,theirs,phase,turn,horiz=true,placeIdx=0,hover=null,shots=0,hits=0;
 let mode='solo',net=null,meReady=false,themReady=false,ai=null,busy=false;
+const FX=window.I3FX||{sound(){},result(){},recordText(){return''},muteButton(){},confetti(){},shake(){},buzz(){}};
+try{FX.muteButton()}catch(e){}
+function fxBuzz(ms){try{if(navigator.userActivation&&!navigator.userActivation.hasBeenActive)return;}catch(e){}FX.buzz(ms)}
+let diff=localStorage.getItem('fleet.diff')||'normal';
+let sonarLeft=1,sonarArm=false,sonarWait=null,scans=[],myScans=[],lastIn=-1,streak=0,bestStreak=0,turns=0,enemyHits=0,enemyShots=0;
 const meEl=$('#me'),themEl=$('#them');
 function mkBoard(el,enemy){el.innerHTML='';for(let i=0;i<N*N;i++){const d=document.createElement('div');d.className='cell';d.dataset.i=i;el.appendChild(d);}}
 mkBoard(meEl);mkBoard(themEl,true);
@@ -576,25 +708,36 @@ function draw(){
     if(mine.grid[i]>=0)cl+=' ship';
     if(ghost.includes(i))cl+=bad?' bad':' ghost';
     if(s===1)cl+=' miss';else if(s===2)cl+=' hit';else if(s===3)cl+=' hit sunk';
-    if(e.className.replace(' boom','')!==cl)e.className=cl;
+    if(i===lastIn)cl+=' last';
+    if(myScans.some(c=>c.includes(i)))cl+=' scan';
+    if(e.className.replace(/ (boom|splash)/g,'')!==cl)e.className=cl;
     const t=tc[i],u=theirs.shots[i];let tl='cell';
     if(u===1)tl+=' miss';else if(u===2)tl+=' hit';else if(u===3)tl+=' hit sunk';
     else if(phase==='play'&&turn==='me'&&!busy)tl+=' can';
     if(phase==='over'&&mode==='solo'&&ai&&ai.b.grid[i]>=0&&!u)tl+=' ship';
-    if(t.className.replace(' boom','')!==tl)t.className=tl;
+    const sc=scans.find(o=>o.cells.includes(i));if(sc){tl+=' scan';if(sc.i===i){tl+=' scanc';if(t.dataset.n!==String(sc.n))t.dataset.n=sc.n;}}
+    if(t.className.replace(/ (boom|splash)/g,'')!==tl)t.className=tl;
   }
+  const myGo=phase==='play'&&turn==='me';
+  themEl.classList.toggle('live',myGo&&!busy);themEl.classList.toggle('wait',phase==='play'&&!myGo);
+  meEl.classList.toggle('live',phase==='play'&&turn==='them');themEl.classList.toggle('arm',sonarArm);
+  $('#playTools').style.display=phase==='play'?'flex':'none';
+  const sb=$('#sonarBtn');sb.textContent=sonarArm?'📡 Pick an area (tap again to cancel)':'📡 Sonar ('+sonarLeft+')';sb.disabled=!sonarLeft||!myGo||busy;
   fleetHTML(mine,$('#myFleet'));fleetHTML(theirs,$('#theirFleet'));
   $('#tools').style.display=phase==='place'?'flex':'none';
   $('#readyBtn').disabled=placeIdx<SHIPS.length||meReady;
-  $('#stats').textContent='Shots '+shots+' · Hits '+hits+(shots?' · '+Math.round(hits/shots*100)+'%':'')+' · Record '+ST.w+'W '+ST.l+'L';
+  $('#stats').textContent='Shots '+shots+' · Hits '+hits+(shots?' · '+Math.round(hits/shots*100)+'%':'')+(streak>1?' · Streak '+streak:'')+' · Record '+ST.w+'W '+ST.l+'L';
 }
-function flash(el,i){const c=el.children[i];c.classList.remove('boom');void c.offsetWidth;c.classList.add('boom');}
+function flash(el,i,miss){const c=el.children[i];c.classList.remove('boom','splash');void c.offsetWidth;c.classList.add(miss?'splash':'boom');}
+function pop(t){const s=$('#streak');s.textContent=t;s.classList.remove('go');void s.offsetWidth;s.classList.add('go');}
 function newGame(m){
   mode=m;mine=blank();theirs=blank();phase='place';placeIdx=0;meReady=themReady=false;shots=hits=0;busy=false;turn=null;
+  sonarLeft=1;sonarArm=false;sonarWait=null;scans=[];myScans=[];lastIn=-1;streak=bestStreak=turns=enemyHits=enemyShots=0;
+  $('#diff').style.display=mode==='solo'?'':'none';
   $('#over').style.display='none';
   $('#enemyTitle').textContent=mode==='solo'?'Computer waters':'Friend\'s waters';
   say('Place your '+SHIPS[0].n+' ('+SHIPS[0].l+'). Press R to rotate, or tap Random.');
-  if(mode==='solo'){ai={b:randomFleet(),targets:[],tried:new Set()};theirs.ships=SHIPS.map(()=>null);}
+  if(mode==='solo'){ai={b:randomFleet(),targets:[],tried:new Set(),diff};theirs.ships=SHIPS.map(()=>null);}
   draw();
 }
 function nextPlaceMsg(){if(placeIdx<SHIPS.length)say('Place your '+SHIPS[placeIdx].n+' ('+SHIPS[placeIdx].l+')');else say(mode==='solo'?'All set. Press Ready to start.':'All set. Press Ready when you are.')}
@@ -612,28 +755,44 @@ meEl.addEventListener('click',e=>{
   }
   if(placeIdx>=SHIPS.length)return;
   const c=cellsFor(idx%N,idx/N|0,SHIPS[placeIdx].l,horiz);
-  if(!fits(mine,c)){say("That doesn't fit there");return;}
-  place(mine,placeIdx,c);placeIdx=SHIPS.findIndex((s,k)=>!mine.ships[k]);if(placeIdx<0)placeIdx=SHIPS.length;
+  if(!fits(mine,c)){say("That doesn't fit there");FX.sound('error');return;}
+  place(mine,placeIdx,c);FX.sound('place');placeIdx=SHIPS.findIndex((s,k)=>!mine.ships[k]);if(placeIdx<0)placeIdx=SHIPS.length;
   nextPlaceMsg();draw();
 });
-function rotate(){horiz=!horiz;draw()}
+function rotate(){if(phase!=='place')return;horiz=!horiz;FX.sound('click');draw()}
 $('#rotBtn').onclick=rotate;
-addEventListener('keydown',e=>{if(e.key==='r'||e.key==='R')rotate()});
-$('#randBtn').onclick=()=>{if(meReady)return;mine=randomFleet();placeIdx=SHIPS.length;nextPlaceMsg();draw()};
+addEventListener('keydown',e=>{if(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))return;if(e.key==='r'||e.key==='R')rotate();else if((e.key==='s'||e.key==='S')&&!$('#sonarBtn').disabled)$('#sonarBtn').click()});
+$('#diff').value=diff;$('#diff').onchange=()=>{diff=$('#diff').value;localStorage.setItem('fleet.diff',diff);FX.sound('click');if(mode==='solo'&&phase!=='play')newGame('solo');else if(mode==='solo')say('Difficulty changes next game.');};
+$('#randBtn').onclick=()=>{if(meReady)return;mine=randomFleet();placeIdx=SHIPS.length;FX.sound('place');nextPlaceMsg();draw()};
 $('#readyBtn').onclick=()=>{
   if(placeIdx<SHIPS.length||meReady)return;meReady=true;
   if(mode==='solo'){startPlay(Math.random()<.5?'me':'them');return;}
   net.room.send({k:'ready'});tryStart();draw();
 };
-function startPlay(first){phase='play';turn=first;draw();if(turn==='me')say('Your turn. Fire at the enemy waters!');else{say(mode==='solo'?'The computer fires first...':'Your friend fires first...');if(mode==='solo')aiTurn();}}
+function startPlay(first){phase='play';turn=first;FX.sound('start');draw();if(turn==='me')say('Your turn. Fire at the enemy waters!');else{say(mode==='solo'?'The computer fires first...':'Your friend fires first...');if(mode==='solo')aiTurn();}}
 // ---------- shooting ----------
 themEl.addEventListener('click',e=>{
   const i=e.target.dataset&&e.target.dataset.i;if(i==null||phase!=='play'||turn!=='me'||busy)return;
-  const idx=+i;if(theirs.shots[idx])return;
-  shots++;busy=true;
+  const idx=+i;
+  if(sonarArm){sonar(idx);return;}
+  if(theirs.shots[idx])return;
+  shots++;busy=true;turns++;FX.sound('shoot');
   if(mode==='solo'){const r=resolve(ai.b,idx);applyResult(idx,r);}
   else{net.room.send({k:'shot',i:idx});say('Firing...');draw();}
 });
+function area(idx){const x=idx%N,y=idx/N|0,c=[];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const a=x+dx,b=y+dy;if(a>=0&&b>=0&&a<N&&b<N)c.push(b*N+a);}return c}
+function hidden(b,idx){return area(idx).filter(c=>b.grid[c]>=0&&b.shots[c]<2).length}
+function sonar(idx){
+  sonarArm=false;sonarLeft--;busy=true;turns++;FX.sound('pop');
+  if(mode==='solo')sonarResult(idx,hidden(ai.b,idx));
+  else{sonarWait=idx;net.room.send({k:'scan',i:idx});say('Scanning...');draw();}
+}
+function sonarResult(idx,n){
+  busy=false;sonarWait=null;scans.push({i:idx,cells:area(idx),n});FX.sound(n?'perfect':'tick');
+  turn='them';say('Sonar found '+n+' hidden ship square'+(n===1?'':'s')+' there. '+(mode==='solo'?'Computer':'Your friend')+'\'s turn.');draw();
+  if(mode==='solo')aiTurn();
+}
+$('#sonarBtn').onclick=()=>{if(phase!=='play'||turn!=='me'||busy||!sonarLeft)return;sonarArm=!sonarArm;FX.sound('click');say(sonarArm?'Sonar ready: tap the centre of a 3x3 area on the enemy waters.':'Your turn. Fire at the enemy waters!');draw();};
 function resolve(b,idx){ // defender side: returns result
   if(b.grid[idx]<0){b.shots[idx]=1;return{hit:false}}
   const si=b.grid[idx];b.shots[idx]=2;const s=b.ships[si];s.hits++;
@@ -642,19 +801,20 @@ function resolve(b,idx){ // defender side: returns result
   return{hit:true,sunk,lose}
 }
 function applyResult(idx,r){ // attacker side
-  busy=false;flash(themEl,idx);
-  if(!r.hit){theirs.shots[idx]=1;turn='them';say('Miss. '+(mode==='solo'?'Computer':'Your friend')+'\'s turn.');beep(220,.08);draw();if(mode==='solo')aiTurn();return}
-  hits++;theirs.shots[idx]=2;beep(520,.12);
-  if(r.sunk){theirs.ships[r.sunk.si]={cells:r.sunk.cells,hits:SHIPS[r.sunk.si].l};r.sunk.cells.forEach(c=>theirs.shots[c]=3);say('You sank the '+SHIPS[r.sunk.si].n+'! Fire again.');boom();}
+  busy=false;flash(themEl,idx,!r.hit);
+  if(!r.hit){theirs.shots[idx]=1;streak=0;turn='them';say('Miss. '+(mode==='solo'?'Computer':'Your friend')+'\'s turn.');FX.sound('drop');draw();if(mode==='solo')aiTurn();return}
+  hits++;streak++;bestStreak=Math.max(bestStreak,streak);theirs.shots[idx]=2;FX.sound('hit',1);fxBuzz(25);
+  if(streak>=3)pop(streak+' hits in a row!');
+  if(r.sunk){theirs.ships[r.sunk.si]={cells:r.sunk.cells,hits:SHIPS[r.sunk.si].l};r.sunk.cells.forEach(c=>theirs.shots[c]=3);say('You sank the '+SHIPS[r.sunk.si].n+'! Fire again.');boom();FX.shake(themEl,6);pop('Sunk the '+SHIPS[r.sunk.si].n+'!');}
   else say('Hit! Fire again.');
   if(r.lose){end(true);return}
   draw();
 }
 function incoming(idx){ // I'm defending
-  const r=resolve(mine,idx);flash(meEl,idx);
-  if(!r.hit){turn='me';say('They missed. Your turn!');}
-  else if(r.sunk)say('They sank your '+SHIPS[r.sunk.si].n+'!');else say('They hit your ship!');
-  if(r.hit)beep(160,.15);
+  const r=resolve(mine,idx);flash(meEl,idx,!r.hit);lastIn=idx;enemyShots++;
+  if(!r.hit){turn='me';say('They missed. Your turn!');FX.sound('drop');}
+  else if(r.sunk){say('They sank your '+SHIPS[r.sunk.si].n+'!');FX.sound('boom');FX.shake(meEl,8);}else say('They hit your ship!');
+  if(r.hit){enemyHits++;FX.sound('capture');fxBuzz(40);}
   draw();
   if(r.lose)end(false);
   return r;
@@ -664,7 +824,10 @@ function aiTurn(){
   setTimeout(()=>{
     if(phase!=='play'||mode!=='solo')return;
     let idx=null;
-    while(ai.targets.length&&idx==null){const t=ai.targets.shift();if(!mine.shots[t])idx=t;}
+    if(ai.diff==='hard')idx=hardPick();
+    if(ai.diff==='easy'&&ai.targets.length&&Math.random()<.45)ai.targets=[];
+    while(idx==null&&ai.targets.length){const t=ai.targets.shift();if(!mine.shots[t])idx=t;}
+    if(idx==null&&ai.diff==='easy'){const all=[...Array(N*N).keys()].filter(i=>!mine.shots[i]);idx=all[Math.random()*all.length|0];}
     if(idx==null){const free=[];for(let i=0;i<N*N;i++)if(!mine.shots[i]&&((i%N)+(i/N|0))%2===0)free.push(i);
       const all=free.length?free:[...Array(N*N).keys()].filter(i=>!mine.shots[i]);idx=all[Math.random()*all.length|0];}
     const r=incoming(idx);
@@ -677,14 +840,32 @@ function aiTurn(){
     if(phase==='play'&&r.hit)aiTurn();
   },mode==='solo'?(location.search.includes('fast')?60:650):0);
 }
+// hard computer: counts every way the ships still afloat could fit and fires where they most likely are
+function hardPick(){
+  const w=new Array(N*N).fill(0),open=[];
+  for(let i=0;i<N*N;i++)if(mine.shots[i]===2)open.push(i);
+  SHIPS.forEach((s,si)=>{const sh=mine.ships[si];if(sh&&sh.hits>=s.l)return;
+    for(let y=0;y<N;y++)for(let x=0;x<N;x++)for(const h of [true,false]){
+      const c=cellsFor(x,y,s.l,h);if(!c||c.some(k=>mine.shots[k]===1||mine.shots[k]===3))continue;
+      const cover=c.filter(k=>mine.shots[k]===2).length;
+      if(open.length&&!cover)continue;
+      const v=open.length?Math.pow(8,cover):1;
+      c.forEach(k=>{if(!mine.shots[k])w[k]+=v;});
+    }});
+  let best=-1,pick=[];
+  for(let i=0;i<N*N;i++){if(mine.shots[i])continue;let v=w[i]+(open.length?0:((i%N)+(i/N|0))%2===0?.5:0);if(v>best){best=v;pick=[i];}else if(v===best)pick.push(i);}
+  return pick.length?pick[Math.random()*pick.length|0]:null;
+}
 // ---------- end ----------
 function end(win){
   if(phase==='over')return;phase='over';say(win?'You sank the whole fleet!':'Your fleet was sunk.');
   if(win)ST.w++;else ST.l++;localStorage.setItem('fleet.stats',JSON.stringify(ST));
   $('#overT').textContent=win?'Victory!':'Defeated';
   $('#overS').textContent=win?'You sank the whole fleet in '+shots+' shots ('+(shots?Math.round(hits/shots*100):0)+'% accuracy).':'Your fleet was sunk. Better luck next time!';
+  const left=mine.ships.filter((sh,k)=>sh&&sh.hits<SHIPS[k].l).length,sunkThem=theirs.ships.filter((sh,k)=>sh&&sh.hits>=SHIPS[k].l).length;
+  const rec=mode==='solo'||mode==='online'?FX.result('FleetStrike',win?'win':'loss'):null;
+  $('#overS2').textContent='Turns '+turns+' · Your accuracy '+(shots?Math.round(hits/shots*100):0)+'% · Best hit streak '+bestStreak+' · Ships you sank '+sunkThem+'/5 · Your ships left '+left+'/5 · Their accuracy '+(enemyShots?Math.round(enemyHits/enemyShots*100):0)+'%'+(mode==='solo'?' · Computer: '+ai.diff:'')+'\n'+FX.recordText('FleetStrike');
   setTimeout(()=>{$('#over').style.display='flex'},700);
-  if(win)boom(true);
   draw();
 }
 $('#againBtn').onclick=()=>{if(mode==='online'&&net){newGame('online');net.room.send({k:'again'});}else newGame('solo')};
@@ -705,7 +886,9 @@ async function online(){
     else if(m.k==='go'&&!r.isHost&&phase==='place'){startPlay(m.first==='guest'?'me':'them');}
     else if(m.k==='shot'&&phase==='play'&&turn==='them'){const idx=m.i|0;if(idx<0||idx>=N*N||mine.shots[idx])return;const res=incoming(idx);r.send({k:'res',i:idx,hit:res.hit,sunk:res.sunk,lose:!!res.lose});}
     else if(m.k==='res'&&phase==='play'&&turn==='me'){const idx=m.i|0;const sk=m.sunk&&Array.isArray(m.sunk.cells)?{si:m.sunk.si|0,cells:m.sunk.cells.map(n=>n|0).filter(n=>n>=0&&n<N*N)}:null;applyResult(idx,{hit:!!m.hit,sunk:sk,lose:!!m.lose});}
-    else if(m.k==='again'&&phase!=='place'){newGame('online');say('Your friend wants a rematch. Place your ships!');}
+    else if(m.k==='again'&&phase!=='place'){newGame('online');say('Your friend wants a rematch. Place your ships!');FX.sound('start');}
+    else if(m.k==='scan'&&phase==='play'&&turn==='them'){const idx=m.i|0;if(idx<0||idx>=N*N)return;const n=hidden(mine,idx);myScans.push(area(idx));turn='me';say('Your friend used sonar near your ships. Your turn!');FX.sound('pop');draw();r.send({k:'scanres',i:idx,n});}
+    else if(m.k==='scanres'&&phase==='play'&&turn==='me'&&sonarWait!=null){sonarResult(sonarWait,Math.max(0,Math.min(9,m.n|0)));}
   });
   r.on('leave',()=>{if(phase!=='over'){say('Your friend left the game');phase='over';draw();}});
   r.on('close',()=>{net=null;newGame('solo');say('Left the online game. Playing the computer.');});
@@ -714,13 +897,12 @@ $('#soloBtn').onclick=()=>{if(net){try{net.room.leave()}catch(e){}net=null}newGa
 $('#onlineBtn').onclick=online;
 if(!window.I3MP)$('#onlineBtn').style.display='none';
 // ---------- sound and fx ----------
-let AC=null;function beep(f,d){try{AC=AC||new AudioContext();const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;o.type='square';g.gain.value=.05;g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
-function boom(big){beep(90,.3);if(big)setTimeout(()=>beep(660,.25),200)}
+function boom(){FX.sound('boom')}
 newGame('solo');
 if(/[?&]thumb/.test(location.search)){mine=randomFleet();placeIdx=SHIPS.length;phase='play';turn='me';
   for(let k=0;k<26;k++){const i=Math.random()*100|0;if(!theirs.shots[i]){const r=resolve(ai.b,i);theirs.shots[i]=r.hit?2:1;}}
   for(let k=0;k<18;k++){const i=Math.random()*100|0;if(!mine.shots[i])resolve(mine,i);}say('Your turn. Fire at the enemy waters!');draw();}
-window.__fleet={get mine(){return mine},get theirs(){return theirs},get phase(){return phase},get turn(){return turn},online};
+window.__fleet={get mine(){return mine},get theirs(){return theirs},get phase(){return phase},get turn(){return turn},online,get scans(){return scans},get sonarLeft(){return sonarLeft},hardPick,setDiff(d){diff=d;$('#diff').value=d},get ai(){return ai}};
 })();
 </script>
 </body>

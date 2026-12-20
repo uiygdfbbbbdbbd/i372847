@@ -11,7 +11,7 @@
 #big{font:900 clamp(40px,10vw,110px) system-ui;letter-spacing:.02em;text-shadow:0 6px 30px #0006}
 #small{font:600 clamp(15px,2.4vw,22px) system-ui;opacity:.9;margin-top:10px;max-width:640px;padding:0 16px}
 #menu{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0d1024ee;z-index:5}
-.panel{background:#181d3b;border:1px solid #333b72;border-radius:18px;padding:26px 30px;max-width:460px;text-align:center}
+.panel{max-height:calc(100vh - 16px);overflow-y:auto;touch-action:pan-y;background:#181d3b;border:1px solid #333b72;border-radius:18px;padding:26px 30px;max-width:460px;text-align:center}
 h1{margin:0;font-size:40px;letter-spacing:.05em}h1 b{color:#3ddc84}
 .panel p{color:#a7aedc;line-height:1.45}
 .btn{display:block;width:100%;margin:10px 0 0;padding:13px;border:0;border-radius:12px;background:#3ddc84;color:#062;font:800 17px system-ui;cursor:pointer}
@@ -20,18 +20,134 @@ h1{margin:0;font-size:40px;letter-spacing:.05em}h1 b{color:#3ddc84}
 #board div{display:flex;justify-content:space-between;gap:12px;margin:2px 0}
 #best{position:fixed;left:12px;top:12px;z-index:3;font:700 14px system-ui;background:#0009;border-radius:10px;padding:6px 10px;pointer-events:none}
 .i3r-btn{display:none!important}
+.row{display:flex;gap:8px;margin-top:10px}.row button{flex:1;padding:8px;border:0;border-radius:10px;background:#2c3466;color:#fff;font:700 13px system-ui;cursor:pointer}.row button.on{background:#3ddc84;color:#062}
+#backBtn{position:fixed;right:12px;bottom:12px;z-index:4;padding:9px 14px;border:0;border-radius:10px;background:#0008;color:#fff;font:700 14px system-ui;cursor:pointer;display:none}
+#big.pop{animation:pop .25s ease-out}@keyframes pop{0%{transform:scale(1.25)}100%{transform:scale(1)}}
+#stats{font:700 clamp(13px,2vw,17px) system-ui;opacity:.85;margin-top:14px;max-width:640px;padding:0 16px}
 </style>
 </head>
 <body>
-<div id="stage" class="result"><div id="big">REFLEX RUMBLE</div><div id="small"></div></div>
+<div id="stage" class="result"><div id="big">REFLEX RUMBLE</div><div id="small"></div><div id="stats"></div></div>
+<button id="backBtn">Menu</button>
 <div id="board"></div><div id="best"></div>
 <div id="menu"><div class="panel">
   <h1>REFLEX <b>RUMBLE</b></h1>
-  <p>Wait for green, then tap or press Space as fast as you can. Tap on red and you lose the point. Watch out for blue fake-outs! First to 5 points wins.</p>
+  <p>Wait for green, then tap or press Space as fast as you can. Tap on red and you lose the point. Watch out for blue fake-outs! In Tricky mode the screen may shout TAP while it's still red, and you may hear the go beep early. Only green counts.</p>
   <button class="btn" id="soloBtn">Play vs 3 bots</button>
   <button class="btn alt" id="onlineBtn">Play online with friends</button>
   <button class="btn alt" id="trainBtn">Practice my reaction time</button>
+  <div class="row" id="winRow"><button data-v="3">First to 3</button><button data-v="5" class="on">First to 5</button><button data-v="7">First to 7</button></div>
+  <div class="row" id="dfRow"><button data-v="easy">Easy bots</button><button data-v="normal" class="on">Normal</button><button data-v="hard">Hard bots</button></div>
+  <div class="row" id="trRow"><button data-v="0" class="on">Classic</button><button data-v="1">Tricky</button></div>
 </div></div>
+<script id="i3fx">
+/* i3fx: small shared kit for the i372847 games. Sounds made on the fly (no files), a mute button,
+   a win/loss record kept in this browser, confetti and a little screen shake.
+   Games carry their own copy inside a script tag with id "i3fx" (see tools/inline_fx.py). */
+(function (root) {
+  "use strict";
+  if (root.I3FX) return;
+  var ac = null, master = null, muted = false;
+  try { muted = localStorage.getItem("i3fx_mute") === "1"; } catch (e) {}
+  function ctx() {
+    if (ac) { if (ac.state === "suspended") try { ac.resume(); } catch (e) {} return ac; }
+    var A = root.AudioContext || root.webkitAudioContext; if (!A) return null;
+    try { ac = new A(); master = ac.createGain(); master.gain.value = 0.5; master.connect(ac.destination); } catch (e) { ac = null; }
+    return ac;
+  }
+  // unlock audio on the first tap or key, as browsers ask
+  ["pointerdown", "keydown", "touchstart"].forEach(function (ev) { root.addEventListener(ev, function () { ctx(); }, { once: true, passive: true }); });
+  function tone(f, dur, type, vol, slide, delay) {
+    var c = ctx(); if (!c || muted) return;
+    var t = c.currentTime + (delay || 0), o = c.createOscillator(), g = c.createGain();
+    o.type = type || "sine"; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, f * slide), t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.3, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
+  }
+  function noise(dur, vol, hp, delay) {
+    var c = ctx(); if (!c || muted) return;
+    var t = c.currentTime + (delay || 0), n = Math.floor(c.sampleRate * dur), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+    for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    var s = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter(); f.type = "highpass"; f.frequency.value = hp || 800;
+    s.buffer = b; g.gain.value = vol || 0.25; s.connect(f); f.connect(g); g.connect(master); s.start(t);
+  }
+  var SOUNDS = {
+    click: function () { tone(660, 0.05, "square", 0.08); },
+    tap: function () { tone(520, 0.06, "triangle", 0.18); },
+    place: function () { tone(330, 0.09, "triangle", 0.25, 0.7); noise(0.04, 0.08, 2000); },
+    flip: function () { tone(500, 0.07, "triangle", 0.18, 1.6); },
+    card: function () { noise(0.07, 0.18, 3000); },
+    capture: function () { tone(220, 0.12, "sawtooth", 0.15, 0.5); tone(440, 0.15, "triangle", 0.18, 1.5, 0.05); },
+    pop: function () { tone(880, 0.08, "sine", 0.22, 1.8); },
+    combo: function (n) { var b = 520 + Math.min(8, n || 1) * 60; tone(b, 0.1, "triangle", 0.2); tone(b * 1.5, 0.12, "triangle", 0.16, 1, 0.06); },
+    drop: function () { tone(180, 0.12, "sine", 0.3, 0.6); },
+    perfect: function () { tone(784, 0.1, "triangle", 0.2); tone(1175, 0.16, "triangle", 0.18, 1, 0.07); },
+    roll: function () { for (var i = 0; i < 5; i++) noise(0.03, 0.12, 2500, i * 0.05); },
+    shoot: function () { noise(0.06, 0.2, 400); tone(140, 0.08, "sine", 0.25, 0.5); },
+    hit: function (v) { tone(900 + (v || 0) * 400, 0.03, "square", Math.min(0.2, 0.05 + (v || 0) * 0.15)); },
+    pocket: function () { tone(160, 0.2, "sine", 0.3, 0.5); noise(0.08, 0.1, 300, 0.02); },
+    move: function () { tone(440, 0.05, "triangle", 0.12); },
+    boom: function () { noise(0.4, 0.35, 120); tone(90, 0.35, "sine", 0.35, 0.4); },
+    error: function () { tone(200, 0.12, "square", 0.12); tone(150, 0.16, "square", 0.12, 1, 0.1); },
+    tick: function () { tone(1200, 0.02, "square", 0.06); },
+    win: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.22, "triangle", 0.22, 1, i * 0.11); }); },
+    lose: function () { [392, 330, 262].forEach(function (f, i) { tone(f, 0.26, "sawtooth", 0.12, 0.97, i * 0.14); }); },
+    start: function () { tone(440, 0.1, "triangle", 0.2); tone(880, 0.16, "triangle", 0.2, 1, 0.1); }
+  };
+  function sound(name, arg) { if (muted) return; var f = SOUNDS[name]; if (f) try { f(arg); } catch (e) {} }
+  function setMuted(m) { muted = !!m; try { localStorage.setItem("i3fx_mute", muted ? "1" : "0"); } catch (e) {} if (btn) btn.textContent = muted ? "🔇" : "🔊"; }
+  var btn = null;
+  function muteButton(opts) {
+    opts = opts || {};
+    if (btn) return btn;
+    btn = document.createElement("button");
+    btn.textContent = muted ? "🔇" : "🔊"; btn.title = "Sound on or off (M)";
+    btn.style.cssText = "position:fixed;z-index:30;" + (opts.pos || "left:10px;bottom:10px") + ";width:38px;height:38px;border-radius:50%;border:0;background:#0007;color:#fff;font-size:18px;cursor:pointer;line-height:38px;padding:0";
+    btn.onclick = function (e) { e.stopPropagation(); setMuted(!muted); if (!muted) sound("tap"); };
+    btn.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+    (document.body || document.documentElement).appendChild(btn);
+    root.addEventListener("keydown", function (e) { var t = e.target; if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return; if (e.key === "m" || e.key === "M") setMuted(!muted); });
+    return btn;
+  }
+  // ---- win / loss record ----
+  function rec(game) { try { return JSON.parse(localStorage.getItem("i3fx_rec_" + game) || "null") || { w: 0, l: 0, d: 0, s: 0, b: 0 }; } catch (e) { return { w: 0, l: 0, d: 0, s: 0, b: 0 }; } }
+  function result(game, out) {
+    var r = rec(game);
+    if (out === "win") { r.w++; r.s = Math.max(0, r.s) + 1; r.b = Math.max(r.b, r.s); } else if (out === "loss") { r.l++; r.s = 0; } else r.d++;
+    try { localStorage.setItem("i3fx_rec_" + game, JSON.stringify(r)); } catch (e) {}
+    sound(out === "win" ? "win" : out === "loss" ? "lose" : "pop");
+    if (out === "win") confetti();
+    return r;
+  }
+  function recordText(game) { var r = rec(game); if (!r.w && !r.l && !r.d) return ""; return "Your record: " + r.w + " won · " + r.l + " lost" + (r.d ? " · " + r.d + " tied" : "") + (r.s > 1 ? " · on a " + r.s + " win streak 🔥" : "") + (r.b > 1 ? " · best streak " + r.b : ""); }
+  // ---- best scores kept in this browser ----
+  function best(game, score, lowWins) {
+    var k = "i3fx_best_" + game, old = null; try { old = localStorage.getItem(k); } catch (e) {}
+    old = old == null ? null : +old;
+    if (score == null) return old;
+    var better = old == null || (lowWins ? score < old : score > old);
+    if (better) try { localStorage.setItem(k, String(score)); } catch (e) {}
+    return { best: better ? score : old, isNew: better && old != null };
+  }
+  // ---- confetti and shake ----
+  function confetti(n) {
+    if (document.body && document.body.classList.contains("lo")) return;
+    var c = document.createElement("canvas"); c.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:40";
+    document.body.appendChild(c); var x = c.getContext("2d"), w = c.width = innerWidth, h = c.height = innerHeight, ps = [], cols = ["#ff5d6c", "#ffd34d", "#4cd964", "#4fa8ff", "#d7a6ff", "#ff9f43"], t0 = performance.now(), last = t0;
+    for (var i = 0; i < (n || 140); i++) ps.push({ x: w / 2 + (Math.random() - .5) * 80, y: h / 3, vx: (Math.random() - .5) * 900, vy: -Math.random() * 700 - 150, a: Math.random() * 6, va: (Math.random() - .5) * 12, c: cols[i % cols.length], s: 5 + Math.random() * 6 });
+    (function tick(t) { var dt = Math.min(0.05, (t - last) / 1000); last = t; x.clearRect(0, 0, w, h);
+      ps.forEach(function (p) { p.vy += 900 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.va * dt; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); });
+      if (t - t0 < 2800) requestAnimationFrame(tick); else c.remove(); })(t0);
+  }
+  function shake(el, px) {
+    el = el || document.body; if (!el || !el.animate || (document.body && document.body.classList.contains("lo"))) return;
+    var p = px || 6; el.animate([{ transform: "translate(0,0)" }, { transform: "translate(" + p + "px," + (-p / 2) + "px)" }, { transform: "translate(" + (-p) + "px," + (p / 2) + "px)" }, { transform: "translate(" + (p / 2) + "px,0)" }, { transform: "translate(0,0)" }], { duration: 260 });
+  }
+  function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms || 20); } catch (e) {} }
+  root.I3FX = { sound: sound, muteButton: muteButton, setMuted: setMuted, muted: function () { return muted; }, result: result, record: rec, recordText: recordText, best: best, confetti: confetti, shake: shake, buzz: buzz };
+})(window);
+
+</script>
 <script id="i3mp">
 /* i3mp.js — tiny multiplayer client for i372847 games.
    Talks to the i3hub Cloudflare Worker. Games inline a copy of this file so they
@@ -536,50 +652,67 @@ h1{margin:0;font-size:40px;letter-spacing:.05em}h1 b{color:#3ddc84}
 <script>
 (()=>{
 const $=s=>document.querySelector(s),stage=$('#stage'),big=$('#big'),small=$('#small');
+const GAME='ReflexRumble',FX=window.I3FX||{sound(){},result(){},recordText(){return''},muteButton(){},confetti(){},shake(){},best(){return null},muted(){return false},buzz(){}};
+try{FX.muteButton()}catch(e){}
+function fxRec(){const p=document.querySelector('#menu .panel');if(!p)return;let d=document.getElementById('fxrec');if(!d){d=document.createElement('div');d.id='fxrec';d.style.cssText='font-size:13px;opacity:.8;margin-top:10px';p.appendChild(d)}d.textContent=FX.recordText(GAME)}
+
 const FAST=/[?&]fast/.test(location.search);
-const WIN=5;
+const S={win:+localStorage.getItem('reflex.win')||5,diff:localStorage.getItem('reflex.diff')||'normal',tricky:localStorage.getItem('reflex.tricky')==='1'};
+let WIN=S.win,myTimes=[],falseStarts=0,streak=0,matchDone=false;
+const WORDS=['TAP!','GO!','GREEN'],DIFF={easy:{add:90,early:.12},normal:{add:0,early:.07},hard:{add:-55,early:.04}};
 let best=+localStorage.getItem('reflex.best')||0;
 let mode='menu',net=null,myId='me',players=[],round=0,state='idle',goAt=0,fakeAt=0,pressed=false,timers=[],results={},practice=[];
 function showBest(){$('#best').textContent=best?'Your best: '+best+' ms':'No best time yet'}
 showBest();
 function clearT(){timers.forEach(clearTimeout);timers=[]}
 function T(f,ms){timers.push(setTimeout(f,ms))}
-function set(cls,b,s){stage.className=cls;big.textContent=b;small.textContent=s||''}
+function set(cls,b,s){stage.className=cls;if(big.textContent!==b){big.textContent=b;big.classList.remove('pop');void big.offsetWidth;big.classList.add('pop')}small.textContent=s||''}
 function board(){
   if(mode==='practice'||mode==='menu'){$('#board').style.display='none';return}
   $('#board').style.display='block';
   $('#board').innerHTML='<div><span>Round '+Math.max(1,round)+'</span><span>first to '+WIN+'</span></div>'+players.slice().sort((a,b)=>b.score-a.score).map(p=>'<div><span>'+esc(p.name)+(p.id===myId?' (you)':'')+'</span><span>'+p.score+'</span></div>').join('');
 }
 function esc(t){return String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
-let AC=null;function beep(f,d,v){try{AC=AC||new AudioContext();const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.value=v||.06;g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+let AC=null;function beep(f,d,v){if(FX.muted())return;try{AC=AC||new AudioContext();const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.value=v||.06;g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
 // A round plan: delay before green, and optional fake blue flash
-function plan(seedRand){const r=seedRand||Math.random;return{delay:(FAST?600:1800)+r()*(FAST?600:3200),fake:r()<.35?(FAST?250:700)+r()*(FAST?200:900):0}}
+function plan(seedRand){const r=seedRand||Math.random;const p={delay:(FAST?600:1800)+r()*(FAST?600:3200),fake:r()<.35?(FAST?250:700)+r()*(FAST?200:900):0};
+  // tricky mode: the word TAP on a red screen, or the go beep while it's still red
+  if(S.tricky){if(r()<.45)p.word=(FAST?200:500)+r()*(FAST?300:2000);if(r()<.3)p.fb=(FAST?200:500)+r()*(FAST?300:2000);p.wi=r()*WORDS.length|0}return p}
 function runRound(p,startAt){
   // startAt: local timestamp when the red "wait" begins
   clearT();pressed=false;state='wait';results={};
   const now=performance.now(),lead=Math.max(0,startAt-now);
-  T(()=>{if(!pressed){set('wait','WAIT...','Do not tap until it turns green');beep(300,.08)}},lead);
+  T(()=>{if(!pressed){set('wait','WAIT...','Do not tap until it turns green');FX.sound('tick')}},lead);
   if(p.fake&&p.fake<p.delay-250)T(()=>{if(state==='wait'&&!pressed){set('fake','WAIT...','That was blue, not green!');T(()=>{if(state==='wait'&&!pressed)set('wait','WAIT...','Do not tap until it turns green')},FAST?120:380)}},lead+p.fake);
+  if(p.word&&p.word<p.delay-220)T(()=>{if(state==='wait'&&!pressed){big.textContent=WORDS[p.wi|0]||'TAP!';T(()=>{if(state==='wait'&&!pressed)big.textContent='WAIT...'},FAST?150:420)}},lead+p.word);
+  if(p.fb&&p.fb<p.delay-220)T(()=>{if(state==='wait'&&!pressed)beep(880,.12)},lead+p.fb);
   T(()=>{if(state!=='wait'||pressed)return;state='go';goAt=performance.now();set('go','TAP!','');beep(880,.12)},lead+p.delay);
   T(()=>{if(state==='go'&&!pressed)press(true)},lead+p.delay+(FAST?1500:2500));
 }
 function press(timeout){
   if(mode==='menu'||pressed)return;
   if(mode==='practice'){
-    if(state==='wait'){clearT();pressed=true;state='done';set('early','TOO EARLY','Tap to try again');beep(120,.25);return}
-    if(state==='go'){pressed=true;state='done';const ms=Math.round(performance.now()-goAt);practice.push(ms);if(!best||ms<best){best=ms;localStorage.setItem('reflex.best',best);showBest()}
-      const avg=Math.round(practice.slice(-5).reduce((a,b)=>a+b,0)/Math.min(5,practice.length));set('result',ms+' ms',(ms===best?'New best! ':'')+'Average of last '+Math.min(5,practice.length)+': '+avg+' ms. Tap to go again.');return}
+    if(state==='wait'){clearT();pressed=true;state='done';set('early','TOO EARLY','Tap to try again');earlyFx();return}
+    if(state==='go'){pressed=true;state='done';const ms=Math.round(performance.now()-goAt);practice.push(ms);const nb=!best||ms<best;if(nb){best=ms;localStorage.setItem('reflex.best',best);showBest()}
+      FX.sound(nb&&practice.length>1?'perfect':'tap');if(nb&&practice.length>1)FX.confetti(60);
+      const avg=Math.round(practice.slice(-5).reduce((a,b)=>a+b,0)/Math.min(5,practice.length));set('result',ms+' ms',rating(ms)+'. '+(nb&&practice.length>1?'New best! ':'')+'Average of last '+Math.min(5,practice.length)+': '+avg+' ms. Tap to go again.');
+      $('#stats').textContent=practice.length>1?'Last tries: '+practice.slice(-8).join(' · ')+' ms':'';return}
     if(state==='done'||state==='idle'){runRound(plan(),performance.now());return}
     return;
   }
-  if(state==='wait'){pressed=true;report(-1);set('early','TOO EARLY','You lose this round, wait for the others');beep(120,.25);return}
-  if(state==='go'){pressed=true;const ms=timeout?9999:Math.round(performance.now()-goAt);report(ms);
+  if(state==='wait'){pressed=true;report(-1);falseStarts++;set('early','TOO EARLY','You lose this round, wait for the others');earlyFx();return}
+  if(state==='go'){pressed=true;const ms=timeout?9999:Math.round(performance.now()-goAt);report(ms);if(!timeout)myTimes.push(ms);FX.sound(timeout?'error':'tap');
     if(!timeout&&ms<9999&&(!best||ms<best)){best=ms;localStorage.setItem('reflex.best',best);showBest()}
     set('result',timeout?'TOO SLOW':ms+' ms','Waiting for the others...');}
 }
 stage.addEventListener('pointerdown',e=>{e.preventDefault();press()});
 addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='Enter'){e.preventDefault();if(!e.repeat)press()}});
 // ---------- scoring (solo host or online host) ----------
+function rating(ms){return ms<190?'Lightning fast ⚡':ms<240?'Super quick':ms<290?'Quick':ms<360?'Average':ms<450?'A bit slow':'Sleepy 😴'}
+function earlyFx(){FX.sound('error');FX.shake(stage,10);FX.buzz(80)}
+function matchStats(){if(!myTimes.length&&!falseStarts)return'';const avg=myTimes.length?Math.round(myTimes.reduce((a,b)=>a+b,0)/myTimes.length):0;return(myTimes.length?'Your best this match: '+Math.min(...myTimes)+' ms · average '+avg+' ms':'No clean taps this match')+' · false starts: '+falseStarts}
+function fxEnd(champ){if(matchDone)return;matchDone=true;if(mode==='solo'||mode==='online')FX.result(GAME,champ.id===myId?'win':'loss');fxRec();$('#stats').textContent=matchStats()}
+function newMatch(){myTimes=[];falseStarts=0;streak=0;matchDone=false;$('#stats').textContent=''}
 function report(ms){
   if(mode==='solo'){results[myId]=ms;checkRound();}
   else if(net){if(net.room.isHost){results[myId]=ms;checkRound();}else net.room.send({k:'r',ms,round});}
@@ -592,20 +725,22 @@ function checkRound(){
   let winner=null,bestMs=1e9;
   for(const p of live){const m=results[p.id];if(m>=0&&m<9999&&m<bestMs){bestMs=m;winner=p}}
   if(winner)winner.score++;
-  const summary={round,w:winner&&winner.id,ms:bestMs,res:results,scores:players.map(p=>[p.id,p.score])};
+  const summary={round,w:winner&&winner.id,ms:bestMs,res:results,scores:players.map(p=>[p.id,p.score]),win:WIN};
   if(net)net.room.send({k:'sum',...summary});
   showSummary(summary);
 }
 function showSummary(s){
   clearT();state='scored';
   for(const [id,sc] of s.scores||[]){const p=players.find(q=>q.id===id);if(p)p.score=sc}
+  if(s.win>=3&&s.win<=9)WIN=s.win|0;
   const w=players.find(p=>p.id===s.w);
   const lines=players.filter(p=>!p.gone).map(p=>{const m=s.res[p.id];return esc(p.name)+': '+(m===-1?'too early':m>=9999||m===undefined?'too slow':m+' ms')}).join(' · ');
   const champ=players.find(p=>p.score>=WIN);
-  set('result',w?(w.id===myId?'You got it!':w.name+' wins the round'):'Nobody scores',lines);
-  if(w&&w.id===myId)beep(660,.2);
+  if(w&&w.id===myId)streak++;else streak=0;
+  set('result',w?(w.id===myId?(streak>=2?'🔥 '+streak+' in a row!':'You got it!'):w.name+' wins the round'):'Nobody scores',lines);
+  if(w&&w.id===myId)FX.sound('combo',streak);else if(w)FX.sound('drop');
   board();
-  if(champ){T(()=>{set('result',champ.id===myId?'YOU WIN!':champ.name+' wins!',(mode==='solo'?'Tap to play again':'The host can start a rematch by tapping')+'');state='over';if(champ.id===myId)beep(990,.4)},FAST?500:2200);return}
+  if(champ){T(()=>{set('result',champ.id===myId?'YOU WIN!':champ.name+' wins!',(mode==='solo'?'Tap to play again':'The host can start a rematch by tapping')+'');state='over';fxEnd(champ)},FAST?500:2200);return}
   if(mode==='solo'||(net&&net.room.isHost))T(nextRound,FAST?500:2400);
 }
 function nextRound(){
@@ -613,37 +748,37 @@ function nextRound(){
   const p=plan();
   if(mode==='solo'){runRound(p,performance.now()+300);botsPlay(p,300);return}
   // online host: tell everyone the plan; start ~700ms from now so the message arrives
-  const lead=FAST?400:900;net.room.send({k:'go',round,p,lead});runRound(p,performance.now()+lead);
+  const lead=FAST?400:900;net.room.send({k:'go',round,p,lead,win:WIN});runRound(p,performance.now()+lead);
 }
 function botsPlay(p,lead){
   for(const b of players.filter(q=>q.bot)){
-    const early=Math.random()<.08;
-    const rt=b.skill+Math.random()*120;
+    const D=DIFF[S.diff]||DIFF.normal,early=Math.random()<D.early+(p.word||p.fb?.06:0);
+    const rt=Math.max(140,b.skill+D.add+Math.random()*120);
     T(()=>{if(state==='wait'||state==='go'||state==='done'){results[b.id]=early?-1:Math.round(rt);checkRound()}},lead+(early?p.delay*.6:p.delay+rt));
   }
 }
 function startSolo(){
-  mode='solo';myId='me';round=0;$('#menu').style.display='none';
+  mode='solo';myId='me';round=0;WIN=S.win;newMatch();$('#menu').style.display='none';$('#backBtn').style.display='block';
   players=[{id:'me',name:localStorage.getItem('i3name')||'You',score:0},{id:'b1',name:'Zip',bot:1,skill:250,score:0},{id:'b2',name:'Bolt',bot:1,skill:290,score:0},{id:'b3',name:'Snooze',bot:1,skill:340,score:0}];
-  board();set('result','GET READY','First to '+WIN+' points');T(nextRound,FAST?200:1500);
+  board();set('result','GET READY','First to '+WIN+' points');FX.sound('start');T(nextRound,FAST?200:1500);
 }
 stage.addEventListener('pointerdown',()=>{if(state==='over'){if(mode==='solo')startSolo();else if(net&&net.room.isHost)hostRematch();}});
-function hostRematch(){players.forEach(p=>p.score=0);round=0;net.room.send({k:'reset'});board();set('result','GET READY','First to '+WIN+' points');state='idle';T(nextRound,FAST?200:1500)}
+function hostRematch(){players.forEach(p=>p.score=0);round=0;WIN=S.win;newMatch();FX.sound('start');net.room.send({k:'reset',win:WIN});board();set('result','GET READY','First to '+WIN+' points');state='idle';T(nextRound,FAST?200:1500)}
 // ---------- online ----------
 async function online(){
   if(!window.I3MP){set('result','Online play could not load','');return}
   const r=await I3MP.lobby({game:'ReflexRumble',title:'Reflex Rumble',max:8,min:2});
   if(!r)return;
-  net={room:r};myId=r.me.id;mode='online';round=0;$('#menu').style.display='none';try{I3MP.hud(r)}catch(e){}
+  net={room:r};myId=r.me.id;mode='online';round=0;WIN=S.win;newMatch();$('#menu').style.display='none';try{I3MP.hud(r)}catch(e){}
   players=r.players.map(p=>({id:p.id,name:String(p.name||'Player').slice(0,14),score:0}));board();
   r.on('join',p=>{if(!players.find(q=>q.id===p.id))players.push({id:p.id,name:String(p.name||'Player').slice(0,14),score:0});board()});
   r.on('leave',id=>{const p=players.find(q=>q.id===id);if(p)p.gone=true;players=players.filter(q=>!q.gone);board();if(r.isHost&&(state==='wait'||state==='go'||state==='done'))checkRound()});
   r.on('b',(m,from)=>{
     if(!m||typeof m!=='object')return;
-    if(m.k==='go'&&!r.isHost){round=m.round|0;const p={delay:+m.p.delay||2000,fake:+m.p.fake||0};runRound(p,performance.now()+Math.max(0,(+m.lead||600)-150));board()}
+    if(m.k==='go'&&!r.isHost){round=m.round|0;if(m.win>=3&&m.win<=9)WIN=m.win|0;const p={delay:+m.p.delay||2000,fake:+m.p.fake||0,word:+m.p.word||0,fb:+m.p.fb||0,wi:m.p.wi|0};runRound(p,performance.now()+Math.max(0,(+m.lead||600)-150));board()}
     else if(m.k==='r'&&r.isHost&&(m.round|0)===round&&results[from]===undefined){results[from]=Math.max(-1,Math.min(9999,m.ms|0));checkRound()}
     else if(m.k==='sum'&&!r.isHost){showSummary({w:m.w,res:m.res||{},scores:m.scores||[]})}
-    else if(m.k==='reset'&&!r.isHost){players.forEach(p=>p.score=0);round=0;board();set('result','GET READY','First to '+WIN+' points');state='idle'}
+    else if(m.k==='reset'&&!r.isHost){players.forEach(p=>p.score=0);round=0;if(m.win>=3&&m.win<=9)WIN=m.win|0;newMatch();FX.sound('start');board();set('result','GET READY','First to '+WIN+' points');state='idle'}
   });
   r.on('host',()=>{if(r.isHost&&state!=='over'){T(nextRound,1500)}});
   r.on('close',()=>{net=null;mode='menu';clearT();$('#menu').style.display='flex';board()});
@@ -652,10 +787,18 @@ async function online(){
 }
 $('#soloBtn').onclick=startSolo;
 $('#onlineBtn').onclick=online;
-$('#trainBtn').onclick=()=>{mode='practice';state='idle';$('#menu').style.display='none';board();set('result','PRACTICE','Tap to start. Tap again the moment it turns green.')};
+$('#trainBtn').onclick=()=>{mode='practice';state='idle';$('#menu').style.display='none';$('#backBtn').style.display='block';$('#stats').textContent='';board();set('result','PRACTICE','Tap to start. Tap again the moment it turns green.')};
 if(!window.I3MP)$('#onlineBtn').style.display='none';
+$('#backBtn').addEventListener('pointerdown',e=>e.stopPropagation());
+$('#backBtn').onclick=()=>{clearT();mode='menu';state='idle';$('#backBtn').style.display='none';set('result','REFLEX RUMBLE','');$('#stats').textContent='';board();$('#menu').style.display='flex';fxRec()};
+function rows(){
+  document.querySelectorAll('#winRow button').forEach(b=>{b.classList.toggle('on',+b.dataset.v===S.win);b.onclick=()=>{S.win=+b.dataset.v;localStorage.setItem('reflex.win',S.win);rows();FX.sound('click')}});
+  document.querySelectorAll('#dfRow button').forEach(b=>{b.classList.toggle('on',b.dataset.v===S.diff);b.onclick=()=>{S.diff=b.dataset.v;localStorage.setItem('reflex.diff',S.diff);rows();FX.sound('click')}});
+  document.querySelectorAll('#trRow button').forEach(b=>{b.classList.toggle('on',(b.dataset.v==='1')===S.tricky);b.onclick=()=>{S.tricky=b.dataset.v==='1';localStorage.setItem('reflex.tricky',S.tricky?'1':'0');rows();FX.sound('click')}});
+}
+rows();fxRec();
 if(/[?&]thumb/.test(location.search)){$('#menu').style.display='none';mode='solo';players=[{id:'me',name:'Colin',score:3},{id:'b1',name:'Zip',score:2},{id:'b2',name:'Bolt',score:2},{id:'b3',name:'Snooze',score:1}];round=8;board();set('go','TAP!','');}
-window.__rr={get state(){return state},get players(){return players},get round(){return round},get mode(){return mode},press};
+window.__rr={get state(){return state},get players(){return players},get round(){return round},get mode(){return mode},get WIN(){return WIN},press};
 })();
 </script>
 </body>

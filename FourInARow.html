@@ -28,6 +28,10 @@
   .card{background:#18244a;border-radius:18px;padding:26px;width:min(420px,92vw);text-align:center;box-shadow:0 20px 50px #0008}
   .card h1{margin:0 0 6px;font-size:36px}.card p{color:#b8c3e6}
   .card .btn{display:block;width:100%;margin:8px 0;padding:13px}
+  .cell.hint{box-shadow:inset 0 4px 8px #0009,0 0 0 3px #7dff8a}
+  .cell.sel{box-shadow:inset 0 4px 8px #0009,0 0 0 2px #fff8}
+  .cell.win .d{animation:pulse .8s ease-in-out infinite alternate}@keyframes pulse{to{transform:scale(.86)}}
+  #sub{font-size:13px;color:#b8c3e6;min-height:16px;text-align:center}
   select{background:#0d1b3d;color:#fff;border:1px solid #2c4a8a;border-radius:8px;padding:6px}
 </style>
 </head>
@@ -37,6 +41,7 @@
   <div id="status"></div>
   <div id="board"></div>
   <div class="btns" id="btns"></div>
+  <div id="sub"></div>
 </div>
 <div class="scr" id="menu"><div class="card">
   <h1><span class="chip r"></span><span class="chip y"></span>Four in a Row</h1>
@@ -44,8 +49,118 @@
   <button class="btn p" id="bOnline">🌐 Play online</button>
   <button class="btn" id="bAI">🤖 Play vs computer</button>
   <button class="btn" id="bLocal">👥 Two players, one screen</button>
-  <p>Computer level <select id="lvl"><option value="2">Easy</option><option value="4" selected>Medium</option><option value="7">Hard</option></select></p>
+  <p>Computer level <select id="lvl"><option value="2">Easy</option><option value="4" selected>Medium</option><option value="7">Hard</option><option value="9">Expert</option></select></p>
+  <p style="font-size:13px">Keys: 1-7 or ← → and Enter to drop.</p>
+  <div id="rec" style="font-size:13px;color:#b8c3e6"></div>
 </div></div>
+<script id="i3fx">
+/* i3fx: small shared kit for the i372847 games. Sounds made on the fly (no files), a mute button,
+   a win/loss record kept in this browser, confetti and a little screen shake.
+   Games carry their own copy inside a script tag with id "i3fx" (see tools/inline_fx.py). */
+(function (root) {
+  "use strict";
+  if (root.I3FX) return;
+  var ac = null, master = null, muted = false;
+  try { muted = localStorage.getItem("i3fx_mute") === "1"; } catch (e) {}
+  function ctx() {
+    if (ac) { if (ac.state === "suspended") try { ac.resume(); } catch (e) {} return ac; }
+    var A = root.AudioContext || root.webkitAudioContext; if (!A) return null;
+    try { ac = new A(); master = ac.createGain(); master.gain.value = 0.5; master.connect(ac.destination); } catch (e) { ac = null; }
+    return ac;
+  }
+  // unlock audio on the first tap or key, as browsers ask
+  ["pointerdown", "keydown", "touchstart"].forEach(function (ev) { root.addEventListener(ev, function () { ctx(); }, { once: true, passive: true }); });
+  function tone(f, dur, type, vol, slide, delay) {
+    var c = ctx(); if (!c || muted) return;
+    var t = c.currentTime + (delay || 0), o = c.createOscillator(), g = c.createGain();
+    o.type = type || "sine"; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, f * slide), t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.3, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
+  }
+  function noise(dur, vol, hp, delay) {
+    var c = ctx(); if (!c || muted) return;
+    var t = c.currentTime + (delay || 0), n = Math.floor(c.sampleRate * dur), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+    for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    var s = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter(); f.type = "highpass"; f.frequency.value = hp || 800;
+    s.buffer = b; g.gain.value = vol || 0.25; s.connect(f); f.connect(g); g.connect(master); s.start(t);
+  }
+  var SOUNDS = {
+    click: function () { tone(660, 0.05, "square", 0.08); },
+    tap: function () { tone(520, 0.06, "triangle", 0.18); },
+    place: function () { tone(330, 0.09, "triangle", 0.25, 0.7); noise(0.04, 0.08, 2000); },
+    flip: function () { tone(500, 0.07, "triangle", 0.18, 1.6); },
+    card: function () { noise(0.07, 0.18, 3000); },
+    capture: function () { tone(220, 0.12, "sawtooth", 0.15, 0.5); tone(440, 0.15, "triangle", 0.18, 1.5, 0.05); },
+    pop: function () { tone(880, 0.08, "sine", 0.22, 1.8); },
+    combo: function (n) { var b = 520 + Math.min(8, n || 1) * 60; tone(b, 0.1, "triangle", 0.2); tone(b * 1.5, 0.12, "triangle", 0.16, 1, 0.06); },
+    drop: function () { tone(180, 0.12, "sine", 0.3, 0.6); },
+    perfect: function () { tone(784, 0.1, "triangle", 0.2); tone(1175, 0.16, "triangle", 0.18, 1, 0.07); },
+    roll: function () { for (var i = 0; i < 5; i++) noise(0.03, 0.12, 2500, i * 0.05); },
+    shoot: function () { noise(0.06, 0.2, 400); tone(140, 0.08, "sine", 0.25, 0.5); },
+    hit: function (v) { tone(900 + (v || 0) * 400, 0.03, "square", Math.min(0.2, 0.05 + (v || 0) * 0.15)); },
+    pocket: function () { tone(160, 0.2, "sine", 0.3, 0.5); noise(0.08, 0.1, 300, 0.02); },
+    move: function () { tone(440, 0.05, "triangle", 0.12); },
+    boom: function () { noise(0.4, 0.35, 120); tone(90, 0.35, "sine", 0.35, 0.4); },
+    error: function () { tone(200, 0.12, "square", 0.12); tone(150, 0.16, "square", 0.12, 1, 0.1); },
+    tick: function () { tone(1200, 0.02, "square", 0.06); },
+    win: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.22, "triangle", 0.22, 1, i * 0.11); }); },
+    lose: function () { [392, 330, 262].forEach(function (f, i) { tone(f, 0.26, "sawtooth", 0.12, 0.97, i * 0.14); }); },
+    start: function () { tone(440, 0.1, "triangle", 0.2); tone(880, 0.16, "triangle", 0.2, 1, 0.1); }
+  };
+  function sound(name, arg) { if (muted) return; var f = SOUNDS[name]; if (f) try { f(arg); } catch (e) {} }
+  function setMuted(m) { muted = !!m; try { localStorage.setItem("i3fx_mute", muted ? "1" : "0"); } catch (e) {} if (btn) btn.textContent = muted ? "🔇" : "🔊"; }
+  var btn = null;
+  function muteButton(opts) {
+    opts = opts || {};
+    if (btn) return btn;
+    btn = document.createElement("button");
+    btn.textContent = muted ? "🔇" : "🔊"; btn.title = "Sound on or off (M)";
+    btn.style.cssText = "position:fixed;z-index:30;" + (opts.pos || "left:10px;bottom:10px") + ";width:38px;height:38px;border-radius:50%;border:0;background:#0007;color:#fff;font-size:18px;cursor:pointer;line-height:38px;padding:0";
+    btn.onclick = function (e) { e.stopPropagation(); setMuted(!muted); if (!muted) sound("tap"); };
+    btn.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+    (document.body || document.documentElement).appendChild(btn);
+    root.addEventListener("keydown", function (e) { var t = e.target; if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return; if (e.key === "m" || e.key === "M") setMuted(!muted); });
+    return btn;
+  }
+  // ---- win / loss record ----
+  function rec(game) { try { return JSON.parse(localStorage.getItem("i3fx_rec_" + game) || "null") || { w: 0, l: 0, d: 0, s: 0, b: 0 }; } catch (e) { return { w: 0, l: 0, d: 0, s: 0, b: 0 }; } }
+  function result(game, out) {
+    var r = rec(game);
+    if (out === "win") { r.w++; r.s = Math.max(0, r.s) + 1; r.b = Math.max(r.b, r.s); } else if (out === "loss") { r.l++; r.s = 0; } else r.d++;
+    try { localStorage.setItem("i3fx_rec_" + game, JSON.stringify(r)); } catch (e) {}
+    sound(out === "win" ? "win" : out === "loss" ? "lose" : "pop");
+    if (out === "win") confetti();
+    return r;
+  }
+  function recordText(game) { var r = rec(game); if (!r.w && !r.l && !r.d) return ""; return "Your record: " + r.w + " won · " + r.l + " lost" + (r.d ? " · " + r.d + " tied" : "") + (r.s > 1 ? " · on a " + r.s + " win streak 🔥" : "") + (r.b > 1 ? " · best streak " + r.b : ""); }
+  // ---- best scores kept in this browser ----
+  function best(game, score, lowWins) {
+    var k = "i3fx_best_" + game, old = null; try { old = localStorage.getItem(k); } catch (e) {}
+    old = old == null ? null : +old;
+    if (score == null) return old;
+    var better = old == null || (lowWins ? score < old : score > old);
+    if (better) try { localStorage.setItem(k, String(score)); } catch (e) {}
+    return { best: better ? score : old, isNew: better && old != null };
+  }
+  // ---- confetti and shake ----
+  function confetti(n) {
+    if (document.body && document.body.classList.contains("lo")) return;
+    var c = document.createElement("canvas"); c.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:40";
+    document.body.appendChild(c); var x = c.getContext("2d"), w = c.width = innerWidth, h = c.height = innerHeight, ps = [], cols = ["#ff5d6c", "#ffd34d", "#4cd964", "#4fa8ff", "#d7a6ff", "#ff9f43"], t0 = performance.now(), last = t0;
+    for (var i = 0; i < (n || 140); i++) ps.push({ x: w / 2 + (Math.random() - .5) * 80, y: h / 3, vx: (Math.random() - .5) * 900, vy: -Math.random() * 700 - 150, a: Math.random() * 6, va: (Math.random() - .5) * 12, c: cols[i % cols.length], s: 5 + Math.random() * 6 });
+    (function tick(t) { var dt = Math.min(0.05, (t - last) / 1000); last = t; x.clearRect(0, 0, w, h);
+      ps.forEach(function (p) { p.vy += 900 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.va * dt; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); });
+      if (t - t0 < 2800) requestAnimationFrame(tick); else c.remove(); })(t0);
+  }
+  function shake(el, px) {
+    el = el || document.body; if (!el || !el.animate || (document.body && document.body.classList.contains("lo"))) return;
+    var p = px || 6; el.animate([{ transform: "translate(0,0)" }, { transform: "translate(" + p + "px," + (-p / 2) + "px)" }, { transform: "translate(" + (-p) + "px," + (p / 2) + "px)" }, { transform: "translate(" + (p / 2) + "px,0)" }, { transform: "translate(0,0)" }], { duration: 260 });
+  }
+  function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms || 20); } catch (e) {} }
+  root.I3FX = { sound: sound, muteButton: muteButton, setMuted: setMuted, muted: function () { return muted; }, result: result, record: rec, recordText: recordText, best: best, confetti: confetti, shake: shake, buzz: buzz };
+})(window);
+
+</script>
 <script id="i3mp">
 /* i3mp.js — tiny multiplayer client for i372847 games.
    Talks to the i3hub Cloudflare Worker. Games inline a copy of this file so they
@@ -553,7 +668,13 @@
 var GAME = "FourInARow", C = 7, R = 6;
 var $ = function (id) { return document.getElementById(id); };
 var board, turn, winner, winCells, mode, room = null, myColor = 1, names = ["", "Red", "Yellow"], first = 1, lastMove = null, thinking = false, score = { 1: 0, 2: 0 };
-function reset(start) { board = []; for (var r = 0; r < R; r++) board.push([0, 0, 0, 0, 0, 0, 0]); turn = start || 1; winner = 0; winCells = []; lastMove = null; render(); maybeAI(); }
+var FX = window.I3FX || { sound: function () {}, result: function () {}, recordText: function () { return ""; }, muteButton: function () {}, confetti: function () {}, shake: function () {}, buzz: function () {} };
+try { FX.muteButton(); } catch (e) {}
+var hist = [], hints = 3, hintCol = -1, selCol = 3, moves = 0, aiFirst = false;
+try { $("lvl").value = localStorage.getItem("fiar_lvl") || "4"; } catch (e) {}
+$("lvl").addEventListener("change", function () { try { localStorage.setItem("fiar_lvl", this.value); } catch (e) {} });
+function showRec() { $("rec").textContent = FX.recordText(GAME); }
+function reset(start) { board = []; for (var r = 0; r < R; r++) board.push([0, 0, 0, 0, 0, 0, 0]); turn = start || 1; winner = 0; winCells = []; lastMove = null; hist = []; hints = 3; hintCol = -1; moves = 0; render(); if (mode) FX.sound("start"); maybeAI(); }
 function dropRow(b, c) { for (var r = R - 1; r >= 0; r--) if (!b[r][c]) return r; return -1; }
 function lines(b, r, c) {
   var p = b[r][c], dirs = [[0, 1], [1, 0], [1, 1], [1, -1]];
@@ -568,15 +689,23 @@ function full(b) { return b[0].every(function (x) { return x; }); }
 function play(c, fromNet) {
   if (winner || c < 0 || c >= C) return false;
   var r = dropRow(board, c); if (r < 0) return false;
-  board[r][c] = turn; lastMove = [r, c];
+  board[r][c] = turn; lastMove = [r, c]; moves++; hintCol = -1;
   var w = lines(board, r, c);
   if (w) { winner = turn; winCells = w; score[turn]++; }
   else if (full(board)) winner = 3;
   else turn = 3 - turn;
   render();
+  FX.sound("drop"); setTimeout(function () { FX.sound("place"); }, 300);
+  if (winner) finish();
   if (winner && winner !== 3 && mode === "online" && winner === myColor) I3MP.submitScore(GAME, score[myColor], { board: "wins" });
   maybeAI();
   return true;
+}
+function finish() {
+  var out = null;
+  if (mode === "ai") out = winner === 3 ? "draw" : winner === 1 ? "win" : "loss";
+  else if (mode === "online" && myColor) out = winner === 3 ? "draw" : winner === myColor ? "win" : "loss";
+  setTimeout(function () { if (out) FX.result(GAME, out); else FX.sound("win"); showRec(); render(); }, 380);
 }
 function canClick() {
   if (winner || thinking) return false;
@@ -585,9 +714,20 @@ function canClick() {
   return true;
 }
 function clickCol(c) {
-  if (!canClick() || dropRow(board, c) < 0) return;
+  if (!canClick()) return;
+  if (dropRow(board, c) < 0) { FX.sound("error"); FX.shake($("board"), 4); return; }
   if (mode === "online") room.sendAll({ k: "mv", c: c, n: moveCount() });
-  else play(c);
+  else { hist.push(JSON.stringify({ board: board, turn: turn, lastMove: lastMove, moves: moves })); play(c); }
+}
+function undo() {
+  if (mode === "online" || thinking || !hist.length) return;
+  var s = JSON.parse(hist.pop()); board = s.board; turn = s.turn; lastMove = null; moves = s.moves; hintCol = -1;
+  if (winner && winner !== 3) score[winner] = Math.max(0, score[winner] - 1);
+  winner = 0; winCells = []; FX.sound("tap"); render();
+}
+function hint() {
+  if (mode !== "ai" || !hints || !canClick()) return;
+  hints--; hintCol = bestMove(1, Math.min(7, +$("lvl").value + 2)); FX.sound("pop"); render();
 }
 function moveCount() { var n = 0; board.forEach(function (row) { row.forEach(function (x) { if (x) n++; }); }); return n; }
 
@@ -618,21 +758,21 @@ function negamax(b, depth, a, beta, p) {
   }
   return best;
 }
-function aiMove() {
-  var depth = +$("lvl").value, best = -1e9, bestC = 3, b = board.map(function (r) { return r.slice(); });
-  var cands = [];
+function bestMove(p, depth) {
+  var best = -1e9, bestC = 3, b = board.map(function (r) { return r.slice(); });
   for (var i = 0; i < 7; i++) {
     var c = ORDER[i], r = dropRow(b, c); if (r < 0) continue;
-    b[r][c] = 2; var v = lines(b, r, c) ? 2000 : -negamax(b, depth - 1, -1e9, 1e9, 1); b[r][c] = 0;
+    b[r][c] = p; var v = lines(b, r, c) ? 2000 : -negamax(b, depth - 1, -1e9, 1e9, 3 - p); b[r][c] = 0;
     if (depth <= 2) v += Math.random() * 6;
-    cands.push([c, v]); if (v > best) { best = v; bestC = c; }
+    if (v > best) { best = v; bestC = c; }
   }
   return bestC;
 }
+function aiMove() { return bestMove(2, +$("lvl").value); }
 function maybeAI() {
   if (mode !== "ai" || winner || turn !== 2) return;
   thinking = true; render();
-  setTimeout(function () { var c = aiMove(); thinking = false; play(c); }, 350);
+  setTimeout(function () { if (mode !== "ai" || winner || turn !== 2) { thinking = false; render(); return; } var c = aiMove(); thinking = false; play(c); }, /[?&]fast/.test(location.search) ? 10 : 350);
 }
 
 // ---------- render ----------
@@ -648,6 +788,8 @@ function render() {
       cell.appendChild(d);
     }
     if (winCells.some(function (w) { return w[0] === r && w[1] === c; })) cell.classList.add("win");
+    if (c === hintCol && !winner) cell.classList.add("hint");
+    if (c === selCol && kbd && canClick()) cell.classList.add("sel");
     cell.onclick = function () { clickCol(+this.dataset.c); };
     cell.onmouseenter = function () { hover(+this.dataset.c); };
     el.appendChild(cell);
@@ -662,7 +804,7 @@ function render() {
   });
   var st;
   if (winner === 3) st = "It's a draw!";
-  else if (winner) st = (mode === "online" ? (winner === myColor ? "You win! 🎉" : names[winner] + " wins") : names[winner] + " wins! 🎉");
+  else if (winner) st = (mode === "online" ? (winner === myColor ? "You win! 🎉" : names[winner] + " wins") : names[winner] + (mode === "ai" && winner === 2 ? " wins" : " wins! 🎉"));
   else if (mode === "online" && room && room.players.length < 2) st = "Waiting for an opponent… room code " + room.code;
   else if (thinking) st = "Computer is thinking…";
   else if (mode === "online") st = turn === myColor ? "Your turn" : names[turn] + "'s turn";
@@ -671,10 +813,13 @@ function render() {
   var bt = $("btns"); bt.innerHTML = "";
   if (winner) {
     var again = mkBtn(mode === "online" ? "Rematch" : "Play again", true);
-    again.onclick = function () { if (mode === "online") room.sendAll({ k: "again" }); else { first = 3 - first; reset(mode === "ai" ? 1 : first); } };
+    again.onclick = function () { if (mode === "online") room.sendAll({ k: "again" }); else { first = 3 - first; reset(mode === "ai" ? first : first); } };
     bt.appendChild(again);
   }
-  var menu = mkBtn("Menu"); menu.onclick = function () { if (room) { room.leave(); room = null; } $("menu").style.display = "flex"; }; bt.appendChild(menu);
+  if ((mode === "local" || (mode === "ai" && !winner)) && hist.length && !thinking) { var u = mkBtn("↶ Undo"); u.title = "Take back your last move"; u.onclick = undo; bt.appendChild(u); }
+  if (mode === "ai" && !winner) { var h = mkBtn("💡 Hint (" + hints + ")"); h.disabled = !hints || !canClick(); if (h.disabled) h.style.opacity = ".45"; h.onclick = hint; bt.appendChild(h); }
+  $("sub").textContent = winner ? (winner === 3 ? "Board full after " + moves + " moves." : names[winner] + " connected four in " + moves + " moves.") : (mode === "ai" && moves === 0 && turn === 2 ? "The computer goes first this time." : "");
+  var menu = mkBtn("Menu"); menu.onclick = function () { if (room) { room.leave(); room = null; } mode = null; thinking = false; showRec(); $("menu").style.display = "flex"; }; bt.appendChild(menu);
 }
 function hover(c) {
   [].forEach.call(document.querySelectorAll(".ghost"), function (g) { g.remove(); });
@@ -684,10 +829,18 @@ function hover(c) {
   var d = document.createElement("div"); d.className = "d ghost " + (turn === 1 ? "r" : "y"); cell.appendChild(d);
 }
 function mkBtn(t, p) { var b = document.createElement("button"); b.className = "btn" + (p ? " p" : ""); b.textContent = t; return b; }
-addEventListener("keydown", function (e) { var n = parseInt(e.key, 10); if (n >= 1 && n <= 7 && !/input/i.test(e.target.tagName)) clickCol(n - 1); });
+var kbd = false;
+addEventListener("keydown", function (e) {
+  if (/input|select/i.test(e.target.tagName) || $("menu").style.display !== "none") return;
+  var n = parseInt(e.key, 10); if (n >= 1 && n <= 7) { selCol = n - 1; clickCol(n - 1); return; }
+  if (e.key === "ArrowLeft" || e.key === "ArrowRight") { kbd = true; selCol = (selCol + (e.key === "ArrowLeft" ? 6 : 1)) % 7; FX.sound("tick"); render(); hover(selCol); e.preventDefault(); }
+  else if ((e.key === "Enter" || e.key === " " || e.key === "ArrowDown") && kbd) { e.preventDefault(); clickCol(selCol); }
+  else if ((e.key === "z" || e.key === "Z") && (e.ctrlKey || e.metaKey)) undo();
+});
+$("board").addEventListener("mousemove", function () { kbd = false; });
 
 // ---------- modes ----------
-$("bAI").onclick = function () { mode = "ai"; names = ["", "You", "Computer"]; score = { 1: 0, 2: 0 }; $("menu").style.display = "none"; reset(1); };
+$("bAI").onclick = function () { mode = "ai"; names = ["", "You", "Computer"]; score = { 1: 0, 2: 0 }; first = 1; $("menu").style.display = "none"; reset(1); };
 $("bLocal").onclick = function () { mode = "local"; names = ["", "Red", "Yellow"]; score = { 1: 0, 2: 0 }; first = 1; $("menu").style.display = "none"; reset(1); };
 $("bOnline").onclick = function () {
   $("menu").style.display = "none";
@@ -713,8 +866,9 @@ $("bOnline").onclick = function () {
     reset(1);
   });
 };
-reset(1);
+reset(1); showRec();
 if (/room=/.test(location.hash)) $("bOnline").click();
+window.__fiar = { get board() { return board; }, get turn() { return turn; }, get winner() { return winner; }, get mode() { return mode; }, get myColor() { return myColor; }, get hintCol() { return hintCol; }, get hist() { return hist.length; }, clickCol: clickCol, bestMove: bestMove, undo: undo, hint: hint, moveCount: function () { return moveCount(); } };
 })();
 </script>
 </body>

@@ -28,31 +28,155 @@ h1{margin:0;font-size:34px;letter-spacing:.03em}h1 span{color:var(--a)}
 .big{font-size:46px;font-weight:900;color:var(--c)}
 .cats{color:var(--m);font-size:13px;margin-top:14px}
 .i3r-btn{display:none!important}
+#board{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+#board span{background:var(--p2);border-radius:8px;padding:4px 10px;font-weight:700;font-size:14px}
+#board span.me{outline:2px solid var(--c)}
+#board span.ans{background:#3a2d63}
+#tools{display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:10px}
+#fifty{background:var(--p2);color:var(--t);border:0;border-radius:10px;padding:8px 14px;font:800 14px system-ui;cursor:pointer}
+#fifty:disabled{opacity:.35;cursor:default}
+#streak{font-weight:800;color:var(--c)}
+#review{text-align:left;margin:0 0 16px;font-size:14px;color:var(--m)}
+#review div{padding:6px 0;border-top:1px solid #ffffff14}#review b{color:var(--t)}
+#opts button.gone{visibility:hidden}
+.row2{display:flex;gap:6px;margin-top:12px}.row2 button{flex:1;background:var(--p2);color:var(--m);border:0;border-radius:10px;padding:8px;font:700 13px system-ui;cursor:pointer}.row2 button.on{background:var(--a);color:#fff}
 @media(max-width:560px){#opts{grid-template-columns:1fr}#q{font-size:20px}}
 </style>
 </head>
 <body>
 <div id="app">
   <h1>BRAIN <span>BUZZ</span></h1>
-  <div class="sub">10 quick questions. Answer right for 500 points, plus up to 500 more for answering fast. Keys 1 to 4 work too.</div>
+  <div class="sub">10 quick questions. Answer right for 500 points, plus up to 500 more for answering fast. 3 right in a row starts a streak bonus. One 50/50 per game (key F). Keys 1 to 4 work too.</div>
   <div id="menu" class="card">
-    <div class="row"><button class="btn" id="soloBtn">Play solo</button><button class="btn ghost" id="onlineBtn">Play online with friends</button></div>
+    <div class="row"><button class="btn" id="soloBtn">Play solo</button><button class="btn" id="botsBtn">Play vs quiz bots</button><button class="btn ghost" id="onlineBtn">Play online with friends</button></div>
+    <div class="row2" id="diffRow"><button data-v="0">Easy bots</button><button data-v="1" class="on">Normal bots</button><button data-v="2">Brainy bots</button></div>
     <div class="cats">Best score: <b id="best">-</b> &middot; Questions cover space, science, animals, places, games, tech, math and more.</div>
   </div>
   <div id="play" class="card" style="display:none">
+    <div id="board"></div>
     <div class="top"><span id="qn">Question 1 of 10</span><span>Score <b id="sc">0</b></span></div>
     <div class="timer"><i id="tb"></i></div>
     <div id="q"></div>
     <div id="opts"></div>
     <div id="fb"></div>
+    <div id="tools"><span id="streak"></span><button id="fifty" title="Remove two wrong answers (F)">50/50</button></div>
   </div>
   <div id="end" class="card" style="display:none">
     <h2 id="endT">Nice!</h2>
     <div class="big" id="endS">0</div>
     <div id="endL" style="color:var(--m);margin:6px 0 16px"></div>
+    <div id="review"></div>
     <div class="row"><button class="btn" id="againBtn">Play again</button><button class="btn ghost" id="backBtn">Back to menu</button></div>
   </div>
 </div>
+<script id="i3fx">
+/* i3fx: small shared kit for the i372847 games. Sounds made on the fly (no files), a mute button,
+   a win/loss record kept in this browser, confetti and a little screen shake.
+   Games carry their own copy inside a script tag with id "i3fx" (see tools/inline_fx.py). */
+(function (root) {
+  "use strict";
+  if (root.I3FX) return;
+  var ac = null, master = null, muted = false;
+  try { muted = localStorage.getItem("i3fx_mute") === "1"; } catch (e) {}
+  function ctx() {
+    if (ac) { if (ac.state === "suspended") try { ac.resume(); } catch (e) {} return ac; }
+    var A = root.AudioContext || root.webkitAudioContext; if (!A) return null;
+    try { ac = new A(); master = ac.createGain(); master.gain.value = 0.5; master.connect(ac.destination); } catch (e) { ac = null; }
+    return ac;
+  }
+  // unlock audio on the first tap or key, as browsers ask
+  ["pointerdown", "keydown", "touchstart"].forEach(function (ev) { root.addEventListener(ev, function () { ctx(); }, { once: true, passive: true }); });
+  function tone(f, dur, type, vol, slide, delay) {
+    var c = ctx(); if (!c || muted) return;
+    var t = c.currentTime + (delay || 0), o = c.createOscillator(), g = c.createGain();
+    o.type = type || "sine"; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, f * slide), t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.3, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
+  }
+  function noise(dur, vol, hp, delay) {
+    var c = ctx(); if (!c || muted) return;
+    var t = c.currentTime + (delay || 0), n = Math.floor(c.sampleRate * dur), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+    for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    var s = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter(); f.type = "highpass"; f.frequency.value = hp || 800;
+    s.buffer = b; g.gain.value = vol || 0.25; s.connect(f); f.connect(g); g.connect(master); s.start(t);
+  }
+  var SOUNDS = {
+    click: function () { tone(660, 0.05, "square", 0.08); },
+    tap: function () { tone(520, 0.06, "triangle", 0.18); },
+    place: function () { tone(330, 0.09, "triangle", 0.25, 0.7); noise(0.04, 0.08, 2000); },
+    flip: function () { tone(500, 0.07, "triangle", 0.18, 1.6); },
+    card: function () { noise(0.07, 0.18, 3000); },
+    capture: function () { tone(220, 0.12, "sawtooth", 0.15, 0.5); tone(440, 0.15, "triangle", 0.18, 1.5, 0.05); },
+    pop: function () { tone(880, 0.08, "sine", 0.22, 1.8); },
+    combo: function (n) { var b = 520 + Math.min(8, n || 1) * 60; tone(b, 0.1, "triangle", 0.2); tone(b * 1.5, 0.12, "triangle", 0.16, 1, 0.06); },
+    drop: function () { tone(180, 0.12, "sine", 0.3, 0.6); },
+    perfect: function () { tone(784, 0.1, "triangle", 0.2); tone(1175, 0.16, "triangle", 0.18, 1, 0.07); },
+    roll: function () { for (var i = 0; i < 5; i++) noise(0.03, 0.12, 2500, i * 0.05); },
+    shoot: function () { noise(0.06, 0.2, 400); tone(140, 0.08, "sine", 0.25, 0.5); },
+    hit: function (v) { tone(900 + (v || 0) * 400, 0.03, "square", Math.min(0.2, 0.05 + (v || 0) * 0.15)); },
+    pocket: function () { tone(160, 0.2, "sine", 0.3, 0.5); noise(0.08, 0.1, 300, 0.02); },
+    move: function () { tone(440, 0.05, "triangle", 0.12); },
+    boom: function () { noise(0.4, 0.35, 120); tone(90, 0.35, "sine", 0.35, 0.4); },
+    error: function () { tone(200, 0.12, "square", 0.12); tone(150, 0.16, "square", 0.12, 1, 0.1); },
+    tick: function () { tone(1200, 0.02, "square", 0.06); },
+    win: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.22, "triangle", 0.22, 1, i * 0.11); }); },
+    lose: function () { [392, 330, 262].forEach(function (f, i) { tone(f, 0.26, "sawtooth", 0.12, 0.97, i * 0.14); }); },
+    start: function () { tone(440, 0.1, "triangle", 0.2); tone(880, 0.16, "triangle", 0.2, 1, 0.1); }
+  };
+  function sound(name, arg) { if (muted) return; var f = SOUNDS[name]; if (f) try { f(arg); } catch (e) {} }
+  function setMuted(m) { muted = !!m; try { localStorage.setItem("i3fx_mute", muted ? "1" : "0"); } catch (e) {} if (btn) btn.textContent = muted ? "🔇" : "🔊"; }
+  var btn = null;
+  function muteButton(opts) {
+    opts = opts || {};
+    if (btn) return btn;
+    btn = document.createElement("button");
+    btn.textContent = muted ? "🔇" : "🔊"; btn.title = "Sound on or off (M)";
+    btn.style.cssText = "position:fixed;z-index:30;" + (opts.pos || "left:10px;bottom:10px") + ";width:38px;height:38px;border-radius:50%;border:0;background:#0007;color:#fff;font-size:18px;cursor:pointer;line-height:38px;padding:0";
+    btn.onclick = function (e) { e.stopPropagation(); setMuted(!muted); if (!muted) sound("tap"); };
+    btn.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+    (document.body || document.documentElement).appendChild(btn);
+    root.addEventListener("keydown", function (e) { var t = e.target; if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return; if (e.key === "m" || e.key === "M") setMuted(!muted); });
+    return btn;
+  }
+  // ---- win / loss record ----
+  function rec(game) { try { return JSON.parse(localStorage.getItem("i3fx_rec_" + game) || "null") || { w: 0, l: 0, d: 0, s: 0, b: 0 }; } catch (e) { return { w: 0, l: 0, d: 0, s: 0, b: 0 }; } }
+  function result(game, out) {
+    var r = rec(game);
+    if (out === "win") { r.w++; r.s = Math.max(0, r.s) + 1; r.b = Math.max(r.b, r.s); } else if (out === "loss") { r.l++; r.s = 0; } else r.d++;
+    try { localStorage.setItem("i3fx_rec_" + game, JSON.stringify(r)); } catch (e) {}
+    sound(out === "win" ? "win" : out === "loss" ? "lose" : "pop");
+    if (out === "win") confetti();
+    return r;
+  }
+  function recordText(game) { var r = rec(game); if (!r.w && !r.l && !r.d) return ""; return "Your record: " + r.w + " won · " + r.l + " lost" + (r.d ? " · " + r.d + " tied" : "") + (r.s > 1 ? " · on a " + r.s + " win streak 🔥" : "") + (r.b > 1 ? " · best streak " + r.b : ""); }
+  // ---- best scores kept in this browser ----
+  function best(game, score, lowWins) {
+    var k = "i3fx_best_" + game, old = null; try { old = localStorage.getItem(k); } catch (e) {}
+    old = old == null ? null : +old;
+    if (score == null) return old;
+    var better = old == null || (lowWins ? score < old : score > old);
+    if (better) try { localStorage.setItem(k, String(score)); } catch (e) {}
+    return { best: better ? score : old, isNew: better && old != null };
+  }
+  // ---- confetti and shake ----
+  function confetti(n) {
+    if (document.body && document.body.classList.contains("lo")) return;
+    var c = document.createElement("canvas"); c.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:40";
+    document.body.appendChild(c); var x = c.getContext("2d"), w = c.width = innerWidth, h = c.height = innerHeight, ps = [], cols = ["#ff5d6c", "#ffd34d", "#4cd964", "#4fa8ff", "#d7a6ff", "#ff9f43"], t0 = performance.now(), last = t0;
+    for (var i = 0; i < (n || 140); i++) ps.push({ x: w / 2 + (Math.random() - .5) * 80, y: h / 3, vx: (Math.random() - .5) * 900, vy: -Math.random() * 700 - 150, a: Math.random() * 6, va: (Math.random() - .5) * 12, c: cols[i % cols.length], s: 5 + Math.random() * 6 });
+    (function tick(t) { var dt = Math.min(0.05, (t - last) / 1000); last = t; x.clearRect(0, 0, w, h);
+      ps.forEach(function (p) { p.vy += 900 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.va * dt; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); });
+      if (t - t0 < 2800) requestAnimationFrame(tick); else c.remove(); })(t0);
+  }
+  function shake(el, px) {
+    el = el || document.body; if (!el || !el.animate || (document.body && document.body.classList.contains("lo"))) return;
+    var p = px || 6; el.animate([{ transform: "translate(0,0)" }, { transform: "translate(" + p + "px," + (-p / 2) + "px)" }, { transform: "translate(" + (-p) + "px," + (p / 2) + "px)" }, { transform: "translate(" + (p / 2) + "px,0)" }, { transform: "translate(0,0)" }], { duration: 260 });
+  }
+  function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms || 20); } catch (e) {} }
+  root.I3FX = { sound: sound, muteButton: muteButton, setMuted: setMuted, muted: function () { return muted; }, result: result, record: rec, recordText: recordText, best: best, confetti: confetti, shake: shake, buzz: buzz };
+})(window);
+
+</script>
 <script id="i3mp">
 /* i3mp.js — tiny multiplayer client for i372847 games.
    Talks to the i3hub Cloudflare Worker. Games inline a copy of this file so they
@@ -557,7 +681,11 @@ h1{margin:0;font-size:34px;letter-spacing:.03em}h1 span{color:var(--a)}
 <script>
 (function(){
 'use strict';
-const QS=[["What is the largest planet in our solar system?", ["Jupiter", "Saturn", "Neptune", "Earth"]], ["Which planet is known as the Red Planet?", ["Mars", "Venus", "Mercury", "Jupiter"]], ["How many continents are there on Earth?", ["7", "5", "6", "8"]], ["What is the chemical symbol for gold?", ["Au", "Ag", "Gd", "Go"]], ["What gas do plants take in from the air to make food?", ["Carbon dioxide", "Oxygen", "Nitrogen", "Helium"]], ["What is the freezing point of water in Celsius?", ["0", "32", "10", "-10"]], ["How many legs does a spider have?", ["8", "6", "10", "12"]], ["What is the largest ocean on Earth?", ["Pacific", "Atlantic", "Indian", "Arctic"]], ["Which animal is the largest mammal?", ["Blue whale", "Elephant", "Giraffe", "Orca"]], ["What is the capital of Japan?", ["Tokyo", "Kyoto", "Osaka", "Seoul"]], ["What is the capital of Australia?", ["Canberra", "Sydney", "Melbourne", "Perth"]], ["What is the capital of Canada?", ["Ottawa", "Toronto", "Vancouver", "Montreal"]], ["What is the capital of Italy?", ["Rome", "Milan", "Venice", "Naples"]], ["What is the capital of Egypt?", ["Cairo", "Alexandria", "Giza", "Luxor"]], ["What is the capital of Brazil?", ["Brasília", "Rio de Janeiro", "São Paulo", "Salvador"]], ["How many sides does a hexagon have?", ["6", "5", "7", "8"]], ["What is 12 times 12?", ["144", "124", "132", "156"]], ["What is the square root of 81?", ["9", "8", "7", "11"]], ["How many minutes are in a day?", ["1440", "1200", "1600", "1080"]], ["How many bits are in a byte?", ["8", "4", "16", "10"]], ["What does CPU stand for?", ["Central Processing Unit", "Computer Power Unit", "Central Program Utility", "Core Processing Unit"]], ["What does HTML stand for?", ["HyperText Markup Language", "High Tech Modern Language", "Hyper Transfer Mail Link", "Home Tool Markup Language"]], ["Which company makes the PlayStation?", ["Sony", "Nintendo", "Microsoft", "Sega"]], ["Which game has blocks called creepers and endermen?", ["Minecraft", "Roblox", "Terraria", "Fortnite"]], ["What color do you get by mixing blue and yellow?", ["Green", "Purple", "Orange", "Brown"]], ["How many colors are in a rainbow?", ["7", "6", "5", "8"]], ["What is the hardest natural substance?", ["Diamond", "Gold", "Iron", "Quartz"]], ["What is the closest star to Earth?", ["The Sun", "Proxima Centauri", "Sirius", "Polaris"]], ["How many planets are in our solar system?", ["8", "9", "7", "10"]], ["Which planet has the most famous rings?", ["Saturn", "Uranus", "Neptune", "Mars"]], ["What is the boiling point of water at sea level in Celsius?", ["100", "90", "212", "120"]], ["Which organ pumps blood around the body?", ["Heart", "Lungs", "Liver", "Brain"]], ["How many bones are in an adult human body?", ["206", "186", "226", "300"]], ["What is the largest organ of the human body?", ["Skin", "Liver", "Brain", "Lungs"]], ["Which animal is known as the king of the jungle?", ["Lion", "Tiger", "Gorilla", "Elephant"]], ["What do bees make?", ["Honey", "Milk", "Silk", "Wax paper"]], ["Which bird is known for copying human speech?", ["Parrot", "Eagle", "Owl", "Penguin"]], ["What is the fastest land animal?", ["Cheetah", "Lion", "Horse", "Gazelle"]], ["Which is the longest river in South America?", ["Amazon", "Paraná", "Orinoco", "Magdalena"]], ["Which country has the largest population in 2024?", ["India", "China", "United States", "Indonesia"]], ["Which is the smallest country in the world?", ["Vatican City", "Monaco", "Malta", "San Marino"]], ["Which continent is the Sahara Desert on?", ["Africa", "Asia", "Australia", "South America"]], ["What is the tallest mountain above sea level?", ["Mount Everest", "K2", "Kilimanjaro", "Denali"]], ["In which country are the pyramids of Giza?", ["Egypt", "Mexico", "Peru", "Sudan"]], ["What language is mostly spoken in Brazil?", ["Portuguese", "Spanish", "English", "French"]], ["How many days are in a leap year?", ["366", "365", "364", "360"]], ["Which month has the fewest days?", ["February", "April", "June", "November"]], ["How many players are on a soccer team on the field?", ["11", "10", "9", "12"]], ["How many points is a touchdown worth in American football?", ["6", "7", "3", "5"]], ["In which sport would you hit a shuttlecock?", ["Badminton", "Tennis", "Squash", "Volleyball"]], ["How many rings are on the Olympic flag?", ["5", "4", "6", "7"]], ["What is the largest desert in the world, counting cold deserts?", ["Antarctica", "Sahara", "Gobi", "Arctic"]], ["Who painted the Mona Lisa?", ["Leonardo da Vinci", "Michelangelo", "Vincent van Gogh", "Pablo Picasso"]], ["Who wrote Romeo and Juliet?", ["William Shakespeare", "Charles Dickens", "Mark Twain", "Jane Austen"]], ["Who was the first person to walk on the Moon?", ["Neil Armstrong", "Buzz Aldrin", "Yuri Gagarin", "John Glenn"]], ["In what year did the first Moon landing happen?", ["1969", "1959", "1972", "1965"]], ["Who came up with the theory of relativity?", ["Albert Einstein", "Isaac Newton", "Nikola Tesla", "Galileo Galilei"]], ["What force keeps us on the ground?", ["Gravity", "Magnetism", "Friction", "Wind"]], ["What is H2O?", ["Water", "Salt", "Hydrogen gas", "Oxygen"]], ["Which metal is liquid at room temperature?", ["Mercury", "Lead", "Tin", "Aluminum"]], ["What is the main gas in Earth's air?", ["Nitrogen", "Oxygen", "Carbon dioxide", "Argon"]], ["What type of animal is a dolphin?", ["Mammal", "Fish", "Reptile", "Amphibian"]], ["How many hearts does an octopus have?", ["3", "1", "2", "4"]], ["What is a baby kangaroo called?", ["Joey", "Kit", "Cub", "Calf"]], ["What do caterpillars turn into?", ["Butterflies or moths", "Bees", "Beetles", "Dragonflies"]], ["Which planet is closest to the Sun?", ["Mercury", "Venus", "Mars", "Earth"]], ["What is the opposite of north on a compass?", ["South", "East", "West", "Up"]], ["What is 15 percent of 200?", ["30", "15", "20", "45"]], ["What is 7 times 8?", ["56", "54", "64", "48"]], ["What is the next prime number after 7?", ["11", "9", "10", "13"]], ["How many zeros are in one million?", ["6", "5", "7", "9"]], ["What is the Roman numeral for 10?", ["X", "V", "L", "I"]], ["What is the Roman numeral for 50?", ["L", "C", "D", "X"]], ["How many sides does a triangle have?", ["3", "4", "2", "5"]], ["What shape has 8 sides?", ["Octagon", "Hexagon", "Pentagon", "Decagon"]], ["Which programming language is famous for its snake logo?", ["Python", "Java", "Ruby", "Go"]], ["What does \"www\" stand for?", ["World Wide Web", "Wide World Web", "Web World Wide", "World Web Wire"]], ["Which key do you press to make a capital letter?", ["Shift", "Ctrl", "Alt", "Tab"]], ["What is the most used search engine?", ["Google", "Bing", "Yahoo", "DuckDuckGo"]], ["Who founded Microsoft with Paul Allen?", ["Bill Gates", "Steve Jobs", "Elon Musk", "Mark Zuckerberg"]], ["What fruit is on the Apple company logo?", ["Apple", "Pear", "Cherry", "Orange"]], ["Which Nintendo character wears a red cap with an M?", ["Mario", "Luigi", "Wario", "Toad"]], ["What is the name of the green dinosaur friend of Mario?", ["Yoshi", "Bowser", "Koopa", "Rex"]], ["In Tetris, how many blocks make up each piece?", ["4", "3", "5", "6"]], ["What is the best-selling video game of all time?", ["Minecraft", "Tetris", "GTA V", "Wii Sports"]], ["Which country invented pizza as we know it?", ["Italy", "Greece", "France", "United States"]], ["Sushi comes from which country?", ["Japan", "China", "Korea", "Thailand"]], ["What is the main ingredient in guacamole?", ["Avocado", "Tomato", "Pepper", "Lime"]], ["Which vegetable makes people cry when cut?", ["Onion", "Carrot", "Potato", "Celery"]], ["What color is a ripe banana?", ["Yellow", "Green", "Red", "Purple"]], ["Which is the tallest animal?", ["Giraffe", "Elephant", "Camel", "Ostrich"]], ["How many wheels does a tricycle have?", ["3", "2", "4", "1"]], ["What do you call frozen rain?", ["Hail", "Fog", "Dew", "Mist"]], ["What instrument has 88 keys?", ["Piano", "Guitar", "Violin", "Drum"]], ["How many strings does a standard guitar have?", ["6", "4", "5", "8"]], ["What is the coldest continent?", ["Antarctica", "Europe", "Asia", "North America"]], ["Which US state is the largest by area?", ["Alaska", "Texas", "California", "Montana"]], ["Which US state is the Lone Star State?", ["Texas", "Arizona", "Oklahoma", "Nevada"]], ["What is the capital of Texas?", ["Austin", "Houston", "Dallas", "San Antonio"]], ["How many stripes are on the US flag?", ["13", "50", "12", "15"]], ["How many stars are on the US flag?", ["50", "48", "52", "13"]], ["What is the capital of France?", ["Paris", "Lyon", "Marseille", "Nice"]], ["What is the capital of Germany?", ["Berlin", "Munich", "Hamburg", "Frankfurt"]], ["What is the capital of Spain?", ["Madrid", "Barcelona", "Seville", "Valencia"]], ["What is the capital of the United Kingdom?", ["London", "Manchester", "Edinburgh", "Liverpool"]], ["What is the capital of Mexico?", ["Mexico City", "Cancún", "Guadalajara", "Monterrey"]], ["Which country is shaped like a boot?", ["Italy", "Spain", "Chile", "Portugal"]], ["What is the currency of Japan?", ["Yen", "Won", "Yuan", "Ringgit"]], ["What is the currency of the United Kingdom?", ["Pound sterling", "Euro", "Dollar", "Franc"]], ["What does a thermometer measure?", ["Temperature", "Weight", "Speed", "Pressure"]], ["What is the center of an atom called?", ["Nucleus", "Electron", "Proton cloud", "Core shell"]], ["What do you call animals that eat only plants?", ["Herbivores", "Carnivores", "Omnivores", "Insectivores"]], ["How long does Earth take to orbit the Sun?", ["About 365 days", "About 30 days", "About 24 hours", "About 100 days"]], ["How long does Earth take to spin once?", ["About 24 hours", "About 12 hours", "About 7 days", "About 1 hour"]], ["What causes the seasons on Earth?", ["The tilt of Earth's axis", "Distance from the Sun", "The Moon", "Ocean currents"]], ["Which shape has all sides equal and four right angles?", ["Square", "Rhombus", "Rectangle", "Trapezoid"]], ["What is the plural of mouse?", ["Mice", "Mouses", "Meese", "Mousen"]], ["Which word is a synonym for happy?", ["Joyful", "Angry", "Tired", "Bored"]], ["How many letters are in the English alphabet?", ["26", "24", "28", "25"]], ["Which is the only even prime number?", ["2", "4", "0", "6"]], ["What is 100 divided by 4?", ["25", "20", "40", "24"]], ["What is the largest bone in the human body?", ["Femur", "Spine", "Skull", "Humerus"]], ["Which blood cells fight infection?", ["White blood cells", "Red blood cells", "Platelets", "Plasma"]], ["What is the name of our galaxy?", ["Milky Way", "Andromeda", "Orion", "Whirlpool"]], ["What do you call a scientist who studies rocks?", ["Geologist", "Biologist", "Astronomer", "Chemist"]], ["Which animal is known for changing its skin color to blend in?", ["Chameleon", "Frog", "Snake", "Lizard"]], ["Which is the largest bird in the world?", ["Ostrich", "Eagle", "Albatross", "Emu"]], ["How many teeth does an adult human usually have?", ["32", "28", "30", "36"]], ["What is the main language spoken in Argentina?", ["Spanish", "Portuguese", "Italian", "English"]], ["Which planet spins on its side?", ["Uranus", "Neptune", "Saturn", "Venus"]]];
+const QS=[["What is the largest planet in our solar system?", ["Jupiter", "Saturn", "Neptune", "Earth"]], ["Which planet is known as the Red Planet?", ["Mars", "Venus", "Mercury", "Jupiter"]], ["How many continents are there on Earth?", ["7", "5", "6", "8"]], ["What is the chemical symbol for gold?", ["Au", "Ag", "Gd", "Go"]], ["What gas do plants take in from the air to make food?", ["Carbon dioxide", "Oxygen", "Nitrogen", "Helium"]], ["What is the freezing point of water in Celsius?", ["0", "32", "10", "-10"]], ["How many legs does a spider have?", ["8", "6", "10", "12"]], ["What is the largest ocean on Earth?", ["Pacific", "Atlantic", "Indian", "Arctic"]], ["Which animal is the largest mammal?", ["Blue whale", "Elephant", "Giraffe", "Orca"]], ["What is the capital of Japan?", ["Tokyo", "Kyoto", "Osaka", "Seoul"]], ["What is the capital of Australia?", ["Canberra", "Sydney", "Melbourne", "Perth"]], ["What is the capital of Canada?", ["Ottawa", "Toronto", "Vancouver", "Montreal"]], ["What is the capital of Italy?", ["Rome", "Milan", "Venice", "Naples"]], ["What is the capital of Egypt?", ["Cairo", "Alexandria", "Giza", "Luxor"]], ["What is the capital of Brazil?", ["Brasília", "Rio de Janeiro", "São Paulo", "Salvador"]], ["How many sides does a hexagon have?", ["6", "5", "7", "8"]], ["What is 12 times 12?", ["144", "124", "132", "156"]], ["What is the square root of 81?", ["9", "8", "7", "11"]], ["How many minutes are in a day?", ["1440", "1200", "1600", "1080"]], ["How many bits are in a byte?", ["8", "4", "16", "10"]], ["What does CPU stand for?", ["Central Processing Unit", "Computer Power Unit", "Central Program Utility", "Core Processing Unit"]], ["What does HTML stand for?", ["HyperText Markup Language", "High Tech Modern Language", "Hyper Transfer Mail Link", "Home Tool Markup Language"]], ["Which company makes the PlayStation?", ["Sony", "Nintendo", "Microsoft", "Sega"]], ["Which game has blocks called creepers and endermen?", ["Minecraft", "Roblox", "Terraria", "Fortnite"]], ["What color do you get by mixing blue and yellow?", ["Green", "Purple", "Orange", "Brown"]], ["How many colors are in a rainbow?", ["7", "6", "5", "8"]], ["What is the hardest natural substance?", ["Diamond", "Gold", "Iron", "Quartz"]], ["What is the closest star to Earth?", ["The Sun", "Proxima Centauri", "Sirius", "Polaris"]], ["How many planets are in our solar system?", ["8", "9", "7", "10"]], ["Which planet has the most famous rings?", ["Saturn", "Uranus", "Neptune", "Mars"]], ["What is the boiling point of water at sea level in Celsius?", ["100", "90", "212", "120"]], ["Which organ pumps blood around the body?", ["Heart", "Lungs", "Liver", "Brain"]], ["How many bones are in an adult human body?", ["206", "186", "226", "300"]], ["What is the largest organ of the human body?", ["Skin", "Liver", "Brain", "Lungs"]], ["Which animal is known as the king of the jungle?", ["Lion", "Tiger", "Gorilla", "Elephant"]], ["What do bees make?", ["Honey", "Milk", "Silk", "Wax paper"]], ["Which bird is known for copying human speech?", ["Parrot", "Eagle", "Owl", "Penguin"]], ["What is the fastest land animal?", ["Cheetah", "Lion", "Horse", "Gazelle"]], ["Which is the longest river in South America?", ["Amazon", "Paraná", "Orinoco", "Magdalena"]], ["Which country has the largest population in 2024?", ["India", "China", "United States", "Indonesia"]], ["Which is the smallest country in the world?", ["Vatican City", "Monaco", "Malta", "San Marino"]], ["Which continent is the Sahara Desert on?", ["Africa", "Asia", "Australia", "South America"]], ["What is the tallest mountain above sea level?", ["Mount Everest", "K2", "Kilimanjaro", "Denali"]], ["In which country are the pyramids of Giza?", ["Egypt", "Mexico", "Peru", "Sudan"]], ["What language is mostly spoken in Brazil?", ["Portuguese", "Spanish", "English", "French"]], ["How many days are in a leap year?", ["366", "365", "364", "360"]], ["Which month has the fewest days?", ["February", "April", "June", "November"]], ["How many players are on a soccer team on the field?", ["11", "10", "9", "12"]], ["How many points is a touchdown worth in American football?", ["6", "7", "3", "5"]], ["In which sport would you hit a shuttlecock?", ["Badminton", "Tennis", "Squash", "Volleyball"]], ["How many rings are on the Olympic flag?", ["5", "4", "6", "7"]], ["What is the largest desert in the world, counting cold deserts?", ["Antarctica", "Sahara", "Gobi", "Arctic"]], ["Who painted the Mona Lisa?", ["Leonardo da Vinci", "Michelangelo", "Vincent van Gogh", "Pablo Picasso"]], ["Who wrote Romeo and Juliet?", ["William Shakespeare", "Charles Dickens", "Mark Twain", "Jane Austen"]], ["Who was the first person to walk on the Moon?", ["Neil Armstrong", "Buzz Aldrin", "Yuri Gagarin", "John Glenn"]], ["In what year did the first Moon landing happen?", ["1969", "1959", "1972", "1965"]], ["Who came up with the theory of relativity?", ["Albert Einstein", "Isaac Newton", "Nikola Tesla", "Galileo Galilei"]], ["What force keeps us on the ground?", ["Gravity", "Magnetism", "Friction", "Wind"]], ["What is H2O?", ["Water", "Salt", "Hydrogen gas", "Oxygen"]], ["Which metal is liquid at room temperature?", ["Mercury", "Lead", "Tin", "Aluminum"]], ["What is the main gas in Earth's air?", ["Nitrogen", "Oxygen", "Carbon dioxide", "Argon"]], ["What type of animal is a dolphin?", ["Mammal", "Fish", "Reptile", "Amphibian"]], ["How many hearts does an octopus have?", ["3", "1", "2", "4"]], ["What is a baby kangaroo called?", ["Joey", "Kit", "Cub", "Calf"]], ["What do caterpillars turn into?", ["Butterflies or moths", "Bees", "Beetles", "Dragonflies"]], ["Which planet is closest to the Sun?", ["Mercury", "Venus", "Mars", "Earth"]], ["What is the opposite of north on a compass?", ["South", "East", "West", "Up"]], ["What is 15 percent of 200?", ["30", "15", "20", "45"]], ["What is 7 times 8?", ["56", "54", "64", "48"]], ["What is the next prime number after 7?", ["11", "9", "10", "13"]], ["How many zeros are in one million?", ["6", "5", "7", "9"]], ["What is the Roman numeral for 10?", ["X", "V", "L", "I"]], ["What is the Roman numeral for 50?", ["L", "C", "D", "X"]], ["How many sides does a triangle have?", ["3", "4", "2", "5"]], ["What shape has 8 sides?", ["Octagon", "Hexagon", "Pentagon", "Decagon"]], ["Which programming language is famous for its snake logo?", ["Python", "Java", "Ruby", "Go"]], ["What does \"www\" stand for?", ["World Wide Web", "Wide World Web", "Web World Wide", "World Web Wire"]], ["Which key do you press to make a capital letter?", ["Shift", "Ctrl", "Alt", "Tab"]], ["What is the most used search engine?", ["Google", "Bing", "Yahoo", "DuckDuckGo"]], ["Who founded Microsoft with Paul Allen?", ["Bill Gates", "Steve Jobs", "Elon Musk", "Mark Zuckerberg"]], ["What fruit is on the Apple company logo?", ["Apple", "Pear", "Cherry", "Orange"]], ["Which Nintendo character wears a red cap with an M?", ["Mario", "Luigi", "Wario", "Toad"]], ["What is the name of the green dinosaur friend of Mario?", ["Yoshi", "Bowser", "Koopa", "Rex"]], ["In Tetris, how many blocks make up each piece?", ["4", "3", "5", "6"]], ["What is the best-selling video game of all time?", ["Minecraft", "Tetris", "GTA V", "Wii Sports"]], ["Which country invented pizza as we know it?", ["Italy", "Greece", "France", "United States"]], ["Sushi comes from which country?", ["Japan", "China", "Korea", "Thailand"]], ["What is the main ingredient in guacamole?", ["Avocado", "Tomato", "Pepper", "Lime"]], ["Which vegetable makes people cry when cut?", ["Onion", "Carrot", "Potato", "Celery"]], ["What color is a ripe banana?", ["Yellow", "Green", "Red", "Purple"]], ["Which is the tallest animal?", ["Giraffe", "Elephant", "Camel", "Ostrich"]], ["How many wheels does a tricycle have?", ["3", "2", "4", "1"]], ["What do you call frozen rain?", ["Hail", "Fog", "Dew", "Mist"]], ["What instrument has 88 keys?", ["Piano", "Guitar", "Violin", "Drum"]], ["How many strings does a standard guitar have?", ["6", "4", "5", "8"]], ["What is the coldest continent?", ["Antarctica", "Europe", "Asia", "North America"]], ["Which US state is the largest by area?", ["Alaska", "Texas", "California", "Montana"]], ["Which US state is the Lone Star State?", ["Texas", "Arizona", "Oklahoma", "Nevada"]], ["What is the capital of Texas?", ["Austin", "Houston", "Dallas", "San Antonio"]], ["How many stripes are on the US flag?", ["13", "50", "12", "15"]], ["How many stars are on the US flag?", ["50", "48", "52", "13"]], ["What is the capital of France?", ["Paris", "Lyon", "Marseille", "Nice"]], ["What is the capital of Germany?", ["Berlin", "Munich", "Hamburg", "Frankfurt"]], ["What is the capital of Spain?", ["Madrid", "Barcelona", "Seville", "Valencia"]], ["What is the capital of the United Kingdom?", ["London", "Manchester", "Edinburgh", "Liverpool"]], ["What is the capital of Mexico?", ["Mexico City", "Cancún", "Guadalajara", "Monterrey"]], ["Which country is shaped like a boot?", ["Italy", "Spain", "Chile", "Portugal"]], ["What is the currency of Japan?", ["Yen", "Won", "Yuan", "Ringgit"]], ["What is the currency of the United Kingdom?", ["Pound sterling", "Euro", "Dollar", "Franc"]], ["What does a thermometer measure?", ["Temperature", "Weight", "Speed", "Pressure"]], ["What is the center of an atom called?", ["Nucleus", "Electron", "Proton cloud", "Core shell"]], ["What do you call animals that eat only plants?", ["Herbivores", "Carnivores", "Omnivores", "Insectivores"]], ["How long does Earth take to orbit the Sun?", ["About 365 days", "About 30 days", "About 24 hours", "About 100 days"]], ["How long does Earth take to spin once?", ["About 24 hours", "About 12 hours", "About 7 days", "About 1 hour"]], ["What causes the seasons on Earth?", ["The tilt of Earth's axis", "Distance from the Sun", "The Moon", "Ocean currents"]], ["Which shape has all sides equal and four right angles?", ["Square", "Rhombus", "Rectangle", "Trapezoid"]], ["What is the plural of mouse?", ["Mice", "Mouses", "Meese", "Mousen"]], ["Which word is a synonym for happy?", ["Joyful", "Angry", "Tired", "Bored"]], ["How many letters are in the English alphabet?", ["26", "24", "28", "25"]], ["Which is the only even prime number?", ["2", "4", "0", "6"]], ["What is 100 divided by 4?", ["25", "20", "40", "24"]], ["What is the largest bone in the human body?", ["Femur", "Spine", "Skull", "Humerus"]], ["Which blood cells fight infection?", ["White blood cells", "Red blood cells", "Platelets", "Plasma"]], ["What is the name of our galaxy?", ["Milky Way", "Andromeda", "Orion", "Whirlpool"]], ["What do you call a scientist who studies rocks?", ["Geologist", "Biologist", "Astronomer", "Chemist"]], ["Which animal is known for changing its skin color to blend in?", ["Chameleon", "Frog", "Snake", "Lizard"]], ["Which is the largest bird in the world?", ["Ostrich", "Eagle", "Albatross", "Emu"]], ["How many teeth does an adult human usually have?", ["32", "28", "30", "36"]], ["What is the main language spoken in Argentina?", ["Spanish", "Portuguese", "Italian", "English"]], ["Which planet spins on its side?", ["Uranus", "Neptune", "Saturn", "Venus"]],
+["What is the largest country in the world by area?", ["Russia", "Canada", "China", "United States"]], ["How many hours are in a week?", ["168", "144", "160", "172"]], ["What is the chemical symbol for iron?", ["Fe", "Ir", "In", "I"]], ["Which planet is famous for its Great Red Spot?", ["Jupiter", "Mars", "Saturn", "Neptune"]], ["What is the smallest prime number?", ["2", "1", "3", "0"]], ["What is 9 squared?", ["81", "72", "99", "18"]], ["How many degrees are in a right angle?", ["90", "180", "45", "100"]], ["Which ocean lies between Africa and Australia?", ["Indian", "Atlantic", "Pacific", "Southern"]], ["What is the capital of South Korea?", ["Seoul", "Busan", "Pyongyang", "Tokyo"]], ["What is the capital of Russia?", ["Moscow", "Saint Petersburg", "Kyiv", "Minsk"]], ["What is the capital of India?", ["New Delhi", "Mumbai", "Kolkata", "Bangalore"]], ["What is the capital of Argentina?", ["Buenos Aires", "Santiago", "Lima", "Montevideo"]], ["What is the capital of Kenya?", ["Nairobi", "Mombasa", "Addis Ababa", "Kampala"]], ["Which animal is known as the ship of the desert?", ["Camel", "Horse", "Elephant", "Donkey"]], ["What do giant pandas mostly eat?", ["Bamboo", "Fish", "Berries", "Grass"]], ["How many legs does an insect have?", ["6", "8", "4", "10"]], ["Which gas do humans breathe out?", ["Carbon dioxide", "Oxygen", "Helium", "Hydrogen"]], ["Which part of a plant makes food from sunlight?", ["Leaves", "Roots", "Stem", "Seeds"]], ["Which bird is the fastest when diving?", ["Peregrine falcon", "Bald eagle", "Ostrich", "Pigeon"]], ["Which blood type is known as the universal donor?", ["O negative", "AB positive", "A positive", "B negative"]], ["Who got the first patent for the telephone?", ["Alexander Graham Bell", "Thomas Edison", "Nikola Tesla", "Guglielmo Marconi"]], ["Who discovered penicillin?", ["Alexander Fleming", "Louis Pasteur", "Marie Curie", "Isaac Newton"]], ["Which language has the most native speakers?", ["Mandarin Chinese", "English", "Spanish", "Hindi"]], ["In computers, what does RAM stand for?", ["Random Access Memory", "Read Access Memory", "Rapid Action Memory", "Run All Memory"]], ["What does USB stand for?", ["Universal Serial Bus", "United System Board", "Universal Signal Box", "User Serial Bridge"]], ["Which company makes the Xbox?", ["Microsoft", "Sony", "Nintendo", "Valve"]], ["What is the binary number 101 in normal numbers?", ["5", "3", "6", "101"]], ["Which yellow Pokémon is Ash's famous partner?", ["Pikachu", "Raichu", "Psyduck", "Jigglypuff"]], ["In chess, which piece only moves diagonally?", ["Bishop", "Rook", "Knight", "Queen"]], ["How many squares are on a chessboard?", ["64", "81", "48", "100"]], ["In chess, which piece moves in an L shape?", ["Knight", "Bishop", "Rook", "King"]], ["How many sides does a pentagon have?", ["5", "6", "4", "7"]], ["What is 1000 divided by 8?", ["125", "120", "150", "100"]], ["What is the longest river in Africa?", ["Nile", "Congo", "Niger", "Zambezi"]], ["Which country is the city of Toronto in?", ["Canada", "United States", "Australia", "England"]], ["Which is the hottest planet in our solar system?", ["Venus", "Mercury", "Mars", "Jupiter"]], ["How many years are in a century?", ["100", "10", "1000", "50"]], ["What is the largest organ inside the human body?", ["Liver", "Heart", "Lungs", "Stomach"]], ["Which metal do magnets stick to?", ["Iron", "Copper", "Aluminum", "Gold"]], ["Which country gave the Statue of Liberty to the USA?", ["France", "England", "Spain", "Italy"]], ["What is the tallest building in the world?", ["Burj Khalifa", "Shanghai Tower", "Empire State Building", "CN Tower"]], ["What do you call a triangle with three equal sides?", ["Equilateral", "Isosceles", "Scalene", "Right"]]];
+const GAME='BrainBuzz',FX=window.I3FX||{sound(){},result(){},recordText(){return''},muteButton(){},confetti(){},shake(){},buzz(){}};
+const BOTN=['Quizzy','Brainiac','Nerdle','Smarty','Trivo'],BOTACC=[.5,.7,.88];
+let streak=0,bestStreak=0,used5050=false,missed=[],bots=null,lastTickS=-1,diff=+(localStorage.getItem('bbuzz.diff')||1);
 const FAST=/[?&]fast/.test(location.search);const N=10,QT=FAST?1500:12000,GAP=FAST?500:2200;
 const $=s=>document.querySelector(s);
 function mul(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
@@ -571,6 +699,8 @@ function pick(rnd){
 function show(id){['menu','play','end'].forEach(x=>$('#'+x).style.display=x===id?'':'none');}
 function start(seed,m){
   mode=m;set=pick(seed==null?Math.random:mul(seed));score=0;right=0;cur=-1;$('#sc').textContent=0;show('play');
+  streak=0;bestStreak=0;used5050=false;missed=[];lastTickS=-1;$('#streak').textContent='';$('#fifty').disabled=false;
+  bots=m==='bots'?BOTN.slice().sort(()=>Math.random()-.5).slice(0,3).map(name=>({name,score:0,right:0,st:0,at:0,ok:false,done:true})):null;board();
   $('#q').textContent='Get ready…';$('#opts').innerHTML='';$('#fb').textContent='';
 }
 function go(){t0=performance.now();clearInterval(timer);timer=setInterval(tick,50);tick();}
@@ -579,50 +709,75 @@ function tick(){
   if(i>=N){finish();return;}
   if(i!==cur){cur=i;answered=false;picked=-1;render();}
   const left=Math.max(0,QT-inQ);$('#tb').style.width=(left/QT*100)+'%';
+  if(!answered&&inQ<QT&&left<=3000){const s=Math.ceil(left/1000);if(s!==lastTickS){lastTickS=s;FX.sound('tick');}}
+  if(bots&&inQ<QT){let ch=false;for(const b of bots)if(!b.done&&inQ>=b.at){b.done=true;ch=true;if(b.ok){b.st++;b.right++;b.score+=500+Math.round(500*(1-b.at/QT))+(b.st>=3?Math.min(300,(b.st-2)*100):0);}else b.st=0;}if(ch)board();}
   if(inQ>=QT&&!$('#opts').dataset.rev){reveal();}
 }
 function render(){
   const s=set[cur];$('#qn').textContent='Question '+(cur+1)+' of '+N;$('#q').textContent=s.q;$('#fb').textContent='';
-  const box=$('#opts');box.innerHTML='';delete box.dataset.rev;
+  const box=$('#opts');box.innerHTML='';delete box.dataset.rev;lastTickS=-1;
+  $('#fifty').disabled=used5050;
+  if(bots)for(const b of bots){b.done=false;b.ok=Math.random()<BOTACC[diff]+(b.name==='Brainiac'?.05:0);b.at=QT*(.18+Math.random()*.6)*(b.ok?1:1.1);}board();
   s.o.forEach((o,k)=>{const b=document.createElement('button');const kb=document.createElement('kbd');kb.textContent=k+1;b.append(kb,document.createTextNode(o.t));b.onclick=()=>answer(k);box.appendChild(b);});
 }
 function answer(k){
   if(answered||cur<0||cur>=N)return;const el=performance.now()-t0-cur*(QT+GAP);if(el>QT)return;
   answered=true;picked=k;const o=set[cur].o[k];
-  if(o.ok){const pts=500+Math.round(500*(1-el/QT));score+=pts;right++;$('#fb').textContent='Correct! +'+pts;$('#fb').style.color='var(--d)';}
-  else{$('#fb').textContent='Not quite';$('#fb').style.color='var(--a)';}
-  $('#sc').textContent=score;
+  if(o.ok){const pts=500+Math.round(500*(1-el/QT));streak++;bestStreak=Math.max(bestStreak,streak);const bonus=streak>=3?Math.min(300,(streak-2)*100):0;score+=pts+bonus;right++;
+    $('#fb').textContent='Correct! +'+pts+(bonus?'  🔥 streak +'+bonus:'');$('#fb').style.color='var(--d)';if(bonus)FX.sound('combo',streak-2);else FX.sound('perfect');}
+  else{streak=0;missed.push(cur);$('#fb').textContent='Not quite';$('#fb').style.color='var(--a)';FX.sound('error');FX.shake($('#play'),5);}
+  $('#streak').textContent=streak>=2?'🔥 '+streak+' in a row':'';
+  $('#sc').textContent=score;board();
   [...$('#opts').children].forEach((b,i)=>{if(i!==k)b.classList.add('dim');else b.classList.add('picked');});
   if(race&&race.live)race.update(score,(cur+1)/N);
 }
 function reveal(){
   const box=$('#opts');box.dataset.rev=1;
   [...box.children].forEach((b,i)=>{const ok=set[cur].o[i].ok;b.classList.toggle('dim',!ok);if(ok)b.classList.add('right');});
-  if(!answered){$('#fb').textContent='Time! The answer was '+set[cur].o.find(o=>o.ok).t;$('#fb').style.color='var(--c)';}
+  if(!answered){$('#fb').textContent='Time! The answer was '+set[cur].o.find(o=>o.ok).t;$('#fb').style.color='var(--c)';streak=0;missed.push(cur);$('#streak').textContent='';FX.sound('drop');}
+  if(bots)for(const b of bots)if(!b.done){b.done=true;b.st=0;}
+  board();
   if(race&&race.live)race.update(score,(cur+1)/N);
 }
 function finish(){
   clearInterval(timer);timer=null;cur=N;
-  const b=best();$('#endS').textContent=score;$('#endL').textContent=right+' of '+N+' right';
-  if(mode==='solo'){if(score>b){try{localStorage.setItem('bbuzz.best',score)}catch(e){}$('#endT').textContent='New best score!';}else $('#endT').textContent=right>=8?'Brainy!':right>=5?'Nice!':'Good try!';$('#best').textContent=Math.max(b,score)||'-';$('#againBtn').style.display='';$('#backBtn').style.display='';}
+  const b=best();$('#endS').textContent=score;$('#endL').textContent=right+' of '+N+' right · best streak '+bestStreak;
+  if(mode==='solo'){if(score>b){try{localStorage.setItem('bbuzz.best',score)}catch(e){}$('#endT').textContent='New best score!';if(b){FX.sound('win');FX.confetti(90);}else FX.sound('perfect');}else{$('#endT').textContent=right>=8?'Brainy!':right>=5?'Nice!':'Good try!';FX.sound(right>=5?'perfect':'pop');}$('#best').textContent=Math.max(b,score)||'-';$('#againBtn').style.display='';$('#backBtn').style.display='';}
+  else if(mode==='bots'){const all=[{name:'You',score}].concat(bots).sort((x,y)=>y.score-x.score),place=all.findIndex(x=>x.name==='You')+1;
+    $('#endT').textContent=place===1?'You beat the quiz bots! 🏆':'You placed '+['1st','2nd','3rd','4th'][place-1];$('#endL').textContent+=' · '+all.map(x=>x.name+' '+x.score).join(' · ');
+    FX.result(GAME,place===1?'win':'loss');fxRec();$('#againBtn').style.display='';$('#backBtn').style.display='';}
   else{$('#endT').textContent='Race done';$('#againBtn').style.display='none';$('#backBtn').style.display='none';}
+  // the questions you missed, with the right answers
+  const rv=$('#review');rv.innerHTML='';if(missed.length){const h=document.createElement('div');h.textContent='Questions you missed:';rv.appendChild(h);
+    for(const i of missed){const s=set[i];if(!s)continue;const d=document.createElement('div');const bq=document.createElement('b');bq.textContent=s.q;d.append(bq,document.createTextNode(' → '+s.o.find(o=>o.ok).t));rv.appendChild(d);}}
   show('end');
   if(race&&race.live)race.over(score);
 }
-$('#backBtn').onclick=()=>show('menu');
-document.addEventListener('keydown',e=>{if(e.key>='1'&&e.key<='4')answer(+e.key-1);});
-$('#soloBtn').onclick=()=>{start(null,'solo');setTimeout(go,900);};
-$('#againBtn').onclick=()=>{start(null,'solo');setTimeout(go,900);};
+$('#backBtn').onclick=()=>{show('menu');fxRec();};
+// 50/50: hide two wrong answers, once per game
+function fifty(){if(used5050||answered||cur<0||cur>=N||$('#opts').dataset.rev)return;used5050=true;$('#fifty').disabled=true;FX.sound('flip');
+  const wrong=set[cur].o.map((o,i)=>o.ok?-1:i).filter(i=>i>=0).sort(()=>Math.random()-.5).slice(0,2);wrong.forEach(i=>{const b=$('#opts').children[i];if(b){b.classList.add('gone');b.disabled=true;}});}
+$('#fifty').onclick=fifty;
+function board(){const el=$('#board');el.innerHTML='';if(!bots)return;[{name:'You',score,me:1,done:answered}].concat(bots).sort((x,y)=>y.score-x.score).forEach(x=>{const s=document.createElement('span');s.textContent=x.name+' '+x.score+(x.st>=3?' 🔥':'');if(x.me)s.className='me';else if(x.done&&cur>=0&&cur<N)s.className='ans';el.appendChild(s);});}
+function fxRec(){let d=$('#fxrec');if(!d){d=document.createElement('div');d.id='fxrec';d.style.cssText='font-size:13px;opacity:.8;margin-top:10px';$('#menu').appendChild(d);}const t=FX.recordText(GAME);d.textContent=t?'Vs bots and online · '+t:'';}
+document.querySelectorAll('#diffRow button').forEach(b=>{const upd=()=>document.querySelectorAll('#diffRow button').forEach(x=>x.classList.toggle('on',+x.dataset.v===diff));b.onclick=()=>{diff=+b.dataset.v;try{localStorage.setItem('bbuzz.diff',diff)}catch(e){}FX.sound('click');upd();};upd();});
+document.addEventListener('keydown',e=>{if(e.key>='1'&&e.key<='4'){const b=$('#opts').children[+e.key-1];if(b&&!b.disabled)answer(+e.key-1);}if((e.key==='f'||e.key==='F')&&$('#play').style.display!=='none')fifty();});
+let lastMode='solo';
+$('#soloBtn').onclick=()=>{lastMode='solo';start(null,'solo');FX.sound('start');setTimeout(go,900);};
+$('#botsBtn').onclick=()=>{lastMode='bots';start(null,'bots');FX.sound('start');setTimeout(go,900);};
+$('#againBtn').onclick=()=>{start(null,lastMode);FX.sound('start');setTimeout(go,900);};
+try{FX.muteButton();}catch(e){}fxRec();
 if(window.I3MP&&!/[?&]thumb/.test(location.search)){
   race=I3MP.race({game:'BrainBuzz',title:'Brain Buzz',timeLimit:Math.ceil(N*(QT+GAP)/1000)+5,corner:'bottom-right',panel:'top-right',
     onStart(seed){clearInterval(timer);start(seed>>>0,'online');},
-    onGo(){go();},
+    onGo(){go();FX.sound('start');},
     onTimeUp(){if(cur<N)finish();},
+    onEnd(){const r=race.room,o=race.others,ids=Object.keys(o);if(!r||!r.me||ids.length<2||!o[r.me.id])return;const my=o[r.me.id].s;FX.result(GAME,ids.every(id=>id===r.me.id||o[id].s<my)?'win':ids.some(id=>id!==r.me.id&&o[id].s>my)?'loss':'draw');fxRec();},
     onLeave(){clearInterval(timer);show('menu');}});
   $('#onlineBtn').onclick=()=>{const b=document.querySelector('.i3r-btn');if(b)b.click();};
 }else $('#onlineBtn').style.display='none';
 if(/[?&]thumb/.test(location.search)){start(3,'solo');t0=performance.now()-2500;cur=-1;tick();score=1840;$('#sc').textContent=score;}
-window.__bb={answer,get set(){return set},get cur(){return cur},get score(){return score}};
+window.__bb={answer,fifty,get set(){return set},get cur(){return cur},get score(){return score},get bots(){return bots},get missed(){return missed}};
 })();
 </script>
 </body>

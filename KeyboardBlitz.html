@@ -43,11 +43,15 @@ kbd{background:var(--p2);border-radius:5px;padding:1px 6px;font-size:12px}
 .toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:var(--p2);padding:10px 16px;border-radius:10px;font-weight:700;opacity:0;transition:.3s;z-index:9}
 .toast.on{opacity:1}
 .i3r-btn{display:none!important}
+.stat b.hot{color:var(--gold)}
+#miss{color:var(--m);font-size:14px;margin-top:6px}
+.lane.me .nm{font-weight:800}
+#count{position:fixed;inset:0;display:none;align-items:center;justify-content:center;font:900 110px system-ui;color:#fff;text-shadow:0 6px 30px #000;pointer-events:none;z-index:8}
 </style>
 </head>
 <body>
 <div id="app">
-  <div class="top"><h1>KEYBOARD <span>BLITZ</span></h1><span style="flex:1"></span><button class="btn" id="onlineBtn">Play online</button></div>
+  <div class="top"><h1>KEYBOARD <span>BLITZ</span></h1><span style="flex:1"></span><div class="seg" id="segBot" title="How fast the bots type"><button data-v="35">Slow bots</button><button data-v="60" class="on">Medium</button><button data-v="90">Fast</button></div><button class="btn" id="botBtn">🏁 Race bots</button><button class="btn" id="onlineBtn">Play online</button></div>
   <p class="sub">Type the words as fast and clean as you can. Mistakes slow you down, so fix them with Backspace.</p>
   <div class="bar">
     <div class="seg" id="segLen"><button data-v="15">15</button><button data-v="30" class="on">30</button><button data-v="60">60</button><button data-v="100">100</button></div>
@@ -59,14 +63,123 @@ kbd{background:var(--p2);border-radius:5px;padding:1px 6px;font-size:12px}
     <div class="stat"><small>Speed</small><b id="sWpm">0</b></div>
     <div class="stat"><small>Accuracy</small><b id="sAcc">100%</b></div>
     <div class="stat"><small>Time</small><b id="sTime">0.0</b></div>
+    <div class="stat"><small>Streak</small><b id="sStreak">0</b></div>
     <div class="stat"><small>Best</small><b id="sBest">-</b></div>
   </div>
   <div id="lanes"></div>
   <div id="box" tabindex="0"><div id="words"></div><input id="cap" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
-  <div id="res"><h2 id="rTitle"></h2><div id="rLine"></div><canvas id="graph" width="900" height="160"></canvas></div>
+  <div id="res"><h2 id="rTitle"></h2><div id="rLine"></div><div id="miss"></div><canvas id="graph" width="900" height="160"></canvas></div>
   <div id="hint"><kbd>Tab</kbd> new text &nbsp; <kbd>Esc</kbd> restart the same text &nbsp; Speed is words per minute (5 letters count as one word).</div>
 </div>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast"></div><div id="count"></div>
+<script id="i3fx">
+/* i3fx: small shared kit for the i372847 games. Sounds made on the fly (no files), a mute button,
+   a win/loss record kept in this browser, confetti and a little screen shake.
+   Games carry their own copy inside a script tag with id "i3fx" (see tools/inline_fx.py). */
+(function (root) {
+  "use strict";
+  if (root.I3FX) return;
+  var ac = null, master = null, muted = false;
+  try { muted = localStorage.getItem("i3fx_mute") === "1"; } catch (e) {}
+  function ctx() {
+    if (ac) { if (ac.state === "suspended") try { ac.resume(); } catch (e) {} return ac; }
+    var A = root.AudioContext || root.webkitAudioContext; if (!A) return null;
+    try { ac = new A(); master = ac.createGain(); master.gain.value = 0.5; master.connect(ac.destination); } catch (e) { ac = null; }
+    return ac;
+  }
+  // unlock audio on the first tap or key, as browsers ask
+  ["pointerdown", "keydown", "touchstart"].forEach(function (ev) { root.addEventListener(ev, function () { ctx(); }, { once: true, passive: true }); });
+  function tone(f, dur, type, vol, slide, delay) {
+    var c = ctx(); if (!c || muted) return;
+    var t = c.currentTime + (delay || 0), o = c.createOscillator(), g = c.createGain();
+    o.type = type || "sine"; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, f * slide), t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.3, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
+  }
+  function noise(dur, vol, hp, delay) {
+    var c = ctx(); if (!c || muted) return;
+    var t = c.currentTime + (delay || 0), n = Math.floor(c.sampleRate * dur), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+    for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    var s = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter(); f.type = "highpass"; f.frequency.value = hp || 800;
+    s.buffer = b; g.gain.value = vol || 0.25; s.connect(f); f.connect(g); g.connect(master); s.start(t);
+  }
+  var SOUNDS = {
+    click: function () { tone(660, 0.05, "square", 0.08); },
+    tap: function () { tone(520, 0.06, "triangle", 0.18); },
+    place: function () { tone(330, 0.09, "triangle", 0.25, 0.7); noise(0.04, 0.08, 2000); },
+    flip: function () { tone(500, 0.07, "triangle", 0.18, 1.6); },
+    card: function () { noise(0.07, 0.18, 3000); },
+    capture: function () { tone(220, 0.12, "sawtooth", 0.15, 0.5); tone(440, 0.15, "triangle", 0.18, 1.5, 0.05); },
+    pop: function () { tone(880, 0.08, "sine", 0.22, 1.8); },
+    combo: function (n) { var b = 520 + Math.min(8, n || 1) * 60; tone(b, 0.1, "triangle", 0.2); tone(b * 1.5, 0.12, "triangle", 0.16, 1, 0.06); },
+    drop: function () { tone(180, 0.12, "sine", 0.3, 0.6); },
+    perfect: function () { tone(784, 0.1, "triangle", 0.2); tone(1175, 0.16, "triangle", 0.18, 1, 0.07); },
+    roll: function () { for (var i = 0; i < 5; i++) noise(0.03, 0.12, 2500, i * 0.05); },
+    shoot: function () { noise(0.06, 0.2, 400); tone(140, 0.08, "sine", 0.25, 0.5); },
+    hit: function (v) { tone(900 + (v || 0) * 400, 0.03, "square", Math.min(0.2, 0.05 + (v || 0) * 0.15)); },
+    pocket: function () { tone(160, 0.2, "sine", 0.3, 0.5); noise(0.08, 0.1, 300, 0.02); },
+    move: function () { tone(440, 0.05, "triangle", 0.12); },
+    boom: function () { noise(0.4, 0.35, 120); tone(90, 0.35, "sine", 0.35, 0.4); },
+    error: function () { tone(200, 0.12, "square", 0.12); tone(150, 0.16, "square", 0.12, 1, 0.1); },
+    tick: function () { tone(1200, 0.02, "square", 0.06); },
+    win: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.22, "triangle", 0.22, 1, i * 0.11); }); },
+    lose: function () { [392, 330, 262].forEach(function (f, i) { tone(f, 0.26, "sawtooth", 0.12, 0.97, i * 0.14); }); },
+    start: function () { tone(440, 0.1, "triangle", 0.2); tone(880, 0.16, "triangle", 0.2, 1, 0.1); }
+  };
+  function sound(name, arg) { if (muted) return; var f = SOUNDS[name]; if (f) try { f(arg); } catch (e) {} }
+  function setMuted(m) { muted = !!m; try { localStorage.setItem("i3fx_mute", muted ? "1" : "0"); } catch (e) {} if (btn) btn.textContent = muted ? "🔇" : "🔊"; }
+  var btn = null;
+  function muteButton(opts) {
+    opts = opts || {};
+    if (btn) return btn;
+    btn = document.createElement("button");
+    btn.textContent = muted ? "🔇" : "🔊"; btn.title = "Sound on or off (M)";
+    btn.style.cssText = "position:fixed;z-index:30;" + (opts.pos || "left:10px;bottom:10px") + ";width:38px;height:38px;border-radius:50%;border:0;background:#0007;color:#fff;font-size:18px;cursor:pointer;line-height:38px;padding:0";
+    btn.onclick = function (e) { e.stopPropagation(); setMuted(!muted); if (!muted) sound("tap"); };
+    btn.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+    (document.body || document.documentElement).appendChild(btn);
+    root.addEventListener("keydown", function (e) { var t = e.target; if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return; if (e.key === "m" || e.key === "M") setMuted(!muted); });
+    return btn;
+  }
+  // ---- win / loss record ----
+  function rec(game) { try { return JSON.parse(localStorage.getItem("i3fx_rec_" + game) || "null") || { w: 0, l: 0, d: 0, s: 0, b: 0 }; } catch (e) { return { w: 0, l: 0, d: 0, s: 0, b: 0 }; } }
+  function result(game, out) {
+    var r = rec(game);
+    if (out === "win") { r.w++; r.s = Math.max(0, r.s) + 1; r.b = Math.max(r.b, r.s); } else if (out === "loss") { r.l++; r.s = 0; } else r.d++;
+    try { localStorage.setItem("i3fx_rec_" + game, JSON.stringify(r)); } catch (e) {}
+    sound(out === "win" ? "win" : out === "loss" ? "lose" : "pop");
+    if (out === "win") confetti();
+    return r;
+  }
+  function recordText(game) { var r = rec(game); if (!r.w && !r.l && !r.d) return ""; return "Your record: " + r.w + " won · " + r.l + " lost" + (r.d ? " · " + r.d + " tied" : "") + (r.s > 1 ? " · on a " + r.s + " win streak 🔥" : "") + (r.b > 1 ? " · best streak " + r.b : ""); }
+  // ---- best scores kept in this browser ----
+  function best(game, score, lowWins) {
+    var k = "i3fx_best_" + game, old = null; try { old = localStorage.getItem(k); } catch (e) {}
+    old = old == null ? null : +old;
+    if (score == null) return old;
+    var better = old == null || (lowWins ? score < old : score > old);
+    if (better) try { localStorage.setItem(k, String(score)); } catch (e) {}
+    return { best: better ? score : old, isNew: better && old != null };
+  }
+  // ---- confetti and shake ----
+  function confetti(n) {
+    if (document.body && document.body.classList.contains("lo")) return;
+    var c = document.createElement("canvas"); c.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:40";
+    document.body.appendChild(c); var x = c.getContext("2d"), w = c.width = innerWidth, h = c.height = innerHeight, ps = [], cols = ["#ff5d6c", "#ffd34d", "#4cd964", "#4fa8ff", "#d7a6ff", "#ff9f43"], t0 = performance.now(), last = t0;
+    for (var i = 0; i < (n || 140); i++) ps.push({ x: w / 2 + (Math.random() - .5) * 80, y: h / 3, vx: (Math.random() - .5) * 900, vy: -Math.random() * 700 - 150, a: Math.random() * 6, va: (Math.random() - .5) * 12, c: cols[i % cols.length], s: 5 + Math.random() * 6 });
+    (function tick(t) { var dt = Math.min(0.05, (t - last) / 1000); last = t; x.clearRect(0, 0, w, h);
+      ps.forEach(function (p) { p.vy += 900 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.va * dt; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); });
+      if (t - t0 < 2800) requestAnimationFrame(tick); else c.remove(); })(t0);
+  }
+  function shake(el, px) {
+    el = el || document.body; if (!el || !el.animate || (document.body && document.body.classList.contains("lo"))) return;
+    var p = px || 6; el.animate([{ transform: "translate(0,0)" }, { transform: "translate(" + p + "px," + (-p / 2) + "px)" }, { transform: "translate(" + (-p) + "px," + (p / 2) + "px)" }, { transform: "translate(" + (p / 2) + "px,0)" }, { transform: "translate(0,0)" }], { duration: 260 });
+  }
+  function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms || 20); } catch (e) {} }
+  root.I3FX = { sound: sound, muteButton: muteButton, setMuted: setMuted, muted: function () { return muted; }, result: result, record: rec, recordText: recordText, best: best, confetti: confetti, shake: shake, buzz: buzz };
+})(window);
+
+</script>
 <script id="i3mp">
 /* i3mp.js — tiny multiplayer client for i372847 games.
    Talks to the i3hub Cloudflare Worker. Games inline a copy of this file so they
@@ -577,8 +690,10 @@ const HARD='rhythm galaxy quantum voltage jungle puzzle zephyr oxygen knight whi
 const PUN=['.',',','!','?',';',':'];
 function mul(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 const store={get(k,d){try{const v=localStorage.getItem('kblitz.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('kblitz.'+k,JSON.stringify(v))}catch(e){}}};
-const S={len:store.get('len',30),kind:store.get('kind','easy')};
+const S={len:store.get('len',30),kind:store.get('kind','easy'),bot:store.get('bot',60)};
+const GAME='KeyboardBlitz',FX=window.I3FX||{sound(){},result(){},recordText(){return''},muteButton(){},confetti(){},shake(){},buzz(){}};
 let rng=Math.random,words=[],typed=[],wi=0,started=0,ended=0,errors=0,keys=0,samples=[],online=null,locked=false;
+let streak=0,bestStreak=0,miss={},bots=null,botT0=0,countT=null;
 function gen(seed){
   rng=seed==null?Math.random:mul(seed);const out=[];let cap=true;
   for(let i=0;i<S.len;i++){
@@ -590,7 +705,7 @@ function gen(seed){
   if(S.kind==='punct')out[out.length-1]+='.';
   return out;
 }
-function reset(seed){words=gen(seed);typed=words.map(()=>'' );wi=0;started=0;ended=0;errors=0;keys=0;samples=[];$('#res').style.display='none';render();stats();}
+function reset(seed){words=gen(seed);typed=words.map(()=>'' );wi=0;started=0;ended=0;errors=0;keys=0;samples=[];streak=0;bestStreak=0;miss={};bots=null;clearInterval(countT);$('#count').style.display='none';$('#res').style.display='none';render();stats();}
 function render(){
   const box=$('#words');box.innerHTML='';
   words.forEach((w,i)=>{
@@ -615,13 +730,20 @@ function stats(){
   $('#sWpm').textContent=Math.round(wpm());$('#sAcc').textContent=acc()+'%';
   $('#sTime').textContent=started?(((ended||performance.now())-started)/1000).toFixed(1):'0.0';
   const b=store.get('best'+S.len+S.kind,0);$('#sBest').textContent=b?b:'-';
+  const se=$('#sStreak');se.textContent=streak+(streak>=50?' 🔥':'');se.classList.toggle('hot',streak>=25);
 }
 function finish(){
   ended=performance.now();const w=Math.round(wpm()),a=acc();stats();
   const k='best'+S.len+S.kind,b=store.get(k,0);let pb=false;
-  if(!online&&w>b){store.set(k,w);pb=true;}
+  if(!(online&&online.live)&&w>b){store.set(k,w);pb=true;}
   $('#rTitle').textContent=pb?'New personal best!':(online&&online.live?'Finished!':'Done');
-  $('#rLine').innerHTML='<b style="font-size:22px">'+w+'</b> words per minute &middot; '+a+'% accuracy &middot; '+((ended-started)/1000).toFixed(1)+' seconds';
+  $('#rLine').innerHTML='<b style="font-size:22px">'+w+'</b> words per minute &middot; '+a+'% accuracy &middot; '+((ended-started)/1000).toFixed(1)+' seconds &middot; best streak '+bestStreak;
+  // the letters you missed most, to practice
+  const top=Object.keys(miss).sort((x,y)=>miss[y]-miss[x]).slice(0,4);
+  $('#miss').textContent=top.length?'Trickiest keys this time: '+top.map(k=>(k===' '?'space':k==='extra'?'extra letters':k)+' ('+miss[k]+'×)').join(', '):'No mistakes at all. Clean run!';
+  if(bots){const myT=ended-botT0,place=1+bots.filter(b=>b.ms<myT).length;$('#rTitle').textContent=place===1?'You beat the bots! 🏆':'You placed '+['1st','2nd','3rd','4th'][place-1]+' of '+(bots.length+1);
+    bots.forEach(b=>b.done=true);FX.result(GAME,place===1?'win':'loss');fxRec();}
+  else if(pb){FX.sound('win');FX.confetti(90);}else if(!online||!online.live)FX.sound('perfect');
   $('#res').style.display='block';drawGraph();
   if(online&&online.live){online.over(Math.round(w*a/100));}
   stats();
@@ -636,36 +758,57 @@ function drawGraph(){
 }
 let lastSample=0,errFlag=false;
 setInterval(()=>{if(started&&!ended){stats();const t=(performance.now()-started)/1000;if(t-lastSample>=1){lastSample=t;samples.push({t,w:wpm(),e:errFlag});errFlag=false;}
-  if(online&&online.live)online.update(Math.round(wpm()*progress()),progress());}},200);
+  if(online&&online.live)online.update(Math.round(wpm()*progress()),progress());}
+  if(bots&&!ended){const n=performance.now();bots.forEach(b=>{const was=b.x;b.x=Math.min(1,(n-botT0)/b.ms);if(was<1&&b.x>=1&&!b.done)toast(b.name+' finished!');});}},200);
 function key(e){
   if(e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.key==='Unidentified'||e.keyCode===229)return; // phone keyboards: handled by the input event below
   if(e.key==='Tab'){e.preventDefault();if(!(online&&online.live))reset();return;}
   if(e.key==='Escape'){e.preventDefault();if(!(online&&online.live)){const s=words;reset();words=s;typed=words.map(()=>'');render();}return;}
   if(ended||locked)return;
   if(e.key==='Backspace'){e.preventDefault();if(typed[wi].length)typed[wi]=typed[wi].slice(0,-1);else if(wi>0&&typed[wi-1]!==words[wi-1]){wi--;}render();return;}
-  if(e.key===' '){e.preventDefault();if(!typed[wi].length)return;if(!started)return;keys++;if(typed[wi]!==words[wi]){errors++;errFlag=true;}
+  if(e.key===' '){e.preventDefault();if(!typed[wi].length)return;if(!started)return;keys++;if(typed[wi]!==words[wi]){errors++;errFlag=true;streak=0;miss[' ']=(miss[' ']||0)+1;FX.sound('hit',0);}
     if(wi<words.length-1){wi++;render();}else{finish();}return;}
   if(e.key.length!==1)return;e.preventDefault();
   if(!started){started=performance.now();lastSample=0;}
   const w=words[wi],t=typed[wi];keys++;if(t.length>=w.length+8)return;
-  if(w[t.length]!==e.key){errors++;errFlag=true;}
+  if(w[t.length]!==e.key){errors++;errFlag=true;if(streak>=25)toast('Streak lost at '+streak);streak=0;const mk=w[t.length]||'extra';miss[mk]=(miss[mk]||0)+1;FX.sound('hit',0);}
+  else{streak++;if(streak>bestStreak)bestStreak=streak;FX.sound('tick');if(streak%50===0){FX.sound('combo',streak/50);toast('🔥 '+streak+' in a row!');}}
   typed[wi]=t+e.key;render();
   if(wi===words.length-1&&typed[wi]===words[wi])finish();
 }
 const box=$('#box'),cap=$('#cap');
 box.addEventListener('click',()=>cap.focus());
 cap.addEventListener('keydown',key);
+// phone keyboards often send letters only as input events, so feed those in one by one
+cap.addEventListener('input',e=>{const v=cap.value;cap.value='';if(e.inputType==='deleteContentBackward'){key({key:'Backspace',preventDefault(){}});return;}for(const ch of v)key({key:ch,preventDefault(){}});});
 cap.addEventListener('focus',()=>box.classList.remove('blur'));
 cap.addEventListener('blur',()=>box.classList.add('blur'));
-document.addEventListener('keydown',e=>{if(document.activeElement!==cap&&!/INPUT|TEXTAREA/.test((document.activeElement||{}).tagName||'')){cap.focus();key(e);}});
-function seg(id,k){const el=$(id);el.querySelectorAll('button').forEach(b=>{b.classList.toggle('on',String(S[k])===b.dataset.v);b.onclick=()=>{if(online&&online.live)return toast('Leave the race to change this');S[k]=k==='len'?+b.dataset.v:b.dataset.v;store.set(k,S[k]);seg(id,k);reset();cap.focus();};});}
-seg('#segLen','len');seg('#segKind','kind');
+document.addEventListener('keydown',e=>{if(document.activeElement!==cap&&!/INPUT|TEXTAREA/.test((document.activeElement||{}).tagName||'')){cap.focus();key(e);e.stopPropagation();}});
+function seg(id,k){const el=$(id);el.querySelectorAll('button').forEach(b=>{b.classList.toggle('on',String(S[k])===b.dataset.v);b.onclick=()=>{if(online&&online.live)return toast('Leave the race to change this');S[k]=k==='len'||k==='bot'?+b.dataset.v:b.dataset.v;store.set(k,S[k]);FX.sound('click');seg(id,k);reset();cap.focus();};});}
+seg('#segLen','len');seg('#segKind','kind');seg('#segBot','bot');
 $('#newBtn').onclick=()=>{if(!(online&&online.live))reset();cap.focus();};
+// race three bots on the same text
+const BOTN=['Clicky','Tappy','Qwerty','Zippy','Keys'];
+function raceBots(){
+  if(online&&online.live)return toast('Leave the online race first');
+  reset();const tc=totalChars();
+  bots=BOTN.slice().sort(()=>Math.random()-.5).slice(0,3).map((name,i)=>{const w=S.bot*(.82+i*.14+Math.random()*.08);return{name,wpm:Math.round(w),x:0,ms:tc/(w*5)*60000,done:false};});
+  locked=true;let n=3;const c=$('#count');c.style.display='flex';c.textContent=n;FX.sound('tick');cap.focus();
+  clearInterval(countT);countT=setInterval(()=>{n--;if(n>0){c.textContent=n;FX.sound('tick');}else if(n===0){c.textContent='GO!';FX.sound('start');locked=false;botT0=performance.now();cap.focus();}else{clearInterval(countT);c.style.display='none';}},700);
+}
+$('#botBtn').onclick=raceBots;
+function fxRec(){let d=$('#fxrec');if(!d){d=document.createElement('div');d.id='fxrec';d.style.cssText='font-size:13px;opacity:.8;margin:-6px 0 12px';$('.sub').after(d);}const t=FX.recordText(GAME);d.textContent=t?'Races · '+t:'';}
+fxRec();try{FX.muteButton();}catch(e){}
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200);}
 // online race: everyone types the same text; lanes show where each racer is
 const lastX={};
 function lanes(){
-  const L=$('#lanes');if(online)$('#onlineBtn').style.display=online.room?'none':'';if(!online||!online.room){L.style.display='none';return;}
+  const L=$('#lanes');if(online)$('#onlineBtn').style.display=online.room?'none':'';$('#botBtn').style.display=online&&online.room?'none':'';
+  if(bots&&!(online&&online.room)){L.style.display='block';L.innerHTML='';const rows=[{name:'You',x:progress(),w:Math.round(wpm())+' wpm',me:1,c:'#7a8cff'}].concat(bots.map(b=>({name:b.name,x:b.x,w:b.wpm+' wpm',c:'#7c84b0'})));
+    rows.forEach(o=>{const r=document.createElement('div');r.className='lane'+(o.me?' me':'');const nm=document.createElement('div');nm.className='nm';nm.textContent=o.name;nm.style.color=o.me?'#fff':o.c;
+      const tr=document.createElement('div');tr.className='tr';const car=document.createElement('div');car.className='car';car.textContent=o.x>=1?'🏁':(o.me?'🏎️':'🚙');car.style.left=(o.x*100)+'%';tr.appendChild(car);const w=document.createElement('div');w.className='w';w.textContent=o.w;r.append(nm,tr,w);L.appendChild(r);});return;}
+  if(!online||!online.room){L.style.display='none';return;}
   L.style.display='block';const o=online.others,me=online.room.me&&online.room.me.id;
   L.innerHTML='';Object.keys(o).forEach(id=>{const p=o[id];const isMe=id===me;if(p.x!=null)lastX[id]=p.x;const x=isMe?progress():(p.dead&&(lastX[id]||0)>.85?1:(lastX[id]||0));
     const r=document.createElement('div');r.className='lane';
@@ -678,15 +821,16 @@ setInterval(lanes,300);
 if(window.I3MP&&!/[?&](test|thumb)/.test(location.search)){
   online=I3MP.race({game:'KeyboardBlitz',title:'Keyboard Blitz',timeLimit:150,corner:'bottom-right',panel:'top-right',
     onStart(seed){for(const k in lastX)delete lastX[k];reset(seed>>>0);locked=true;toast('Get ready: everyone types the same text');},
-    onGo(){locked=false;cap.focus();},
+    onGo(){locked=false;cap.focus();FX.sound('start');},
     onTimeUp(){if(!ended){ended=performance.now();stats();}},
-    onEnd(){},onLeave(){locked=false;reset();}});
+    onEnd(){const r=online.room,o=online.others,ids=Object.keys(o);if(!r||!r.me||ids.length<2||!o[r.me.id])return;const my=o[r.me.id].s;FX.result(GAME,ids.every(id=>id===r.me.id||o[id].s<my)?'win':ids.some(id=>id!==r.me.id&&o[id].s>my)?'loss':'draw');fxRec();},
+    onLeave(){locked=false;reset();}});
   $('#onlineBtn').onclick=()=>{const b=document.querySelector('.i3r-btn');if(b)b.click();};
 }else $('#onlineBtn').style.display='none';
 if(/[?&]thumb/.test(location.search)){reset(7);typed[0]=words[0];typed[1]=words[1];typed[2]=words[2].slice(0,2);wi=2;started=performance.now()-9000;ended=started+9400;render();$('#sWpm').textContent='87';$('#sAcc').textContent='98%';$('#sBest').textContent='104';$('#sTime').textContent='9.4';}
 else reset();
 box.classList.add('blur');
-window.__kb={get words(){return words},key:(k)=>key({key:k,preventDefault(){}}),get wpm(){return wpm()},get ended(){return ended},get progress(){return progress()}};
+window.__kb={get words(){return words},key:(k)=>key({key:k,preventDefault(){}}),get wpm(){return wpm()},get ended(){return ended},get progress(){return progress()},get bots(){return bots},get locked(){return locked},raceBots,get streak(){return bestStreak}};
 })();
 </script>
 </body>
