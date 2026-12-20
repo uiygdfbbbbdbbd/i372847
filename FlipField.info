@@ -1,0 +1,7 @@
+{
+  "name": "Flip Field",
+  "description": "Sandwich a line of your opponent's discs between two of yours to flip them all to your color. Most discs when the board is full wins. Play the computer (easy, medium or hard), a friend on one screen, or a friend online.",
+  "players": "1-2",
+  "image": "FlipField.png",
+  "multiplayer": true
+}

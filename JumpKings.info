@@ -1,0 +1,7 @@
+{
+  "name": "Jump Kings",
+  "description": "Classic checkers. Move diagonally, jump to capture, chain jumps, and crown a king on the far row. Play the computer on three levels, a friend on one screen, or a friend online.",
+  "players": "1-2",
+  "image": "JumpKings.png",
+  "multiplayer": true
+}

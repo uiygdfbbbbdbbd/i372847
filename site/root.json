@@ -62,6 +62,14 @@
 "players": "1-4"
 },
 {
+"file": "BoxClaim.html",
+"name": "Box Claim",
+"description": "Dots and boxes. Take turns drawing lines between dots, close a box to claim it and go again. Most boxes wins. Play 1 to 3 bots (easy or smart), 2 players on one screen, or up to 4 friends online.",
+"image": "BoxClaim.png",
+"multiplayer": true,
+"players": "1-4"
+},
+{
 "file": "BrainBuzz.html",
 "name": "Brain Buzz",
 "description": "A quick trivia party game with 130 questions about space, science, animals, places, games, tech and math. Answer right for 500 points plus a speed bonus. Press Play online with friends and everyone gets the same 10 questions at the same time.",
@@ -138,6 +146,14 @@
 "players": "1-2"
 },
 {
+"file": "FlipField.html",
+"name": "Flip Field",
+"description": "Sandwich a line of your opponent's discs between two of yours to flip them all to your color. Most discs when the board is full wins. Play the computer (easy, medium or hard), a friend on one screen, or a friend online.",
+"image": "FlipField.png",
+"multiplayer": true,
+"players": "1-2"
+},
+{
 "file": "FourInARow.html",
 "name": "Four in a Row",
 "description": "Drop discs and line up four. Play online against a friend with a room code, against the computer (easy to hard), or two players on one screen. Extra people in the room can watch.",
@@ -192,6 +208,14 @@
 "image": "IdleClicker.png",
 "multiplayer": true,
 "players": "1-8"
+},
+{
+"file": "JumpKings.html",
+"name": "Jump Kings",
+"description": "Classic checkers. Move diagonally, jump to capture, chain jumps, and crown a king on the far row. Play the computer on three levels, a friend on one screen, or a friend online.",
+"image": "JumpKings.png",
+"multiplayer": true,
+"players": "1-2"
 },
 {
 "file": "KartDash.html",
@@ -292,6 +316,14 @@
 "name": "Neon Tanks",
 "description": "Online multiplayer tank arena for up to 8 players, or play vs bots. Bouncing shots, power-ups, free-for-all and team battles. Share the room code to play with a friend.",
 "image": "NeonTanks.png",
+"multiplayer": true,
+"players": "1-8"
+},
+{
+"file": "NeonTrails.html",
+"name": "Neon Trails",
+"description": "Light bike battle. Your bike leaves a glowing wall behind it, so steer around everyone's trails and be the last rider going. First to 3 rounds wins, and the walls close in if a round runs long. Play 1 to 5 bots or up to 8 friends online.",
+"image": "NeonTrails.png",
 "multiplayer": true,
 "players": "1-8"
 },

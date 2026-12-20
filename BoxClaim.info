@@ -1,0 +1,7 @@
+{
+  "name": "Box Claim",
+  "description": "Dots and boxes. Take turns drawing lines between dots, close a box to claim it and go again. Most boxes wins. Play 1 to 3 bots (easy or smart), 2 players on one screen, or up to 4 friends online.",
+  "players": "1-4",
+  "image": "BoxClaim.png",
+  "multiplayer": true
+}

@@ -1,0 +1,7 @@
+{
+  "name": "Neon Trails",
+  "description": "Light bike battle. Your bike leaves a glowing wall behind it, so steer around everyone's trails and be the last rider going. First to 3 rounds wins, and the walls close in if a round runs long. Play 1 to 5 bots or up to 8 friends online.",
+  "players": "1-8",
+  "image": "NeonTrails.png",
+  "multiplayer": true
+}
