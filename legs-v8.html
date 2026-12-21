@@ -15,6 +15,7 @@
         display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
   #menu h1{margin:0 0 6px;font-size:64px;letter-spacing:6px;color:#fa4;text-shadow:0 4px 0 #6a3410}
   #menu h2{margin:0 0 8px;font-size:30px;color:#ffd24a}
+  #menu{overflow-y:auto}
   #menu p{margin:0;color:#aab;max-width:640px}
   button{font:bold 18px sans-serif;color:#fff;background:#33345a;border:2px solid #55578a;border-radius:8px;
          padding:10px 22px;cursor:pointer}
@@ -36,6 +37,114 @@
   <canvas id="c" width="1000" height="500"></canvas>
   <div id="menu"></div>
 </div>
+<script id="i3fx">
+/* i3fx: small shared kit for the i372847 games. Sounds made on the fly (no files), a mute button,
+   a win/loss record kept in this browser, confetti and a little screen shake.
+   Games carry their own copy inside a script tag with id "i3fx" (see tools/inline_fx.py). */
+(function (root) {
+  "use strict";
+  if (root.I3FX) return;
+  var ac = null, master = null, muted = false;
+  try { muted = localStorage.getItem("i3fx_mute") === "1"; } catch (e) {}
+  function ctx() {
+    if (ac) { if (ac.state === "suspended") try { ac.resume(); } catch (e) {} return ac; }
+    var A = root.AudioContext || root.webkitAudioContext; if (!A) return null;
+    try { ac = new A(); master = ac.createGain(); master.gain.value = 0.5; master.connect(ac.destination); } catch (e) { ac = null; }
+    return ac;
+  }
+  // unlock audio on the first tap or key, as browsers ask
+  ["pointerdown", "keydown", "touchstart"].forEach(function (ev) { root.addEventListener(ev, function () { ctx(); }, { once: true, passive: true }); });
+  function tone(f, dur, type, vol, slide, delay) {
+    var c = ctx(); if (!c || muted) return;
+    var t = c.currentTime + (delay || 0), o = c.createOscillator(), g = c.createGain();
+    o.type = type || "sine"; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, f * slide), t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.3, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
+  }
+  function noise(dur, vol, hp, delay) {
+    var c = ctx(); if (!c || muted) return;
+    var t = c.currentTime + (delay || 0), n = Math.floor(c.sampleRate * dur), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+    for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    var s = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter(); f.type = "highpass"; f.frequency.value = hp || 800;
+    s.buffer = b; g.gain.value = vol || 0.25; s.connect(f); f.connect(g); g.connect(master); s.start(t);
+  }
+  var SOUNDS = {
+    click: function () { tone(660, 0.05, "square", 0.08); },
+    tap: function () { tone(520, 0.06, "triangle", 0.18); },
+    place: function () { tone(330, 0.09, "triangle", 0.25, 0.7); noise(0.04, 0.08, 2000); },
+    flip: function () { tone(500, 0.07, "triangle", 0.18, 1.6); },
+    card: function () { noise(0.07, 0.18, 3000); },
+    capture: function () { tone(220, 0.12, "sawtooth", 0.15, 0.5); tone(440, 0.15, "triangle", 0.18, 1.5, 0.05); },
+    pop: function () { tone(880, 0.08, "sine", 0.22, 1.8); },
+    combo: function (n) { var b = 520 + Math.min(8, n || 1) * 60; tone(b, 0.1, "triangle", 0.2); tone(b * 1.5, 0.12, "triangle", 0.16, 1, 0.06); },
+    drop: function () { tone(180, 0.12, "sine", 0.3, 0.6); },
+    perfect: function () { tone(784, 0.1, "triangle", 0.2); tone(1175, 0.16, "triangle", 0.18, 1, 0.07); },
+    roll: function () { for (var i = 0; i < 5; i++) noise(0.03, 0.12, 2500, i * 0.05); },
+    shoot: function () { noise(0.06, 0.2, 400); tone(140, 0.08, "sine", 0.25, 0.5); },
+    hit: function (v) { tone(900 + (v || 0) * 400, 0.03, "square", Math.min(0.2, 0.05 + (v || 0) * 0.15)); },
+    pocket: function () { tone(160, 0.2, "sine", 0.3, 0.5); noise(0.08, 0.1, 300, 0.02); },
+    move: function () { tone(440, 0.05, "triangle", 0.12); },
+    boom: function () { noise(0.4, 0.35, 120); tone(90, 0.35, "sine", 0.35, 0.4); },
+    error: function () { tone(200, 0.12, "square", 0.12); tone(150, 0.16, "square", 0.12, 1, 0.1); },
+    tick: function () { tone(1200, 0.02, "square", 0.06); },
+    win: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.22, "triangle", 0.22, 1, i * 0.11); }); },
+    lose: function () { [392, 330, 262].forEach(function (f, i) { tone(f, 0.26, "sawtooth", 0.12, 0.97, i * 0.14); }); },
+    start: function () { tone(440, 0.1, "triangle", 0.2); tone(880, 0.16, "triangle", 0.2, 1, 0.1); }
+  };
+  function sound(name, arg) { if (muted) return; var f = SOUNDS[name]; if (f) try { f(arg); } catch (e) {} }
+  function setMuted(m) { muted = !!m; try { localStorage.setItem("i3fx_mute", muted ? "1" : "0"); } catch (e) {} if (btn) btn.textContent = muted ? "🔇" : "🔊"; }
+  var btn = null;
+  function muteButton(opts) {
+    opts = opts || {};
+    if (btn) return btn;
+    btn = document.createElement("button");
+    btn.textContent = muted ? "🔇" : "🔊"; btn.title = "Sound on or off (M)";
+    btn.style.cssText = "position:fixed;z-index:30;" + (opts.pos || "left:10px;bottom:10px") + ";width:38px;height:38px;border-radius:50%;border:0;background:#0007;color:#fff;font-size:18px;cursor:pointer;line-height:38px;padding:0";
+    btn.onclick = function (e) { e.stopPropagation(); setMuted(!muted); if (!muted) sound("tap"); };
+    btn.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+    (document.body || document.documentElement).appendChild(btn);
+    root.addEventListener("keydown", function (e) { var t = e.target; if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return; if (e.key === "m" || e.key === "M") setMuted(!muted); });
+    return btn;
+  }
+  // ---- win / loss record ----
+  function rec(game) { try { return JSON.parse(localStorage.getItem("i3fx_rec_" + game) || "null") || { w: 0, l: 0, d: 0, s: 0, b: 0 }; } catch (e) { return { w: 0, l: 0, d: 0, s: 0, b: 0 }; } }
+  function result(game, out) {
+    var r = rec(game);
+    if (out === "win") { r.w++; r.s = Math.max(0, r.s) + 1; r.b = Math.max(r.b, r.s); } else if (out === "loss") { r.l++; r.s = 0; } else r.d++;
+    try { localStorage.setItem("i3fx_rec_" + game, JSON.stringify(r)); } catch (e) {}
+    sound(out === "win" ? "win" : out === "loss" ? "lose" : "pop");
+    if (out === "win") confetti();
+    return r;
+  }
+  function recordText(game) { var r = rec(game); if (!r.w && !r.l && !r.d) return ""; return "Your record: " + r.w + " won · " + r.l + " lost" + (r.d ? " · " + r.d + " tied" : "") + (r.s > 1 ? " · on a " + r.s + " win streak 🔥" : "") + (r.b > 1 ? " · best streak " + r.b : ""); }
+  // ---- best scores kept in this browser ----
+  function best(game, score, lowWins) {
+    var k = "i3fx_best_" + game, old = null; try { old = localStorage.getItem(k); } catch (e) {}
+    old = old == null ? null : +old;
+    if (score == null) return old;
+    var better = old == null || (lowWins ? score < old : score > old);
+    if (better) try { localStorage.setItem(k, String(score)); } catch (e) {}
+    return { best: better ? score : old, isNew: better && old != null };
+  }
+  // ---- confetti and shake ----
+  function confetti(n) {
+    if (document.body && document.body.classList.contains("lo")) return;
+    var c = document.createElement("canvas"); c.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:40";
+    document.body.appendChild(c); var x = c.getContext("2d"), w = c.width = innerWidth, h = c.height = innerHeight, ps = [], cols = ["#ff5d6c", "#ffd34d", "#4cd964", "#4fa8ff", "#d7a6ff", "#ff9f43"], t0 = performance.now(), last = t0;
+    for (var i = 0; i < (n || 140); i++) ps.push({ x: w / 2 + (Math.random() - .5) * 80, y: h / 3, vx: (Math.random() - .5) * 900, vy: -Math.random() * 700 - 150, a: Math.random() * 6, va: (Math.random() - .5) * 12, c: cols[i % cols.length], s: 5 + Math.random() * 6 });
+    (function tick(t) { var dt = Math.min(0.05, (t - last) / 1000); last = t; x.clearRect(0, 0, w, h);
+      ps.forEach(function (p) { p.vy += 900 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.va * dt; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); });
+      if (t - t0 < 2800) requestAnimationFrame(tick); else c.remove(); })(t0);
+  }
+  function shake(el, px) {
+    el = el || document.body; if (!el || !el.animate || (document.body && document.body.classList.contains("lo"))) return;
+    var p = px || 6; el.animate([{ transform: "translate(0,0)" }, { transform: "translate(" + p + "px," + (-p / 2) + "px)" }, { transform: "translate(" + (-p) + "px," + (p / 2) + "px)" }, { transform: "translate(" + (p / 2) + "px,0)" }, { transform: "translate(0,0)" }], { duration: 260 });
+  }
+  function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms || 20); } catch (e) {} }
+  root.I3FX = { sound: sound, muteButton: muteButton, setMuted: setMuted, muted: function () { return muted; }, result: result, record: rec, recordText: recordText, best: best, confetti: confetti, shake: shake, buzz: buzz };
+})(window);
+
+</script>
 <script id="i3mp">
 /* i3mp.js — tiny multiplayer client for i372847 games.
    Talks to the i3hub Cloudflare Worker. Games inline a copy of this file so they
@@ -607,6 +716,46 @@ const LEVELS=[
       {x1:2020,x2:2120,y:330,crumble:true},
       {x1:2210,x2:2320,y:380},
       {x1:2420,x2:2850,y:400,ice:true}
+  ]},
+  { name:'Tightrope', desc:'Nine skinny beams. Small careful steps.', goal:2350,
+    platforms:[
+      {x1:-300,x2:420, y:400},
+      {x1:500, x2:600, y:400},
+      {x1:680, x2:770, y:395},
+      {x1:850, x2:940, y:390},
+      {x1:1020,x2:1110,y:385},
+      {x1:1190,x2:1280,y:380},
+      {x1:1360,x2:1450,y:380},
+      {x1:1530,x2:1620,y:385},
+      {x1:1700,x2:1790,y:390},
+      {x1:1870,x2:2400,y:390}
+  ]},
+  { name:'Ice Stairs', desc:'The staircase again, but every other step is ice.', goal:2400,
+    platforms:[
+      {x1:-300,x2:420, y:400},
+      {x1:510, x2:650, y:370,ice:true},
+      {x1:740, x2:880, y:340},
+      {x1:970, x2:1110,y:310,ice:true},
+      {x1:1200,x2:1340,y:280},
+      {x1:1430,x2:1570,y:310,ice:true},
+      {x1:1660,x2:1800,y:340},
+      {x1:1890,x2:2030,y:370,ice:true},
+      {x1:2120,x2:2600,y:400}
+  ]},
+  { name:'Last Stand', desc:'Everything at once, and a long way to go.', goal:3000,
+    platforms:[
+      {x1:-300,x2:420, y:400},
+      {x1:500, x2:640, y:400,crumble:true},
+      {x1:720, x2:860, y:380,ice:true},
+      {x1:950, x2:1040,y:360},
+      {x1:1120,x2:1260,y:360,crumble:true},
+      {x1:1340,x2:1480,y:330},
+      {x1:1570,x2:1700,y:330,ice:true},
+      {x1:1790,x2:1880,y:360},
+      {x1:1960,x2:2100,y:390,crumble:true},
+      {x1:2180,x2:2290,y:390},
+      {x1:2380,x2:2520,y:370,ice:true},
+      {x1:2600,x2:3200,y:370}
   ]}
 ];
 
@@ -628,6 +777,11 @@ const DIFF={
 function load(key,def){try{return Object.assign(def,JSON.parse(localStorage.getItem(key)||'{}'));}catch(e){return def;}}
 const settings=load('legsSettings',{diff:'normal',bot:true,depth:true,hints:true});
 const bests=load('legsBests',{});
+const stars=load('legsStars',{});   // best star rating per level (3 = no falls)
+let run={falls:0,resets:0};
+const FX=window.I3FX||{sound(){},result(){},recordText(){return''},muteButton(){},confetti(){},shake(){},buzz(){}};
+const starTxt=n=>'★'.repeat(n)+'☆'.repeat(3-n);
+const starsFor=falls=>falls===0?3:falls<=2?2:1;
 let botOn=true;
 function applySettings(){
   const d=DIFF[settings.diff]||DIFF.normal;
@@ -966,6 +1120,13 @@ function draw(){
   drawWalker(player);
   g.restore();
 
+  if(screen==='play'||screen==='win'){
+    const x0=300,w=400,pr=Math.max(0,Math.min(1,player.hx/GOAL));
+    g.fillStyle='#0008';g.fillRect(x0-4,10,w+8,14);g.fillStyle='#33345a';g.fillRect(x0,14,w,6);
+    g.fillStyle='#fa4';g.fillRect(x0,14,w*pr,6);g.fillStyle='gold';g.fillRect(x0+w-2,8,4,18);
+    g.fillStyle='#fff';g.beginPath();g.arc(x0+w*pr,17,5,0,Math.PI*2);g.fill();
+    g.font='12px sans-serif';g.textAlign='left';g.fillStyle='#ccd';g.fillText(Math.round(pr*100)+'%  ·  falls: '+run.falls,x0+w+12,21);
+  }
   const name=`${lvl+1}. ${LEVELS[lvl].name}`;
   let s=0;
   if(won) s=finalTime; else if(started && screen==='play') s=(performance.now()-startTime)/1000;
@@ -992,10 +1153,11 @@ function showPage(p){
        <button class="big" onclick="showPage('settings')">Settings</button>
        <button class="big" onclick="LN.open()">${LN.busy?'Leave online co-op':'Play online co-op'}</button>
        ${LN.N.note?`<p style="color:#fa4">${LN.N.note}</p>`:''}
+       <p id="fxrec" style="color:#ffd24a;font-size:13px"></p>
        <p style="font-size:13px;margin-top:8px">${LN.on?(LN.host?'Online co-op: you move the LEFT leg (WASD, lean Q/E). Your friend moves the right leg.':'Online co-op: you move the RIGHT leg (arrows or WASD, lean Q/E). Your friend picks levels.')+'<br>':''}Esc opens this menu. Two players can share one body: WASD for the left leg, arrows for the right.</p>`;
   } else if(p==='levels'){
-    h=`<h2>Level Select</h2><div class="grid">`+LEVELS.map((lv,i)=>
-      `<button class="card" onclick="startLevel(${i})"><b>${i+1}. ${lv.name}</b>${lv.desc}<br><small>${bests[i]?'Best '+fmt(bests[i]):'No time yet'}</small></button>`
+    h=`<h2>Level Select</h2><p>${Object.keys(bests).length} of ${LEVELS.length} levels cleared · ${Object.values(stars).reduce((a,b)=>a+b,0)} of ${LEVELS.length*3} stars</p><div class="grid">`+LEVELS.map((lv,i)=>
+      `<button class="card" onclick="startLevel(${i})"><b>${i+1}. ${lv.name}</b>${lv.desc}<br><small>${bests[i]?'Best '+fmt(bests[i]):'No time yet'}</small>${stars[i]?` <small style="color:#ffd24a">${starTxt(stars[i])}</small>`:''}</button>`
     ).join('')+`</div><button onclick="showPage('main')">Back</button>`;
   } else if(p==='settings'){
     const opt=(key,val,label)=>`<button class="${settings[key]===val?'on':''}" onclick="setSetting('${key}',${JSON.stringify(val)})">${label}</button>`;
@@ -1010,13 +1172,16 @@ function showPage(p){
     const next=lvl+1<LEVELS.length;
     h=`<h2>Level complete!</h2>
        <p style="font-size:22px">${LEVELS[lvl].name}: <b>${fmt(finalTime)}</b></p>
-       <p>Best: ${fmt(bests[lvl])}</p>
+       <p style="font-size:30px;color:#ffd24a;letter-spacing:4px">${starTxt(starsFor(run.falls))}</p>
+       <p>${run.falls===0?'No falls. Perfect run!':run.falls===1?'You fell once.':'You fell '+run.falls+' times.'}${run.falls?' Finish with no falls for 3 stars.':''}</p>
+       <p>Best: ${fmt(bests[lvl]||finalTime)}</p>
        ${next?`<button class="big" onclick="startLevel(${lvl+1})">Next Level</button>`:''}
        <button class="big" onclick="startLevel(${lvl})">Retry</button>
        <button class="big" onclick="showPage('levels')">Level Select</button>
        <button class="big" onclick="showPage('main')">Main Menu</button>`;
   }
   menuEl.innerHTML=h;
+  const fr=document.getElementById('fxrec');if(fr){const r=FX.recordText('legs');fr.textContent=r?r.replace(' won',' cleared').replace(/ · \d+ lost/,''):''}
 }
 function setSetting(k,v){settings[k]=v; applySettings(); showPage('settings');}
 var startLevel=function(i){
@@ -1108,11 +1273,49 @@ startLevel=function(i){
   if(LN.on&&LN.host&&LN.N.room)LN.N.room.send({k:'lvl',i});
 };
 
+// ---------- sounds, falls and stars (works for the host, solo and the online friend, from the state alone) ----------
+const _loadLevel=loadLevel;
+loadLevel=function(i){_loadLevel(i);run={falls:0,resets:0};FXS.won=false;FXS.fallen=false;FXS.started=false;};
+const _respawn=respawn;
+respawn=function(w){_respawn(w);if(w===player&&screen==='play'){run.resets++;FX.sound('pop');}};
+const FXS={air:[0,0],fallen:false,shaky:0,gone:0,won:false,started:false,lastTap:0};
+function fxTick(){
+  const now=performance.now();
+  if(screen==='play'){
+    player.legs.forEach((l,i)=>{
+      if(l.planted){if(FXS.air[i]>8&&now-FXS.lastTap>120){FXS.lastTap=now;FX.sound(iceAt(l.fx)?'flip':'tap');}FXS.air[i]=0;}
+      else FXS.air[i]++;
+    });
+    if(player.fallen&&!FXS.fallen){run.falls++;FX.sound('boom');FX.shake(c,8);FX.buzz(60);}
+    const shaky=platforms.filter(p=>p.timer!==null&&!p.gone).length,gone=platforms.filter(p=>p.gone).length;
+    if(shaky>FXS.shaky)FX.sound('roll');if(gone>FXS.gone)FX.sound('drop');
+    FXS.shaky=shaky;FXS.gone=gone;
+    if(started&&!FXS.started)FX.sound('start');
+  }
+  FXS.fallen=player.fallen;FXS.started=started;
+  if(won&&!FXS.won){
+    if(finalTime>0&&(!bests[lvl]||finalTime<bests[lvl])){bests[lvl]=finalTime;try{localStorage.setItem('legsBests',JSON.stringify(bests));}catch(e){}}
+    const s=starsFor(run.falls);if(!stars[lvl]||s>stars[lvl]){stars[lvl]=s;try{localStorage.setItem('legsStars',JSON.stringify(stars));}catch(e){}}
+    FX.result('legs','win');if(screen==='win')showPage('win');
+  }
+  FXS.won=won;
+}
+// pause when the tab is hidden (not during online co-op, where the friend keeps playing)
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&screen==='play'&&!LN.busy)openMenu('main');});
+
 // ---------- boot ----------
 applySettings();
 loadLevel(0);
 showPage('main');
-function loop(){ if(screen==='play'&&!LN.guest){ LN.pre(); step(); } LN.post(); draw(); requestAnimationFrame(loop); }
+try{FX.muteButton({pos:'left:10px;bottom:10px'});}catch(e){}
+// physics runs at a fixed 60 steps a second, so fast (120 Hz+) screens don't make you walk at double speed
+let acc=0,lastT=performance.now();
+const STEP_MS=1000/60;
+function loop(now){
+  now=now||performance.now();const dt=Math.min(100,now-lastT);lastT=now;
+  if(screen==='play'&&!LN.guest){acc+=dt;let n=0;while(acc>=STEP_MS&&n<5){LN.pre();step();acc-=STEP_MS;n++;}if(n>=5)acc=0;}else acc=0;
+  LN.post();fxTick();draw();requestAnimationFrame(loop);
+}
 loop();
 </script>
 </body>

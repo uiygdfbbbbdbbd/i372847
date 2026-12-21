@@ -33,6 +33,10 @@
   .stick{position:fixed;width:120px;height:120px;border-radius:50%;border:2px solid #fff3;background:#fff1;display:none;pointer-events:none;z-index:6}
   .knob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#fff4}
   #menuBtn{position:fixed;left:10px;top:10px;z-index:7;display:none;pointer-events:auto;background:rgba(10,12,24,.7);border:1px solid #3a4070;color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer;font:inherit}
+  #streak{position:fixed;left:50%;top:22%;transform:translate(-50%,-50%);font-size:34px;font-weight:900;color:#ffd75a;text-shadow:0 0 18px #f80,0 2px 6px #000;pointer-events:none;z-index:6;letter-spacing:2px;transition:opacity .3s;opacity:0}
+  #hurtfx{position:fixed;inset:0;pointer-events:none;z-index:4;box-shadow:inset 0 0 120px #f00;opacity:0;transition:opacity .25s}
+  #fxrec{color:#8a90a8;font-size:13px;margin-top:8px}
+  .card{max-height:calc(100vh - 20px);overflow:auto;box-sizing:border-box}
   #fps{position:fixed;left:10px;bottom:50px;font:12px monospace;color:#8f8;z-index:6;display:none}
 </style>
 </head>
@@ -42,6 +46,8 @@
 <div id="feed"></div>
 <div id="me"><div id="hpbar"><div id="hpfill"></div></div><div id="pw"></div></div>
 <div id="center"></div>
+<div id="streak"></div>
+<div id="hurtfx"></div>
 <div id="fps"></div>
 <button id="menuBtn">☰</button>
 <div id="touch"></div>
@@ -64,11 +70,121 @@
   <div class="row"><span>Show FPS</span><select id="sFps"><option value="0">No</option><option value="1">Yes</option></select></div>
   <div class="row"><span>Bots (vs bots)</span><select id="sBots"><option>3</option><option selected>5</option><option>7</option></select></div>
   <div class="row"><span>Bot skill</span><select id="sSkill"><option value="0.6">Easy</option><option value="1" selected>Normal</option><option value="1.5">Hard</option></select></div>
+  <div class="row"><span>Mode (vs bots)</span><select id="sMode"><option value="FFA">Free for all</option><option value="Teams">Teams (you + bots vs bots)</option></select></div>
+  <div class="row"><span>Match length</span><select id="sLen"><option value="short">Short (10 kills, 2 min)</option><option value="normal">Normal (15 kills, 3 min)</option><option value="long">Long (25 kills, 5 min)</option></select></div>
   <button class="btn p" id="sBack">Done</button>
 </div></div>
 
 <div id="board"><div class="card"><h1 style="font-size:28px" id="bTitle">Scores</h1><table id="bTable"></table><div id="bBtns"></div></div></div>
 
+<script id="i3fx">
+/* i3fx: small shared kit for the i372847 games. Sounds made on the fly (no files), a mute button,
+   a win/loss record kept in this browser, confetti and a little screen shake.
+   Games carry their own copy inside a script tag with id "i3fx" (see tools/inline_fx.py). */
+(function (root) {
+  "use strict";
+  if (root.I3FX) return;
+  var ac = null, master = null, muted = false;
+  try { muted = localStorage.getItem("i3fx_mute") === "1"; } catch (e) {}
+  function ctx() {
+    if (ac) { if (ac.state === "suspended") try { ac.resume(); } catch (e) {} return ac; }
+    var A = root.AudioContext || root.webkitAudioContext; if (!A) return null;
+    try { ac = new A(); master = ac.createGain(); master.gain.value = 0.5; master.connect(ac.destination); } catch (e) { ac = null; }
+    return ac;
+  }
+  // unlock audio on the first tap or key, as browsers ask
+  ["pointerdown", "keydown", "touchstart"].forEach(function (ev) { root.addEventListener(ev, function () { ctx(); }, { once: true, passive: true }); });
+  function tone(f, dur, type, vol, slide, delay) {
+    var c = ctx(); if (!c || muted) return;
+    var t = c.currentTime + (delay || 0), o = c.createOscillator(), g = c.createGain();
+    o.type = type || "sine"; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, f * slide), t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.3, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
+  }
+  function noise(dur, vol, hp, delay) {
+    var c = ctx(); if (!c || muted) return;
+    var t = c.currentTime + (delay || 0), n = Math.floor(c.sampleRate * dur), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+    for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    var s = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter(); f.type = "highpass"; f.frequency.value = hp || 800;
+    s.buffer = b; g.gain.value = vol || 0.25; s.connect(f); f.connect(g); g.connect(master); s.start(t);
+  }
+  var SOUNDS = {
+    click: function () { tone(660, 0.05, "square", 0.08); },
+    tap: function () { tone(520, 0.06, "triangle", 0.18); },
+    place: function () { tone(330, 0.09, "triangle", 0.25, 0.7); noise(0.04, 0.08, 2000); },
+    flip: function () { tone(500, 0.07, "triangle", 0.18, 1.6); },
+    card: function () { noise(0.07, 0.18, 3000); },
+    capture: function () { tone(220, 0.12, "sawtooth", 0.15, 0.5); tone(440, 0.15, "triangle", 0.18, 1.5, 0.05); },
+    pop: function () { tone(880, 0.08, "sine", 0.22, 1.8); },
+    combo: function (n) { var b = 520 + Math.min(8, n || 1) * 60; tone(b, 0.1, "triangle", 0.2); tone(b * 1.5, 0.12, "triangle", 0.16, 1, 0.06); },
+    drop: function () { tone(180, 0.12, "sine", 0.3, 0.6); },
+    perfect: function () { tone(784, 0.1, "triangle", 0.2); tone(1175, 0.16, "triangle", 0.18, 1, 0.07); },
+    roll: function () { for (var i = 0; i < 5; i++) noise(0.03, 0.12, 2500, i * 0.05); },
+    shoot: function () { noise(0.06, 0.2, 400); tone(140, 0.08, "sine", 0.25, 0.5); },
+    hit: function (v) { tone(900 + (v || 0) * 400, 0.03, "square", Math.min(0.2, 0.05 + (v || 0) * 0.15)); },
+    pocket: function () { tone(160, 0.2, "sine", 0.3, 0.5); noise(0.08, 0.1, 300, 0.02); },
+    move: function () { tone(440, 0.05, "triangle", 0.12); },
+    boom: function () { noise(0.4, 0.35, 120); tone(90, 0.35, "sine", 0.35, 0.4); },
+    error: function () { tone(200, 0.12, "square", 0.12); tone(150, 0.16, "square", 0.12, 1, 0.1); },
+    tick: function () { tone(1200, 0.02, "square", 0.06); },
+    win: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.22, "triangle", 0.22, 1, i * 0.11); }); },
+    lose: function () { [392, 330, 262].forEach(function (f, i) { tone(f, 0.26, "sawtooth", 0.12, 0.97, i * 0.14); }); },
+    start: function () { tone(440, 0.1, "triangle", 0.2); tone(880, 0.16, "triangle", 0.2, 1, 0.1); }
+  };
+  function sound(name, arg) { if (muted) return; var f = SOUNDS[name]; if (f) try { f(arg); } catch (e) {} }
+  function setMuted(m) { muted = !!m; try { localStorage.setItem("i3fx_mute", muted ? "1" : "0"); } catch (e) {} if (btn) btn.textContent = muted ? "🔇" : "🔊"; }
+  var btn = null;
+  function muteButton(opts) {
+    opts = opts || {};
+    if (btn) return btn;
+    btn = document.createElement("button");
+    btn.textContent = muted ? "🔇" : "🔊"; btn.title = "Sound on or off (M)";
+    btn.style.cssText = "position:fixed;z-index:30;" + (opts.pos || "left:10px;bottom:10px") + ";width:38px;height:38px;border-radius:50%;border:0;background:#0007;color:#fff;font-size:18px;cursor:pointer;line-height:38px;padding:0";
+    btn.onclick = function (e) { e.stopPropagation(); setMuted(!muted); if (!muted) sound("tap"); };
+    btn.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+    (document.body || document.documentElement).appendChild(btn);
+    root.addEventListener("keydown", function (e) { var t = e.target; if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return; if (e.key === "m" || e.key === "M") setMuted(!muted); });
+    return btn;
+  }
+  // ---- win / loss record ----
+  function rec(game) { try { return JSON.parse(localStorage.getItem("i3fx_rec_" + game) || "null") || { w: 0, l: 0, d: 0, s: 0, b: 0 }; } catch (e) { return { w: 0, l: 0, d: 0, s: 0, b: 0 }; } }
+  function result(game, out) {
+    var r = rec(game);
+    if (out === "win") { r.w++; r.s = Math.max(0, r.s) + 1; r.b = Math.max(r.b, r.s); } else if (out === "loss") { r.l++; r.s = 0; } else r.d++;
+    try { localStorage.setItem("i3fx_rec_" + game, JSON.stringify(r)); } catch (e) {}
+    sound(out === "win" ? "win" : out === "loss" ? "lose" : "pop");
+    if (out === "win") confetti();
+    return r;
+  }
+  function recordText(game) { var r = rec(game); if (!r.w && !r.l && !r.d) return ""; return "Your record: " + r.w + " won · " + r.l + " lost" + (r.d ? " · " + r.d + " tied" : "") + (r.s > 1 ? " · on a " + r.s + " win streak 🔥" : "") + (r.b > 1 ? " · best streak " + r.b : ""); }
+  // ---- best scores kept in this browser ----
+  function best(game, score, lowWins) {
+    var k = "i3fx_best_" + game, old = null; try { old = localStorage.getItem(k); } catch (e) {}
+    old = old == null ? null : +old;
+    if (score == null) return old;
+    var better = old == null || (lowWins ? score < old : score > old);
+    if (better) try { localStorage.setItem(k, String(score)); } catch (e) {}
+    return { best: better ? score : old, isNew: better && old != null };
+  }
+  // ---- confetti and shake ----
+  function confetti(n) {
+    if (document.body && document.body.classList.contains("lo")) return;
+    var c = document.createElement("canvas"); c.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:40";
+    document.body.appendChild(c); var x = c.getContext("2d"), w = c.width = innerWidth, h = c.height = innerHeight, ps = [], cols = ["#ff5d6c", "#ffd34d", "#4cd964", "#4fa8ff", "#d7a6ff", "#ff9f43"], t0 = performance.now(), last = t0;
+    for (var i = 0; i < (n || 140); i++) ps.push({ x: w / 2 + (Math.random() - .5) * 80, y: h / 3, vx: (Math.random() - .5) * 900, vy: -Math.random() * 700 - 150, a: Math.random() * 6, va: (Math.random() - .5) * 12, c: cols[i % cols.length], s: 5 + Math.random() * 6 });
+    (function tick(t) { var dt = Math.min(0.05, (t - last) / 1000); last = t; x.clearRect(0, 0, w, h);
+      ps.forEach(function (p) { p.vy += 900 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.va * dt; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); });
+      if (t - t0 < 2800) requestAnimationFrame(tick); else c.remove(); })(t0);
+  }
+  function shake(el, px) {
+    el = el || document.body; if (!el || !el.animate || (document.body && document.body.classList.contains("lo"))) return;
+    var p = px || 6; el.animate([{ transform: "translate(0,0)" }, { transform: "translate(" + p + "px," + (-p / 2) + "px)" }, { transform: "translate(" + (-p) + "px," + (p / 2) + "px)" }, { transform: "translate(" + (p / 2) + "px,0)" }, { transform: "translate(0,0)" }], { duration: 260 });
+  }
+  function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms || 20); } catch (e) {} }
+  root.I3FX = { sound: sound, muteButton: muteButton, setMuted: setMuted, muted: function () { return muted; }, result: result, record: rec, recordText: recordText, best: best, confetti: confetti, shake: shake, buzz: buzz };
+})(window);
+
+</script>
 <script id="i3mp">
 /* i3mp.js — tiny multiplayer client for i372847 games.
    Talks to the i3hub Cloudflare Worker. Games inline a copy of this file so they
@@ -579,23 +695,27 @@ var $ = function (id) { return document.getElementById(id); };
 var W = 2400, H = 1600, TR = 20, BR = 6;
 var COLORS = ["#3ff", "#f5a", "#ff5", "#7f7", "#a8f", "#fa5", "#5af", "#f55", "#5fc", "#fff"];
 var TEAMC = ["#38f", "#f54"];
-var PW = { shield: "#5af", triple: "#ff5", speed: "#7f7", heal: "#f5a", rapid: "#fa5" };
-var PWN = { shield: "Shield", triple: "Triple shot", speed: "Speed boost", heal: "Repair", rapid: "Rapid fire" };
+var PW = { shield: "#5af", triple: "#ff5", speed: "#7f7", heal: "#f5a", rapid: "#fa5", bounce: "#5fc", heavy: "#f55" };
+var PWN = { shield: "Shield", triple: "Triple shot", speed: "Speed boost", heal: "Repair", rapid: "Rapid fire", bounce: "Ricochet shots", heavy: "Heavy shells" };
+var PWL = { shield: "S", triple: "3", speed: "»", heal: "+", rapid: "R", bounce: "↯", heavy: "H" };
+var LEN = { short: [10, 120000], normal: [15, 180000], long: [25, 300000] };
+var FX = window.I3FX || { sound: function () {}, result: function () {}, recordText: function () { return ""; }, muteButton: function () {}, confetti: function () {}, shake: function () {}, buzz: function () {} };
 
 // ---------- settings ----------
-var S = { gfx: "med", snd: "1", fps: "0", bots: "5", skill: "1" };
+var S = { gfx: "med", snd: "1", fps: "0", bots: "5", skill: "1", mode: "FFA", len: "normal" };
 try { Object.assign(S, JSON.parse(localStorage.getItem("nt_settings") || "{}")); } catch (e) {}
 function saveS() { try { localStorage.setItem("nt_settings", JSON.stringify(S)); } catch (e) {} }
-["Gfx", "Snd", "Fps", "Bots", "Skill"].forEach(function (k) {
+["Gfx", "Snd", "Fps", "Bots", "Skill", "Mode", "Len"].forEach(function (k) {
   var e = $("s" + k), key = k.toLowerCase(); e.value = S[key];
   e.onchange = function () { S[key] = e.value; saveS(); applyS(); };
 });
-function applyS() { $("fps").style.display = S.fps === "1" ? "block" : "none"; resize(); }
+function applyS() { $("fps").style.display = S.fps === "1" ? "block" : "none"; document.body.classList.toggle("lo", S.gfx === "low"); resize(); }
 
 // ---------- sound ----------
 var ac = null;
-function snd(type) {
+function snd(type, v) {
   if (S.snd !== "1") return;
+  if (window.I3FX) { FX.sound({ shot: "shoot", boom: "boom", hit: "hit", pick: "pop" }[type] || type, v); return; }
   try {
     ac = ac || new (window.AudioContext || window.webkitAudioContext)();
     var o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
@@ -705,7 +825,8 @@ function hostFire(tk, x, y, ang) {
   angs.forEach(function (a) {
     var bx = x + Math.cos(a) * (TR + 8), by = y + Math.sin(a) * (TR + 8);
     if (hitWall(bx, by, BR)) return;
-    bullets.push({ id: bid++, x: bx, y: by, vx: Math.cos(a) * 11, vy: Math.sin(a) * 11, owner: tk.id, bounces: 1, life: 110 });
+    var heavy = tk.pw === "heavy" && tk.pwUntil > t, bnc = tk.pw === "bounce" && tk.pwUntil > t;
+    bullets.push({ id: bid++, x: bx, y: by, vx: Math.cos(a) * (heavy ? 9 : 11), vy: Math.sin(a) * (heavy ? 9 : 11), owner: tk.id, bounces: bnc ? 4 : 1, life: bnc ? 200 : 110, dmg: heavy ? 45 : 25, hv: heavy ? 1 : 0 });
   });
   ev({ k: "sh", id: tk.id });
 }
@@ -713,7 +834,7 @@ function damage(tk, amt, by) {
   if (!tk.alive || tk.shield > Date.now()) return;
   if (mode === "Teams" && tanks[by] && tanks[by].team === tk.team && by !== tk.id) return;
   tk.hp -= amt;
-  ev({ k: "hit", id: tk.id });
+  ev({ k: "hit", id: tk.id, by: by, d: amt });
   if (tk.hp <= 0) {
     tk.alive = false; tk.hp = 0; tk.deaths++; tk.respawnAt = Date.now() + 2500;
     var killer = tanks[by];
@@ -728,6 +849,7 @@ function checkWin() {
   if (mode === "Teams") { if (teamKills(0) >= killTarget * 2 || teamKills(1) >= killTarget * 2) done = true; }
   else for (var k in tanks) if (tanks[k].kills >= killTarget) done = true;
   if (done && !over) {
+    over = true;
     var list = Object.keys(tanks).map(function (k) { var t = tanks[k]; return [t.name, t.kills, t.deaths, t.color, t.team, t.id]; })
       .sort(function (a, b) { return b[1] - a[1] || a[2] - b[2]; });
     ev({ k: "over", list: list, mode: mode, t0: teamKills(0), t1: teamKills(1) });
@@ -763,6 +885,19 @@ function botThink(tk, dt) {
     }
     tk.moveA = best;
   }
+  // dodge shells heading this way (better bots react more often)
+  tk.dodgeT = (tk.dodgeT || 0) - dt;
+  if (tk.dodgeT <= 0) {
+    tk.dodgeT = 0.15; tk.dodgeA = null;
+    for (var bi = 0; bi < bullets.length; bi++) {
+      var bl = bullets[bi]; if (bl.owner === tk.id) continue;
+      if (mode === "Teams" && tanks[bl.owner] && tanks[bl.owner].team === tk.team) continue;
+      var rx = tk.x - bl.x, ry = tk.y - bl.y, bd = Math.hypot(rx, ry); if (bd > 260) continue;
+      var bs = Math.hypot(bl.vx, bl.vy) || 1, dot = (rx * bl.vx + ry * bl.vy) / (bd * bs);
+      if (dot > 0.93 && Math.random() < 0.25 + 0.45 * skill) { var side = (rx * bl.vy - ry * bl.vx) > 0 ? 1 : -1; tk.dodgeA = Math.atan2(bl.vy, bl.vx) + side * Math.PI / 2; break; }
+    }
+  }
+  if (tk.dodgeA != null) tk.moveA = tk.dodgeA;
   var sp = (tk.pw === "speed" && tk.pwUntil > Date.now() ? 260 : 175) * (0.8 + 0.2 * skill);
   moveTank(tk, Math.cos(tk.moveA || 0) * sp * dt, Math.sin(tk.moveA || 0) * sp * dt);
   tk.a = tk.moveA || 0;
@@ -798,7 +933,7 @@ function hostTick(dt) {
         var tk2 = tanks[k2];
         if (!tk2.alive) continue;
         if (tk2.id === b.owner && b.life > 100) continue;
-        if (Math.hypot(tk2.x - b.x, tk2.y - b.y) < TR + BR) { damage(tk2, 25, b.owner); dead = true; ev({ k: "pop", x: b.x, y: b.y }); break; }
+        if (Math.hypot(tk2.x - b.x, tk2.y - b.y) < TR + BR + (b.hv ? 3 : 0)) { damage(tk2, b.dmg || 25, b.owner); dead = true; ev({ k: "pop", x: b.x, y: b.y }); break; }
       }
     }
     if (--b.life <= 0) dead = true;
@@ -833,7 +968,8 @@ function snapshot() {
   var t = Date.now();
   return { k: "s",
     p: Object.keys(tanks).map(function (k) { var o = tanks[k]; return [o.id, Math.round(o.x), Math.round(o.y), +o.a.toFixed(2), +o.t.toFixed(2), o.hp, o.alive ? 1 : 0, Math.max(0, o.shield - t), o.pw, Math.max(0, o.pwUntil - t), o.kills, o.deaths, o.team, o.name, o.color, o.bot ? 1 : 0]; }),
-    b: bullets.map(function (b) { return [b.id, Math.round(b.x), Math.round(b.y), +b.vx.toFixed(2), +b.vy.toFixed(2)]; }),
+    b: bullets.map(function (b) { return [b.id, Math.round(b.x), Math.round(b.y), +b.vx.toFixed(2), +b.vy.toFixed(2), b.hv || 0]; }),
+    kt: killTarget,
     u: pickups.map(function (p) { return [p.id, Math.round(p.x), Math.round(p.y), p.type]; }),
     left: Math.max(0, roundEnd - t), mode: mode };
 }
@@ -846,11 +982,16 @@ function handleEv(e) {
   if (e.k === "rs") {
     if (tk) { tk.x = tk.rx = e.x; tk.y = tk.ry = e.y; tk.alive = true; tk.hp = 100; }
     if (e.id === myId) { center("", 0); }
-  } else if (e.k === "sh") { if (tk) { tk.recoil = 1; if (Math.hypot(tk.rx - camX, tk.ry - camY) < 900) snd("shot"); } }
-  else if (e.k === "hit") { if (tk) { tk.flash = 1; if (e.id === myId) snd("hit"); } }
+  } else if (e.k === "sh") { if (tk) { tk.recoil = 1; if (e.id === myId) ST.shots++; if (Math.hypot(tk.rx - camX, tk.ry - camY) < 900) snd("shot"); } }
+  else if (e.k === "hit") {
+    if (tk) { tk.flash = 1; if (e.id === myId) { snd("hit", 0.9); hurtFx(); } }
+    if (e.by === myId && e.id !== myId) { ST.hits++; ST.dmg += e.d || 25; snd("hit", 0.3); }
+  }
   else if (e.k === "pop") burst(e.x, e.y, "#fff", 6, 2);
   else if (e.k === "die") {
-    burst(e.x, e.y, tk ? tk.color : "#fff", 40, 6); burst(e.x, e.y, "#fa5", 20, 3); snd("boom");
+    burst(e.x, e.y, tk ? tk.color : "#fff", 40, 6); burst(e.x, e.y, "#fa5", 20, 3);
+    var dcam = Math.hypot(e.x - camX, e.y - camY); if (dcam < 1000) { snd("boom"); camShake = Math.max(camShake, e.id === myId ? 14 : 9 * (1 - dcam / 1000)); }
+    onKillFx(e);
     if (tk) { tk.alive = false; tk.hp = 0; }
     var k = tanks[e.by];
     var kn = k ? k.name : "?", vn = tk ? tk.name : "?";
@@ -862,9 +1003,26 @@ function handleEv(e) {
     if (e.id === myId) { snd("pick"); center(PWN[e.type] + "!", 1000); }
   } else if (e.k === "over") { gameOver(e); }
 }
+// ---------- streaks, stats and hit feedback ----------
+var ST = { shots: 0, hits: 0, dmg: 0, streak: 0, bestStreak: 0, lastKill: 0, multi: 0 }, camShake = 0;
+function resetStats() { ST = { shots: 0, hits: 0, dmg: 0, streak: 0, bestStreak: 0, lastKill: 0, multi: 0 }; }
+function hurtFx() { var h = $("hurtfx"); if (S.gfx !== "low") { h.style.transition = "none"; h.style.opacity = "0.55"; void h.offsetWidth; h.style.transition = "opacity .35s"; h.style.opacity = "0"; } camShake = Math.max(camShake, 6); FX.buzz(25); }
+function streakMsg(t) { var el = $("streak"); el.textContent = t; el.style.opacity = "1"; clearTimeout(streakMsg.t); streakMsg.t = setTimeout(function () { el.style.opacity = "0"; }, 1600); }
+function onKillFx(e) {
+  if (e.id === myId) { ST.streak = 0; ST.multi = 0; return; }
+  if (e.by !== myId) return;
+  var t = Date.now();
+  ST.multi = t - ST.lastKill < 4000 ? ST.multi + 1 : 1; ST.lastKill = t;
+  ST.streak++; ST.bestStreak = Math.max(ST.bestStreak, ST.streak);
+  var names = { 3: "KILLING SPREE", 5: "RAMPAGE", 8: "UNSTOPPABLE", 12: "GODLIKE" };
+  if (ST.multi >= 2) { streakMsg(ST.multi === 2 ? "DOUBLE KILL" : ST.multi === 3 ? "TRIPLE KILL" : "MULTI KILL x" + ST.multi); FX.sound("combo", ST.multi); }
+  else if (names[ST.streak]) { streakMsg(names[ST.streak]); FX.sound("combo", ST.streak); }
+  else FX.sound("capture");
+}
 
 // ---------- start / end ----------
 function startRound(opts) {
+  resetStats(); FX.sound("start");
   seed = opts.seed; mode = opts.mode || "FFA"; walls = makeMap(seed);
   roundEnd = opts.roundEnd; over = false; results = null; running = true;
   bullets = []; pickups = []; parts = []; nextPick = Date.now() + 2000;
@@ -874,7 +1032,8 @@ function startRound(opts) {
   center(mode === "Teams" ? "Team battle! First team to " + killTarget * 2 + " kills" : "First to " + killTarget + " kills wins", 2500);
 }
 function hostNewRound() {
-  var o = { seed: Math.floor(Math.random() * 1e9), mode: mode, roundEnd: Date.now() + 180000 };
+  var ln = LEN[S.len] || LEN.normal; killTarget = ln[0];
+  var o = { seed: Math.floor(Math.random() * 1e9), mode: mode, roundEnd: Date.now() + ln[1] };
   for (var k in tanks) { var t = tanks[k]; t.kills = 0; t.deaths = 0; t.alive = false; t.respawnAt = 0; }
   if (mode === "Teams") assignTeams();
   startRound(o);
@@ -884,9 +1043,10 @@ function hostNewRound() {
 }
 function initPayload() {
   var pos = {}; for (var k in tanks) { var t = tanks[k]; pos[k] = [Math.round(t.x), Math.round(t.y), t.alive ? 1 : 0]; }
-  return { seed: seed, mode: mode, roundEnd: roundEnd, left: roundEnd - Date.now(), pos: pos };
+  return { seed: seed, mode: mode, roundEnd: roundEnd, left: roundEnd - Date.now(), pos: pos, kt: killTarget };
 }
 function clientInit(o) {
+  if (o.kt) killTarget = o.kt;
   startRound({ seed: o.seed, mode: o.mode, roundEnd: Date.now() + o.left });
   for (var k in (o.pos || {})) { var t = tanks[k], p = o.pos[k]; if (!t) continue; t.x = t.rx = t.tx = p[0]; t.y = t.ry = t.ty = p[1]; t.alive = !!p[2]; }
   var m2 = tanks[myId]; if (m2) { camX = m2.x; camY = m2.y; }
@@ -903,12 +1063,25 @@ function gameOver(e) {
   var title;
   if (e.mode === "Teams") title = e.t0 === e.t1 ? "Draw!" : (e.t0 > e.t1 ? "Blue team wins!" : "Red team wins!");
   else title = (e.list[0] ? e.list[0][0] : "?") + " wins!";
+  var out = null;
+  if (mine) {
+    if (e.mode === "Teams") out = e.t0 === e.t1 ? "draw" : ((e.t0 > e.t1 ? 0 : 1) === mine[4] ? "win" : "loss");
+    else out = e.list[0] && e.list[0][5] === myId ? "win" : "loss";
+  }
+  if (out) { FX.result(GAME, out); fxRec(); }
   showBoard(title, true);
+  if (out) {
+    var sp = document.createElement("p"); sp.className = "sub"; sp.style.margin = "10px 0 0";
+    sp.textContent = (out === "win" ? "🏆 You won! " : out === "draw" ? "Draw. " : "") + "Your match: " + ST.shots + " shots · " + (ST.shots ? Math.round(Math.min(1, ST.hits / ST.shots) * 100) : 0) + "% accuracy · " + ST.dmg + " damage · best streak " + ST.bestStreak;
+    $("bBtns").parentNode.insertBefore(sp, $("bBtns"));
+    var rt = FX.recordText(GAME); if (rt) { var rp = document.createElement("p"); rp.className = "sub"; rp.style.margin = "4px 0 0"; rp.textContent = rt; $("bBtns").parentNode.insertBefore(rp, $("bBtns")); }
+  }
 }
 function showBoard(title, final) {
   var list = final && results ? results.list : Object.keys(tanks).map(function (k) { var t = tanks[k]; return [t.name, t.kills, t.deaths, t.color, t.team, t.id]; })
     .sort(function (a, b) { return b[1] - a[1] || a[2] - b[2]; });
   $("bTitle").textContent = title;
+  [].slice.call($("board").querySelectorAll("p.sub")).forEach(function (p) { if (p.parentNode !== $("bBtns")) p.remove(); });
   var html = "<tr><th>#</th><th>Player</th>" + (mode === "Teams" ? "<th>Team</th>" : "") + "<th>Kills</th><th>Deaths</th></tr>";
   list.forEach(function (r, i) {
     html += "<tr><td>" + (i + 1) + "</td><td style='color:" + r[3] + "'>" + esc(r[0]) + (r[5] === myId ? " (you)" : "") + "</td>" +
@@ -930,7 +1103,7 @@ function quit() {
   running = false; over = false; tanks = {}; bullets = []; pickups = [];
   if (hudCtl) { hudCtl.remove(); hudCtl = null; }
   $("board").style.display = "none"; $("hud").style.display = "none"; $("me").style.display = "none"; $("menuBtn").style.display = "none"; $("touch").style.display = "none";
-  $("menu").style.display = "flex"; center("", 0);
+  $("menu").style.display = "flex"; center("", 0); fxRec();
   try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
 }
 $("menuBtn").onclick = function () { if (confirmQuit()) quit(); };
@@ -943,7 +1116,7 @@ $("bBots").onclick = function () {
   tanks.me = newTank("me", name, "#3ff", false, 0);
   var botNames = ["Bolt", "Rivet", "Sprocket", "Gizmo", "Torque", "Piston", "Widget", "Cog"];
   for (var i = 0; i < +S.bots; i++) tanks["bot" + i] = newTank("bot" + i, botNames[i] + " 🤖", COLORS[(i + 1) % COLORS.length], true, 0);
-  mode = "FFA";
+  mode = S.mode === "Teams" ? "Teams" : "FFA";
   hostNewRound();
 };
 $("bSettings").onclick = function () { $("settings").style.display = "flex"; };
@@ -1015,7 +1188,8 @@ function applySnap(d) {
     t.kills = a[10]; t.deaths = a[11]; t.team = a[12];
   });
   for (var k in tanks) if (!seen[k] && tanks[k].bot) delete tanks[k];
-  bullets = d.b.map(function (b) { return { id: b[0], x: b[1], y: b[2], vx: b[3], vy: b[4] }; });
+  if (d.kt) killTarget = d.kt;
+  bullets = d.b.map(function (b) { return { id: b[0], x: b[1], y: b[2], vx: b[3], vy: b[4], hv: b[5] || 0 }; });
   pickups = d.u.map(function (p) { return { id: p[0], x: p[1], y: p[2], type: p[3] }; });
 }
 function takeOver() {
@@ -1130,7 +1304,10 @@ function render(dt) {
   if (!running) return;
   var focus = tanks[myId];
   if (focus) { camX += (focus.rx - camX) * Math.min(1, dt * 8); camY += (focus.ry - camY) * Math.min(1, dt * 8); }
-  ctx.setTransform(DPR * zoom, 0, 0, DPR * zoom, DPR * (VW / 2 - camX * zoom), DPR * (VH / 2 - camY * zoom));
+  var shx = 0, shy = 0;
+  if (camShake > 0.2 && S.gfx !== "low") { shx = (Math.random() - 0.5) * camShake; shy = (Math.random() - 0.5) * camShake; }
+  camShake = Math.max(0, camShake - dt * 40);
+  ctx.setTransform(DPR * zoom, 0, 0, DPR * zoom, DPR * (VW / 2 - camX * zoom + shx), DPR * (VH / 2 - camY * zoom + shy));
   // floor grid
   ctx.fillStyle = "#0a0c18"; ctx.fillRect(0, 0, W, H);
   ctx.strokeStyle = "#151a30"; ctx.lineWidth = 1; ctx.beginPath();
@@ -1150,14 +1327,14 @@ function render(dt) {
     ctx.fillStyle = PW[p.type]; ctx.globalAlpha = 0.25; ctx.beginPath(); ctx.arc(p.x, p.y + bob, 18, 0, 6.283); ctx.fill(); ctx.globalAlpha = 1;
     ctx.strokeStyle = PW[p.type]; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y + bob, 13, 0, 6.283); ctx.stroke();
     ctx.fillStyle = "#fff"; ctx.font = "bold 13px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText({ shield: "S", triple: "3", speed: "»", heal: "+", rapid: "R" }[p.type], p.x, p.y + bob + 1);
+    ctx.fillText(PWL[p.type] || "?", p.x, p.y + bob + 1);
     ctx.textBaseline = "alphabetic";
   });
   // bullets
   bullets.forEach(function (b) {
     var o = tanks[b.owner]; var c = o ? (mode === "Teams" ? TEAMC[o.team] : o.color) : "#fff";
     if (!isHost) { b.x += b.vx * dt * 60; b.y += b.vy * dt * 60; if (hitWall(b.x, b.y, BR)) { b.x -= b.vx * dt * 60; b.y -= b.vy * dt * 60; } }
-    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(b.x, b.y, BR - 1, 0, 6.283); ctx.fill();
+    ctx.fillStyle = b.hv ? "#f77" : "#fff"; ctx.beginPath(); ctx.arc(b.x, b.y, b.hv ? BR + 2 : BR - 1, 0, 6.283); ctx.fill();
     if (S.gfx !== "low") { ctx.strokeStyle = "rgba(255,255,255,.25)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - b.vx * 2, b.y - b.vy * 2); ctx.stroke(); }
   });
   // tanks
@@ -1220,6 +1397,11 @@ function loop() {
   fpsN++; fpsT += dt; if (fpsT > 0.5) { $("fps").textContent = Math.round(fpsN / fpsT) + " fps"; fpsN = 0; fpsT = 0; }
 }
 resize(); applyS(); loop();
+function fxRec() { var p = document.querySelector("#menu .card"); if (!p) return; var d = $("fxrec"); if (!d) { d = document.createElement("div"); d.id = "fxrec"; p.appendChild(d); } d.textContent = FX.recordText(GAME); }
+try { FX.muteButton({ pos: "right:10px;bottom:10px" }); } catch (e) {}
+fxRec();
+window.__neontanks = { get tanks() { return tanks; }, get running() { return running; }, get over() { return over; }, get mode() { return mode; }, get killTarget() { return killTarget; }, get results() { return results; }, get ST() { return ST; }, get isHost() { return isHost; }, get myId() { return myId; }, S: S,
+  win: function () { if (!isHost) return; var m = tanks[myId]; if (m) m.kills = killTarget; checkWin(); }, endTime: function () { if (isHost) { roundEnd = Date.now() - 1; checkWin(); } } };
 
 // auto-join a shared room link (#room=CODE)
 if (/room=/.test(location.hash) || (function () { try { return sessionStorage.getItem("i3joinroom"); } catch (e) { return null; } })()) $("bOnline").click();

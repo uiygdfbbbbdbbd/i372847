@@ -233,6 +233,7 @@ body.touch #pauseBtn{display:none!important}
     <button class="btn ttl" id="bSettings">Settings</button>
     <button class="btn ttl" id="bHow">How to play</button>
   </div>
+  <div id="fxrec" style="font-size:13px;opacity:.8;margin-top:10px;text-align:center"></div>
 </div>
 
 <div id="playScr" class="screen panelbg hidden">
@@ -1196,6 +1197,114 @@ body.touch #pauseBtn{display:none!important}
 	THREE.UnrealBloomPass = UnrealBloomPass;
 
 } )();
+
+</script>
+<script id="i3fx">
+/* i3fx: small shared kit for the i372847 games. Sounds made on the fly (no files), a mute button,
+   a win/loss record kept in this browser, confetti and a little screen shake.
+   Games carry their own copy inside a script tag with id "i3fx" (see tools/inline_fx.py). */
+(function (root) {
+  "use strict";
+  if (root.I3FX) return;
+  var ac = null, master = null, muted = false;
+  try { muted = localStorage.getItem("i3fx_mute") === "1"; } catch (e) {}
+  function ctx() {
+    if (ac) { if (ac.state === "suspended") try { ac.resume(); } catch (e) {} return ac; }
+    var A = root.AudioContext || root.webkitAudioContext; if (!A) return null;
+    try { ac = new A(); master = ac.createGain(); master.gain.value = 0.5; master.connect(ac.destination); } catch (e) { ac = null; }
+    return ac;
+  }
+  // unlock audio on the first tap or key, as browsers ask
+  ["pointerdown", "keydown", "touchstart"].forEach(function (ev) { root.addEventListener(ev, function () { ctx(); }, { once: true, passive: true }); });
+  function tone(f, dur, type, vol, slide, delay) {
+    var c = ctx(); if (!c || muted) return;
+    var t = c.currentTime + (delay || 0), o = c.createOscillator(), g = c.createGain();
+    o.type = type || "sine"; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, f * slide), t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.3, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
+  }
+  function noise(dur, vol, hp, delay) {
+    var c = ctx(); if (!c || muted) return;
+    var t = c.currentTime + (delay || 0), n = Math.floor(c.sampleRate * dur), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+    for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    var s = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter(); f.type = "highpass"; f.frequency.value = hp || 800;
+    s.buffer = b; g.gain.value = vol || 0.25; s.connect(f); f.connect(g); g.connect(master); s.start(t);
+  }
+  var SOUNDS = {
+    click: function () { tone(660, 0.05, "square", 0.08); },
+    tap: function () { tone(520, 0.06, "triangle", 0.18); },
+    place: function () { tone(330, 0.09, "triangle", 0.25, 0.7); noise(0.04, 0.08, 2000); },
+    flip: function () { tone(500, 0.07, "triangle", 0.18, 1.6); },
+    card: function () { noise(0.07, 0.18, 3000); },
+    capture: function () { tone(220, 0.12, "sawtooth", 0.15, 0.5); tone(440, 0.15, "triangle", 0.18, 1.5, 0.05); },
+    pop: function () { tone(880, 0.08, "sine", 0.22, 1.8); },
+    combo: function (n) { var b = 520 + Math.min(8, n || 1) * 60; tone(b, 0.1, "triangle", 0.2); tone(b * 1.5, 0.12, "triangle", 0.16, 1, 0.06); },
+    drop: function () { tone(180, 0.12, "sine", 0.3, 0.6); },
+    perfect: function () { tone(784, 0.1, "triangle", 0.2); tone(1175, 0.16, "triangle", 0.18, 1, 0.07); },
+    roll: function () { for (var i = 0; i < 5; i++) noise(0.03, 0.12, 2500, i * 0.05); },
+    shoot: function () { noise(0.06, 0.2, 400); tone(140, 0.08, "sine", 0.25, 0.5); },
+    hit: function (v) { tone(900 + (v || 0) * 400, 0.03, "square", Math.min(0.2, 0.05 + (v || 0) * 0.15)); },
+    pocket: function () { tone(160, 0.2, "sine", 0.3, 0.5); noise(0.08, 0.1, 300, 0.02); },
+    move: function () { tone(440, 0.05, "triangle", 0.12); },
+    boom: function () { noise(0.4, 0.35, 120); tone(90, 0.35, "sine", 0.35, 0.4); },
+    error: function () { tone(200, 0.12, "square", 0.12); tone(150, 0.16, "square", 0.12, 1, 0.1); },
+    tick: function () { tone(1200, 0.02, "square", 0.06); },
+    win: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.22, "triangle", 0.22, 1, i * 0.11); }); },
+    lose: function () { [392, 330, 262].forEach(function (f, i) { tone(f, 0.26, "sawtooth", 0.12, 0.97, i * 0.14); }); },
+    start: function () { tone(440, 0.1, "triangle", 0.2); tone(880, 0.16, "triangle", 0.2, 1, 0.1); }
+  };
+  function sound(name, arg) { if (muted) return; var f = SOUNDS[name]; if (f) try { f(arg); } catch (e) {} }
+  function setMuted(m) { muted = !!m; try { localStorage.setItem("i3fx_mute", muted ? "1" : "0"); } catch (e) {} if (btn) btn.textContent = muted ? "🔇" : "🔊"; }
+  var btn = null;
+  function muteButton(opts) {
+    opts = opts || {};
+    if (btn) return btn;
+    btn = document.createElement("button");
+    btn.textContent = muted ? "🔇" : "🔊"; btn.title = "Sound on or off (M)";
+    btn.style.cssText = "position:fixed;z-index:30;" + (opts.pos || "left:10px;bottom:10px") + ";width:38px;height:38px;border-radius:50%;border:0;background:#0007;color:#fff;font-size:18px;cursor:pointer;line-height:38px;padding:0";
+    btn.onclick = function (e) { e.stopPropagation(); setMuted(!muted); if (!muted) sound("tap"); };
+    btn.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+    (document.body || document.documentElement).appendChild(btn);
+    root.addEventListener("keydown", function (e) { var t = e.target; if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return; if (e.key === "m" || e.key === "M") setMuted(!muted); });
+    return btn;
+  }
+  // ---- win / loss record ----
+  function rec(game) { try { return JSON.parse(localStorage.getItem("i3fx_rec_" + game) || "null") || { w: 0, l: 0, d: 0, s: 0, b: 0 }; } catch (e) { return { w: 0, l: 0, d: 0, s: 0, b: 0 }; } }
+  function result(game, out) {
+    var r = rec(game);
+    if (out === "win") { r.w++; r.s = Math.max(0, r.s) + 1; r.b = Math.max(r.b, r.s); } else if (out === "loss") { r.l++; r.s = 0; } else r.d++;
+    try { localStorage.setItem("i3fx_rec_" + game, JSON.stringify(r)); } catch (e) {}
+    sound(out === "win" ? "win" : out === "loss" ? "lose" : "pop");
+    if (out === "win") confetti();
+    return r;
+  }
+  function recordText(game) { var r = rec(game); if (!r.w && !r.l && !r.d) return ""; return "Your record: " + r.w + " won · " + r.l + " lost" + (r.d ? " · " + r.d + " tied" : "") + (r.s > 1 ? " · on a " + r.s + " win streak 🔥" : "") + (r.b > 1 ? " · best streak " + r.b : ""); }
+  // ---- best scores kept in this browser ----
+  function best(game, score, lowWins) {
+    var k = "i3fx_best_" + game, old = null; try { old = localStorage.getItem(k); } catch (e) {}
+    old = old == null ? null : +old;
+    if (score == null) return old;
+    var better = old == null || (lowWins ? score < old : score > old);
+    if (better) try { localStorage.setItem(k, String(score)); } catch (e) {}
+    return { best: better ? score : old, isNew: better && old != null };
+  }
+  // ---- confetti and shake ----
+  function confetti(n) {
+    if (document.body && document.body.classList.contains("lo")) return;
+    var c = document.createElement("canvas"); c.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:40";
+    document.body.appendChild(c); var x = c.getContext("2d"), w = c.width = innerWidth, h = c.height = innerHeight, ps = [], cols = ["#ff5d6c", "#ffd34d", "#4cd964", "#4fa8ff", "#d7a6ff", "#ff9f43"], t0 = performance.now(), last = t0;
+    for (var i = 0; i < (n || 140); i++) ps.push({ x: w / 2 + (Math.random() - .5) * 80, y: h / 3, vx: (Math.random() - .5) * 900, vy: -Math.random() * 700 - 150, a: Math.random() * 6, va: (Math.random() - .5) * 12, c: cols[i % cols.length], s: 5 + Math.random() * 6 });
+    (function tick(t) { var dt = Math.min(0.05, (t - last) / 1000); last = t; x.clearRect(0, 0, w, h);
+      ps.forEach(function (p) { p.vy += 900 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.va * dt; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); });
+      if (t - t0 < 2800) requestAnimationFrame(tick); else c.remove(); })(t0);
+  }
+  function shake(el, px) {
+    el = el || document.body; if (!el || !el.animate || (document.body && document.body.classList.contains("lo"))) return;
+    var p = px || 6; el.animate([{ transform: "translate(0,0)" }, { transform: "translate(" + p + "px," + (-p / 2) + "px)" }, { transform: "translate(" + (-p) + "px," + (p / 2) + "px)" }, { transform: "translate(" + (p / 2) + "px,0)" }, { transform: "translate(0,0)" }], { duration: 260 });
+  }
+  function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms || 20); } catch (e) {} }
+  root.I3FX = { sound: sound, muteButton: muteButton, setMuted: setMuted, muted: function () { return muted; }, result: result, record: rec, recordText: recordText, best: best, confetti: confetti, shake: shake, buzz: buzz };
+})(window);
 
 </script>
 <script id="i3mp">
@@ -4199,6 +4308,52 @@ function boot() {
 window.__SW = { GS, SC, INP, KEYS, SAVE: () => SAVE, looksOf, writeSave: () => writeSave(), UI, startRun, finishRun, tick, toMenu, resetCar, togglePause, cycleCam, VEH, MAPS, computeSpec, statBars, partCost, PARTS };
 if (document.readyState === 'loading' && document.addEventListener) document.addEventListener('DOMContentLoaded', boot); else boot();
 
+/* ---------------- sound kit, mute, win record (i3fx) ---------------- */
+const FXK = window.I3FX || { sound() { }, result() { }, recordText() { return ''; }, muted() { return false; }, muteButton() { }, confetti() { } };
+const GAME = 'Sideways';
+if (!TEST) {
+  try { FXK.muteButton({ pos: 'left:10px;top:50%' }); } catch (e) { }
+  { const _sv = setVolume; setVolume = function (v) { _sv(FXK.muted() ? 0 : v); }; }
+  let wasMuted = null;
+  setInterval(() => { const m = !!FXK.muted(); if (m !== wasMuted && AU.master) { wasMuted = m; setVolume(SAVE.settings.vol); } const r = FXK.recordText(GAME), el = $('fxrec'); if (el && el.textContent !== (r ? 'Online drift battles · ' + r : '')) el.textContent = r ? 'Online drift battles · ' + r : ''; }, 300);
+  { const _f = finishRun; finishRun = function (quit) { const was = GS.state; _f(quit); if (was !== 'results' && GS.state === 'results' && GS.result && GS.result.newRec) try { FXK.confetti(); } catch (e) { } }; }
+  // ghost car: in score attack your best run on each map drives with you as a see-through car
+  const GH = { world: null, vm: null, data: null, rec: [], nextT: 0 };
+  const ghostKey = id => 'sideways.ghost.' + id;
+  const onlineNow = () => !!(window.__swRace && window.__swRace.live);
+  function ghostLoad(id) { try { return JSON.parse(localStorage.getItem(ghostKey(id)) || 'null'); } catch (e) { return null; } }
+  function ghostMesh(vid) {
+    const v = VEHMAP[vid] || VEHMAP[SAVE.sel] || VEH[0]; let vm = null;
+    try { vm = buildVehicleMesh(v, Object.assign({}, looksOf(v.id), { glow: 0 }), Q); } catch (e) { return null; }
+    if (vm.blob) vm.blob.visible = false;
+    vm.root.traverse(m => { if (m.material) { const one = q => { const c = q.clone(); c.transparent = true; c.opacity = 0.32; c.depthWrite = false; if (c.color) c.color.lerp(new THREE.Color('#9fe7ff'), 0.5); return c; }; m.material = Array.isArray(m.material) ? m.material.map(one) : one(m.material); m.castShadow = false; } });
+    return vm;
+  }
+  { const _tick = tick; tick = function (dt) {
+    _tick(dt);
+    const W = GS.world;
+    if (W !== GH.world) { // new run: set up recording and the ghost
+      GH.world = W; GH.vm = null; GH.rec = []; GH.nextT = 0; GH.data = null;
+      if (W && GS.mode === 'attack' && !onlineNow()) { GH.data = ghostLoad(GS.mapId); if (GH.data && GH.data.t && GH.data.t.length > 6) { GH.vm = ghostMesh(GH.data.v); if (GH.vm) { W.scene.add(GH.vm.root); popup('GHOST: YOUR BEST ' + fmt(GH.data.s), 'cy'); } } }
+    }
+    if (!W || GS.mode !== 'attack') return;
+    if (GS.state === 'drive' && GS.car && GS.runT >= GH.nextT) { const c = GS.car; GH.rec.push(Math.round(c.x * 10) / 10, Math.round(c.z * 10) / 10, Math.round(c.h * 100) / 100); GH.nextT = GS.runT + 0.1; }
+    if (GH.vm) {
+      const t = GH.data.t, n = t.length / 3, f = Math.min(n - 1.001, Math.max(0, GS.runT / 0.1)), i = Math.floor(f), u = f - i, a = i * 3, b = Math.min(n - 1, i + 1) * 3;
+      let dh = t[b + 2] - t[a + 2]; while (dh > Math.PI) dh -= 2 * Math.PI; while (dh < -Math.PI) dh += 2 * Math.PI;
+      const x = t[a] + (t[b] - t[a]) * u, z = t[a + 1] + (t[b + 1] - t[a + 1]) * u;
+      GH.vm.root.visible = (GS.state === 'drive' || GS.state === 'countdown' || GS.state === 'paused') && f < n - 1.01;
+      GH.vm.root.position.set(x, W.heightAt ? W.heightAt(x, z) : 0, z); GH.vm.root.rotation.set(0, t[a + 2] + dh * u, 0, 'YXZ');
+    }
+  }; }
+  { const _f2 = finishRun; finishRun = function (quit) { const was = GS.state, map = GS.mapId, mode = GS.mode; _f2(quit);
+      if (was !== 'results' && GS.state === 'results' && mode === 'attack' && !quit && !onlineNow() && GS.result && GH.rec.length > 30) {
+        const old = ghostLoad(map), sc = GS.result.score;
+        if (!old || sc > (old.s || 0)) try { localStorage.setItem(ghostKey(map), JSON.stringify({ s: sc, v: SAVE.sel, t: GH.rec })); } catch (e) { }
+      } }; }
+  window.__swGhost = GH;
+}
+
 /* ---------------- online race (i3mp) ---------------- */
 if (window.I3MP && !TEST) {
   let race = null;
@@ -4207,16 +4362,61 @@ if (window.I3MP && !TEST) {
     const was = GS.state; _finish(quit);
     if (race && race.live && !race.dead && was !== 'results' && GS.state === 'results') race.over(Math.round(SC.score));
   };
+  // rivals drive as see-through ghost cars on the same map, with their name over the car
+  const rivals = {};
+  function tag(text, col) {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d');
+    x.font = 'bold 32px system-ui'; x.textAlign = 'center'; x.lineWidth = 7; x.strokeStyle = '#000c'; x.strokeText(text, 128, 44); x.fillStyle = col; x.fillText(text, 128, 44);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false })); sp.scale.set(5, 1.25, 1); sp.position.y = 2.8; return sp;
+  }
+  function dropRival(id) { const r = rivals[id]; if (r && r.vm && r.world && r.world.scene) r.world.scene.remove(r.vm.root); delete rivals[id]; }
+  function syncRivals() {
+    const W = GS.world;
+    if (!race.room || !W || !(GS.state === 'drive' || GS.state === 'countdown' || GS.state === 'paused' || GS.state === 'results')) { for (const id in rivals) if (rivals[id].vm) rivals[id].vm.root.visible = false; return; }
+    const me = race.room.me.id;
+    for (const id in race.others) {
+      if (id === me) continue; const o = race.others[id];
+      if (!Array.isArray(o.x) || o.x.length < 5 || o.x[4] !== GS.mapId) { if (rivals[id] && rivals[id].vm) rivals[id].vm.root.visible = false; continue; }
+      let rv = rivals[id];
+      if (rv && rv.world !== W) { dropRival(id); rv = null; }
+      if (!rv) {
+        const v = VEHMAP[o.x[3]] || VEH[0];
+        const looks = { paint: o.color || '#ff3d6e', rim: 0, rimCol: 0, spoiler: 0, kit: 0, glow: 0, livery: 0, livCol: 0, calCol: 0 };
+        let vm = null; try { vm = buildVehicleMesh(v, looks, Q); } catch (e) { vm = null; }
+        if (!vm) continue;
+        if (vm.blob) vm.blob.visible = false;
+        vm.root.traverse(m => { if (m.material && !m.isSprite) { const ms = Array.isArray(m.material) ? m.material : [m.material]; m.material = ms.map(q => { const c = q.clone(); c.transparent = true; c.opacity = Math.min(c.opacity == null ? 1 : c.opacity, 0.55); c.depthWrite = false; return c; }); if (m.material.length === 1) m.material = m.material[0]; m.castShadow = false; } });
+        vm.root.add(tag(String(o.name || '').slice(0, 12), o.color || '#fff'));
+        W.scene.add(vm.root);
+        rv = rivals[id] = { vm, world: W, x: o.x[0], z: o.x[1], h: o.x[2] };
+      }
+      rv.tx = o.x[0]; rv.tz = o.x[1]; rv.th = o.x[2]; rv.vm.root.visible = true;
+    }
+    for (const id in rivals) if (!race.others[id]) dropRival(id);
+  }
+  let lastT = performance.now();
+  (function rivalLoop(now) {
+    requestAnimationFrame(rivalLoop); const dt = Math.min(0.1, (now - lastT) / 1000 || 0); lastT = now; const W = GS.world; if (!W) return;
+    for (const id in rivals) { const v = rivals[id]; if (v.tx == null || !v.vm.root.visible || v.world !== W) continue; const k = Math.min(1, dt * 8);
+      v.x += (v.tx - v.x) * k; v.z += (v.tz - v.z) * k; let d = v.th - v.h; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; v.h += d * k;
+      v.vm.root.position.set(v.x, W.heightAt ? W.heightAt(v.x, v.z) : 0, v.z); v.vm.root.rotation.set(0, v.h, 0, 'YXZ'); }
+  })(performance.now());
+  function outcome() { if (!race.room) return null; const me = race.room.me.id, ids = Object.keys(race.others); if (ids.length < 2) return null;
+    const mine = (race.others[me] || {}).s || 0; let top = -1; ids.forEach(id => { if (id !== me) top = Math.max(top, race.others[id].s || 0); }); return mine > top ? 'win' : mine === top ? 'draw' : 'loss'; }
   race = I3MP.race({
     game: 'Sideways', title: 'Sideways drift battle', timeLimit: RUN_TIME + 4, corner: 'bottom-right', panel: 'top-right',
     onStart(seed) {
       const map = MAPS[seed % MAPS.length];
+      for (const id in rivals) dropRival(id);
       UI.hide('results'); UI.hide('pause'); startRun(map.id, 'attack');
       popup('ONLINE: ' + map.name.toUpperCase(), 'big');
     },
-    onTimeUp() { if (GS.state === 'drive' || GS.state === 'countdown' || GS.state === 'paused') { UI.hide('pause'); GS.state = 'drive'; finishRun(false); } }
+    onTimeUp() { if (GS.state === 'drive' || GS.state === 'countdown' || GS.state === 'paused') { UI.hide('pause'); GS.state = 'drive'; finishRun(false); } },
+    onEnd() { const o = outcome(); window.__swOutcome = o; if (o) { try { FXK.result(GAME, o); } catch (e) { } popup(o === 'win' ? 'YOU WON THE BATTLE!' : o === 'draw' ? 'BATTLE TIED' : 'BATTLE LOST', 'big'); } },
+    onLeave() { for (const id in rivals) dropRival(id); }
   });
-  setInterval(() => { if (race.live && !race.dead && (GS.state === 'drive' || GS.state === 'countdown' || GS.state === 'paused')) race.update(Math.round(SC.score)); }, 250);
+  window.__swRace = race; window.__swRivals = rivals;
+  setInterval(() => { syncRivals(); const c = GS.car; if (race.live && !race.dead && c && (GS.state === 'drive' || GS.state === 'countdown' || GS.state === 'paused')) race.update(Math.round(SC.score), [Math.round(c.x * 10) / 10, Math.round(c.z * 10) / 10, Math.round(c.h * 100) / 100, SAVE.sel, GS.mapId]); }, 200);
 }
 })();
 </script>

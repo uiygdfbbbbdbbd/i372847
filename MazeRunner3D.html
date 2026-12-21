@@ -20,6 +20,18 @@
   #ov p{color:#9fb4d8;line-height:1.8;font-size:clamp(13px,2.2vh,17px)}
   kbd{background:#ffffff1a;border:1px solid #ffffff40;border-radius:5px;padding:1px 8px}
   button{background:linear-gradient(90deg,#6fe3ff,#7dffb0);border:0;color:#04121a;font-weight:900;font-size:18px;letter-spacing:.14em;padding:14px 38px;border-radius:12px;cursor:pointer;text-transform:uppercase}
+  #ov{overflow:auto}
+  #opts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  #opts button{font-size:12px;letter-spacing:.04em;padding:8px 12px;text-transform:none;background:#ffffff14;color:#e8f0ff;border:1px solid #ffffff33}
+  #opts button.on{background:#7dffb0;color:#04121a}
+  #inv{position:fixed;left:16px;top:86px;display:flex;flex-direction:column;gap:6px;pointer-events:none;font-weight:800;font-size:14px;text-shadow:0 2px 6px #000}
+  #inv span{background:#060a16b8;border:1px solid #6fe3ff33;border-radius:10px;padding:4px 10px}
+  #flash{position:fixed;inset:0;pointer-events:none;opacity:0}
+  #joy{position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid #ffffff55;background:#ffffff12;display:none;pointer-events:none}
+  #joy i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:#ffffff55}
+  #fxrec{font-size:13px;opacity:.75}
+  #touchHint{display:none;font-size:13px;color:#9fb4d8}
+  @media (pointer:coarse){#touchHint{display:block}#mini{width:140px;height:140px}}
 </style>
 </head>
 <body>
@@ -29,16 +41,128 @@
   <div class="blk" style="text-align:center"><small>Time</small><b id="tm">0:00.0</b></div>
   <div class="blk" style="text-align:right"><small>Best (this size)</small><b id="bt">--</b></div>
 </div>
-<div id="cross"></div><div id="msg"></div>
+<div id="cross"></div><div id="msg"></div><div id="inv"></div><div id="flash"></div><div id="joy"><i></i></div>
 <canvas id="mini" width="200" height="200"></canvas>
 <div id="ov">
   <h1 id="ot">MAZE RUNNER</h1>
   <p id="om">Find the glowing green exit before the clock embarrasses you.<br>
   <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move &nbsp; <kbd>Mouse</kbd> look (click to capture) &nbsp; <kbd>←</kbd><kbd>→</kbd> turn &nbsp; <kbd>Shift</kbd> sprint<br>
   <kbd>H</kbd> show path on minimap (+10 s penalty) &nbsp; <kbd>N</kbd> toggle minimap &nbsp; <kbd>M</kbd> mute &nbsp; <kbd>Esc</kbd> pause<br>
-  Every level the maze gets bigger.</p>
+  Every level the maze gets bigger. Grab <b style="color:#6fe3ff">◆ time crystals</b> (−3 s each) in dead ends.<br>
+  From level 3 the exit is locked: find the <b style="color:#ffd86b">golden key</b> first. Watch out for the <b style="color:#ff8fa3">wraith</b>: if it catches you, you're sent back to the start.</p>
+  <p id="touchHint">Touch: drag on the left side to walk (push far to sprint), drag on the right side to look.</p>
   <button id="go">Enter the maze</button>
+  <div id="opts"><button data-o="ghost">👻 Wraith: on</button><button data-o="gfx">Graphics: Fancy</button></div>
+  <div id="fxrec"></div>
 </div>
+<script id="i3fx">
+/* i3fx: small shared kit for the i372847 games. Sounds made on the fly (no files), a mute button,
+   a win/loss record kept in this browser, confetti and a little screen shake.
+   Games carry their own copy inside a script tag with id "i3fx" (see tools/inline_fx.py). */
+(function (root) {
+  "use strict";
+  if (root.I3FX) return;
+  var ac = null, master = null, muted = false;
+  try { muted = localStorage.getItem("i3fx_mute") === "1"; } catch (e) {}
+  function ctx() {
+    if (ac) { if (ac.state === "suspended") try { ac.resume(); } catch (e) {} return ac; }
+    var A = root.AudioContext || root.webkitAudioContext; if (!A) return null;
+    try { ac = new A(); master = ac.createGain(); master.gain.value = 0.5; master.connect(ac.destination); } catch (e) { ac = null; }
+    return ac;
+  }
+  // unlock audio on the first tap or key, as browsers ask
+  ["pointerdown", "keydown", "touchstart"].forEach(function (ev) { root.addEventListener(ev, function () { ctx(); }, { once: true, passive: true }); });
+  function tone(f, dur, type, vol, slide, delay) {
+    var c = ctx(); if (!c || muted) return;
+    var t = c.currentTime + (delay || 0), o = c.createOscillator(), g = c.createGain();
+    o.type = type || "sine"; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, f * slide), t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.3, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
+  }
+  function noise(dur, vol, hp, delay) {
+    var c = ctx(); if (!c || muted) return;
+    var t = c.currentTime + (delay || 0), n = Math.floor(c.sampleRate * dur), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+    for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    var s = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter(); f.type = "highpass"; f.frequency.value = hp || 800;
+    s.buffer = b; g.gain.value = vol || 0.25; s.connect(f); f.connect(g); g.connect(master); s.start(t);
+  }
+  var SOUNDS = {
+    click: function () { tone(660, 0.05, "square", 0.08); },
+    tap: function () { tone(520, 0.06, "triangle", 0.18); },
+    place: function () { tone(330, 0.09, "triangle", 0.25, 0.7); noise(0.04, 0.08, 2000); },
+    flip: function () { tone(500, 0.07, "triangle", 0.18, 1.6); },
+    card: function () { noise(0.07, 0.18, 3000); },
+    capture: function () { tone(220, 0.12, "sawtooth", 0.15, 0.5); tone(440, 0.15, "triangle", 0.18, 1.5, 0.05); },
+    pop: function () { tone(880, 0.08, "sine", 0.22, 1.8); },
+    combo: function (n) { var b = 520 + Math.min(8, n || 1) * 60; tone(b, 0.1, "triangle", 0.2); tone(b * 1.5, 0.12, "triangle", 0.16, 1, 0.06); },
+    drop: function () { tone(180, 0.12, "sine", 0.3, 0.6); },
+    perfect: function () { tone(784, 0.1, "triangle", 0.2); tone(1175, 0.16, "triangle", 0.18, 1, 0.07); },
+    roll: function () { for (var i = 0; i < 5; i++) noise(0.03, 0.12, 2500, i * 0.05); },
+    shoot: function () { noise(0.06, 0.2, 400); tone(140, 0.08, "sine", 0.25, 0.5); },
+    hit: function (v) { tone(900 + (v || 0) * 400, 0.03, "square", Math.min(0.2, 0.05 + (v || 0) * 0.15)); },
+    pocket: function () { tone(160, 0.2, "sine", 0.3, 0.5); noise(0.08, 0.1, 300, 0.02); },
+    move: function () { tone(440, 0.05, "triangle", 0.12); },
+    boom: function () { noise(0.4, 0.35, 120); tone(90, 0.35, "sine", 0.35, 0.4); },
+    error: function () { tone(200, 0.12, "square", 0.12); tone(150, 0.16, "square", 0.12, 1, 0.1); },
+    tick: function () { tone(1200, 0.02, "square", 0.06); },
+    win: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.22, "triangle", 0.22, 1, i * 0.11); }); },
+    lose: function () { [392, 330, 262].forEach(function (f, i) { tone(f, 0.26, "sawtooth", 0.12, 0.97, i * 0.14); }); },
+    start: function () { tone(440, 0.1, "triangle", 0.2); tone(880, 0.16, "triangle", 0.2, 1, 0.1); }
+  };
+  function sound(name, arg) { if (muted) return; var f = SOUNDS[name]; if (f) try { f(arg); } catch (e) {} }
+  function setMuted(m) { muted = !!m; try { localStorage.setItem("i3fx_mute", muted ? "1" : "0"); } catch (e) {} if (btn) btn.textContent = muted ? "🔇" : "🔊"; }
+  var btn = null;
+  function muteButton(opts) {
+    opts = opts || {};
+    if (btn) return btn;
+    btn = document.createElement("button");
+    btn.textContent = muted ? "🔇" : "🔊"; btn.title = "Sound on or off (M)";
+    btn.style.cssText = "position:fixed;z-index:30;" + (opts.pos || "left:10px;bottom:10px") + ";width:38px;height:38px;border-radius:50%;border:0;background:#0007;color:#fff;font-size:18px;cursor:pointer;line-height:38px;padding:0";
+    btn.onclick = function (e) { e.stopPropagation(); setMuted(!muted); if (!muted) sound("tap"); };
+    btn.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+    (document.body || document.documentElement).appendChild(btn);
+    root.addEventListener("keydown", function (e) { var t = e.target; if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return; if (e.key === "m" || e.key === "M") setMuted(!muted); });
+    return btn;
+  }
+  // ---- win / loss record ----
+  function rec(game) { try { return JSON.parse(localStorage.getItem("i3fx_rec_" + game) || "null") || { w: 0, l: 0, d: 0, s: 0, b: 0 }; } catch (e) { return { w: 0, l: 0, d: 0, s: 0, b: 0 }; } }
+  function result(game, out) {
+    var r = rec(game);
+    if (out === "win") { r.w++; r.s = Math.max(0, r.s) + 1; r.b = Math.max(r.b, r.s); } else if (out === "loss") { r.l++; r.s = 0; } else r.d++;
+    try { localStorage.setItem("i3fx_rec_" + game, JSON.stringify(r)); } catch (e) {}
+    sound(out === "win" ? "win" : out === "loss" ? "lose" : "pop");
+    if (out === "win") confetti();
+    return r;
+  }
+  function recordText(game) { var r = rec(game); if (!r.w && !r.l && !r.d) return ""; return "Your record: " + r.w + " won · " + r.l + " lost" + (r.d ? " · " + r.d + " tied" : "") + (r.s > 1 ? " · on a " + r.s + " win streak 🔥" : "") + (r.b > 1 ? " · best streak " + r.b : ""); }
+  // ---- best scores kept in this browser ----
+  function best(game, score, lowWins) {
+    var k = "i3fx_best_" + game, old = null; try { old = localStorage.getItem(k); } catch (e) {}
+    old = old == null ? null : +old;
+    if (score == null) return old;
+    var better = old == null || (lowWins ? score < old : score > old);
+    if (better) try { localStorage.setItem(k, String(score)); } catch (e) {}
+    return { best: better ? score : old, isNew: better && old != null };
+  }
+  // ---- confetti and shake ----
+  function confetti(n) {
+    if (document.body && document.body.classList.contains("lo")) return;
+    var c = document.createElement("canvas"); c.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:40";
+    document.body.appendChild(c); var x = c.getContext("2d"), w = c.width = innerWidth, h = c.height = innerHeight, ps = [], cols = ["#ff5d6c", "#ffd34d", "#4cd964", "#4fa8ff", "#d7a6ff", "#ff9f43"], t0 = performance.now(), last = t0;
+    for (var i = 0; i < (n || 140); i++) ps.push({ x: w / 2 + (Math.random() - .5) * 80, y: h / 3, vx: (Math.random() - .5) * 900, vy: -Math.random() * 700 - 150, a: Math.random() * 6, va: (Math.random() - .5) * 12, c: cols[i % cols.length], s: 5 + Math.random() * 6 });
+    (function tick(t) { var dt = Math.min(0.05, (t - last) / 1000); last = t; x.clearRect(0, 0, w, h);
+      ps.forEach(function (p) { p.vy += 900 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.va * dt; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); });
+      if (t - t0 < 2800) requestAnimationFrame(tick); else c.remove(); })(t0);
+  }
+  function shake(el, px) {
+    el = el || document.body; if (!el || !el.animate || (document.body && document.body.classList.contains("lo"))) return;
+    var p = px || 6; el.animate([{ transform: "translate(0,0)" }, { transform: "translate(" + p + "px," + (-p / 2) + "px)" }, { transform: "translate(" + (-p) + "px," + (p / 2) + "px)" }, { transform: "translate(" + (p / 2) + "px,0)" }, { transform: "translate(0,0)" }], { duration: 260 });
+  }
+  function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms || 20); } catch (e) {} }
+  root.I3FX = { sound: sound, muteButton: muteButton, setMuted: setMuted, muted: function () { return muted; }, result: result, record: rec, recordText: recordText, best: best, confetti: confetti, shake: shake, buzz: buzz };
+})(window);
+
+</script>
 <script id="i3mp">
 /* i3mp.js — tiny multiplayer client for i372847 games.
    Talks to the i3hub Cloudflare Worker. Games inline a copy of this file so they
@@ -551,9 +675,12 @@
 (()=>{
 "use strict";
 const $=id=>document.getElementById(id);
+const GAME='MazeRunner3D',FX=window.I3FX||{sound(){},result(){},recordText(){return''},muteButton(){},confetti(){},shake(){},muted(){return false},buzz(){}};
+function snd(n,a){try{FX.sound(n,a)}catch(e){}}
+let opt={ghost:true,gfx:'hi'};try{Object.assign(opt,JSON.parse(localStorage.getItem('mazerunner3d.opt')||'{}'))}catch(e){}
 let muted=false,AC;
 function sfx(f=440,d=.08,t='sine',v=.04,slide=0){
-  if(muted)return;
+  if(muted||(FX.muted&&FX.muted()))return;
   try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
     const o=AC.createOscillator(),g=AC.createGain();o.type=t;o.frequency.value=f;
     if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide),AC.currentTime+d);
@@ -563,7 +690,8 @@ function sfx(f=440,d=.08,t='sine',v=.04,slide=0){
 const fmt=s=>{if(s==null)return'--';const m=Math.floor(s/60),r=s-m*60;return m+':'+(r<10?'0':'')+r.toFixed(1)};
 const S=4,H=3.6,R=.55;
 const renderer=new THREE.WebGLRenderer({canvas:$('gl'),antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
+function applyGfx(){renderer.setPixelRatio(opt.gfx==='lo'?Math.min(1,devicePixelRatio)*.7:Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);document.body.classList.toggle('lo',opt.gfx==='lo')}
+applyGfx();
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x04060c);scene.fog=new THREE.FogExp2(0x04060c,.065);
 const camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.05,160);camera.rotation.order='YXZ';scene.add(camera);
 scene.add(new THREE.AmbientLight(0x6a7aa0,.55));
@@ -577,6 +705,9 @@ const wallTex=tex(x=>{x.fillStyle='#7a5a48';x.fillRect(0,0,128,128);
 const floorTex=tex(x=>{for(let i=0;i<4;i++)for(let j=0;j<4;j++){const s=40+Math.random()*25|0;x.fillStyle=`rgb(${s},${s+4},${s+12})`;x.fillRect(i*32,j*32,32,32);x.strokeStyle='#0008';x.strokeRect(i*32+.5,j*32+.5,31,31)}},1);
 const ceilTex=tex(x=>{x.fillStyle='#14161f';x.fillRect(0,0,128,128);for(let i=0;i<300;i++){x.fillStyle=`rgba(255,255,255,${Math.random()*.05})`;x.fillRect(Math.random()*128,Math.random()*128,3,3)}},1);
 
+let genExit=0,genKey=-1,genCrystals=[],crystals=[],keyObj=null,hasKey=false,ghost=null,stats,inRace=false,joy={x:0,y:0,on:false},lookT=null,progStart=1,lastProg=0,beatT=0;
+const crystalGeo=new THREE.OctahedronGeometry(.38),crystalMat=new THREE.MeshBasicMaterial({color:0x6fe3ff}),keyMat=new THREE.MeshBasicMaterial({color:0xffd86b});
+const ghostMat=new THREE.MeshBasicMaterial({color:0xcfe4ff,transparent:true,opacity:.62,depthWrite:false});
 let level=1,T,grid,n,wallMesh,floorMesh,ceilMesh,exitG,exitPos,startTile,visited,path,pathT,time,state='ready',px,pz,yaw,pitch,bob,penalty,stepT,showMini=true,keys={},bestKey;
 const exitMat=new THREE.MeshBasicMaterial({color:0x66ffa0,transparent:true,opacity:.35,fog:true,depthWrite:false});
 
@@ -592,6 +723,12 @@ function gen(){
   }
   // a few extra openings so it's not a perfect maze (loops)
   for(let i=0;i<n*n/10;i++){const x=1+(Math.random()*(T-2)|0),y=1+(Math.random()*(T-2)|0);if(grid[y*T+x]&&((x&1)!==(y&1)))grid[y*T+x]=0}
+  // pick exit, time crystals (dead ends) and the key, all from this generator
+  const a=bfs(1*T+1);genExit=a.q[a.q.length-1];const b=bfs(genExit);
+  const ends=[];for(let y=1;y<T-1;y+=2)for(let x=1;x<T-1;x+=2){const k=y*T+x;if(grid[k]||k===1*T+1||k===genExit)continue;let w=0;for(const d of[1,-1,T,-T])if(grid[k+d])w++;if(w===3)ends.push(k)}
+  for(let i=ends.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[ends[i],ends[j]]=[ends[j],ends[i]]}
+  genKey=-1;if(level>=3&&ends.length){let bi=0,bv=-1;ends.forEach((k,i)=>{const v=Math.min(a.dist[k],b.dist[k]);if(v>bv){bv=v;bi=i}});genKey=ends.splice(bi,1)[0]}
+  genCrystals=ends.slice(0,Math.max(2,Math.round(n*.6)));
 }
 function bfs(from){
   const dist=new Int32Array(T*T).fill(-1),prev=new Int32Array(T*T).fill(-1),q=[from];dist[from]=0;
@@ -601,6 +738,7 @@ function bfs(from){
 }
 function build(){
   for(const o of[wallMesh,floorMesh,ceilMesh,exitG])if(o){scene.remove(o);if(o.geometry)o.geometry.dispose()}
+  for(const c of crystals)scene.remove(c.mesh);crystals=[];if(keyObj)scene.remove(keyObj.mesh);keyObj=null;if(ghost)scene.remove(ghost.mesh);ghost=null;
   gen();
   const walls=[];for(let i=0;i<T*T;i++)if(grid[i])walls.push(i);
   wallMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(S,H,S),new THREE.MeshLambertMaterial({map:wallTex}),walls.length);
@@ -611,7 +749,7 @@ function build(){
   floorMesh=new THREE.Mesh(new THREE.PlaneGeometry(T*S,T*S),new THREE.MeshLambertMaterial({map:floorTex}));floorMesh.rotation.x=-Math.PI/2;floorMesh.position.set(T*S/2,0,T*S/2);scene.add(floorMesh);
   ceilMesh=new THREE.Mesh(new THREE.PlaneGeometry(T*S,T*S),new THREE.MeshLambertMaterial({map:ceilTex}));ceilMesh.rotation.x=Math.PI/2;ceilMesh.position.set(T*S/2,H,T*S/2);scene.add(ceilMesh);
   // exit = farthest tile from start
-  startTile=1*T+1;const {dist,q}=bfs(startTile);const far=q[q.length-1];
+  startTile=1*T+1;const {dist,q}=bfs(startTile);const far=genExit;progStart=Math.max(1,dist[far]);hasKey=genKey<0;
   const ex=far%T,ez=far/T|0;exitPos={x:(ex+.5)*S,z:(ez+.5)*S,tile:far};
   exitG=new THREE.Group();
   const pillar=new THREE.Mesh(new THREE.CylinderGeometry(.8,.8,H*3.2,16,1,true),exitMat);pillar.position.y=H*1.5;exitG.add(pillar);
@@ -619,6 +757,18 @@ function build(){
   const ring=new THREE.Mesh(new THREE.TorusGeometry(1.1,.07,8,28),new THREE.MeshBasicMaterial({color:0x66ffa0}));ring.rotation.x=Math.PI/2;ring.position.y=.3;ring.name='ring';exitG.add(ring);
   const ml=new THREE.PointLight(0x66ffa0,1.8,16,1.5);ml.position.y=1.6;exitG.add(ml);
   exitG.position.set(exitPos.x,0,exitPos.z);scene.add(exitG);
+  exitMat.color.setHex(hasKey?0x66ffa0:0xff6b6b);core.material.color.setHex(hasKey?0xbbffd5:0xffc0c0);ring.material.color.setHex(hasKey?0x66ffa0:0xff6b6b);ml.color.setHex(hasKey?0x66ffa0:0xff6b6b);
+  exitG.userData={core,ring,ml};
+  for(const k of genCrystals){const m=new THREE.Mesh(crystalGeo,crystalMat);m.position.set((k%T+.5)*S,1.1,((k/T|0)+.5)*S);scene.add(m);crystals.push({k,mesh:m})}
+  if(genKey>=0){const g=new THREE.Group(),ring2=new THREE.Mesh(new THREE.TorusGeometry(.28,.08,8,18),keyMat),shaft=new THREE.Mesh(new THREE.BoxGeometry(.1,.62,.1),keyMat),bit=new THREE.Mesh(new THREE.BoxGeometry(.24,.1,.1),keyMat);
+    ring2.position.y=.45;shaft.position.y=-.05;bit.position.set(.12,-.28,0);g.add(ring2,shaft,bit);g.position.set((genKey%T+.5)*S,1.2,((genKey/T|0)+.5)*S);
+    if(opt.gfx!=='lo'){const kl=new THREE.PointLight(0xffd86b,1,7,2);g.add(kl)}scene.add(g);keyObj={k:genKey,mesh:g}}
+  if((opt.ghost||inRace)&&level>=2){ // the wraith starts far from you, about halfway to the exit
+    const a=bfs(startTile);let gt=far,bd=1e9;for(const k of a.q){const v=Math.abs(a.dist[k]-a.dist[far]*.6);if(a.dist[k]>10&&v<bd){bd=v;gt=k}}
+    const g=new THREE.Group(),body=new THREE.Mesh(new THREE.SphereGeometry(.62,14,10),ghostMat),tail=new THREE.Mesh(new THREE.ConeGeometry(.6,1.1,14,1,true),ghostMat);tail.rotation.x=Math.PI;tail.position.y=-.75;g.add(body,tail);
+    for(const sx of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.11,8,6),new THREE.MeshBasicMaterial({color:0x220011}));e.position.set(sx*.22,.12,.52);g.add(e)}
+    g.position.set((gt%T+.5)*S,1.7,((gt/T|0)+.5)*S);scene.add(g);ghost={mesh:g,tile:gt,next:-1,prev:-1,speed:3+Math.min(2,level*.25),chase:false}}
+  stats={crystals:0,caught:0,hints:0};invHud();
   px=1.5*S;pz=1.5*S;
   // face an open direction
   yaw=0;if(!grid[1*T+2])yaw=-Math.PI/2;else if(!grid[2*T+1])yaw=Math.PI;
@@ -641,8 +791,9 @@ function update(dt){
   if(state!=='play')return;
   time+=dt;
   const turn=((keys.ArrowLeft?1:0)-(keys.ArrowRight?1:0))*2.2*dt;yaw+=turn;
-  const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),r=(keys.KeyD?1:0)-(keys.KeyA?1:0);
-  const sp=(keys.ShiftLeft||keys.ShiftRight?9.5:6)*dt;
+  let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),r=(keys.KeyD?1:0)-(keys.KeyA?1:0);
+  if(joy.on){f+=-Math.max(-1,Math.min(1,joy.y));r+=Math.max(-1,Math.min(1,joy.x))}
+  const sp=(keys.ShiftLeft||keys.ShiftRight||(joy.on&&Math.hypot(joy.x,joy.y)>1.15)?9.5:6)*dt;
   let mx=-Math.sin(yaw)*f+Math.cos(yaw)*r,mz=-Math.cos(yaw)*f-Math.sin(yaw)*r;
   const l=Math.hypot(mx,mz);
   if(l>0){mx/=l;mz/=l;
@@ -656,40 +807,91 @@ function update(dt){
   if(pathT>0)pathT-=dt;
   // exit
   const ring=exitG.getObjectByName('ring');ring.rotation.z+=dt*2;ring.position.y=.6+Math.sin(time*2)*.3;
-  if(Math.hypot(px-exitPos.x,pz-exitPos.z)<1.7)win();
+  for(const c of crystals){if(c.got)continue;c.mesh.rotation.y+=dt*2;c.mesh.position.y=1.1+Math.sin(time*3+c.k)*.15;
+    if(Math.hypot(px-c.mesh.position.x,pz-c.mesh.position.z)<1.2){c.got=true;c.mesh.visible=false;penalty-=3;stats.crystals++;snd('pop');msg('Time crystal −3 s',1.2);invHud()}}
+  if(keyObj&&!hasKey){keyObj.mesh.rotation.y+=dt*2.5;if(Math.hypot(px-keyObj.mesh.position.x,pz-keyObj.mesh.position.z)<1.3){hasKey=true;keyObj.mesh.visible=false;snd('perfect');msg('Got the key! The exit is open',2.5);
+    const U=exitG.userData;exitMat.color.setHex(0x66ffa0);U.core.material.color.setHex(0xbbffd5);U.ring.material.color.setHex(0x66ffa0);U.ml.color.setHex(0x66ffa0);invHud()}}
+  updGhost(dt);
+  if(Math.hypot(px-exitPos.x,pz-exitPos.z)<1.7){if(hasKey)win();else if(!update.lockMsg||time-update.lockMsg>3){update.lockMsg=time;snd('error');msg('Locked! Find the golden key first',2.2)}}
 }
+function tileOf(x,z){return Math.floor(z/S)*T+Math.floor(x/S)}
+function updGhost(dt){
+  if(!ghost)return;const g=ghost,m=g.mesh;
+  m.position.y=1.6+Math.sin(time*2.4)*.15;
+  if(g.next<0){
+    const pt=tileOf(px,pz),{dist}=bfs(pt),d0=dist[g.tile];g.chase=d0>=0&&d0<=9;
+    const nb=[];for(const d of[1,-1,T,-T]){const k=g.tile+d;if(!grid[k])nb.push(k)}
+    let pick;
+    if(g.chase){pick=nb.reduce((a,k)=>dist[k]>=0&&dist[k]<dist[a]?k:a,nb[0])}
+    else{const fw=nb.filter(k=>k!==g.prev);const c=fw.length?fw:nb;pick=c[Math.random()*c.length|0]}
+    g.next=pick;
+  }
+  const tx=(g.next%T+.5)*S,tz=((g.next/T|0)+.5)*S,dx=tx-m.position.x,dz=tz-m.position.z,dd=Math.hypot(dx,dz),sp=g.speed*(g.chase?1.35:1)*dt;
+  if(dd<=sp){m.position.x=tx;m.position.z=tz;g.prev=g.tile;g.tile=g.next;g.next=-1}else{m.position.x+=dx/dd*sp;m.position.z+=dz/dd*sp}
+  m.rotation.y=Math.atan2(px-m.position.x,pz-m.position.z);
+  const pd=Math.hypot(px-m.position.x,pz-m.position.z);
+  if(pd<14&&g.chase){beatT-=dt;if(beatT<=0){beatT=.25+pd/14*.7;snd('tick')}}
+  if(pd<1.15){ // caught: back to the start
+    stats.caught++;penalty+=5;snd('boom');FX.buzz(120);flash('#ff2244');msg('The wraith caught you! Back to the start (+5 s)',2.5);
+    px=1.5*S;pz=1.5*S;
+    const a=bfs(startTile);let far=g.tile,bd=-1;for(const k of a.q){if(a.dist[k]>bd&&a.dist[k]<a.dist[exitPos.tile]*.8){bd=a.dist[k];far=k}}
+    g.tile=far;g.next=-1;g.prev=-1;m.position.set((far%T+.5)*S,1.6,((far/T|0)+.5)*S);invHud();
+  }
+}
+function flash(c){if(opt.gfx==='lo')return;const f=$('flash');f.style.transition='none';f.style.background=c;f.style.opacity=.5;requestAnimationFrame(()=>{f.style.transition='opacity .6s';f.style.opacity=0})}
+function invHud(){const el=$('inv');el.textContent='';const a=[];if(genKey>=0)a.push(hasKey?'🔑 Key found':'🔒 Exit locked · find the key');const left=crystals.filter(c=>!c.got).length;if(crystals.length)a.push('◆ '+(crystals.length-left)+'/'+crystals.length+' crystals');if(ghost)a.push('👻 Caught '+(stats?stats.caught:0)+'×');
+  a.forEach(t=>{const sp=document.createElement('span');sp.textContent=t;el.appendChild(sp)})}
+function progress(){if(state!=='play'||!exitPos)return 0;const {dist}=bfs(exitPos.tile),d=dist[tileOf(px,pz)];if(d<0)return lastProg;lastProg=Math.max(0,Math.min(899,Math.floor(900*(1-d/progStart))));return lastProg}
 function win(){
-  state='done';const total=time+penalty;let b=null;try{b=+localStorage.getItem(bestKey)||null}catch(e){}
+  state='done';const total=Math.max(0,time+penalty);let b=null;try{b=+localStorage.getItem(bestKey)||null}catch(e){}
   let nb=false;if(!b||total<b){try{localStorage.setItem(bestKey,total)}catch(e){}nb=true}
   sfx(660,.5,'triangle',.06,660);document.exitPointerLock&&document.exitPointerLock();
+  if(!inRace){if(nb){snd('win');FX.confetti()}else snd('perfect')}else snd('perfect');
   $('ot').textContent='LEVEL '+level+' COMPLETE';
-  $('om').innerHTML='Time <b>'+fmt(total)+'</b>'+(penalty?' (incl. +'+penalty+'s hint penalty)':'')+(nb?'<br><b style="color:#7dffb0">New best for this size!</b>':'')+'<br>Next maze: '+Math.min(22,5+(level+1)*2)+'×'+Math.min(22,5+(level+1)*2);
+  $('om').innerHTML='Time <b>'+fmt(total)+'</b>'+(penalty?' (incl. '+(penalty>0?'+':'')+penalty+'s from hints, crystals and the wraith)':'')+(nb?'<br><b style="color:#7dffb0">New best for this size!</b>':'')+
+    '<br>◆ '+stats.crystals+'/'+crystals.length+' crystals · '+stats.hints+' hints'+(ghost?' · caught '+stats.caught+'×':'')+
+    '<br>Next maze: '+Math.min(22,5+(level+1)*2)+'×'+Math.min(22,5+(level+1)*2)+(level+1>=3?' · locked exit':'')+(opt.ghost&&level+1>=2?' · wraith':'');
   $('go').textContent='Next level';$('ov').style.display='flex';level++;
+  if(inRace)setTimeout(()=>{if(inRace&&state==='done'&&$('ov').style.display!=='none')begin()},1800);
 }
 function drawMini(){
   if(!showMini){$('mini').style.display='none';return}$('mini').style.display='block';
   const c=$('mini'),x=c.getContext('2d'),sz=c.width/T;x.clearRect(0,0,c.width,c.height);
   for(let j=0;j<T;j++)for(let i=0;i<T;i++){const k=j*T+i;if(!visited[k])continue;x.fillStyle=grid[k]?'#3a4a66':'#16202e';x.fillRect(i*sz,j*sz,sz+.5,sz+.5)}
   if(path&&pathT>0){x.fillStyle='#ffd86b';for(const k of path){x.fillRect((k%T)*sz+sz*.25,(k/T|0)*sz+sz*.25,sz*.5+.5,sz*.5+.5)}}
-  if(visited[exitPos.tile]||pathT>0){x.fillStyle='#66ffa0';x.beginPath();x.arc((exitPos.x/S)*sz,(exitPos.z/S)*sz,Math.max(3,sz*.9),0,6.28);x.fill()}
+  for(const c of crystals){if(!c.got&&visited[c.k]){x.fillStyle='#6fe3ff';x.fillRect((c.k%T)*sz+sz*.2,(c.k/T|0)*sz+sz*.2,sz*.6+.5,sz*.6+.5)}}
+  if(keyObj&&!hasKey&&visited[keyObj.k]){x.fillStyle='#ffd86b';x.beginPath();x.arc((keyObj.k%T+.5)*sz,((keyObj.k/T|0)+.5)*sz,Math.max(3,sz*.8),0,6.28);x.fill()}
+  if(ghost&&visited[ghost.tile]){x.fillStyle='#ff5d7a';x.beginPath();x.arc(ghost.mesh.position.x/S*sz,ghost.mesh.position.z/S*sz,Math.max(3,sz*.7),0,6.28);x.fill()}
+  if(visited[exitPos.tile]||pathT>0){x.fillStyle=hasKey?'#66ffa0':'#ff6b6b';x.beginPath();x.arc((exitPos.x/S)*sz,(exitPos.z/S)*sz,Math.max(3,sz*.9),0,6.28);x.fill()}
   const mx=px/S*sz,mz=pz/S*sz;x.save();x.translate(mx,mz);x.rotate(-yaw);x.fillStyle='#fff';x.beginPath();x.moveTo(0,-Math.max(5,sz*1.2));x.lineTo(Math.max(3.5,sz*.8),Math.max(4,sz));x.lineTo(-Math.max(3.5,sz*.8),Math.max(4,sz));x.closePath();x.fill();x.restore();
 }
 function hint(){
   if(state!=='play')return;
   const from=Math.floor(pz/S)*T+Math.floor(px/S),{prev}=bfs(from);const p=[];let k=exitPos.tile;
-  while(k>=0&&k!==from){p.push(k);k=prev[k]}path=p;pathT=5;penalty+=10;msg('Path shown for 5s  (+10s penalty)',2);sfx(500,.3,'sine',.05,300);
+  const goal=(!hasKey&&keyObj)?keyObj.k:exitPos.tile;k=goal;
+  while(k>=0&&k!==from){p.push(k);k=prev[k]}path=p;pathT=5;penalty+=10;stats.hints++;msg((goal===exitPos.tile?'Path to the exit':'Path to the key')+' shown for 5s  (+10s penalty)',2);sfx(500,.3,'sine',.05,300);
 }
 function begin(){
-  if(state==='done'||state==='ready'){build();state='play'}else if(state==='pause')state='play';
-  $('ov').style.display='none';sfx(400,.15);
+  if(state==='timeup'){level=1;build();state='play'}else if(state==='done'||state==='ready'){build();state='play'}else if(state==='pause')state='play';
+  $('ov').style.display='none';sfx(400,.15);snd('start');invHud();
   try{const p=$('gl').requestPointerLock&&$('gl').requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch(e){}
 }
 $('go').onclick=begin;
 document.addEventListener('pointerlockchange',()=>{
-  if(!document.pointerLockElement&&state==='play'){state='pause';$('ot').textContent='PAUSED';$('om').innerHTML='Click to resume';$('go').textContent='Resume';$('ov').style.display='flex'}
+  if(!document.pointerLockElement&&state==='play'&&!inRace){state='pause';$('ot').textContent='PAUSED';$('om').innerHTML='Click to resume';$('go').textContent='Resume';$('ov').style.display='flex'}
 });
+// touch: left side walks (virtual stick), right side looks
+const joyEl=$('joy');let joyId=null,joyO=null,lookId=null,lookP=null;
+$('gl').addEventListener('touchstart',e=>{if(state!=='play')return;e.preventDefault();for(const t of e.changedTouches){
+  if(t.clientX<innerWidth/2&&joyId==null){joyId=t.identifier;joyO=[t.clientX,t.clientY];joyEl.style.left=t.clientX+'px';joyEl.style.top=t.clientY+'px';joyEl.style.display='block';joy.on=true;joy.x=joy.y=0}
+  else if(lookId==null){lookId=t.identifier;lookP=[t.clientX,t.clientY]}}},{passive:false});
+$('gl').addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches){
+  if(t.identifier===joyId){let dx=(t.clientX-joyO[0])/55,dy=(t.clientY-joyO[1])/55;const l=Math.hypot(dx,dy);if(l>1.4){dx*=1.4/l;dy*=1.4/l}joy.x=dx;joy.y=dy;joyEl.firstChild.style.transform='translate('+dx/1.4*40+'px,'+dy/1.4*40+'px)'}
+  else if(t.identifier===lookId){yaw-=(t.clientX-lookP[0])*.005;pitch=Math.max(-1.3,Math.min(1.3,pitch-(t.clientY-lookP[1])*.004));lookP=[t.clientX,t.clientY]}}},{passive:false});
+function tend(e){for(const t of e.changedTouches){if(t.identifier===joyId){joyId=null;joy.on=false;joy.x=joy.y=0;joyEl.style.display='none';joyEl.firstChild.style.transform=''}else if(t.identifier===lookId)lookId=null}}
+$('gl').addEventListener('touchend',tend);$('gl').addEventListener('touchcancel',tend);
 let drag=false;
-$('gl').addEventListener('mousedown',()=>{drag=true;if(state==='play'&&!document.pointerLockElement){try{const p=$('gl').requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch(e){}}});
+$('gl').addEventListener('mousedown',e=>{if(e.sourceCapabilities&&e.sourceCapabilities.firesTouchEvents)return;drag=true;if(state==='play'&&!document.pointerLockElement){try{const p=$('gl').requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch(e){}}});
 addEventListener('mouseup',()=>drag=false);
 addEventListener('mousemove',e=>{
   if(state!=='play')return;
@@ -699,7 +901,7 @@ addEventListener('keydown',e=>{
   keys[e.code]=true;
   if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault();
   if(e.code==='KeyH')hint();else if(e.code==='KeyN')showMini=!showMini;else if(e.code==='KeyM')muted=!muted;
-  else if(e.code==='Escape'&&state==='play'){state='pause';$('ot').textContent='PAUSED';$('om').innerHTML='Click to resume';$('go').textContent='Resume';$('ov').style.display='flex'}
+  else if(e.code==='Escape'&&state==='play'&&!inRace){state='pause';$('ot').textContent='PAUSED';$('om').innerHTML='Click to resume';$('go').textContent='Resume';$('ov').style.display='flex'}
   else if(e.code==='Enter'&&state!=='play')begin();
 });
 addEventListener('keyup',e=>keys[e.code]=false);
@@ -711,24 +913,36 @@ function loop(now){
   update(dt);
   camera.position.set(px,1.7+Math.sin(bob)*.045,pz);camera.rotation.set(pitch,yaw,0);
   torch.intensity=1.3+Math.sin(now/90)*.05+Math.sin(now/37)*.04;
-  if(state==='play'){$('tm').textContent=fmt(time+penalty)}
+  if(state==='play'){$('tm').textContent=fmt(Math.max(0,time+penalty))}
   drawMini();renderer.render(scene,camera);requestAnimationFrame(loop);
 }
 // preview maze behind the title screen
 level=1;build();px=1.5*S;pz=1.5*S;
+function drawOpts(){document.querySelectorAll('#opts button').forEach(b=>{if(b.dataset.o==='ghost'){b.textContent='👻 Wraith: '+(opt.ghost?'on':'off');b.classList.toggle('on',opt.ghost)}else{b.textContent='Graphics: '+(opt.gfx==='lo'?'Fast':'Fancy');b.classList.toggle('on',opt.gfx!=='lo')}});
+  const r=FX.recordText(GAME);$('fxrec').textContent=r?'Online races · '+r:''}
+document.querySelectorAll('#opts button').forEach(b=>b.onclick=()=>{if(b.dataset.o==='ghost'){if(inRace)return;opt.ghost=!opt.ghost}else{opt.gfx=opt.gfx==='lo'?'hi':'lo';applyGfx()}try{localStorage.setItem('mazerunner3d.opt',JSON.stringify(opt))}catch(e){}snd('tap');drawOpts()});
+drawOpts();try{FX.muteButton({pos:'left:16px;bottom:16px'})}catch(e){}
 requestAnimationFrame(loop);
-window.__game={begin,get state(){return state},get level(){return level},get pos(){return[px,pz]},get exit(){return exitPos},hint,keys,get grid(){return grid},get T(){return T},set pos(v){px=v[0];pz=v[1]}};
+window.__game={begin,get state(){return state},get level(){return level},get pos(){return[px,pz]},get exit(){return exitPos},hint,keys,get grid(){return grid},get T(){return T},set pos(v){px=v[0];pz=v[1]},
+  get hasKey(){return hasKey},get key(){return keyObj&&{x:keyObj.mesh.position.x,z:keyObj.mesh.position.z}},get crystals(){return crystals.map(c=>({x:c.mesh.position.x,z:c.mesh.position.z,got:!!c.got}))},get ghost(){return ghost&&{x:ghost.mesh.position.x,z:ghost.mesh.position.z,chase:ghost.chase}},
+  get stats(){return stats},get penalty(){return penalty},progress,get race(){return window.__mazeRace},opt,
+  _race(v){inRace=v},_end(t){state='timeup';document.exitPointerLock&&document.exitPointerLock();$('ot').textContent=t;$('om').textContent='You reached level '+level+'.';$('go').textContent='Play solo';$('ov').style.display='flex'},_drawOpts:drawOpts,_level(v){level=v}};
 
 /* online score race: everyone starts together, highest score when time runs out wins */
 (function(){
  if(!window.I3MP||/[?&](test|thumb)/.test(location.search))return;
  
- var sent=false,race=null;var _gen=gen,_seed=1;gen=function(){var R=Math.random,a=(_seed+level*7919)|0;if(race&&race.live)Math.random=function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};try{_gen();}finally{Math.random=R;}};
+ var sent=false,race=null;var _gen=gen,_seed=1,G=window.__game;
+ function outcome(){if(!race.room)return null;var me=race.room.me.id,ids=Object.keys(race.others);if(ids.length<2)return null;var mine=(race.others[me]||{}).s||0,top=-1;ids.forEach(function(id){if(id!==me)top=Math.max(top,race.others[id].s||0)});return mine>top?'win':mine===top?'draw':'loss'}gen=function(){var R=Math.random,a=(_seed+level*7919)|0;if(race&&race.live)Math.random=function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};try{_gen();}finally{Math.random=R;}};
  race=I3MP.race({game:'MazeRunner3D',title:'Maze Runner 3D',timeLimit:300,corner:'bottom-left',panel:'top-right',
-  onStart:function(seed){sent=false;_seed=seed|0;try{level=1;state='ready'}catch(e){}},
-  onGo:function(){sent=false;begin();},
-  onTimeUp:function(){}});
- setInterval(function(){if(!race.live||sent)return;var s=Math.round(+((level-1)*1000)||0);
+  onStart:function(seed){sent=false;_seed=seed|0;G._race(true);try{level=1;state='ready'}catch(e){}},
+  onGo:function(){sent=false;G._race(true);begin();},
+  onTimeUp:function(){sent=true;G._end("TIME'S UP!")},
+  onEnd:function(){var o=outcome();window.__mazeOutcome=o;if(o)try{FX.result(GAME,o)}catch(e){}G._race(false);G._drawOpts();
+    if(state!=='play'){$('om').textContent=(o==='win'?'🏆 You won the race!':o==='draw'?'The race was a tie.':o==='loss'?'Race over: someone got further.':'Race over.')+' You reached level '+level+'.';$('go').textContent='Play solo';$('ov').style.display='flex';state='ready';G._level(1)}},
+  onLeave:function(){G._race(false)}});
+ window.__mazeRace=race;
+ setInterval(function(){if(!race.live||sent)return;var s=Math.round(+((level-1)*1000+G.progress())||0);
   if(false){sent=true;race.over(s);}else race.update(s);},250);
 })();
 })();

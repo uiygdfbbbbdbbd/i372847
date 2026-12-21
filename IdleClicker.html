@@ -21,6 +21,8 @@
     background:radial-gradient(circle at 35% 30%,#fff7c2,#ffd24a 40%,#ff8a2a 75%,#c2410c);
     box-shadow:0 0 60px #ffb02e99,0 0 140px #ff6a0055;transition:transform .06s;animation:glow 3s ease-in-out infinite}
   #star:active{transform:scale(.93)}
+  #star:focus{outline:none}
+  @media(max-height:760px){#starwrap{width:min(220px,34vh)}}
   @keyframes glow{50%{box-shadow:0 0 80px #ffb02ecc,0 0 180px #ff6a0077}}
   #ring{position:absolute;inset:0;border-radius:50%;border:2px dashed #ffffff22;animation:spin 30s linear infinite;pointer-events:none}
   @keyframes spin{to{transform:rotate(360deg)}}
@@ -51,6 +53,18 @@
   #toast.show{opacity:1}
   .pill{display:inline-block;background:#ffd24a22;border:1px solid #ffd24a55;border-radius:99px;padding:2px 10px;font-size:12px;color:#ffe58a;margin:2px}
   .tools{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+  #heat{width:min(260px,70%);height:8px;flex:none;border-radius:99px;background:#ffffff22;border:1px solid #ffffff22;overflow:hidden;margin-top:-4px}
+  #heatb{height:100%;width:0;background:linear-gradient(90deg,#ffb02e,#ff4f6d);transition:width .1s}
+  #quest{width:100%;background:#ffffff0b;border:1px solid #ffd24a44;border-radius:12px;padding:8px 10px;font-size:13px;text-align:left}
+  #quest .qbar{height:6px;border-radius:99px;background:#ffffff14;margin:6px 0 2px;overflow:hidden}
+  #quest .qbar i{display:block;height:100%;width:0;background:#7ddc4a}
+  #quest .qrow{display:flex;justify-content:space-between;align-items:center;gap:6px}
+  #buyamt{display:flex;gap:4px;margin:-4px 0 8px}
+  #buyamt button{flex:1}#buyamt button.on{background:#ffd24a33;border-color:#ffd24a;color:#ffe58a}
+  #fxrec{font-size:11px;color:#a79fe6;margin-top:4px;min-height:12px}
+  .star-burst{position:fixed;pointer-events:none;z-index:49;width:6px;height:6px;border-radius:50%;background:#ffe58a;animation:burst .6s ease-out forwards}
+  @keyframes burst{to{transform:translate(var(--bx),var(--by)) scale(.2);opacity:0}}
+  #meteor.blue{filter:drop-shadow(0 0 14px #5bc8ff) hue-rotate(160deg)}
 </style>
 </head>
 <body>
@@ -67,7 +81,9 @@
     <div id="bank">0</div>
     <div id="cps">0 stardust / sec</div>
     <div id="starwrap"><div id="ring"></div><button id="star" aria-label="Forge stardust"></button></div>
+    <div id="heat" title="Click fast to heat the forge: up to x2 click power"><div id="heatb"></div></div>
     <div id="clickinfo" style="color:#a79fe6;font-size:14px"></div>
+    <div id="quest"></div>
     <div id="prestige" style="width:100%;margin-top:8px"></div>
     <div class="tools">
       <button class="sm" id="save">💾 Save</button>
@@ -75,14 +91,124 @@
       <button class="sm" id="import">📥 Import</button>
       <button class="sm" id="reset">🗑 Hard reset</button>
     </div>
-    <div style="font-size:11px;color:#6f68ad;margin-top:6px">Auto-saves every 10s · Earns offline for up to 8 hours · Catch golden meteors for big bonuses!</div>
+    <div style="font-size:11px;color:#6f68ad;margin-top:6px">Auto-saves every 10s · Earns offline for up to 8 hours · Catch golden meteors for big bonuses! · Space clicks the star · 1-4 sets how many to buy</div>
+    <div id="fxrec"></div>
   </section>
   <section class="panel" id="right">
     <h2>Generators</h2>
+    <div id="buyamt"><button class="sm on" data-n="1">x1</button><button class="sm" data-n="10">x10</button><button class="sm" data-n="100">x100</button><button class="sm" data-n="max">Max</button></div>
     <div id="gens"></div>
   </section>
 </div>
 <div id="toast"></div>
+<script id="i3fx">
+/* i3fx: small shared kit for the i372847 games. Sounds made on the fly (no files), a mute button,
+   a win/loss record kept in this browser, confetti and a little screen shake.
+   Games carry their own copy inside a script tag with id "i3fx" (see tools/inline_fx.py). */
+(function (root) {
+  "use strict";
+  if (root.I3FX) return;
+  var ac = null, master = null, muted = false;
+  try { muted = localStorage.getItem("i3fx_mute") === "1"; } catch (e) {}
+  function ctx() {
+    if (ac) { if (ac.state === "suspended") try { ac.resume(); } catch (e) {} return ac; }
+    var A = root.AudioContext || root.webkitAudioContext; if (!A) return null;
+    try { ac = new A(); master = ac.createGain(); master.gain.value = 0.5; master.connect(ac.destination); } catch (e) { ac = null; }
+    return ac;
+  }
+  // unlock audio on the first tap or key, as browsers ask
+  ["pointerdown", "keydown", "touchstart"].forEach(function (ev) { root.addEventListener(ev, function () { ctx(); }, { once: true, passive: true }); });
+  function tone(f, dur, type, vol, slide, delay) {
+    var c = ctx(); if (!c || muted) return;
+    var t = c.currentTime + (delay || 0), o = c.createOscillator(), g = c.createGain();
+    o.type = type || "sine"; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, f * slide), t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.3, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
+  }
+  function noise(dur, vol, hp, delay) {
+    var c = ctx(); if (!c || muted) return;
+    var t = c.currentTime + (delay || 0), n = Math.floor(c.sampleRate * dur), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+    for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    var s = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter(); f.type = "highpass"; f.frequency.value = hp || 800;
+    s.buffer = b; g.gain.value = vol || 0.25; s.connect(f); f.connect(g); g.connect(master); s.start(t);
+  }
+  var SOUNDS = {
+    click: function () { tone(660, 0.05, "square", 0.08); },
+    tap: function () { tone(520, 0.06, "triangle", 0.18); },
+    place: function () { tone(330, 0.09, "triangle", 0.25, 0.7); noise(0.04, 0.08, 2000); },
+    flip: function () { tone(500, 0.07, "triangle", 0.18, 1.6); },
+    card: function () { noise(0.07, 0.18, 3000); },
+    capture: function () { tone(220, 0.12, "sawtooth", 0.15, 0.5); tone(440, 0.15, "triangle", 0.18, 1.5, 0.05); },
+    pop: function () { tone(880, 0.08, "sine", 0.22, 1.8); },
+    combo: function (n) { var b = 520 + Math.min(8, n || 1) * 60; tone(b, 0.1, "triangle", 0.2); tone(b * 1.5, 0.12, "triangle", 0.16, 1, 0.06); },
+    drop: function () { tone(180, 0.12, "sine", 0.3, 0.6); },
+    perfect: function () { tone(784, 0.1, "triangle", 0.2); tone(1175, 0.16, "triangle", 0.18, 1, 0.07); },
+    roll: function () { for (var i = 0; i < 5; i++) noise(0.03, 0.12, 2500, i * 0.05); },
+    shoot: function () { noise(0.06, 0.2, 400); tone(140, 0.08, "sine", 0.25, 0.5); },
+    hit: function (v) { tone(900 + (v || 0) * 400, 0.03, "square", Math.min(0.2, 0.05 + (v || 0) * 0.15)); },
+    pocket: function () { tone(160, 0.2, "sine", 0.3, 0.5); noise(0.08, 0.1, 300, 0.02); },
+    move: function () { tone(440, 0.05, "triangle", 0.12); },
+    boom: function () { noise(0.4, 0.35, 120); tone(90, 0.35, "sine", 0.35, 0.4); },
+    error: function () { tone(200, 0.12, "square", 0.12); tone(150, 0.16, "square", 0.12, 1, 0.1); },
+    tick: function () { tone(1200, 0.02, "square", 0.06); },
+    win: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.22, "triangle", 0.22, 1, i * 0.11); }); },
+    lose: function () { [392, 330, 262].forEach(function (f, i) { tone(f, 0.26, "sawtooth", 0.12, 0.97, i * 0.14); }); },
+    start: function () { tone(440, 0.1, "triangle", 0.2); tone(880, 0.16, "triangle", 0.2, 1, 0.1); }
+  };
+  function sound(name, arg) { if (muted) return; var f = SOUNDS[name]; if (f) try { f(arg); } catch (e) {} }
+  function setMuted(m) { muted = !!m; try { localStorage.setItem("i3fx_mute", muted ? "1" : "0"); } catch (e) {} if (btn) btn.textContent = muted ? "🔇" : "🔊"; }
+  var btn = null;
+  function muteButton(opts) {
+    opts = opts || {};
+    if (btn) return btn;
+    btn = document.createElement("button");
+    btn.textContent = muted ? "🔇" : "🔊"; btn.title = "Sound on or off (M)";
+    btn.style.cssText = "position:fixed;z-index:30;" + (opts.pos || "left:10px;bottom:10px") + ";width:38px;height:38px;border-radius:50%;border:0;background:#0007;color:#fff;font-size:18px;cursor:pointer;line-height:38px;padding:0";
+    btn.onclick = function (e) { e.stopPropagation(); setMuted(!muted); if (!muted) sound("tap"); };
+    btn.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+    (document.body || document.documentElement).appendChild(btn);
+    root.addEventListener("keydown", function (e) { var t = e.target; if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return; if (e.key === "m" || e.key === "M") setMuted(!muted); });
+    return btn;
+  }
+  // ---- win / loss record ----
+  function rec(game) { try { return JSON.parse(localStorage.getItem("i3fx_rec_" + game) || "null") || { w: 0, l: 0, d: 0, s: 0, b: 0 }; } catch (e) { return { w: 0, l: 0, d: 0, s: 0, b: 0 }; } }
+  function result(game, out) {
+    var r = rec(game);
+    if (out === "win") { r.w++; r.s = Math.max(0, r.s) + 1; r.b = Math.max(r.b, r.s); } else if (out === "loss") { r.l++; r.s = 0; } else r.d++;
+    try { localStorage.setItem("i3fx_rec_" + game, JSON.stringify(r)); } catch (e) {}
+    sound(out === "win" ? "win" : out === "loss" ? "lose" : "pop");
+    if (out === "win") confetti();
+    return r;
+  }
+  function recordText(game) { var r = rec(game); if (!r.w && !r.l && !r.d) return ""; return "Your record: " + r.w + " won · " + r.l + " lost" + (r.d ? " · " + r.d + " tied" : "") + (r.s > 1 ? " · on a " + r.s + " win streak 🔥" : "") + (r.b > 1 ? " · best streak " + r.b : ""); }
+  // ---- best scores kept in this browser ----
+  function best(game, score, lowWins) {
+    var k = "i3fx_best_" + game, old = null; try { old = localStorage.getItem(k); } catch (e) {}
+    old = old == null ? null : +old;
+    if (score == null) return old;
+    var better = old == null || (lowWins ? score < old : score > old);
+    if (better) try { localStorage.setItem(k, String(score)); } catch (e) {}
+    return { best: better ? score : old, isNew: better && old != null };
+  }
+  // ---- confetti and shake ----
+  function confetti(n) {
+    if (document.body && document.body.classList.contains("lo")) return;
+    var c = document.createElement("canvas"); c.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:40";
+    document.body.appendChild(c); var x = c.getContext("2d"), w = c.width = innerWidth, h = c.height = innerHeight, ps = [], cols = ["#ff5d6c", "#ffd34d", "#4cd964", "#4fa8ff", "#d7a6ff", "#ff9f43"], t0 = performance.now(), last = t0;
+    for (var i = 0; i < (n || 140); i++) ps.push({ x: w / 2 + (Math.random() - .5) * 80, y: h / 3, vx: (Math.random() - .5) * 900, vy: -Math.random() * 700 - 150, a: Math.random() * 6, va: (Math.random() - .5) * 12, c: cols[i % cols.length], s: 5 + Math.random() * 6 });
+    (function tick(t) { var dt = Math.min(0.05, (t - last) / 1000); last = t; x.clearRect(0, 0, w, h);
+      ps.forEach(function (p) { p.vy += 900 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.va * dt; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); });
+      if (t - t0 < 2800) requestAnimationFrame(tick); else c.remove(); })(t0);
+  }
+  function shake(el, px) {
+    el = el || document.body; if (!el || !el.animate || (document.body && document.body.classList.contains("lo"))) return;
+    var p = px || 6; el.animate([{ transform: "translate(0,0)" }, { transform: "translate(" + p + "px," + (-p / 2) + "px)" }, { transform: "translate(" + (-p) + "px," + (p / 2) + "px)" }, { transform: "translate(" + (p / 2) + "px,0)" }, { transform: "translate(0,0)" }], { duration: 260 });
+  }
+  function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms || 20); } catch (e) {} }
+  root.I3FX = { sound: sound, muteButton: muteButton, setMuted: setMuted, muted: function () { return muted; }, result: result, record: rec, recordText: recordText, best: best, confetti: confetti, shake: shake, buzz: buzz };
+})(window);
+
+</script>
 <script id="i3mp">
 /* i3mp.js — tiny multiplayer client for i372847 games.
    Talks to the i3hub Cloudflare Worker. Games inline a copy of this file so they
@@ -596,7 +722,9 @@ const GENS=[
   {n:'Nebula Refinery',ic:'🌌',d:'Distills nebulae',base:130000,cps:260},
   {n:'Star Forge',ic:'🔥',d:'Smelts whole stars',base:1.4e6,cps:1400},
   {n:'Dyson Swarm',ic:'🛰️',d:'Wraps a sun in collectors',base:2e7,cps:7800},
-  {n:'Galaxy Engine',ic:'🌀',d:'Spins entire galaxies',base:3.3e8,cps:44000}
+  {n:'Galaxy Engine',ic:'🌀',d:'Spins entire galaxies',base:3.3e8,cps:44000},
+  {n:'Quasar Lens',ic:'💠',d:'Focuses quasar beams',base:5.1e9,cps:260000},
+  {n:'Multiverse Loom',ic:'🧶',d:'Weaves fresh universes',base:7.5e10,cps:1.6e6}
 ];
 const UPS=[
   {id:'c1',n:'Sharper Tongs',ic:'🥢',d:'Clicks x2',cost:100,type:'click',m:2},
@@ -613,8 +741,20 @@ const UPS=[
   {id:'g7',n:'Dark Matter Fuel',ic:'🌑',d:'Galaxy Engines x2',cost:4e9,type:'gen',g:7,m:2,req:()=>S.gens[7]>=5},
   {id:'all1',n:'Stellar Synergy',ic:'🤝',d:'All production +25%',cost:5e5,type:'all',m:1.25,req:()=>S.total>=2e5},
   {id:'all2',n:'Cosmic Harmony',ic:'☯️',d:'All production +50%',cost:5e7,type:'all',m:1.5,req:()=>S.total>=2e7},
-  {id:'all3',n:'Universal Constant',ic:'♾️',d:'All production x2',cost:5e9,type:'all',m:2,req:()=>S.total>=2e9}
+  {id:'all3',n:'Universal Constant',ic:'♾️',d:'All production x2',cost:5e9,type:'all',m:2,req:()=>S.total>=2e9},
+  {id:'g8',n:'Beam Splitters',ic:'🔆',d:'Quasar Lenses x2',cost:6e10,type:'gen',g:8,m:2,req:()=>S.gens[8]>=5},
+  {id:'g9',n:'Infinite Thread',ic:'🪡',d:'Multiverse Looms x2',cost:9e11,type:'gen',g:9,m:2,req:()=>S.gens[9]>=5},
+  {id:'c4',n:'Nova Gauntlet',ic:'🧤',d:'Clicks x5',cost:5e6,type:'click',m:5,req:()=>S.total>=1e6},
+  {id:'cp2',n:'Stellar Grip',ic:'✊',d:'Clicks also give +5% of your /sec',cost:5e8,type:'clickcps',m:.05,req:()=>S.total>=1e8},
+  {id:'hot',n:'Bellows of Ra',ic:'🌋',d:'Forge heat cools half as fast',cost:2e5,type:'heat',m:1,req:()=>S.clicks>=300},
+  {id:'met',n:'Meteor Magnet',ic:'🧲',d:'Golden meteors come twice as often',cost:3e6,type:'meteor',m:1,req:()=>S.meteors>=3},
+  {id:'all4',n:'Big Crunch Lattice',ic:'🧿',d:'All production x3',cost:5e12,type:'all',m:3,req:()=>S.total>=2e12}
 ];
+// tier 2 and 3 generator upgrades: x2 at 25 owned, x2 at 50 owned
+GENS.forEach((g,i)=>{
+  UPS.push({id:'t2g'+i,n:g.n+' Mk II',ic:g.ic,d:'Output x2',cost:Math.round(g.base*400),type:'gen',g:i,m:2,req:()=>S.gens[i]>=25});
+  UPS.push({id:'t3g'+i,n:g.n+' Mk III',ic:g.ic,d:'Output x2',cost:Math.round(g.base*8000),type:'gen',g:i,m:2,req:()=>S.gens[i]>=50});
+});
 const ACH=[
   {n:'First Spark',ic:'🌟',t:()=>S.total>=1},{n:'Hundred',ic:'💯',t:()=>S.total>=100},{n:'Kilo-dust',ic:'🏔️',t:()=>S.total>=1e3},
   {n:'Million',ic:'💎',t:()=>S.total>=1e6},{n:'Billion',ic:'👑',t:()=>S.total>=1e9},{n:'Trillion',ic:'🌠',t:()=>S.total>=1e12},
@@ -622,10 +762,13 @@ const ACH=[
   {n:'Hired Help',ic:'👷',t:()=>S.gens.reduce((a,b)=>a+b,0)>=10},{n:'Corporation',ic:'🏢',t:()=>S.gens.reduce((a,b)=>a+b,0)>=100},
   {n:'Empire',ic:'🏰',t:()=>S.gens.reduce((a,b)=>a+b,0)>=400},{n:'Diversified',ic:'🎛️',t:()=>S.gens.every(g=>g>0)},
   {n:'Meteor Catcher',ic:'☄️',t:()=>S.meteors>=1},{n:'Meteor Shower',ic:'🌧️',t:()=>S.meteors>=15},
-  {n:'Supernova!',ic:'💥',t:()=>S.shards>0},{n:'Veteran',ic:'🎖️',t:()=>S.nova>=3}
+  {n:'Supernova!',ic:'💥',t:()=>S.shards>0},{n:'Veteran',ic:'🎖️',t:()=>S.nova>=3},
+  {n:'Quasar Hunter',ic:'💠',t:()=>S.gens[8]>0},{n:'Weaver',ic:'🧶',t:()=>S.gens[9]>0},{n:'Quadrillion',ic:'🪙',t:()=>S.total>=1e15},
+  {n:'Quest Taker',ic:'📜',t:()=>S.qDone>=5},{n:'Quest Master',ic:'🏅',t:()=>S.qDone>=25},
+  {n:'White Hot',ic:'🌡️',t:()=>heat>=99},{n:'Blue Moon',ic:'🔵',t:()=>S.blue>=1}
 ];
 const KEY='stardustforge.save.v1';
-const fresh=()=>({dust:0,total:0,allTime:0,clicks:0,gens:GENS.map(()=>0),ups:{},ach:{},shards:0,nova:0,meteors:0,t:Date.now(),buff:0,buffM:1});
+const fresh=()=>({dust:0,total:0,allTime:0,clicks:0,gens:GENS.map(()=>0),ups:{},ach:{},shards:0,nova:0,meteors:0,t:Date.now(),buff:0,buffM:1,cbuff:0,q:null,qDone:0,blue:0,bestCps:0});
 let S=fresh();
 function load(str){
   try{const raw=str||localStorage.getItem(KEY);if(!raw)return false;
@@ -646,9 +789,11 @@ function achMult(){return 1+Object.keys(S.ach).length*.02}
 function genMult(i){let m=1;for(const u of UPS)if(S.ups[u.id]&&u.type==='gen'&&u.g===i)m*=u.m;return m}
 function allMult(){let m=1;for(const u of UPS)if(S.ups[u.id]&&u.type==='all')m*=u.m;return m*shardMult()*achMult()}
 function cps(){let c=0;for(let i=0;i<GENS.length;i++)c+=S.gens[i]*GENS[i].cps*genMult(i);return c*allMult()*(S.buff>0?S.buffM:1)}
+let heat=0;
+function heatMult(){return 1+heat/100}
 function clickVal(){
   let v=1,pct=0;for(const u of UPS)if(S.ups[u.id]){if(u.type==='click')v*=u.m;if(u.type==='clickcps')pct+=u.m}
-  return (v+cps()*pct)*shardMult()*achMult()*(S.buff>0?S.buffM:1);
+  return (v+cps()*pct)*shardMult()*achMult()*(S.buff>0?S.buffM:1)*(S.cbuff>0?15:1)*heatMult();
 }
 function novaGain(){return Math.floor(Math.sqrt(S.total/1e7))}
 
@@ -669,22 +814,38 @@ UPS.forEach(u=>{
 });
 const achEl=$('ach'),aRefs=ACH.map(a=>{const d=document.createElement('div');d.className='a';d.textContent=a.ic;d.title=a.n;achEl.appendChild(d);return d});
 
-function buy(i){const c=cost(i);if(S.dust>=c){S.dust-=c;S.gens[i]++;sfx(500+i*60,.08)}}
-function buyUp(u){if(!S.ups[u.id]&&S.dust>=u.cost){S.dust-=u.cost;S.ups[u.id]=1;sfx(800,.15,'triangle');toast('Bought: '+u.n)}}
+let buyAmt='1';
+function costN(i,k){const b=GENS[i].base*Math.pow(1.15,S.gens[i]);return Math.ceil(b*(Math.pow(1.15,k)-1)/.15)}
+function amtFor(i){
+  if(buyAmt!=='max')return +buyAmt;
+  const b=GENS[i].base*Math.pow(1.15,S.gens[i]);return Math.max(1,Math.floor(Math.log(S.dust*.15/b+1)/Math.log(1.15)));
+}
+function buy(i,k){k=k||amtFor(i);const c=k===1?cost(i):costN(i,k);if(S.dust>=c){S.dust-=c;S.gens[i]+=k;sfx(500+i*60,.08);fx('place')}else fx('error')}
+function buyUp(u){if(!S.ups[u.id]&&S.dust>=u.cost){S.dust-=u.cost;S.ups[u.id]=1;sfx(800,.15,'triangle');fx('perfect');toast('Bought: '+u.n)}else fx('error')}
+function fx(n,a){try{if(window.I3FX)I3FX.sound(n,a)}catch(e){}}
+document.querySelectorAll('#buyamt button').forEach(b=>b.onclick=()=>setAmt(b.dataset.n));
+function setAmt(n){buyAmt=n;document.querySelectorAll('#buyamt button').forEach(x=>x.classList.toggle('on',x.dataset.n===n));fx('click')}
 
 let AC,muted=false;
 function sfx(f,d=.05,t='sine'){
-  if(muted)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
+  if(muted||(window.I3FX&&I3FX.muted()))return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
   const o=AC.createOscillator(),g=AC.createGain();o.type=t;o.frequency.value=f;g.gain.value=.035;o.connect(g);g.connect(AC.destination);o.start();
   g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.stop(AC.currentTime+d)}catch(e){}
 }
 function toast(s){const t=$('toast');t.textContent=s;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),2200)}
 
-$('star').addEventListener('pointerdown',e=>{
-  const v=clickVal();earn(v);S.clicks++;sfx(300+Math.random()*200,.04);
-  const f=document.createElement('div');f.className='float';f.textContent='+'+fmt(v);
-  f.style.left=(e.clientX-14+Math.random()*28)+'px';f.style.top=(e.clientY-20)+'px';document.body.appendChild(f);setTimeout(()=>f.remove(),1000);
-});
+function forgeClick(e){
+  heat=Math.min(100,heat+4);
+  const v=clickVal();earn(v);S.clicks++;sfx(300+Math.random()*200+heat*2,.04);
+  let x,y;if(e){x=e.clientX;y=e.clientY}else{const r=$('star').getBoundingClientRect();x=r.left+r.width/2;y=r.top+r.height/2}
+  const f=document.createElement('div');f.className='float';f.textContent='+'+fmt(v);if(heat>60)f.style.color='#ff9ad5';
+  f.style.left=(x-14+Math.random()*28)+'px';f.style.top=(y-20)+'px';document.body.appendChild(f);setTimeout(()=>f.remove(),1000);
+  if(!document.body.classList.contains('lo')&&S.clicks%3===0)for(let k=0;k<4;k++){const d=document.createElement('div');d.className='star-burst';
+    const a=Math.random()*6.28,r=40+Math.random()*50;d.style.left=x+'px';d.style.top=y+'px';d.style.setProperty('--bx',Math.cos(a)*r+'px');d.style.setProperty('--by',Math.sin(a)*r+'px');
+    document.body.appendChild(d);setTimeout(()=>d.remove(),620)}
+  if(S.clicks%100===0)fx('combo',Math.min(8,S.clicks/100));
+}
+$('star').addEventListener('pointerdown',e=>forgeClick(e));
 $('star').addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='Enter'){e.preventDefault()}});
 
 // ---------- prestige ----------
@@ -709,37 +870,91 @@ function spawnMeteor(){
   const fromLeft=Math.random()<.5,y=Math.random()*innerHeight*.6+40;
   m.style.left=(fromLeft?-60:innerWidth+10)+'px';m.style.top=y+'px';
   m.style.setProperty('--dx',(fromLeft?innerWidth+120:-innerWidth-120)+'px');m.style.setProperty('--dy',(Math.random()*240-60)+'px');
+  const blue=Math.random()<.12;if(blue){m.classList.add('blue');m.title='Blue moon meteor'}
   m.onclick=()=>{
-    S.meteors++;m.remove();sfx(900,.3,'triangle');
-    if(Math.random()<.5){const g=Math.max(cps()*60,clickVal()*30);earn(g);toast('☄️ Meteor! +'+fmt(g)+' stardust')}
-    else{S.buff=20;S.buffM=7;toast('☄️ Frenzy! Production x7 for 20s')}
+    S.meteors++;m.remove();sfx(900,.3,'triangle');fx('perfect');
+    if(blue){S.blue=(S.blue||0)+1;S.cbuff=12;toast('🔵 Clickstorm! Clicks x15 for 12s');fx('combo',8);return}
+    const r=Math.random();
+    if(r<.45){const g=Math.max(cps()*60,clickVal()/heatMult()*30);earn(g);toast('☄️ Meteor! +'+fmt(g)+' stardust')}
+    else if(r<.9){S.buff=20;S.buffM=7;toast('☄️ Frenzy! Production x7 for 20s')}
+    else{const g=Math.max(cps()*300,clickVal()/heatMult()*120);earn(g);toast('🌠 Lucky strike! +'+fmt(g)+' stardust');try{I3FX.confetti(60)}catch(e){}}
   };
   m.addEventListener('animationend',()=>m.remove());document.body.appendChild(m);
 }
-setInterval(()=>{if(Math.random()<.45)spawnMeteor()},25000);
+setInterval(()=>{if(Math.random()<(S.ups.met?.9:.45))spawnMeteor()},25000);
 
+// ---------- quests ----------
+const QK=['clicks','forge','own','meteor','upg'];
+function newQuest(){
+  const n=S.qDone||0,owned=S.gens.reduce((a,b)=>a+b,0),c=Math.max(cps(),1),cv=clickVal()/heatMult();
+  let k=QK[Math.floor(Math.random()*QK.length)];
+  if(k==='upg'&&!UPS.some(u=>!S.ups[u.id]&&(!u.req||u.req())))k='forge';
+  const q={k,s:0,goal:1};
+  if(k==='clicks'){q.goal=60+Math.min(400,n*20);q.s=S.clicks}
+  else if(k==='forge'){q.goal=Math.max(500,Math.round(Math.max(c*150,cv*250)));q.s=S.total}
+  else if(k==='own'){q.goal=5+Math.min(30,n);q.s=owned}
+  else if(k==='meteor'){q.goal=1;q.s=S.meteors}
+  else {q.goal=1;q.s=Object.keys(S.ups).length}
+  q.until=Date.now()+0;S.q=q;
+}
+function questProg(q){
+  if(q.k==='clicks')return S.clicks-q.s;if(q.k==='forge')return S.total-q.s;
+  if(q.k==='own')return S.gens.reduce((a,b)=>a+b,0)-q.s;if(q.k==='meteor')return S.meteors-q.s;return Object.keys(S.ups).length-q.s;
+}
+function questText(q){
+  return q.k==='clicks'?'Click the star '+q.goal+' times':q.k==='forge'?'Forge '+fmt(q.goal)+' stardust':q.k==='own'?'Buy '+q.goal+' generators':q.k==='meteor'?'Catch a golden meteor':'Buy a forge upgrade';
+}
+let qSkipAt=0,qHtml='';
+function renderQuest(){
+  if(!S.q||typeof S.q!=='object'||!S.q.k)newQuest();
+  const q=S.q,pr=Math.max(0,Math.min(q.goal,questProg(q)));
+  if(pr>=q.goal){
+    S.qDone=(S.qDone||0)+1;const r=Math.random()<.5;
+    if(r){const g=Math.max(cps()*90,clickVal()/heatMult()*100,50);earn(g);toast('📜 Quest done! +'+fmt(g)+' stardust')}
+    else{S.buff=30;S.buffM=3;toast('📜 Quest done! Production x3 for 30s')}
+    fx('win');newQuest();return;
+  }
+  const el=$('quest'),key=q.k+q.goal+'|'+(Date.now()<qSkipAt);
+  if(qHtml!==key){qHtml=key;el.textContent='';
+    const row=document.createElement('div');row.className='qrow';
+    const t=document.createElement('span');t.innerHTML='📜 <b>Quest '+((S.qDone||0)+1)+':</b> ';t.appendChild(document.createTextNode(questText(q)));
+    const sk=document.createElement('button');sk.className='sm';sk.textContent='Skip';sk.title='Swap for another quest (once a minute)';sk.disabled=Date.now()<qSkipAt;
+    sk.onclick=()=>{if(Date.now()<qSkipAt)return;qSkipAt=Date.now()+60000;newQuest();fx('flip');setTimeout(()=>{qHtml=''},60100)};
+    row.appendChild(t);row.appendChild(sk);el.appendChild(row);
+    const bar=document.createElement('div');bar.className='qbar';bar.appendChild(document.createElement('i'));el.appendChild(bar);
+    const st=document.createElement('div');st.className='ds';st.style.cssText='font-size:11px;color:#a79fe6';st.dataset.r='qs';el.appendChild(st);
+  }
+  el.querySelector('.qbar i').style.width=(pr/q.goal*100)+'%';
+  el.querySelector('[data-r=qs]').textContent=(q.k==='forge'?fmt(pr)+' / '+fmt(q.goal):Math.floor(pr)+' / '+q.goal)+' · reward: a stardust burst or x3 production';
+}
 // ---------- tick/render ----------
 let lastT=performance.now();
 function tick(now){
   const dt=Math.min(1,(now-lastT)/1000);lastT=now;
-  earn(cps()*dt);if(S.buff>0)S.buff=Math.max(0,S.buff-dt);
+  earn(cps()*dt);if(S.buff>0)S.buff=Math.max(0,S.buff-dt);if(S.cbuff>0)S.cbuff=Math.max(0,S.cbuff-dt);
+  heat=Math.max(0,heat-dt*(S.ups.hot?6:12));
   requestAnimationFrame(tick);
 }
 function render(){
   const c=cps();
   $('bank').textContent=fmt(S.dust);
   $('cps').innerHTML=fmt(c)+' stardust / sec'+(S.buff>0?` <span class="pill">FRENZY x${S.buffM} · ${Math.ceil(S.buff)}s</span>`:'');
-  $('clickinfo').textContent='Each click: +'+fmt(clickVal())+'  ·  Total forged: '+fmt(S.total);
+  $('clickinfo').textContent='Each click: +'+fmt(clickVal())+(heat>1?' (heat x'+heatMult().toFixed(2)+')':'')+'  ·  Total forged: '+fmt(S.total);
+  $('heatb').style.width=heat+'%';
+  if(S.cbuff>0)$('cps').innerHTML+=` <span class="pill">CLICKSTORM x15 · ${Math.ceil(S.cbuff)}s</span>`;
+  if(c>S.bestCps)S.bestCps=c;
+  renderQuest();
   GENS.forEach((g,i)=>{
-    const r=gRefs[i],cst=cost(i);
-    r.cost.textContent=fmt(cst);r.own.textContent=S.gens[i];r.b.disabled=S.dust<cst;
+    const r=gRefs[i],k=amtFor(i),cst=k===1?cost(i):costN(i,k);
+    r.cost.textContent=(k>1?'x'+k+' · ':'')+fmt(cst);r.own.textContent=S.gens[i];r.b.disabled=S.dust<cst;
+    r.b.style.display=(i<2||S.gens[i]>0||S.gens[i-1]>0||S.total>=GENS[i].base*.5)?'':'none';
     r.rate.textContent=S.gens[i]?'Makes '+fmt(S.gens[i]*g.cps*genMult(i)*allMult())+'/s':'+'+fmt(g.cps*genMult(i)*allMult())+'/s each';
   });
   for(const u of UPS){
     const b=uRefs[u.id],avail=!S.ups[u.id]&&(!u.req||u.req());
     b.style.display=avail?'inline-flex':'none';if(avail)b.disabled=S.dust<u.cost;
   }
-  ACH.forEach((a,i)=>{if(!S.ach[i]&&a.t()){S.ach[i]=1;toast('🏆 Achievement: '+a.n+' (+2% production)');sfx(1000,.3,'triangle')}aRefs[i].classList.toggle('on',!!S.ach[i])});
+  ACH.forEach((a,i)=>{if(!S.ach[i]&&a.t()){S.ach[i]=1;toast('🏆 Achievement: '+a.n+' (+2% production)');sfx(1000,.3,'triangle');fx('win')}aRefs[i].classList.toggle('on',!!S.ach[i])});
   $('achc').textContent=Object.keys(S.ach).length+'/'+ACH.length;
   const ng=novaGain()+'|'+S.shards+'|'+S.nova;if(ng!==lastNova){lastNova=ng;renderPrestige()}
   document.title=fmt(S.dust)+' – Stardust Forge';
@@ -753,13 +968,21 @@ $('export').onclick=()=>{save();const s=btoa(JSON.stringify(S));
 $('import').onclick=()=>{const s=prompt('Paste your save string:');if(s&&load(s)){save();lastNova=-1;toast('Save imported')}else if(s)toast('Invalid save')};
 $('reset').onclick=()=>{if(confirm('Delete ALL progress, including Cosmic Shards?')){S=fresh();save();lastNova=-1;toast('Reset')}};
 setInterval(save,10000);addEventListener('beforeunload',save);
-addEventListener('keydown',e=>{if(e.code==='KeyM')muted=!muted});
+addEventListener('keydown',e=>{
+  const tg=e.target;if(tg&&(tg.tagName==='INPUT'||tg.tagName==='TEXTAREA'))return;
+  if((e.code==='Space'||e.code==='Enter')&&!e.repeat&&(!tg||tg===document.body||tg.id==='star')){e.preventDefault();forgeClick(null)}
+  else if(e.key==='1')setAmt('1');else if(e.key==='2')setAmt('10');else if(e.key==='3')setAmt('100');else if(e.key==='4')setAmt('max');
+});
 
 if(load()){
-  const away=Math.min(8*3600,(Date.now()-S.t)/1000);
+  const away=Math.min(8*3600,(Date.now()-S.t)/1000);S.buff=0;S.cbuff=0;
   if(away>30){const g=cps()*away*.5;if(g>0){earn(g);setTimeout(()=>toast('Welcome back! Offline for '+Math.round(away/60)+' min: +'+fmt(g)+' stardust'),400)}}
 }
 requestAnimationFrame(tick);render();
+
+function fxRec(){try{$('fxrec').textContent=window.I3FX?I3FX.recordText('IdleClicker'):''}catch(e){}}
+try{if(window.I3FX)I3FX.muteButton({pos:'left:10px;bottom:10px'})}catch(e){}
+fxRec();
 
 // ---------- background stars ----------
 const cv=$('stars'),cx=cv.getContext('2d');let ss=[];
@@ -774,15 +997,19 @@ if(window.I3MP)(function(){
   const css=document.createElement('style');css.textContent='.i3r-panel{top:auto!important;bottom:60px!important}';document.head.appendChild(css);
   function restore(){if(backup==null)return;S=backup;backup=null;window.__noSave=false;S.t=Date.now();save();render();}
   const race=I3MP.race({game:'IdleClicker',title:'Stardust Forge race',timeLimit:300,corner:'bottom-right',panel:'bottom-right',
-    onStart(){if(backup==null){save();backup=JSON.parse(JSON.stringify(S));}window.__noSave=true;S=fresh();render();},
-    onGo(){},
-    onTimeUp(){},
-    onEnd(){restore();},
+    onStart(){if(backup==null){save();backup=JSON.parse(JSON.stringify(S));}window.__noSave=true;S=fresh();heat=0;lastNova=-1;render();},
+    onGo(){fx('start')},
+    onTimeUp(){fx('tick')},
+    onEnd(){
+      const me=race.room&&race.room.me&&race.room.me.id,ids=Object.keys(race.others).filter(k=>k!==me);
+      if(ids.length&&window.I3FX){const mine=race.myScore,top=Math.max(...ids.map(k=>race.others[k].s||0));
+        I3FX.result('IdleClicker',mine>top?'win':mine<top?'loss':'draw');toast(mine>top?'🏆 You won the race with '+fmt(mine)+' stardust!':mine<top?'Race over: best rival forged '+fmt(top):'Tied race!');fxRec()}
+      restore();lastNova=-1;},
     onLeave(){restore();}});
   setInterval(()=>{if(race.live)race.update(Math.floor(S.total));},500);
   addEventListener('beforeunload',()=>{if(backup){S=backup;window.__noSave=false;save();}});
 })();
-window.__game={get S(){return S},buy,earn,cps,clickVal,spawnMeteor};
+window.__game={get S(){return S},buy,earn,cps,clickVal,spawnMeteor,forgeClick,setAmt,get heat(){return heat},newQuest};
 })();
 </script>
 </body>

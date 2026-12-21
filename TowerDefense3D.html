@@ -31,6 +31,8 @@
   #ov h1{font-size:clamp(34px,8vh,64px);letter-spacing:.08em;font-weight:900;background:linear-gradient(90deg,#43d17a,#ffd86b);-webkit-background-clip:text;background-clip:text;color:transparent}
   #ov p{color:#a8c7b3;line-height:1.8;font-size:clamp(13px,2.2vh,17px)}
   kbd{background:#ffffff1a;border:1px solid #ffffff40;border-radius:5px;padding:1px 7px}
+  #nextw{font-size:14px}
+  body.lo #nextp small{display:none}
   #toast{position:fixed;left:50%;top:76px;transform:translateX(-50%);background:#0a1610e0;border:1px solid #ffd86b88;padding:8px 18px;border-radius:10px;font-weight:700;opacity:0;transition:.25s;pointer-events:none}
 </style>
 </head>
@@ -40,22 +42,134 @@
   <div class="pill"><small>Gold</small>🪙 <span id="gold">0</span></div>
   <div class="pill"><small>Lives</small>❤️ <span id="lives">0</span></div>
   <div class="pill"><small>Wave</small><span id="wave">0</span> / 20</div>
+  <div class="pill" id="nextp" title="What the next wave brings"><small>Next wave</small><span id="nextw"></span></div>
   <div class="sp"></div>
+  <button class="btn" id="gfx" title="Graphics quality (G)">Gfx: High</button>
   <button class="btn" id="auto">Auto: off</button>
   <button class="btn" id="speed">Speed 1×</button>
   <button class="btn" id="pause">Pause</button>
   <button class="btn go" id="next">▶ Start wave 1</button>
 </div>
-<div id="info"><h3 id="itn"></h3><p id="ist"></p><div class="row"><button class="btn go" id="iup">Upgrade</button><button class="btn" id="isell">Sell</button></div></div>
+<div id="info"><h3 id="itn"></h3><p id="ist"></p><div class="row"><button class="btn go" id="iup">Upgrade</button><button class="btn" id="isell">Sell</button></div><div class="row" style="margin-top:6px"><button class="btn" id="itgt" title="Which enemy this tower shoots (T)">Target: First</button></div></div>
 <div id="toast"></div>
 <div id="bar"></div>
 <div id="ov">
   <h1 id="ot">TOWER DEFENSE</h1>
   <p id="om">Stop the creeps before they reach the portal. Survive 20 waves to win!<br>
-  Pick a tower with <kbd>1</kbd>–<kbd>4</kbd> (or click the bar), click the grass to build. Click a tower to upgrade or sell it.<br>
+  Pick a tower with <kbd>1</kbd>–<kbd>5</kbd> (or click the bar), click the grass to build. Click a tower to upgrade, sell or change its target (<kbd>T</kbd>).<br>
+  Unspent gold earns 5% interest after each wave. Watch for healers and armored foes in later waves.<br>
   <kbd>Space</kbd> start wave &nbsp; <kbd>F</kbd> speed &nbsp; <kbd>P</kbd> pause &nbsp; <kbd>Q</kbd>/<kbd>E</kbd> rotate camera &nbsp; <kbd>Wheel</kbd> zoom &nbsp; <kbd>Esc</kbd>/right-click cancel</p>
   <button class="btn go" id="go" style="font-size:20px;padding:14px 38px">Play</button>
+  <p id="fxrec" style="font-size:13px;opacity:.8"></p>
 </div>
+<script id="i3fx">
+/* i3fx: small shared kit for the i372847 games. Sounds made on the fly (no files), a mute button,
+   a win/loss record kept in this browser, confetti and a little screen shake.
+   Games carry their own copy inside a script tag with id "i3fx" (see tools/inline_fx.py). */
+(function (root) {
+  "use strict";
+  if (root.I3FX) return;
+  var ac = null, master = null, muted = false;
+  try { muted = localStorage.getItem("i3fx_mute") === "1"; } catch (e) {}
+  function ctx() {
+    if (ac) { if (ac.state === "suspended") try { ac.resume(); } catch (e) {} return ac; }
+    var A = root.AudioContext || root.webkitAudioContext; if (!A) return null;
+    try { ac = new A(); master = ac.createGain(); master.gain.value = 0.5; master.connect(ac.destination); } catch (e) { ac = null; }
+    return ac;
+  }
+  // unlock audio on the first tap or key, as browsers ask
+  ["pointerdown", "keydown", "touchstart"].forEach(function (ev) { root.addEventListener(ev, function () { ctx(); }, { once: true, passive: true }); });
+  function tone(f, dur, type, vol, slide, delay) {
+    var c = ctx(); if (!c || muted) return;
+    var t = c.currentTime + (delay || 0), o = c.createOscillator(), g = c.createGain();
+    o.type = type || "sine"; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, f * slide), t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.3, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
+  }
+  function noise(dur, vol, hp, delay) {
+    var c = ctx(); if (!c || muted) return;
+    var t = c.currentTime + (delay || 0), n = Math.floor(c.sampleRate * dur), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+    for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    var s = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter(); f.type = "highpass"; f.frequency.value = hp || 800;
+    s.buffer = b; g.gain.value = vol || 0.25; s.connect(f); f.connect(g); g.connect(master); s.start(t);
+  }
+  var SOUNDS = {
+    click: function () { tone(660, 0.05, "square", 0.08); },
+    tap: function () { tone(520, 0.06, "triangle", 0.18); },
+    place: function () { tone(330, 0.09, "triangle", 0.25, 0.7); noise(0.04, 0.08, 2000); },
+    flip: function () { tone(500, 0.07, "triangle", 0.18, 1.6); },
+    card: function () { noise(0.07, 0.18, 3000); },
+    capture: function () { tone(220, 0.12, "sawtooth", 0.15, 0.5); tone(440, 0.15, "triangle", 0.18, 1.5, 0.05); },
+    pop: function () { tone(880, 0.08, "sine", 0.22, 1.8); },
+    combo: function (n) { var b = 520 + Math.min(8, n || 1) * 60; tone(b, 0.1, "triangle", 0.2); tone(b * 1.5, 0.12, "triangle", 0.16, 1, 0.06); },
+    drop: function () { tone(180, 0.12, "sine", 0.3, 0.6); },
+    perfect: function () { tone(784, 0.1, "triangle", 0.2); tone(1175, 0.16, "triangle", 0.18, 1, 0.07); },
+    roll: function () { for (var i = 0; i < 5; i++) noise(0.03, 0.12, 2500, i * 0.05); },
+    shoot: function () { noise(0.06, 0.2, 400); tone(140, 0.08, "sine", 0.25, 0.5); },
+    hit: function (v) { tone(900 + (v || 0) * 400, 0.03, "square", Math.min(0.2, 0.05 + (v || 0) * 0.15)); },
+    pocket: function () { tone(160, 0.2, "sine", 0.3, 0.5); noise(0.08, 0.1, 300, 0.02); },
+    move: function () { tone(440, 0.05, "triangle", 0.12); },
+    boom: function () { noise(0.4, 0.35, 120); tone(90, 0.35, "sine", 0.35, 0.4); },
+    error: function () { tone(200, 0.12, "square", 0.12); tone(150, 0.16, "square", 0.12, 1, 0.1); },
+    tick: function () { tone(1200, 0.02, "square", 0.06); },
+    win: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.22, "triangle", 0.22, 1, i * 0.11); }); },
+    lose: function () { [392, 330, 262].forEach(function (f, i) { tone(f, 0.26, "sawtooth", 0.12, 0.97, i * 0.14); }); },
+    start: function () { tone(440, 0.1, "triangle", 0.2); tone(880, 0.16, "triangle", 0.2, 1, 0.1); }
+  };
+  function sound(name, arg) { if (muted) return; var f = SOUNDS[name]; if (f) try { f(arg); } catch (e) {} }
+  function setMuted(m) { muted = !!m; try { localStorage.setItem("i3fx_mute", muted ? "1" : "0"); } catch (e) {} if (btn) btn.textContent = muted ? "🔇" : "🔊"; }
+  var btn = null;
+  function muteButton(opts) {
+    opts = opts || {};
+    if (btn) return btn;
+    btn = document.createElement("button");
+    btn.textContent = muted ? "🔇" : "🔊"; btn.title = "Sound on or off (M)";
+    btn.style.cssText = "position:fixed;z-index:30;" + (opts.pos || "left:10px;bottom:10px") + ";width:38px;height:38px;border-radius:50%;border:0;background:#0007;color:#fff;font-size:18px;cursor:pointer;line-height:38px;padding:0";
+    btn.onclick = function (e) { e.stopPropagation(); setMuted(!muted); if (!muted) sound("tap"); };
+    btn.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+    (document.body || document.documentElement).appendChild(btn);
+    root.addEventListener("keydown", function (e) { var t = e.target; if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return; if (e.key === "m" || e.key === "M") setMuted(!muted); });
+    return btn;
+  }
+  // ---- win / loss record ----
+  function rec(game) { try { return JSON.parse(localStorage.getItem("i3fx_rec_" + game) || "null") || { w: 0, l: 0, d: 0, s: 0, b: 0 }; } catch (e) { return { w: 0, l: 0, d: 0, s: 0, b: 0 }; } }
+  function result(game, out) {
+    var r = rec(game);
+    if (out === "win") { r.w++; r.s = Math.max(0, r.s) + 1; r.b = Math.max(r.b, r.s); } else if (out === "loss") { r.l++; r.s = 0; } else r.d++;
+    try { localStorage.setItem("i3fx_rec_" + game, JSON.stringify(r)); } catch (e) {}
+    sound(out === "win" ? "win" : out === "loss" ? "lose" : "pop");
+    if (out === "win") confetti();
+    return r;
+  }
+  function recordText(game) { var r = rec(game); if (!r.w && !r.l && !r.d) return ""; return "Your record: " + r.w + " won · " + r.l + " lost" + (r.d ? " · " + r.d + " tied" : "") + (r.s > 1 ? " · on a " + r.s + " win streak 🔥" : "") + (r.b > 1 ? " · best streak " + r.b : ""); }
+  // ---- best scores kept in this browser ----
+  function best(game, score, lowWins) {
+    var k = "i3fx_best_" + game, old = null; try { old = localStorage.getItem(k); } catch (e) {}
+    old = old == null ? null : +old;
+    if (score == null) return old;
+    var better = old == null || (lowWins ? score < old : score > old);
+    if (better) try { localStorage.setItem(k, String(score)); } catch (e) {}
+    return { best: better ? score : old, isNew: better && old != null };
+  }
+  // ---- confetti and shake ----
+  function confetti(n) {
+    if (document.body && document.body.classList.contains("lo")) return;
+    var c = document.createElement("canvas"); c.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:40";
+    document.body.appendChild(c); var x = c.getContext("2d"), w = c.width = innerWidth, h = c.height = innerHeight, ps = [], cols = ["#ff5d6c", "#ffd34d", "#4cd964", "#4fa8ff", "#d7a6ff", "#ff9f43"], t0 = performance.now(), last = t0;
+    for (var i = 0; i < (n || 140); i++) ps.push({ x: w / 2 + (Math.random() - .5) * 80, y: h / 3, vx: (Math.random() - .5) * 900, vy: -Math.random() * 700 - 150, a: Math.random() * 6, va: (Math.random() - .5) * 12, c: cols[i % cols.length], s: 5 + Math.random() * 6 });
+    (function tick(t) { var dt = Math.min(0.05, (t - last) / 1000); last = t; x.clearRect(0, 0, w, h);
+      ps.forEach(function (p) { p.vy += 900 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.va * dt; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); });
+      if (t - t0 < 2800) requestAnimationFrame(tick); else c.remove(); })(t0);
+  }
+  function shake(el, px) {
+    el = el || document.body; if (!el || !el.animate || (document.body && document.body.classList.contains("lo"))) return;
+    var p = px || 6; el.animate([{ transform: "translate(0,0)" }, { transform: "translate(" + p + "px," + (-p / 2) + "px)" }, { transform: "translate(" + (-p) + "px," + (p / 2) + "px)" }, { transform: "translate(" + (p / 2) + "px,0)" }, { transform: "translate(0,0)" }], { duration: 260 });
+  }
+  function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms || 20); } catch (e) {} }
+  root.I3FX = { sound: sound, muteButton: muteButton, setMuted: setMuted, muted: function () { return muted; }, result: result, record: rec, recordText: recordText, best: best, confetti: confetti, shake: shake, buzz: buzz };
+})(window);
+
+</script>
 <script id="i3mp">
 /* i3mp.js — tiny multiplayer client for i372847 games.
    Talks to the i3hub Cloudflare Worker. Games inline a copy of this file so they
@@ -569,8 +683,9 @@
 "use strict";
 const $=id=>document.getElementById(id);
 let muted=false,AC;
+const FX=window.I3FX||{sound(){},result(){},recordText(){return''},muteButton(){},confetti(){},shake(){},buzz(){}};
 function sfx(f=440,d=.06,t='square',v=.03,slide=0){
-  if(muted)return;
+  if(muted||(window.I3FX&&I3FX.muted()))return;
   try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
     const o=AC.createOscillator(),g=AC.createGain();o.type=t;o.frequency.value=f;
     if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide),AC.currentTime+d);
@@ -580,7 +695,9 @@ function sfx(f=440,d=.06,t='square',v=.03,slide=0){
 const COLS=16,ROWS=11,CS=2,MAXW=20;
 const cx=c=>(c-COLS/2+.5)*CS,cz=r=>(r-ROWS/2+.5)*CS;
 const renderer=new THREE.WebGLRenderer({canvas:$('gl'),antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
+let LOW=false;try{LOW=localStorage.getItem('td3d.gfx')==='low'}catch(e){}
+renderer.setPixelRatio(LOW?1:Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
+document.body.classList.toggle('lo',LOW);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x6fb7e6);scene.fog=new THREE.Fog(0x6fb7e6,55,120);
 const camera=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.5,200);
 scene.add(new THREE.HemisphereLight(0xffffff,0x4a6a3a,.9));
@@ -592,15 +709,20 @@ const TT={
   arrow:{name:'Archer',cost:50,dmg:12,rate:2.2,range:6.5,proj:34,color:0x4fd16a,desc:'Fast and cheap'},
   cannon:{name:'Cannon',cost:100,dmg:34,rate:.75,range:7,proj:16,splash:2.4,color:0xff9a3d,desc:'Splash damage'},
   frost:{name:'Frost',cost:80,dmg:5,rate:1.3,range:5.5,proj:22,slow:.5,color:0x5fd6ff,desc:'Slows enemies'},
-  sniper:{name:'Sniper',cost:160,dmg:100,rate:.45,range:13,proj:70,color:0xc86bff,desc:'Huge range & damage'}
+  sniper:{name:'Sniper',cost:160,dmg:100,rate:.45,range:13,proj:70,color:0xc86bff,desc:'Huge range & damage'},
+  tesla:{name:'Tesla',cost:140,dmg:22,rate:1.1,range:5.5,proj:0,chain:3,color:0xffe14a,desc:'Lightning chains to 3'}
 };
 const TKEYS=Object.keys(TT);
 const ET={
   grunt:{hp:32,spd:2.6,rew:6,leak:1,s:.8,c:0xe8544a},
   fast:{hp:20,spd:4.6,rew:7,leak:1,s:.6,c:0xffd23a},
   tank:{hp:150,spd:1.7,rew:15,leak:2,s:1.2,c:0x9b5bff},
-  boss:{hp:950,spd:1.25,rew:90,leak:5,s:1.9,c:0x7a1020}
+  boss:{hp:950,spd:1.25,rew:90,leak:5,s:1.9,c:0x7a1020},
+  healer:{hp:60,spd:2.2,rew:10,leak:1,s:.85,c:0x3cff9a},
+  shield:{hp:95,spd:2,rew:12,leak:1,s:1,c:0x8aa0b8,armor:8}
 };
+const TMODES=['first','strong','close'],TMN={first:'First',strong:'Strongest',close:'Closest'};
+let kills=0,leaks=0,built=0,earned=0;
 // ---- path ----
 const CORN=[[-1,1],[13,1],[13,4],[2,4],[2,7],[13,7],[13,9],[16,9]];
 const pathCell=new Uint8Array(COLS*ROWS);
@@ -648,10 +770,11 @@ let gold,lives,wave,state='ready',towers,enemies,projs,fxs,queue,spawnT,occ,selT
 function toast(s){const t=$('toast');t.textContent=s;t.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>t.style.opacity=0,1700)}
 function reset(){
   for(const t of towers||[])scene.remove(t.group);for(const e of enemies||[])scene.remove(e.g);for(const p of projs||[])scene.remove(p.m);for(const f of fxs||[])scene.remove(f.m);
+  kills=0;leaks=0;built=0;earned=0;
   gold=160;lives=20;wave=0;towers=[];enemies=[];projs=[];fxs=[];queue=[];spawnT=0;occ=new Array(COLS*ROWS).fill(null);selType=null;selTower=null;waveActive=false;
   ring.visible=ringFill.visible=false;$('info').style.display='none';refreshBar();ui();
 }
-const stat=(t)=>{const d=TT[t.type],l=t.level;return{dmg:d.dmg*(1+.6*(l-1)),rate:d.rate*(1+.12*(l-1)),range:d.range*(1+.06*(l-1)),slow:d.slow?Math.max(.28,d.slow-.09*(l-1)):0}};
+const stat=(t)=>{const d=TT[t.type],l=t.level;return{dmg:d.dmg*(1+.6*(l-1)),rate:d.rate*(1+.12*(l-1)),range:d.range*(1+.06*(l-1)),slow:d.slow?Math.max(.28,d.slow-.09*(l-1)):0,chain:d.chain?d.chain+(l-1):0}};
 const upCost=t=>Math.round(TT[t.type].cost*(.9+.6*(t.level-1)));
 const sellVal=t=>Math.round(t.invest*.7);
 
@@ -664,6 +787,8 @@ function buildTower(type){
   if(type==='arrow'){body=new THREE.Mesh(new THREE.BoxGeometry(.8,.7,.8),mat);barrel=new THREE.Mesh(new THREE.BoxGeometry(.18,.18,1.1),dark);barrel.position.set(0,.1,.6)}
   else if(type==='cannon'){body=new THREE.Mesh(new THREE.SphereGeometry(.65,12,8),mat);barrel=new THREE.Mesh(new THREE.CylinderGeometry(.24,.3,1.2,10),dark);barrel.rotation.x=Math.PI/2;barrel.position.set(0,.05,.7)}
   else if(type==='frost'){body=new THREE.Mesh(new THREE.OctahedronGeometry(.7),mat);barrel=new THREE.Mesh(new THREE.ConeGeometry(.18,.8,6),new THREE.MeshLambertMaterial({color:0xffffff}));barrel.rotation.x=Math.PI/2;barrel.position.set(0,0,.7)}
+  else if(type==='tesla'){body=new THREE.Mesh(new THREE.CylinderGeometry(.22,.5,1.1,8),dark);barrel=new THREE.Mesh(new THREE.SphereGeometry(.42,12,8),new THREE.MeshBasicMaterial({color:d.color}));barrel.position.set(0,.75,0);
+    const coil=new THREE.Mesh(new THREE.TorusGeometry(.42,.08,6,16),mat);coil.rotation.x=Math.PI/2;coil.position.y=.15;head.add(coil)}
   else{body=new THREE.Mesh(new THREE.CylinderGeometry(.4,.55,.9,8),mat);barrel=new THREE.Mesh(new THREE.BoxGeometry(.14,.14,1.8),dark);barrel.position.set(0,.2,.9)}
   head.add(body,barrel);
   const pips=new THREE.Group();pips.position.y=.9;g.add(pips);
@@ -678,7 +803,8 @@ function place(type,c,r){
   const d=TT[type];if(gold<d.cost){toast('Not enough gold');sfx(150,.12,'sawtooth');return false}
   if(pathCell[r*COLS+c]||occ[r*COLS+c])return false;
   gold-=d.cost;const m=buildTower(type);
-  const t={type,c,r,level:1,cd:0,invest:d.cost,...m};t.group.position.set(cx(c),0,cz(r));scene.add(t.group);towers.push(t);occ[r*COLS+c]=t;
+  built++;
+  const t={type,c,r,level:1,cd:0,invest:d.cost,mode:'first',...m};t.group.position.set(cx(c),0,cz(r));scene.add(t.group);towers.push(t);occ[r*COLS+c]=t;
   burst(cx(c),.5,cz(r),d.color,10);sfx(520,.1,'triangle',.05,300);ui();refreshBar();return true;
 }
 function upgrade(t){
@@ -696,26 +822,30 @@ function spawnEnemy(k){
   if(k==='grunt')body=new THREE.Mesh(new THREE.BoxGeometry(d.s,d.s,d.s),mat);
   else if(k==='fast')body=new THREE.Mesh(new THREE.ConeGeometry(d.s*.6,d.s*1.4,5),mat);
   else if(k==='tank')body=new THREE.Mesh(new THREE.DodecahedronGeometry(d.s*.62),mat);
+  else if(k==='healer')body=new THREE.Mesh(new THREE.SphereGeometry(d.s*.55,10,8),mat);
+  else if(k==='shield')body=new THREE.Mesh(new THREE.CylinderGeometry(d.s*.55,d.s*.55,d.s*.9,6),mat);
   else body=new THREE.Mesh(new THREE.IcosahedronGeometry(d.s*.6,0),mat);
   body.position.y=d.s*.6;g.add(body);
   const bw=Math.max(1,d.s*1.3),bg=new THREE.Mesh(new THREE.PlaneGeometry(bw,.16),new THREE.MeshBasicMaterial({color:0x220000,depthTest:false,transparent:true})),fg=new THREE.Mesh(new THREE.PlaneGeometry(bw,.16),new THREE.MeshBasicMaterial({color:0x44ff66,depthTest:false,transparent:true}));
   const bar=new THREE.Group();bar.add(bg,fg);bar.position.y=d.s*1.25+.5;bar.renderOrder=10;bg.renderOrder=10;fg.renderOrder=11;g.add(bar);
-  const e={k,g,body,mat,bar,fg,bw,hp:d.hp*mul,max:d.hp*mul,spd:d.spd,d:0,slow:0,slowF:1,leak:d.leak,rew:d.rew,s:d.s,dead:false,pos:new THREE.Vector3()};
+  const e={k,g,body,mat,bar,fg,bw,hp:d.hp*mul,max:d.hp*mul,spd:d.spd,d:0,slow:0,slowF:1,leak:d.leak,rew:d.rew,s:d.s,dead:false,pos:new THREE.Vector3(),armor:(d.armor||0)*(1+wave*.04),ht:1.5};
   pathPos(0,e.pos);g.position.copy(e.pos);scene.add(g);enemies.push(e);
 }
 function waveQueue(w){
   const q=[],n=7+Math.floor(w*1.9);
-  for(let i=0;i<n;i++){let k='grunt';if(w>=2&&i%3===2)k='fast';if(w>=4&&i%5===4)k='tank';if(w>=8&&i%4===3)k='tank';q.push(k)}
+  for(let i=0;i<n;i++){let k='grunt';if(w>=2&&i%3===2)k='fast';if(w>=4&&i%5===4)k='tank';if(w>=8&&i%4===3)k='tank';if(w>=6&&i%7===6)k='healer';if(w>=10&&i%6===5)k='shield';q.push(k)}
   if(w%5===0)for(let i=0;i<w/5;i++)q.push('boss');
   return q;
 }
 function startWave(){
   if(state!=='play'||waveActive)return;
   if(wave>=MAXW&&!endless)return;
-  wave++;queue=waveQueue(wave);spawnT=.2;waveActive=true;sfx(300,.4,'sawtooth',.05,400);ui();
+  wave++;queue=waveQueue(wave);spawnT=.2;waveActive=true;sfx(300,.4,'sawtooth',.05,400);
+  if(queue.includes('boss')){toast('⚠ Boss wave '+wave+'!');FX.sound('boom')}else FX.sound('start');ui();
 }
 let endless=false;
 function burst(x,y,z,color,n=8){
+  if(LOW)n=Math.ceil(n/3);
   for(let i=0;i<n;i++){
     const m=new THREE.Mesh(pGeo,new THREE.MeshBasicMaterial({color,transparent:true}));m.position.set(x,y,z);scene.add(m);
     fxs.push({m,vx:(Math.random()-.5)*6,vy:2+Math.random()*4,vz:(Math.random()-.5)*6,l:.6,kind:'p'});
@@ -726,12 +856,22 @@ function explosion(x,z,r,color){
   const m=new THREE.Mesh(sGeo,new THREE.MeshBasicMaterial({color,transparent:true,opacity:.5}));m.position.set(x,.6,z);m.scale.setScalar(.2);scene.add(m);fxs.push({m,l:.3,r,kind:'e'});
 }
 function hurt(e,dmg,slow,slowT){
-  if(e.dead)return;e.hp-=dmg;
+  if(e.dead)return;if(e.armor&&dmg>0)dmg=Math.max(dmg*.25,dmg-e.armor);e.hp-=dmg;
   if(slow){e.slow=slowT||2;e.slowF=1-slow}
   e.fg.scale.x=Math.max(.001,e.hp/e.max);e.fg.position.x=-(1-e.fg.scale.x)*e.bw/2;
-  if(e.hp<=0){e.dead=true;gold+=e.rew;burst(e.pos.x,e.s*.6,e.pos.z,ET[e.k].c,e.k==='boss'?30:10);sfx(180+Math.random()*60,.1,'sawtooth',.03,-60);ui()}
+  if(e.hp<=0){e.dead=true;gold+=e.rew;kills++;earned+=e.rew;if(e.k==='boss'){FX.sound('boom');FX.shake(renderer.domElement,8)}burst(e.pos.x,e.s*.6,e.pos.z,ET[e.k].c,e.k==='boss'?30:10);sfx(180+Math.random()*60,.1,'sawtooth',.03,-60);ui()}
+}
+function zap(t,target,st){
+  const hit=[target];let cur=target;
+  while(hit.length<st.chain){let nb=null,nd=3.4*3.4;for(const e of enemies){if(e.dead||hit.includes(e))continue;const q=(e.pos.x-cur.pos.x)**2+(e.pos.z-cur.pos.z)**2;if(q<nd){nd=q;nb=e}}if(!nb)break;hit.push(nb);cur=nb}
+  let a=new THREE.Vector3(t.group.position.x,1.8*t.group.scale.x,t.group.position.z);
+  hit.forEach((e,i)=>{const b=new THREE.Vector3(e.pos.x,e.s*.6,e.pos.z),mid=a.clone().lerp(b,.5);mid.x+=(Math.random()-.5)*.6;mid.y+=Math.random()*.5;mid.z+=(Math.random()-.5)*.6;
+    const m=new THREE.Line(new THREE.BufferGeometry().setFromPoints([a,mid,b]),new THREE.LineBasicMaterial({color:0xfff27a,transparent:true}));scene.add(m);fxs.push({m,l:.15,kind:'l'});
+    hurt(e,st.dmg*Math.pow(.85,i));a=b});
+  sfx(1500,.08,'sawtooth',.02,-1200);
 }
 function fire(t,target){
+  if(t.type==='tesla'){zap(t,target,stat(t));return}
   const st=stat(t),d=TT[t.type],m=new THREE.Mesh(projGeo,new THREE.MeshBasicMaterial({color:d.color}));
   m.position.set(t.group.position.x,1.6*t.group.scale.x,t.group.position.z);scene.add(m);
   if(d.splash)m.scale.setScalar(1.7);if(t.type==='sniper')m.scale.set(.6,.6,3);
@@ -749,7 +889,8 @@ function update(dt){
     if(e.dead)continue;
     if(e.slow>0){e.slow-=dt;if(e.slow<=0)e.slowF=1;e.mat.emissive.setHex(e.slow>0?0x1a5a8a:0)}
     e.d+=e.spd*(e.slow>0?e.slowF:1)*dt;
-    if(e.d>=PATHLEN){e.dead=true;e.leaked=true;lives-=e.leak;sfx(120,.3,'sawtooth',.06,-60);toast('−'+e.leak+' life'+(e.leak>1?'s':''));ui();continue}
+    if(e.d>=PATHLEN){e.dead=true;e.leaked=true;lives-=e.leak;leaks+=e.leak;sfx(120,.3,'sawtooth',.06,-60);FX.sound('error');FX.shake(document.body,5);toast('−'+e.leak+' life'+(e.leak>1?'s':''));ui();continue}
+    if(e.k==='healer'){e.ht-=dt;if(e.ht<=0){e.ht=1.6;let any=false;for(const o of enemies){if(o.dead||o===e)continue;if((o.pos.x-e.pos.x)**2+(o.pos.z-e.pos.z)**2<9&&o.hp<o.max){o.hp=Math.min(o.max,o.hp+o.max*.08);o.fg.scale.x=Math.max(.001,o.hp/o.max);o.fg.position.x=-(1-o.fg.scale.x)*o.bw/2;any=true}}if(any)burst(e.pos.x,1,e.pos.z,0x3cff9a,6)}}
     pathPos(e.d,e.pos);e.g.position.copy(e.pos);e.body.rotation.y+=dt*(e.k==='fast'?6:2);e.body.position.y=e.s*.6+Math.sin(performance.now()/180+e.d)*.07;
     e.bar.quaternion.copy(camera.quaternion);
   }
@@ -757,7 +898,8 @@ function update(dt){
   for(const t of towers){
     const st=stat(t);t.cd-=dt;
     let best=null,bd=-1;
-    for(const e of enemies){if(e.dead)continue;const dx=e.pos.x-t.group.position.x,dz=e.pos.z-t.group.position.z;if(dx*dx+dz*dz<=st.range*st.range&&e.d>bd){bd=e.d;best=e}}
+    for(const e of enemies){if(e.dead)continue;const dx=e.pos.x-t.group.position.x,dz=e.pos.z-t.group.position.z,q=dx*dx+dz*dz;if(q>st.range*st.range)continue;
+      const sc=t.mode==='strong'?e.hp:t.mode==='close'?-q:e.d;if(sc>bd||best===null){bd=sc;best=e}}
     if(best){
       const ang=Math.atan2(best.pos.x-t.group.position.x,best.pos.z-t.group.position.z);
       let da=ang-t.head.rotation.y;while(da>Math.PI)da-=6.283;while(da<-Math.PI)da+=6.283;t.head.rotation.y+=da*Math.min(1,dt*14);
@@ -784,22 +926,30 @@ function update(dt){
   for(const f of fxs){
     f.l-=dt;
     if(f.kind==='p'){f.vy-=14*dt;f.m.position.x+=f.vx*dt;f.m.position.y+=f.vy*dt;f.m.position.z+=f.vz*dt;f.m.material.opacity=Math.max(0,f.l*1.7)}
+    else if(f.kind==='l'){f.m.material.opacity=Math.max(0,f.l/.15)}
     else{const u=1-f.l/.3;f.m.scale.setScalar(.2+u*f.r);f.m.material.opacity=Math.max(0,.5*(1-u))}
-    if(f.l<=0){scene.remove(f.m);f.m.material.dispose();f.dead=true}
+    if(f.l<=0){scene.remove(f.m);f.m.material.dispose();if(f.kind==='l')f.m.geometry.dispose();f.dead=true}
   }
   fxs=fxs.filter(f=>!f.dead);
   // wave complete
   if(waveActive&&!queue.length&&!enemies.length){
-    waveActive=false;const bonus=20+wave*4;gold+=bonus;toast('Wave '+wave+' cleared!  +'+bonus+' gold');sfx(880,.3,'triangle',.05,440);
-    if(wave>=MAXW&&!endless){state='won';$('ot').textContent='VICTORY!';$('om').innerHTML='You held the line through all '+MAXW+' waves!<br>Lives left: <b>'+lives+'</b>';$('go').textContent='Keep playing (endless)';$('ov').style.display='flex'}
+    waveActive=false;const bonus=20+wave*4,intr=Math.min(30,Math.floor(gold*.05));gold+=bonus+intr;earned+=bonus+intr;toast('Wave '+wave+' cleared!  +'+bonus+' gold'+(intr?'  +'+intr+' interest':''));sfx(880,.3,'triangle',.05,440);FX.sound('perfect');
+    if(wave>=MAXW&&!endless){state='won';$('ot').textContent='VICTORY!';$('om').innerHTML='You held the line through all '+MAXW+' waves!<br>Lives left: <b>'+lives+'</b>';$('go').textContent='Keep playing (endless)';$('ov').style.display='flex';endStats()}
     else if(auto)setTimeout(()=>{if(!waveActive&&state==='play')startWave()},1200);
     ui();
   }
-  if(lives<=0&&state==='play'){lives=0;state='lost';ui();$('ot').textContent='DEFEATED';$('om').innerHTML='The portal fell on wave <b>'+wave+'</b>.';$('go').textContent='Try again';$('ov').style.display='flex'}
+  if(lives<=0&&state==='play'){lives=0;state='lost';ui();$('ot').textContent='DEFEATED';$('om').innerHTML='The portal fell on wave <b>'+wave+'</b>.';$('go').textContent='Try again';$('ov').style.display='flex';endStats()}
+}
+function endStats(){$('om').innerHTML+='<br><span style="font-size:14px">Foes defeated <b>'+kills+'</b> · Lives lost <b>'+leaks+'</b> · Towers built <b>'+built+'</b> · Gold earned <b>'+earned+'</b></span>'}
+function nextInfo(){
+  if(wave>=MAXW&&!endless)return'—';
+  const q=waveQueue(wave+1),c={};q.forEach(k=>c[k]=(c[k]||0)+1);
+  const ic={grunt:'🟥',fast:'🔺',tank:'🟪',healer:'💚',shield:'🛡️',boss:'👑'};
+  return Object.keys(c).map(k=>ic[k]+c[k]).join(' ');
 }
 // ---- UI ----
 function ui(){
-  $('gold').textContent=gold;$('lives').textContent=lives;$('wave').textContent=wave;
+  $('gold').textContent=gold;$('lives').textContent=lives;$('wave').textContent=wave;$('nextw').textContent=waveActive?'in progress':nextInfo();
   const nb=$('next');nb.disabled=state!=='play'||waveActive||(wave>=MAXW&&!endless);
   nb.textContent=waveActive?'Wave '+wave+' in progress…':'▶ Start wave '+(wave+1);
   if(selTower)showInfo(selTower);
@@ -825,10 +975,15 @@ function showInfo(t){
   $('itn').textContent=d.name+' — Level '+t.level+(t.level>=3?' (MAX)':'');
   $('ist').innerHTML='Damage: <b>'+s.dmg.toFixed(0)+'</b><br>Fire rate: <b>'+s.rate.toFixed(2)+'/s</b><br>Range: <b>'+s.range.toFixed(1)+'</b>'+(d.splash?'<br>Splash: <b>'+d.splash+'</b>':'')+(s.slow?'<br>Slow: <b>'+Math.round(s.slow*100)+'%</b>':'');
   const up=$('iup');up.textContent=t.level>=3?'Maxed':'Upgrade 🪙'+upCost(t);up.disabled=t.level>=3||gold<upCost(t);
-  $('isell').textContent='Sell 🪙'+sellVal(t);
+  $('isell').textContent='Sell 🪙'+sellVal(t);$('itgt').textContent='Target: '+TMN[t.mode||'first'];
+  if(s.chain)$('ist').innerHTML+='<br>Chains to: <b>'+s.chain+'</b>';
   ring.scale.setScalar(s.range);ringFill.scale.setScalar(s.range);
 }
-$('iup').onclick=()=>selTower&&upgrade(selTower);$('isell').onclick=()=>selTower&&sell(selTower);
+$('iup').onclick=()=>selTower&&upgrade(selTower);
+function cycleTarget(t){t.mode=TMODES[(TMODES.indexOf(t.mode||'first')+1)%TMODES.length];FX.sound('click');showInfo(t)}
+$('itgt').onclick=()=>selTower&&cycleTarget(selTower);
+function setLow(v){LOW=v;try{localStorage.setItem('td3d.gfx',LOW?'low':'high')}catch(e){}renderer.setPixelRatio(LOW?1:Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);document.body.classList.toggle('lo',LOW);$('gfx').textContent='Gfx: '+(LOW?'Low':'High')}
+$('gfx').onclick=()=>setLow(!LOW);$('gfx').textContent='Gfx: '+(LOW?'Low':'High');$('isell').onclick=()=>selTower&&sell(selTower);
 $('next').onclick=startWave;
 $('speed').onclick=cycleSpeed;function cycleSpeed(){speedMul=speedMul%3+1;$('speed').textContent='Speed '+speedMul+'×'}
 $('auto').onclick=()=>{auto=!auto;$('auto').textContent='Auto: '+(auto?'on':'off');if(auto&&!waveActive&&state==='play')startWave()};
@@ -865,9 +1020,9 @@ renderer.domElement.addEventListener('wheel',e=>{camR=Math.max(20,Math.min(55,ca
 const keys={};
 addEventListener('keydown',e=>{
   keys[e.code]=true;
-  if(e.code>='Digit1'&&e.code<='Digit4'&&state==='play')chooseType(TKEYS[+e.code.slice(5)-1]===selType?null:TKEYS[+e.code.slice(5)-1]);
+  if(e.code>='Digit1'&&e.code<='Digit5'&&state==='play')chooseType(TKEYS[+e.code.slice(5)-1]===selType?null:TKEYS[+e.code.slice(5)-1]);
   else if(e.code==='Space'){e.preventDefault();if(state==='play')startWave()}
-  else if(e.code==='KeyF')cycleSpeed();else if(e.code==='KeyP')togglePause();else if(e.code==='KeyM')muted=!muted;
+  else if(e.code==='KeyF')cycleSpeed();else if(e.code==='KeyP')togglePause();else if(e.code==='KeyG')setLow(!LOW);else if(e.code==='KeyT'&&selTower)cycleTarget(selTower);
   else if(e.code==='Escape'){chooseType(null);selectTower(null)}
   else if(e.code==='KeyU'&&selTower)upgrade(selTower);else if((e.code==='KeyX'||e.code==='Delete')&&selTower)sell(selTower);
 });
@@ -887,16 +1042,25 @@ function loop(now){
 }
 reset();state='ready';ui();
 requestAnimationFrame(loop);
-window.__game={place,startWave,get state(){return state},get gold(){return gold},get lives(){return lives},get wave(){return wave},get enemies(){return enemies.length},get towers(){return towers.length},set gold(v){gold=v},upgrade,towersList:()=>towers};
+window.__game={place,startWave,get state(){return state},get gold(){return gold},get lives(){return lives},get wave(){return wave},get enemies(){return enemies.length},get towers(){return towers.length},set gold(v){gold=v},upgrade,towersList:()=>towers,
+ set wave(v){wave=v},set lives(v){lives=v},enemiesList:()=>enemies,cycleTarget,setLow,get stats(){return{kills,leaks,built,earned}},go:()=>$('go').onclick()};
+try{FX.muteButton({pos:'right:10px;bottom:10px'})}catch(e){}
+function fxRec(){$('fxrec').textContent=FX.recordText('TowerDefense3D')}
+fxRec();
+let fxRacing=false,fxLast=state;
+setInterval(()=>{if(state!==fxLast){if((state==='won'||state==='lost')&&!fxRacing){FX.result('TowerDefense3D',state==='won'?'win':'loss');fxRec()}fxLast=state}},250);
 
 /* online score race: everyone starts together, highest score when time runs out wins */
 (function(){
  if(!window.I3MP||/[?&](test|thumb)/.test(location.search))return;
- var st=document.createElement('style');st.textContent='.i3r-panel{top:64px!important}';document.head.appendChild(st);
+ var st=document.createElement('style');st.textContent='.i3r-panel{top:74px!important}';document.head.appendChild(st);
  var sent=false,race=null;
- race=I3MP.race({game:'TowerDefense3D',title:'Tower Defense 3D',timeLimit:480,corner:'bottom-left',panel:'top-right',
-  onStart:function(seed){sent=false;try{}catch(e){}},
-  onGo:function(){sent=false;reset();state='play';$('ov').style.display='none';ui();},
+ race=I3MP.race({game:'TowerDefense3D',title:'Tower Defense 3D',timeLimit:480,corner:'bottom-left',panel:'top-left',
+  onStart:function(seed){sent=false;fxRacing=true;},
+  onGo:function(){sent=false;fxRacing=true;reset();endless=false;state='play';$('ov').style.display='none';ui();},
+  onLeave:function(){fxRacing=false},
+  onEnd:function(){try{var me=race.room&&race.room.me.id,my=race.myScore,o=race.others,ids=Object.keys(o).filter(function(k){return k!==me});
+   if(ids.length){FX.result('TowerDefense3D',ids.every(function(k){return my>o[k].s})?'win':ids.some(function(k){return o[k].s>my})?'loss':'draw');fxRec()}}catch(e){}},
   onTimeUp:function(){}});
  setInterval(function(){if(!race.live||sent)return;var s=Math.round(+((wave||0)*100+(lives||0))||0);
   if(state==='lost'){sent=true;race.over(s);}else race.update(s);},250);
