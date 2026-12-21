@@ -172,6 +172,152 @@ kbd{background:#0b0e14;border:1px solid var(--line);border-bottom-width:2px;bord
 </div>
 <div id="modal"><div class="mbox"><div class="mhead"><h2 id="mTitle"></h2><button class="btn" id="mClose">Close</button></div><div class="mbody" id="mBody"></div></div></div>
 <input type="file" id="fileIn" accept=".sandbox,.txt,.gz" style="display:none">
+<script id="i3fx">
+/* i3fx: small shared kit for the i372847 games. Sounds made on the fly (no files), a mute button,
+   a win/loss record kept in this browser, achievements, confetti and a little screen shake.
+   Games carry their own copy inside a script tag with id "i3fx" (see tools/inline_fx.py). */
+(function (root) {
+  "use strict";
+  if (root.I3FX) return;
+  var ac = null, master = null, muted = false;
+  try { muted = localStorage.getItem("i3fx_mute") === "1"; } catch (e) {}
+  function ctx() {
+    if (ac) { if (ac.state === "suspended") try { ac.resume(); } catch (e) {} return ac; }
+    var A = root.AudioContext || root.webkitAudioContext; if (!A) return null;
+    try { ac = new A(); master = ac.createGain(); master.gain.value = 0.5; master.connect(ac.destination); } catch (e) { ac = null; }
+    return ac;
+  }
+  // unlock audio on the first tap or key, as browsers ask
+  ["pointerdown", "keydown", "touchstart"].forEach(function (ev) { root.addEventListener(ev, function () { ctx(); }, { once: true, passive: true }); });
+  function tone(f, dur, type, vol, slide, delay) {
+    var c = ctx(); if (!c || muted) return;
+    var t = c.currentTime + (delay || 0), o = c.createOscillator(), g = c.createGain();
+    o.type = type || "sine"; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, f * slide), t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.3, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
+  }
+  function noise(dur, vol, hp, delay) {
+    var c = ctx(); if (!c || muted) return;
+    var t = c.currentTime + (delay || 0), n = Math.floor(c.sampleRate * dur), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+    for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    var s = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter(); f.type = "highpass"; f.frequency.value = hp || 800;
+    s.buffer = b; g.gain.value = vol || 0.25; s.connect(f); f.connect(g); g.connect(master); s.start(t);
+  }
+  var SOUNDS = {
+    click: function () { tone(660, 0.05, "square", 0.08); },
+    tap: function () { tone(520, 0.06, "triangle", 0.18); },
+    place: function () { tone(330, 0.09, "triangle", 0.25, 0.7); noise(0.04, 0.08, 2000); },
+    flip: function () { tone(500, 0.07, "triangle", 0.18, 1.6); },
+    card: function () { noise(0.07, 0.18, 3000); },
+    capture: function () { tone(220, 0.12, "sawtooth", 0.15, 0.5); tone(440, 0.15, "triangle", 0.18, 1.5, 0.05); },
+    pop: function () { tone(880, 0.08, "sine", 0.22, 1.8); },
+    combo: function (n) { var b = 520 + Math.min(8, n || 1) * 60; tone(b, 0.1, "triangle", 0.2); tone(b * 1.5, 0.12, "triangle", 0.16, 1, 0.06); },
+    drop: function () { tone(180, 0.12, "sine", 0.3, 0.6); },
+    perfect: function () { tone(784, 0.1, "triangle", 0.2); tone(1175, 0.16, "triangle", 0.18, 1, 0.07); },
+    roll: function () { for (var i = 0; i < 5; i++) noise(0.03, 0.12, 2500, i * 0.05); },
+    shoot: function () { noise(0.06, 0.2, 400); tone(140, 0.08, "sine", 0.25, 0.5); },
+    hit: function (v) { tone(900 + (v || 0) * 400, 0.03, "square", Math.min(0.2, 0.05 + (v || 0) * 0.15)); },
+    pocket: function () { tone(160, 0.2, "sine", 0.3, 0.5); noise(0.08, 0.1, 300, 0.02); },
+    move: function () { tone(440, 0.05, "triangle", 0.12); },
+    boom: function () { noise(0.4, 0.35, 120); tone(90, 0.35, "sine", 0.35, 0.4); },
+    error: function () { tone(200, 0.12, "square", 0.12); tone(150, 0.16, "square", 0.12, 1, 0.1); },
+    tick: function () { tone(1200, 0.02, "square", 0.06); },
+    win: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.22, "triangle", 0.22, 1, i * 0.11); }); },
+    lose: function () { [392, 330, 262].forEach(function (f, i) { tone(f, 0.26, "sawtooth", 0.12, 0.97, i * 0.14); }); },
+    start: function () { tone(440, 0.1, "triangle", 0.2); tone(880, 0.16, "triangle", 0.2, 1, 0.1); }
+  };
+  function sound(name, arg) { if (muted) return; var f = SOUNDS[name]; if (f) try { f(arg); } catch (e) {} }
+  function setMuted(m) { muted = !!m; try { localStorage.setItem("i3fx_mute", muted ? "1" : "0"); } catch (e) {} if (btn) btn.textContent = muted ? "🔇" : "🔊"; }
+  var btn = null;
+  function muteButton(opts) {
+    opts = opts || {};
+    if (btn) return btn;
+    btn = document.createElement("button");
+    btn.textContent = muted ? "🔇" : "🔊"; btn.title = "Sound on or off (M)";
+    btn.style.cssText = "position:fixed;z-index:30;" + (opts.pos || "left:10px;bottom:10px") + ";width:38px;height:38px;border-radius:50%;border:0;background:#0007;color:#fff;font-size:18px;cursor:pointer;line-height:38px;padding:0";
+    btn.onclick = function (e) { e.stopPropagation(); setMuted(!muted); if (!muted) sound("tap"); };
+    btn.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+    (document.body || document.documentElement).appendChild(btn);
+    root.addEventListener("keydown", function (e) { var t = e.target; if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return; if (e.key === "m" || e.key === "M") setMuted(!muted); });
+    return btn;
+  }
+  // ---- win / loss record ----
+  function rec(game) { try { return JSON.parse(localStorage.getItem("i3fx_rec_" + game) || "null") || { w: 0, l: 0, d: 0, s: 0, b: 0 }; } catch (e) { return { w: 0, l: 0, d: 0, s: 0, b: 0 }; } }
+  function result(game, out) {
+    var r = rec(game);
+    seen(game); if (out === "win") addWeekWin();
+    if (out === "win") { r.w++; r.s = Math.max(0, r.s) + 1; r.b = Math.max(r.b, r.s); } else if (out === "loss") { r.l++; r.s = 0; } else r.d++;
+    try { localStorage.setItem("i3fx_rec_" + game, JSON.stringify(r)); } catch (e) {}
+    sound(out === "win" ? "win" : out === "loss" ? "lose" : "pop");
+    if (out === "win") confetti();
+    return r;
+  }
+  // which page a game key belongs to, so the site's Trophy room can link records to games
+  function seen(game) {
+    try { var f = (location.pathname.split("/").pop() || "").replace(/\.html?$/i, ""); if (!f || f === game) return;
+      var m = JSON.parse(localStorage.getItem("i3fx_map") || "{}"); if (m[game] !== f) { m[game] = f; localStorage.setItem("i3fx_map", JSON.stringify(m)); } } catch (e) {}
+  }
+  function weekKey() { var d = new Date(), j = new Date(d.getFullYear(), 0, 1); return d.getFullYear() + "w" + Math.ceil(((d - j) / 864e5 + j.getDay() + 1) / 7); }
+  function addWeekWin() { try { var k = weekKey(), o = JSON.parse(localStorage.getItem("i3fx_wk") || "null"); if (!o || o.k !== k) o = { k: k, w: 0 }; o.w++; localStorage.setItem("i3fx_wk", JSON.stringify(o)); } catch (e) {} }
+  // ---- achievements: games list theirs with achList, then unlock with ach ----
+  function achGot(game) { try { return JSON.parse(localStorage.getItem("i3fx_ach_" + game) || "{}") || {}; } catch (e) { return {}; } }
+  var defs = {};
+  function achList(game, list) {
+    defs[game] = list || []; seen(game);
+    try { localStorage.setItem("i3fx_achdef_" + game, JSON.stringify(defs[game].map(function (a) { return [a.id, a.t, a.d || "", a.i || "🏆"]; }))); } catch (e) {}
+    return list;
+  }
+  var toastBox = null;
+  function toast(text, icon, sub) {
+    if (!document.body) return;
+    if (!toastBox) { toastBox = document.createElement("div"); toastBox.style.cssText = "position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none"; document.body.appendChild(toastBox); }
+    var t = document.createElement("div");
+    t.style.cssText = "display:flex;gap:10px;align-items:center;background:#15171ef2;color:#fff;border:1px solid #f5c54288;border-radius:14px;padding:9px 16px 9px 12px;font:600 14px system-ui,sans-serif;box-shadow:0 8px 28px #0008;max-width:86vw;opacity:0;transform:translateY(-12px);transition:opacity .25s,transform .25s";
+    var ic = document.createElement("span"); ic.style.fontSize = "24px"; ic.textContent = icon || "🏆";
+    var tx = document.createElement("div"); var a = document.createElement("div"); a.textContent = text; tx.appendChild(a);
+    if (sub) { var b = document.createElement("div"); b.style.cssText = "font-weight:400;font-size:12px;opacity:.8"; b.textContent = sub; tx.appendChild(b); }
+    t.appendChild(ic); t.appendChild(tx); toastBox.appendChild(t);
+    requestAnimationFrame(function () { t.style.opacity = "1"; t.style.transform = "none"; });
+    setTimeout(function () { t.style.opacity = "0"; t.style.transform = "translateY(-12px)"; setTimeout(function () { t.remove(); }, 300); }, 3600);
+  }
+  function ach(game, id) {
+    var g = achGot(game); if (g[id]) return false;
+    g[id] = Date.now(); try { localStorage.setItem("i3fx_ach_" + game, JSON.stringify(g)); } catch (e) {}
+    seen(game);
+    var d = (defs[game] || []).filter(function (a) { return a.id === id; })[0] || { t: id };
+    sound("perfect"); toast("Achievement: " + d.t, d.i || "🏆", d.d);
+    return true;
+  }
+  function achText(game) { var n = (defs[game] || []).length; if (!n) return ""; var g = achGot(game), k = 0; defs[game].forEach(function (a) { if (g[a.id]) k++; }); return "🏆 " + k + " of " + n + " achievements"; }
+  function recordText(game) { var r = rec(game); if (!r.w && !r.l && !r.d) return ""; return "Your record: " + r.w + " won · " + r.l + " lost" + (r.d ? " · " + r.d + " tied" : "") + (r.s > 1 ? " · on a " + r.s + " win streak 🔥" : "") + (r.b > 1 ? " · best streak " + r.b : ""); }
+  // ---- best scores kept in this browser ----
+  function best(game, score, lowWins) {
+    var k = "i3fx_best_" + game, old = null; try { old = localStorage.getItem(k); } catch (e) {}
+    old = old == null ? null : +old;
+    if (score == null) return old;
+    var better = old == null || (lowWins ? score < old : score > old);
+    if (better) try { localStorage.setItem(k, String(score)); } catch (e) {}
+    return { best: better ? score : old, isNew: better && old != null };
+  }
+  // ---- confetti and shake ----
+  function confetti(n) {
+    if (document.body && document.body.classList.contains("lo")) return;
+    var c = document.createElement("canvas"); c.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:40";
+    document.body.appendChild(c); var x = c.getContext("2d"), w = c.width = innerWidth, h = c.height = innerHeight, ps = [], cols = ["#ff5d6c", "#ffd34d", "#4cd964", "#4fa8ff", "#d7a6ff", "#ff9f43"], t0 = performance.now(), last = t0;
+    for (var i = 0; i < (n || 140); i++) ps.push({ x: w / 2 + (Math.random() - .5) * 80, y: h / 3, vx: (Math.random() - .5) * 900, vy: -Math.random() * 700 - 150, a: Math.random() * 6, va: (Math.random() - .5) * 12, c: cols[i % cols.length], s: 5 + Math.random() * 6 });
+    (function tick(t) { var dt = Math.min(0.05, (t - last) / 1000); last = t; x.clearRect(0, 0, w, h);
+      ps.forEach(function (p) { p.vy += 900 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.va * dt; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); });
+      if (t - t0 < 2800) requestAnimationFrame(tick); else c.remove(); })(t0);
+  }
+  function shake(el, px) {
+    el = el || document.body; if (!el || !el.animate || (document.body && document.body.classList.contains("lo"))) return;
+    var p = px || 6; el.animate([{ transform: "translate(0,0)" }, { transform: "translate(" + p + "px," + (-p / 2) + "px)" }, { transform: "translate(" + (-p) + "px," + (p / 2) + "px)" }, { transform: "translate(" + (p / 2) + "px,0)" }, { transform: "translate(0,0)" }], { duration: 260 });
+  }
+  function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms || 20); } catch (e) {} }
+  root.I3FX = { sound: sound, muteButton: muteButton, setMuted: setMuted, muted: function () { return muted; }, result: result, record: rec, recordText: recordText, best: best, ach: ach, achList: achList, achGot: achGot, achText: achText, toast: toast, confetti: confetti, shake: shake, buzz: buzz };
+})(window);
+
+</script>
 <script>
 (function(){"use strict";
 // ===== Materials =====
@@ -2026,7 +2172,7 @@ const Snd = {
     const d = this.noiseBuf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
   },
   setVol(v) { this.vol = v; if (this.master) this.master.gain.value = v; },
-  ok(key, gap) { if (!this.ctx || this.vol <= 0) return false; const t = this.ctx.currentTime; if (this.last[key] && t - this.last[key] < gap) return false; this.last[key] = t; return true; },
+  ok(key, gap) { if (!this.ctx || this.vol <= 0 || (window.I3FX && I3FX.muted())) return false; const t = this.ctx.currentTime; if (this.last[key] && t - this.last[key] < gap) return false; this.last[key] = t; return true; },
   noise(dur, freq, q, gain, type, attack) {
     const c = this.ctx, t = c.currentTime;
     const src = c.createBufferSource(); src.buffer = this.noiseBuf; src.playbackRate.value = 0.6 + Math.random() * 0.6;
@@ -2182,6 +2328,10 @@ const ICON = {
   boom: '<path d="M12 2l2 6 6-3-3 6 5 2-6 2 3 6-6-3-1 6-2-6-6 3 3-6-5-2 6-2-3-6 6 3z"/>',
   spark: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>', bolt: '<path d="M7 3h7l-3 6h5L8 21l2-8H6z"/><path d="M3 6h2M19 4l-2 2"/>',
   pull: '<circle cx="12" cy="12" r="2"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M18 18l-2.5-2.5M18 6l-2.5 2.5M6 18l2.5-2.5"/>', fit: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+  fill: '<path d="M5 11l7-7 7 7-7 7z"/><path d="M19 15c0 1.5 1 2.5 1 3.5a1 1 0 01-2 0c0-1 1-2 1-3.5z"/>',
+  camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  sound: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11"/>',
+  mute: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9l5 6M21 9l-5 6"/>',
 };
 function svg(n) { return '<svg viewBox="0 0 24 24">' + ICON[n] + '</svg>'; }
 
@@ -2209,6 +2359,7 @@ const TOOLS = [
   { id: 'circle', name: 'Disc', icon: 'circle', key: 'c', grp: 0, draw: 1, shape: 1 },
   { id: 'erase', name: 'Eraser', icon: 'eraser', key: 'e', grp: 0 },
   { id: 'pick', name: 'Pick', icon: 'pick', key: 'i', grp: 0 },
+  { id: 'fill', name: 'Fill', icon: 'fill', key: 'u', grp: 0, draw: 1 },
   { id: 'heat', name: 'Heat', icon: 'heat', key: 't', grp: 1, fx: 1 },
   { id: 'cool', name: 'Cool', icon: 'cool', key: 'y', grp: 1, fx: 1 },
   { id: 'push', name: 'Push', icon: 'push', key: 'p', grp: 1, fx: 1 },
@@ -2222,7 +2373,7 @@ const UI = {
   tool: 'brush', mat: SAND, size: 8, shape: 'circle', overwrite: false, replaceOnly: false, replaceTarget: -1,
   cat: 0, recent: store.get('sps_recent', [SAND, WATER, FIRE, WOOD, LAVA, TNT, WIRE, BATTERY, SEED]).filter(m => m > 0 && m < NMAT),
   paused: false, speed: 1, stepOnce: false, ch: null, sandboxBackup: null, needsDraw: true, modal: false,
-  counts: null, fire: 0, hoverMat: -1,
+  counts: null, fire: 0, hoverMat: -1, mirror: false,
 };
 function toolAllowed(id) {
   const t = TOOL[id]; if (!UI.ch || !t.fx) return true;
@@ -2236,6 +2387,9 @@ function buildTop() {
   setB('bStep', 'step'); setB('bUndo', 'undo'); setB('bClear', 'trash'); setB('bHeat', 'thermo', 'Heat view');
   setB('bPresets', 'scene', 'Scenes'); setB('bChal', 'flag', 'Challenges'); setB('bSaves', 'disk', 'Saves'); setB('bDisc', 'star', 'Discoveries');
   setB('bSettings', 'gear'); setB('bHelp', 'help');
+  const bPhoto = el('button', 'tb', svg('camera') + '<span class="lbl">Photo</span>'); bPhoto.id = 'bPhoto'; bPhoto.title = 'Save a picture of the world (O)'; bPhoto.onclick = () => savePhoto();
+  const bMute = el('button', 'tb', ''); bMute.id = 'bMute'; bMute.onclick = () => toggleMute();
+  $('bSettings').before(bPhoto, bMute);
   const sp = $('speeds'); sp.innerHTML = '';
   [0.25, 0.5, 1, 2, 4].forEach(s => { const b = el('button', 'tb spd', (s < 1 ? (s === 0.25 ? '¼' : '½') : s) + '×'); b.title = 'Simulation speed ' + s + 'x'; b.dataset.s = s; b.onclick = () => { UI.speed = s; refreshTop(); Snd.click(); }; sp.append(b); });
   $('bPlay').onclick = () => { togglePause(); };
@@ -2259,7 +2413,9 @@ function refreshTop() {
   for (const b of $('speeds').children) b.classList.toggle('on', +b.dataset.s === UI.speed);
   $('bHeat').classList.toggle('on', R.heatView);
   $('bClear').title = UI.ch ? 'Restart the challenge' : 'Clear the world';
+  const mu = window.I3FX && I3FX.muted(); $('bMute').innerHTML = svg(mu ? 'mute' : 'sound'); $('bMute').title = (mu ? 'Sound is off' : 'Sound is on') + ' (M), shared with the other games'; $('bMute').classList.toggle('on', !!mu);
 }
+function toggleMute() { if (!window.I3FX) return; I3FX.setMuted(!I3FX.muted()); Snd.init(); refreshTop(); if (!I3FX.muted()) Snd.click(); }
 function togglePause() { UI.paused = !UI.paused; refreshTop(); }
 function toggleHeat() { R.heatView = !R.heatView; R.forceFull = true; UI.needsDraw = true; refreshTop(); refreshTools(); }
 
@@ -2276,6 +2432,7 @@ function buildTools() {
   const ck = (id, label, title) => { const l = el('label', 'chk', '<input type="checkbox" id="' + id + '"> ' + label); l.title = title; t.append(l); };
   ck('optOver', 'Paint over', 'Paint over existing material instead of only filling empty space');
   ck('optRepl', 'Replace only', 'Only change the material you start the stroke on');
+  ck('optMirror', 'Mirror', 'Paint both halves at once, mirrored down the middle (N)');
   ck('optHeat', 'Heat view', 'Show temperatures instead of colors (H)');
   t.append(el('div', 'sec', 'World'));
   const st = el('div', '', ''); st.id = 'stats'; st.style.cssText = 'font-size:11px;color:var(--muted);line-height:1.5;padding:0 2px'; t.append(st);
@@ -2284,6 +2441,7 @@ function buildTools() {
   $('optOver').onchange = e => { UI.overwrite = e.target.checked; };
   $('optRepl').onchange = e => { UI.replaceOnly = e.target.checked; };
   $('optHeat').onchange = () => toggleHeat();
+  $('optMirror').onchange = e => { UI.mirror = e.target.checked; UI.needsDraw = true; };
   refreshTools();
 }
 function setTool(id) {
@@ -2294,7 +2452,7 @@ function refreshTools() {
   for (const b of document.querySelectorAll('.tool')) { b.classList.toggle('on', b.dataset.t === UI.tool); b.classList.toggle('dis', !toolAllowed(b.dataset.t)); }
   $('sizeIn').value = UI.size; $('sizeVal').textContent = UI.size;
   for (const b of document.querySelectorAll('.seg button')) b.classList.toggle('on', b.dataset.k === UI.shape);
-  $('optOver').checked = UI.overwrite; $('optRepl').checked = UI.replaceOnly; $('optHeat').checked = R.heatView;
+  $('optMirror').checked = UI.mirror; $('optOver').checked = UI.overwrite; $('optRepl').checked = UI.replaceOnly; $('optHeat').checked = R.heatView;
   UI.needsDraw = true;
 }
 
@@ -2389,6 +2547,7 @@ function showChallenges() {
   const done = store.get('sps_chal', []);
   const body = el('div', '');
   body.append(el('p', 'hint', done.length + ' of ' + CHALLENGES.length + ' solved. Each puzzle gives you a few materials in limited amounts. The scene itself is locked.'));
+  if (trophyLine()) { const tl = el('p', 'hint'); tl.textContent = trophyLine(); tl.style.margin = '0 0 6px'; body.append(tl); }
   body.lastChild.style.marginBottom = '12px';
   const cards = el('div', 'cards');
   CHALLENGES.forEach((c, k) => {
@@ -2489,13 +2648,29 @@ const ACH = [
   ['arborist', 'Arborist', 'Grow a tree from a sapling.'],
   ['builder', 'Builder', 'Let concrete set.'],
   ['outbreak', 'Containment', 'Cure or burn bio goo.'],
+  ['bucket', 'Bucket brigade', 'Fill 5,000 cells in one click with the Fill tool.'],
+  ['photo', 'Say cheese', 'Save a picture of your world.'],
+  ['mirror', 'Mirror image', 'Draw a mirrored shape.'],
 ];
 const ACH_GOT = new Set(store.get('sps_ach', []));
+// ten of them also show in the site's Trophy room (shared kit)
+const GAME = 'SandPhysicsSandbox';
+const FX_ACH = [
+  ['firstPaint', '🏖️'], ['obsidian', '🌋'], ['bigBoom', '💥'], ['chain50', '🧨'], ['lamp', '💡'],
+  ['storm', '⚡'], ['chal1', '🧩'], ['chal5', '🏅'], ['bucket', '🪣'], ['photo', '📸'],
+];
+if (window.I3FX) {
+  I3FX.achList(GAME, FX_ACH.map(([id, i]) => { const a = ACH.find(x => x[0] === id); return { id, t: a[1], d: a[2].replace(/\.$/, ''), i }; }));
+  // ones earned before the Trophy room existed are carried over quietly
+  try { const g = I3FX.achGot(GAME); let ch = false; for (const [id] of FX_ACH) if (ACH_GOT.has(id) && !g[id]) { g[id] = Date.now(); ch = true; } if (ch) localStorage.setItem('i3fx_ach_' + GAME, JSON.stringify(g)); } catch (e) { }
+}
 function unlock(id) {
   if (ACH_GOT.has(id)) return; const a = ACH.find(x => x[0] === id); if (!a) return;
   ACH_GOT.add(id); store.set('sps_ach', [...ACH_GOT]);
+  if (window.I3FX && FX_ACH.some(f => f[0] === id)) { I3FX.ach(GAME, id); return; }   // the kit shows its own pop-up and sound
   toast('Achievement: ' + a[1], a[2], 'ach'); Snd.chime();
 }
+function trophyLine() { return window.I3FX ? [I3FX.achText(GAME), I3FX.recordText(GAME)].filter(Boolean).join(' · ') : ''; }
 const DISC_ACH = { tree: 'arborist', setconcrete: 'builder', goodie: 'outbreak', obsidian: 'obsidian', glass: 'glass', c4: 'bigBoom', lamp: 'lamp', bloom: 'garden', meltmetal: 'meltMetal', thermite: 'thermite', rain: 'rain' };
 function loadDiscoveries() { const got = store.get('sps_disc', []); for (const k of got) if (DISC_ID[k] != null) DISC_FOUND[DISC_ID[k]] = 1; }
 function onDiscover(k) {
@@ -2516,7 +2691,8 @@ function showDisc(tab) {
     DISCOVERIES.forEach((d, i) => { const got = DISC_FOUND[i]; list.append(el('div', 'row' + (got ? '' : ' lockd'), '<span class="ic">' + (got ? '✓' : '?') + '</span><div><b>' + (got ? esc(d[1]) : '???') + '</b><span>' + esc(d[2]) + '</span></div>')); });
   } else {
     body.append(el('p', 'hint', ACH_GOT.size + ' of ' + ACH.length + ' unlocked.')); body.lastChild.style.marginBottom = '10px';
-    ACH.forEach(a => { const got = ACH_GOT.has(a[0]); list.append(el('div', 'row' + (got ? '' : ' lockd'), '<span class="ic">' + (got ? '★' : '☆') + '</span><div><b>' + esc(a[1]) + '</b><span>' + esc(a[2]) + '</span></div>')); });
+    const tl = el('p', 'hint'); tl.textContent = window.I3FX ? I3FX.achText(GAME) + ' in the site\u2019s Trophy room: the ones marked 🏆 below.' : ''; tl.style.margin = '-4px 0 10px'; if (tl.textContent) body.append(tl);
+    ACH.forEach(a => { const got = ACH_GOT.has(a[0]), cup = FX_ACH.some(f => f[0] === a[0]); list.append(el('div', 'row' + (got ? '' : ' lockd'), '<span class="ic">' + (got ? '★' : '☆') + '</span><div><b>' + esc(a[1]) + (cup ? ' 🏆' : '') + '</b><span>' + esc(a[2]) + '</span></div>')); });
   }
   body.append(list); openModal('Discoveries & achievements', body);
 }
@@ -2544,6 +2720,8 @@ function showSettings() {
   g.append(el('label', '', 'Volume'));
   const v = el('input', ''); v.type = 'range'; v.min = 0; v.max = 1; v.step = 0.05; v.value = SET.volume; v.oninput = () => { SET.volume = +v.value; Snd.init(); applyQuality(); saveSettings(); }; v.onchange = () => Snd.chime(); g.append(v);
   body.append(g);
+  const tl = el('p', 'hint'); tl.textContent = trophyLine(); if (tl.textContent) body.append(tl);
+  body.append(el('p', 'hint', 'Sound on or off: the speaker button in the top bar or M. It is shared with the other games on the site.'));
   body.append(el('p', 'hint', 'Detected ' + (LOWEND ? 'a lighter device, so lighter defaults are on.' : 'a desktop-class device.') + ' Auto quality lowers the glow if frames take too long. Settings are saved in this browser.'));
   const rs = el('button', 'btn red', 'Reset progress'); rs.style.marginTop = '12px';
   rs.onclick = () => { if (!rs.dataset.armed) { rs.dataset.armed = 1; rs.textContent = 'Tap again to erase discoveries, achievements and solved challenges'; return; } ['sps_disc', 'sps_ach', 'sps_chal', 'sps_presets'].forEach(k => localStorage.removeItem(k)); DISC_FOUND.fill(0); ACH_GOT.clear(); toast('Progress reset', 'Discoveries, achievements and challenges start fresh.'); closeModal(); };
@@ -2554,7 +2732,7 @@ function showHelp() {
   const rows = [
     ['Left click / drag', 'Paint with the selected material and tool'], ['Right click / drag', 'Erase'], ['Mouse wheel', 'Brush size (hold Ctrl to zoom)'],
     ['Middle drag, Alt + drag', 'Move around when zoomed in'], ['Space', 'Pause or play'], ['.', 'Step one frame'], ['1 to 9', 'Recent materials'],
-    ['[ and ]', 'Smaller or bigger brush'], ['B L R C E I', 'Brush, line, box, disc, eraser, pick'], ['T Y P X K', 'Heat, cool, push, boom, spark'],
+    ['[ and ]', 'Smaller or bigger brush'], ['B L R C E I U', 'Brush, line, box, disc, eraser, pick, fill'], ['N', 'Mirror painting on or off'], ['O', 'Save a picture (PNG)'], ['M', 'Sound on or off'], ['T Y P X K', 'Heat, cool, push, boom, spark'],
     ['H', 'Heat view'], ['F', 'Fit the whole world on screen'], ['+ and -', 'Zoom'], ['Ctrl + Z', 'Undo the last stroke'], ['Ctrl + S', 'Open saves'],
     ['Touch', 'One finger paints, two fingers pinch to zoom and pan'],
   ];
@@ -2631,6 +2809,7 @@ function footprint(cx, cy, size, shape, fn) {
   }
 }
 function brushDab(cx, cy, erase, density) {
+  if (UI.mirror && !UI._mir && Math.abs(W - cx - cx) >= 1) { UI._mir = true; try { brushDab(W - cx, cy, erase, density); } finally { UI._mir = false; } }
   const m = UI.mat;
   footprint(cx, cy, UI.size, UI.shape, (x, y, i) => {
     if (erase) { eraseCell(i, x, y); return; }
@@ -2644,6 +2823,7 @@ function strokeSegment(x0, y0, x1, y1, fn) {
   for (let s = 1; s <= n; s++) fn(x0 + (x1 - x0) * s / n, y0 + (y1 - y0) * s / n);
 }
 function fxDab(tool, cx, cy) {
+  if (UI.mirror && !UI._mir && Math.abs(W - cx - cx) >= 1) { UI._mir = true; const pd = P.pdx; P.pdx = -pd; try { fxDab(tool, W - cx, cy); } finally { P.pdx = pd; UI._mir = false; } }
   const shape = UI.shape === 'spray' ? 'circle' : UI.shape;
   if (tool === 'heat' || tool === 'cool') {
     const dT = tool === 'heat' ? 32 : -32;
@@ -2703,6 +2883,8 @@ function shapeCells(tool, x0, y0, x1, y1, fn) {
 function applyShape() {
   const erase = P.btn === 2, m = UI.mat;
   shapeCells(P.tool, P.x0, P.y0, P.wx, P.wy, (x, y, i) => { if (erase) eraseCell(i, x, y); else if (canPaint(i, m)) putCell(i, x, y, m); });
+  if (UI.mirror) shapeCells(P.tool, W - P.x0, P.y0, W - P.wx, P.wy, (x, y, i) => { if (erase) eraseCell(i, x, y); else if (canPaint(i, m)) putCell(i, x, y, m); });
+  if (UI.mirror && P.placed) unlock('mirror');
   if (P.placed) Snd.pour(TYPE[m] === TY_LIQUID ? 1 : 0);
 }
 
@@ -2715,6 +2897,14 @@ function beginStroke(btn) {
     const i = cellAt(P.wx, P.wy); if (i >= 0 && mat[i] !== EMPTY) { let m = mat[i]; if (m === CLONE && life[i] > 0 && !UI.ch) m = life[i] - 1; if (matAllowed(m)) { selectMat(m); toast('Picked', MATS[m].name); } }
     return;
   }
+  if (tool === 'fill') {
+    pushUndo(); if (UI.ch) UNDO.stack[UNDO.stack.length - 1].budget = Object.assign({}, UI.ch.budget);
+    let n = bucketFill(P.wx, P.wy, btn === 2);
+    if (UI.mirror && Math.abs(W - 2 * P.wx) >= 1) n += bucketFill(W - P.wx, P.wy, btn === 2);
+    if (n > 0) { Snd.pour(btn === 2 ? 0 : TYPE[UI.mat] === TY_LIQUID ? 1 : 0); if (btn !== 2) { if (!ACH_GOT.has('firstPaint')) unlock('firstPaint'); if (n >= 5000) unlock('bucket'); } }
+    if (UI.ch && UI.ch.bDirty) { UI.ch.bDirty = false; refreshMats(); }
+    UI.needsDraw = true; return;
+  }
   if (btn === 2 && !TOOL[tool].shape) tool = 'erase';
   if (TOOL[tool].fx && !toolAllowed(tool)) return;
   pushUndo(); if (UI.ch) UNDO.stack[UNDO.stack.length - 1].budget = Object.assign({}, UI.ch.budget);
@@ -2726,6 +2916,46 @@ function beginStroke(btn) {
   else if (TOOL[tool].fx) fxDab(tool, P.wx, P.wy);
   if (P.placed && !ACH_GOT.has('firstPaint')) unlock('firstPaint');
   UI.needsDraw = true;
+}
+// Fill: the connected patch of whatever you click (air too) becomes the selected material.
+// Right click (or erase) empties the patch instead. Locked challenge cells are never touched.
+const FILL_MAX = 400000;
+function bucketFill(fx, fy, erase) {
+  const i0 = cellAt(fx, fy); if (i0 < 0 || lock[i0]) return 0;
+  const from = mat[i0], m = UI.mat;
+  if (erase ? from === EMPTY : from === m) return 0;
+  if (!erase && UI.ch && from !== EMPTY) { toast('Fill', 'In a challenge, Fill only pours into empty space.'); return 0; }
+  const seen = new Uint8Array(N), st = new Int32Array(Math.min(N, FILL_MAX + 8));
+  let sp = 0, n = 0; st[sp++] = i0; seen[i0] = 1;
+  while (sp > 0 && n < FILL_MAX) {
+    const i = st[--sp], x = i % W, y = (i / W) | 0;
+    if (erase) { if (!eraseCell(i, x, y)) continue; }
+    else if (!putCell(i, x, y, m)) { if (UI.ch) break; continue; }
+    n++;
+    if (x > 0) { const j = i - 1; if (!seen[j] && mat[j] === from && !lock[j]) { seen[j] = 1; st[sp++] = j; } }
+    if (x < W - 1) { const j = i + 1; if (!seen[j] && mat[j] === from && !lock[j]) { seen[j] = 1; st[sp++] = j; } }
+    if (y > 0) { const j = i - W; if (!seen[j] && mat[j] === from && !lock[j]) { seen[j] = 1; st[sp++] = j; } }
+    if (y < H - 1) { const j = i + W; if (!seen[j] && mat[j] === from && !lock[j]) { seen[j] = 1; st[sp++] = j; } }
+    if (sp >= st.length - 4) break;
+  }
+  if (n >= FILL_MAX) toast('Fill', 'Stopped at ' + FILL_MAX.toLocaleString() + ' cells.');
+  return n;
+}
+// Photo: the whole world as a PNG, pixels kept sharp, glow included
+function savePhoto() {
+  const hv = R.heatView; R.forceFull = true; rDrawChunks();
+  const k = Math.max(1, Math.min(4, Math.floor(2400 / W))), c = document.createElement('canvas'); c.width = W * k; c.height = H * k;
+  const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(R.wcv, 0, 0, W * k, H * k);
+  if (R.glow > 0 && !hv && R.gcv) { x.globalCompositeOperation = 'lighter'; x.imageSmoothingEnabled = true; x.globalAlpha = 0.5; x.drawImage(R.gcv, 0, 0, W * k, H * k); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; }
+  const name = 'sandbox-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.png';
+  const go = url => { const a = document.createElement('a'); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); };
+  try {
+    if (c.toBlob) c.toBlob(b => { if (!b) return; const u = URL.createObjectURL(b); go(u); setTimeout(() => URL.revokeObjectURL(u), 5000); }, 'image/png');
+    else go(c.toDataURL('image/png'));
+  } catch (e) { toast('Could not save the picture here'); return; }
+  R.flash = Math.min(1, R.flash + 0.35); UI.needsDraw = true; Snd.click();
+  toast('Picture saved', (W * k) + ' × ' + (H * k) + ' PNG in your downloads.');
+  unlock('photo');
 }
 function heldInput() {
   if (!P.down) return;
@@ -2818,6 +3048,9 @@ function initInput() {
     if (k === '[') { UI.size = Math.max(1, UI.size - (UI.size > 10 ? 2 : 1)); refreshTools(); return; }
     if (k === ']') { UI.size = Math.min(60, UI.size + (UI.size >= 10 ? 2 : 1)); refreshTools(); return; }
     if (k === 'h' || k === 'H') { toggleHeat(); return; }
+    if (k === 'n' || k === 'N') { UI.mirror = !UI.mirror; refreshTools(); toast(UI.mirror ? 'Mirror on' : 'Mirror off', UI.mirror ? 'Everything you paint is copied to the other half.' : ''); return; }
+    if (k === 'o' || k === 'O') { savePhoto(); return; }
+    if (k === 'm' || k === 'M') { toggleMute(); return; }
     if (k === 'f' || k === 'F') { rFit(); UI.needsDraw = true; return; }
     if (k === '+' || k === '=') { rZoomAt(R.cw / 2, R.ch / 2, 1.25); UI.needsDraw = true; return; }
     if (k === '-' || k === '_') { rZoomAt(R.cw / 2, R.ch / 2, 0.8); UI.needsDraw = true; return; }
@@ -2892,7 +3125,7 @@ function chalTick() {
   c.frames++;
   if (c.frames % 15) return;
   let res; try { res = c.def.check(c); } catch (e) { return; }
-  if (res.fail) { c.state = 'fail'; c.label = res.fail; updateHud(); Snd.boom(4); showBanner('Not this time', res.fail, [['Try again', () => startChallenge(c.idx), true], ['Back to sandbox', () => exitChallenge()]]); return; }
+  if (res.fail) { c.state = 'fail'; c.label = res.fail; updateHud(); Snd.boom(4); if (window.I3FX) I3FX.result(GAME, 'loss'); showBanner('Not this time', res.fail, [['Try again', () => startChallenge(c.idx), true], ['Back to sandbox', () => exitChallenge()]]); return; }
   c.p = Math.max(0, Math.min(1, res.p || 0)); c.label = res.label || ''; c.needHold = res.hold || 0;
   if (c.p >= 1) { c.hold += 15; if (c.hold >= c.needHold) winChallenge(); } else c.hold = 0;
   updateHud();
@@ -2900,7 +3133,7 @@ function chalTick() {
 function winChallenge() {
   const c = UI.ch; c.state = 'won'; c.p = 1; updateHud();
   const done = new Set(store.get('sps_chal', [])); const first = !done.has(c.def.id); done.add(c.def.id); store.set('sps_chal', [...done]);
-  Snd.chime(); unlock('chal1'); if (done.size >= 5) unlock('chal5'); if (done.size >= CHALLENGES.length) unlock('chalAll');
+  Snd.chime(); if (window.I3FX) I3FX.result(GAME, 'win'); unlock('chal1'); if (done.size >= 5) unlock('chal5'); if (done.size >= CHALLENGES.length) unlock('chalAll');
   const btns = []; if (c.idx + 1 < CHALLENGES.length) btns.push(['Next challenge', () => startChallenge(c.idx + 1), true]);
   btns.push(['Play again', () => startChallenge(c.idx)], ['Back to sandbox', () => exitChallenge()]);
   showBanner('Challenge solved!', c.def.name + (first ? ' is done. ' : ' solved again. ') + done.size + ' of ' + CHALLENGES.length + ' solved.', btns);
@@ -2938,6 +3171,7 @@ function afterStep() {
 function hexA(m, a) { const p = (m * 8) * 3; return 'rgba(' + PALRGB[p] + ',' + PALRGB[p + 1] + ',' + PALRGB[p + 2] + ',' + a + ')'; }
 function drawOverlay(ctx, ox, oy) {
   const z = R.zoom;
+  if (UI.mirror) { ctx.save(); ctx.setLineDash([6, 6]); ctx.strokeStyle = 'rgba(255,179,71,0.45)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(ox + W / 2 * z, oy); ctx.lineTo(ox + W / 2 * z, oy + H * z); ctx.stroke(); ctx.restore(); }
   if (UI.ch && UI.ch.def.zones) {
     ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = 'rgba(95,212,255,0.75)'; ctx.lineWidth = 1.5;
     for (const zn of UI.ch.def.zones) { ctx.strokeRect(ox + zn[0] * z, oy + zn[1] * z, (zn[2] - zn[0] + 1) * z, (zn[3] - zn[1] + 1) * z); }
@@ -2958,6 +3192,7 @@ function drawOverlay(ctx, ox, oy) {
     else { const r = Math.hypot(bx - ax, by - ay); ctx.beginPath(); ctx.arc(ax, ay, r, 0, 6.283); ctx.fill(); ctx.stroke(); }
     ctx.restore(); return;
   }
+  if (UI.tool === 'fill') { const x = ox + (Math.floor(P.wx) + 0.5) * z, y = oy + (Math.floor(P.wy) + 0.5) * z; ctx.save(); ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 3; ctx.strokeRect(x - 7, y - 7, 14, 14); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2; ctx.strokeRect(x - 7, y - 7, 14, 14); ctx.fillStyle = hexA(UI.mat, 0.9); ctx.fillRect(x - 4, y - 4, 8, 8); ctx.restore(); }
   if (UI.tool === 'pick') { const x = ox + P.wx * z, y = oy + P.wy * z; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, 6, 0, 6.283); ctx.moveTo(x - 10, y); ctx.lineTo(x - 3, y); ctx.moveTo(x + 3, y); ctx.lineTo(x + 10, y); ctx.moveTo(x, y - 10); ctx.lineTo(x, y - 3); ctx.moveTo(x, y + 3); ctx.lineTo(x, y + 10); ctx.stroke(); return; }
   const cx = ox + (Math.floor(P.wx) + 0.5) * z, cy = oy + (Math.floor(P.wy) + 0.5) * z, rr = Math.max(2, UI.size / 2 * z);
   const fx = TOOL[UI.tool] && TOOL[UI.tool].fx;
@@ -3049,6 +3284,8 @@ function init() {
   requestAnimationFrame(t => { lastFrameT = t; PERF.lastSec = t; autosaveT = t; requestAnimationFrame(loop); });
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+window.__sand = { UI, P, MATS, byKey, get W() { return W; }, get H() { return H; }, cell: (x, y) => mat[y * W + x], count: m => { let n = 0; for (let i = 0; i < N; i++) if (mat[i] === m) n++; return n; },
+  setTool, selectMat, bucketFill, savePhoto, toggleMute, startChallenge, winChallenge, CHALLENGES, unlock, clear: () => { clearWorld(); sFill(0, H - 4, W - 1, H - 1, WALL); wakeAll(); }, fit: rFit, screenOf: (x, y) => [R.ox + (x + 0.5) * R.zoom, R.oy + (y + 0.5) * R.zoom] };
 
 })();
 </script>
