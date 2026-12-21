@@ -53,6 +53,7 @@
       ["👥", "Start or join a watch party", function () { I.go("movies"); setTimeout(function () { var c = $("#m-pc"); if (c) c.focus(); }, 80); }],
       ["📊", "Your stats", showStats],
       ["🏆", "Daily challenge", function () { playDaily(); }],
+      ["🏆", "Trophy room: wins and achievements", function () { showTrophies(); }],
       ["🏅", "Your badges", function () { var b = document.querySelector('.nav-fun[title="Your badges"]'); if (b) b.click(); }],
       ["⬇", "Back up my saves", function () { I.exportSaves(); }],
       ["⬆", "Restore saves from a backup", function () { I.importSaves(); }],
@@ -106,7 +107,7 @@
   I.quickSearch = quickSearch;
 
   function showKeys() {
-    var rows = [["Ctrl + K", "Quick search: games, movies, pages"], ["/", "Search the games list"], ["?", "Show these shortcuts"], ["Esc", "Close a box or leave a game"], ["S", "Your stats"]];
+    var rows = [["Ctrl + K", "Quick search: games, movies, pages"], ["/", "Search the games list"], ["?", "Show these shortcuts"], ["Esc", "Close a box or leave a game"], ["S", "Your stats"], ["T", "Trophy room"]];
     I.modal({ title: "⌨️ Keyboard shortcuts", body: rows.map(function (r) { return '<div class="st-row"><span style="width:110px"><span class="kbd">' + esc(r[0]) + "</span></span><span>" + esc(r[1]) + "</span></div>"; }).join("") });
   }
 
@@ -144,12 +145,112 @@
   I.onPage("games", function () { setTimeout(dailyBanner, 50); });
   if (location.hash === "#games") setTimeout(dailyBanner, 600);
 
+
+  // ---------- Trophy room: wins, streaks and achievements from every game (saved in this browser) ----------
+  function trophyData(games) {
+    var map = I.lsj("i3fx_map", {}), byId = {}, out = [], tot = { w: 0, l: 0, d: 0, b: 0, a: 0, an: 0, gw: 0 };
+    (games || []).forEach(function (g) { byId[g.id.toLowerCase()] = g; });
+    var keys = {};
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i), m = /^i3fx_(rec|ach|achdef)_(.+)$/.exec(k || ""); if (m) keys[m[2]] = 1;
+    }
+    Object.keys(keys).forEach(function (key) {
+      var r = I.lsj("i3fx_rec_" + key, null) || { w: 0, l: 0, d: 0, s: 0, b: 0 }, got = I.lsj("i3fx_ach_" + key, {}) || {}, def = I.lsj("i3fx_achdef_" + key, []) || [];
+      var g = byId[(map[key] || key).toLowerCase()] || byId[key.toLowerCase()] || null;
+      var an = Object.keys(got).length;
+      out.push({ key: key, g: g, name: g ? g.name : key, r: r, got: got, def: def, an: an });
+      tot.w += r.w || 0; tot.l += r.l || 0; tot.d += r.d || 0; tot.b = Math.max(tot.b, r.b || 0); tot.a += an; tot.an += Math.max(def.length, an); if (r.w) tot.gw++;
+    });
+    out.sort(function (a, b) { return (b.r.w * 3 + b.an * 2 + b.r.l) - (a.r.w * 3 + a.an * 2 + a.r.l); });
+    return { list: out, tot: tot };
+  }
+  var MILES = [
+    ["first", "🥇", "First win", "Win any game", function (t) { return t.w >= 1; }],
+    ["w10", "🎖", "Ten wins", "Win 10 games in total", function (t) { return t.w >= 10; }],
+    ["w50", "🏅", "Fifty wins", "Win 50 games in total", function (t) { return t.w >= 50; }],
+    ["w100", "👑", "Hundred club", "Win 100 games in total", function (t) { return t.w >= 100; }],
+    ["g5", "🧭", "All-rounder", "Win in 5 different games", function (t) { return t.gw >= 5; }],
+    ["g15", "🌍", "Game master", "Win in 15 different games", function (t) { return t.gw >= 15; }],
+    ["st5", "🔥", "On fire", "Win 5 in a row in one game", function (t) { return t.b >= 5; }],
+    ["a10", "🏆", "Collector", "Unlock 10 achievements", function (t) { return t.a >= 10; }],
+    ["a50", "💎", "Trophy hunter", "Unlock 50 achievements", function (t) { return t.a >= 50; }]
+  ];
+  function weekKey() { var d = new Date(), j = new Date(d.getFullYear(), 0, 1); return d.getFullYear() + "w" + Math.ceil(((d - j) / 864e5 + j.getDay() + 1) / 7); }
+  function weekWins() { var o = I.lsj("i3fx_wk", null); return o && o.k === weekKey() ? o.w : 0; }
+  function sendWeek() {
+    var w = weekWins(), k = weekKey(), sent = I.lsj("i3fx_wksent", {});
+    if (!w || sent[k] >= w) return Promise.resolve();
+    var me = I.me(), name = (me && me.name) || I.ls("i3name") || "";
+    return I.api("/api/score", { body: { game: "i3site", board: "wins" + k, score: w, name: name } }).then(function () { sent = {}; sent[k] = w; I.ls("i3fx_wksent", JSON.stringify(sent)); }).catch(function () {});
+  }
+  function showTrophies() {
+    var w = el('<div class="tr-wrap"><div class="tr-top"></div><div class="gsec">Trophies</div><div class="tr-miles"></div><div class="gsec">This week\'s top winners</div><div class="tr-week muted small">Loading...</div><div class="gsec">Your games</div><div class="tr-games"></div></div>');
+    var m = I.modal({ title: "🏆 Trophy room", cls: "wide", body: w });
+    I.loadGames().then(function (games) {
+      var d = trophyData(games), t = d.tot;
+      var cells = [[t.w, "wins"], [t.l, "losses"], [t.b, "best streak"], [t.a + (t.an ? " / " + t.an : ""), "achievements"], [weekWins(), "wins this week"]];
+      var top = $(".tr-top", w); top.className = "st-grid tr-top";
+      cells.forEach(function (c) { var x = el('<div class="st-cell"><b></b><small></small></div>'); $("b", x).textContent = c[0]; $("small", x).textContent = c[1]; top.appendChild(x); });
+      var mg = $(".tr-miles", w);
+      MILES.forEach(function (mi) {
+        var on = mi[4](t), c = el('<div class="tr-mile' + (on ? " on" : "") + '"><span class="ic"></span><b></b><small></small></div>');
+        $(".ic", c).textContent = on ? mi[1] : "🔒"; $("b", c).textContent = mi[2]; $("small", c).textContent = mi[3]; mg.appendChild(c);
+      });
+      var gl = $(".tr-games", w);
+      if (!d.list.length) gl.appendChild(el('<p class="muted">Play any game with online play to start filling this up. Wins, streaks and achievements show here.</p>'));
+      d.list.forEach(function (o) {
+        var row = el('<div class="tr-row"><div class="tr-h"><b class="tr-n"></b><span class="tr-r muted small"></span><span class="tr-acount"></span>' + (o.g ? '<button class="chip tr-play">▶ Play</button>' : "") + '</div><div class="tr-achs"></div></div>');
+        $(".tr-n", row).textContent = o.name;
+        $(".tr-r", row).textContent = (o.r.w || 0) + " won · " + (o.r.l || 0) + " lost" + (o.r.d ? " · " + o.r.d + " tied" : "") + (o.r.b > 1 ? " · best streak " + o.r.b : "");
+        var total = Math.max(o.def.length, o.an);
+        $(".tr-acount", row).textContent = total ? "🏆 " + o.an + "/" + total : "";
+        if (o.g) $(".tr-play", row).onclick = function () { m.close(); I.play(o.g); };
+        var box = $(".tr-achs", row);
+        o.def.forEach(function (a) {
+          var on = !!o.got[a[0]], c = el('<span class="tr-ach' + (on ? " on" : "") + '"></span>');
+          c.textContent = (on ? (a[3] || "🏆") : "🔒") + " " + a[1]; c.title = a[2] || ""; box.appendChild(c);
+        });
+        gl.appendChild(row);
+      });
+    });
+    var wk = $(".tr-week", w);
+    sendWeek().then(function () { return I.api("/api/scores?game=i3site&board=wins" + weekKey() + "&limit=10", { auth: false }); }).then(function (j) {
+      var list = (j && j.scores) || []; wk.textContent = "";
+      if (!list.length) { wk.textContent = "Nobody has a win yet this week. Win any game to get on the board."; return; }
+      list.forEach(function (r, i) { var x = el('<div class="st-row"><span class="tr-rank"></span><span class="tr-wn"></span><b></b></div>'); $(".tr-rank", x).textContent = (i + 1) + "."; $(".tr-wn", x).textContent = r.name; $("b", x).textContent = r.score + (r.score === 1 ? " win" : " wins"); wk.appendChild(x); });
+    }).catch(function () { wk.textContent = "The weekly board couldn't load right now."; });
+  }
+  I.showTrophies = showTrophies;
+  I.gameTrophies = function (id) { var d = trophyData([]), k = String(id).toLowerCase(), map = I.lsj("i3fx_map", {}); return d.list.filter(function (o) { return o.key.toLowerCase() === k || String(map[o.key] || "").toLowerCase() === k; })[0] || null; };
+  // tell the board about new wins now and then (the games save them in this browser)
+  addEventListener("focus", function () { setTimeout(sendWeek, 1500); });
+  setInterval(sendWeek, 120000); setTimeout(sendWeek, 5000);
+  if (right) {
+    var tb = document.createElement("button"); tb.className = "nav-fun"; tb.title = "Trophy room (T)"; tb.textContent = "🏆";
+    tb.onclick = showTrophies; right.insertBefore(tb, right.firstChild);
+  }
+  addEventListener("keydown", function (e) {
+    var t = e.target, typing = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable);
+    if (typing || e.ctrlKey || e.metaKey || e.altKey || document.querySelector("#i3-player.on") || document.querySelector(".i3-modal-bg") || qsOpen) return;
+    if (e.key === "t" || e.key === "T") { e.preventDefault(); showTrophies(); }
+  });
+  var trs = document.createElement("style");
+  trs.textContent = ".tr-miles{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}" +
+    ".tr-mile{border:1px solid rgba(127,127,127,.25);border-radius:12px;padding:8px;text-align:center;opacity:.5}.tr-mile.on{opacity:1;border-color:#f5c542}" +
+    ".tr-mile .ic{font-size:26px;display:block}.tr-mile b{display:block;font-size:13px}.tr-mile small{display:block;font-size:11px;opacity:.75}" +
+    ".tr-row{border-top:1px solid rgba(127,127,127,.2);padding:8px 0}.tr-h{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.tr-h .tr-n{min-width:120px}.tr-h .tr-play{margin-left:auto}" +
+    ".tr-achs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.tr-ach{font-size:12px;padding:3px 8px;border-radius:999px;border:1px solid rgba(127,127,127,.3);opacity:.55}.tr-ach.on{opacity:1;border-color:#f5c542}" +
+    ".tr-wrap .st-row{display:flex;gap:10px}.tr-rank{width:24px}.tr-wn{flex:1}.tr-week{margin-bottom:4px}";
+  document.head.appendChild(trs);
+
   // home page: a card for stats once the cards are built
   function homeCard() {
     var box = document.getElementById("home-extras"); if (!box || box.querySelector(".hc-stats")) return;
     if (!box.children.length) return;
     var d = el('<div class="hcard hc-stats"><div class="ic">📊</div><h4>Your stats</h4><p>Play time, streaks and your most played games.</p></div>');
     d.onclick = showStats; box.appendChild(d);
+    var t = el('<div class="hcard hc-troph"><div class="ic">🏆</div><h4>Trophy room</h4><p>Your wins, streaks and achievements from every game.</p></div>');
+    t.onclick = showTrophies; box.appendChild(t);
   }
   var tries = 0, ht = setInterval(function () { homeCard(); if (++tries > 20 || document.querySelector(".hc-stats")) clearInterval(ht); }, 500);
 })();

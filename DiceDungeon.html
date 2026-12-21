@@ -138,7 +138,7 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:system-
 <div id="overlay" class="hidden"><div id="panel"></div></div>
 <script id="i3fx">
 /* i3fx: small shared kit for the i372847 games. Sounds made on the fly (no files), a mute button,
-   a win/loss record kept in this browser, confetti and a little screen shake.
+   a win/loss record kept in this browser, achievements, confetti and a little screen shake.
    Games carry their own copy inside a script tag with id "i3fx" (see tools/inline_fx.py). */
 (function (root) {
   "use strict";
@@ -209,12 +209,50 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:system-
   function rec(game) { try { return JSON.parse(localStorage.getItem("i3fx_rec_" + game) || "null") || { w: 0, l: 0, d: 0, s: 0, b: 0 }; } catch (e) { return { w: 0, l: 0, d: 0, s: 0, b: 0 }; } }
   function result(game, out) {
     var r = rec(game);
+    seen(game); if (out === "win") addWeekWin();
     if (out === "win") { r.w++; r.s = Math.max(0, r.s) + 1; r.b = Math.max(r.b, r.s); } else if (out === "loss") { r.l++; r.s = 0; } else r.d++;
     try { localStorage.setItem("i3fx_rec_" + game, JSON.stringify(r)); } catch (e) {}
     sound(out === "win" ? "win" : out === "loss" ? "lose" : "pop");
     if (out === "win") confetti();
     return r;
   }
+  // which page a game key belongs to, so the site's Trophy room can link records to games
+  function seen(game) {
+    try { var f = (location.pathname.split("/").pop() || "").replace(/\.html?$/i, ""); if (!f || f === game) return;
+      var m = JSON.parse(localStorage.getItem("i3fx_map") || "{}"); if (m[game] !== f) { m[game] = f; localStorage.setItem("i3fx_map", JSON.stringify(m)); } } catch (e) {}
+  }
+  function weekKey() { var d = new Date(), j = new Date(d.getFullYear(), 0, 1); return d.getFullYear() + "w" + Math.ceil(((d - j) / 864e5 + j.getDay() + 1) / 7); }
+  function addWeekWin() { try { var k = weekKey(), o = JSON.parse(localStorage.getItem("i3fx_wk") || "null"); if (!o || o.k !== k) o = { k: k, w: 0 }; o.w++; localStorage.setItem("i3fx_wk", JSON.stringify(o)); } catch (e) {} }
+  // ---- achievements: games list theirs with achList, then unlock with ach ----
+  function achGot(game) { try { return JSON.parse(localStorage.getItem("i3fx_ach_" + game) || "{}") || {}; } catch (e) { return {}; } }
+  var defs = {};
+  function achList(game, list) {
+    defs[game] = list || []; seen(game);
+    try { localStorage.setItem("i3fx_achdef_" + game, JSON.stringify(defs[game].map(function (a) { return [a.id, a.t, a.d || "", a.i || "🏆"]; }))); } catch (e) {}
+    return list;
+  }
+  var toastBox = null;
+  function toast(text, icon, sub) {
+    if (!document.body) return;
+    if (!toastBox) { toastBox = document.createElement("div"); toastBox.style.cssText = "position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none"; document.body.appendChild(toastBox); }
+    var t = document.createElement("div");
+    t.style.cssText = "display:flex;gap:10px;align-items:center;background:#15171ef2;color:#fff;border:1px solid #f5c54288;border-radius:14px;padding:9px 16px 9px 12px;font:600 14px system-ui,sans-serif;box-shadow:0 8px 28px #0008;max-width:86vw;opacity:0;transform:translateY(-12px);transition:opacity .25s,transform .25s";
+    var ic = document.createElement("span"); ic.style.fontSize = "24px"; ic.textContent = icon || "🏆";
+    var tx = document.createElement("div"); var a = document.createElement("div"); a.textContent = text; tx.appendChild(a);
+    if (sub) { var b = document.createElement("div"); b.style.cssText = "font-weight:400;font-size:12px;opacity:.8"; b.textContent = sub; tx.appendChild(b); }
+    t.appendChild(ic); t.appendChild(tx); toastBox.appendChild(t);
+    requestAnimationFrame(function () { t.style.opacity = "1"; t.style.transform = "none"; });
+    setTimeout(function () { t.style.opacity = "0"; t.style.transform = "translateY(-12px)"; setTimeout(function () { t.remove(); }, 300); }, 3600);
+  }
+  function ach(game, id) {
+    var g = achGot(game); if (g[id]) return false;
+    g[id] = Date.now(); try { localStorage.setItem("i3fx_ach_" + game, JSON.stringify(g)); } catch (e) {}
+    seen(game);
+    var d = (defs[game] || []).filter(function (a) { return a.id === id; })[0] || { t: id };
+    sound("perfect"); toast("Achievement: " + d.t, d.i || "🏆", d.d);
+    return true;
+  }
+  function achText(game) { var n = (defs[game] || []).length; if (!n) return ""; var g = achGot(game), k = 0; defs[game].forEach(function (a) { if (g[a.id]) k++; }); return "🏆 " + k + " of " + n + " achievements"; }
   function recordText(game) { var r = rec(game); if (!r.w && !r.l && !r.d) return ""; return "Your record: " + r.w + " won · " + r.l + " lost" + (r.d ? " · " + r.d + " tied" : "") + (r.s > 1 ? " · on a " + r.s + " win streak 🔥" : "") + (r.b > 1 ? " · best streak " + r.b : ""); }
   // ---- best scores kept in this browser ----
   function best(game, score, lowWins) {
@@ -240,7 +278,7 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:system-
     var p = px || 6; el.animate([{ transform: "translate(0,0)" }, { transform: "translate(" + p + "px," + (-p / 2) + "px)" }, { transform: "translate(" + (-p) + "px," + (p / 2) + "px)" }, { transform: "translate(" + (p / 2) + "px,0)" }, { transform: "translate(0,0)" }], { duration: 260 });
   }
   function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms || 20); } catch (e) {} }
-  root.I3FX = { sound: sound, muteButton: muteButton, setMuted: setMuted, muted: function () { return muted; }, result: result, record: rec, recordText: recordText, best: best, confetti: confetti, shake: shake, buzz: buzz };
+  root.I3FX = { sound: sound, muteButton: muteButton, setMuted: setMuted, muted: function () { return muted; }, result: result, record: rec, recordText: recordText, best: best, ach: ach, achList: achList, achGot: achGot, achText: achText, toast: toast, confetti: confetti, shake: shake, buzz: buzz };
 })(window);
 
 </script>

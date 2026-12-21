@@ -135,11 +135,18 @@
       (g.multiplayer ? '<button class="btn" id="d-mp" style="flex:1;padding:10px">👥 Play online</button>' : "") +
       '<button class="btn" id="d-fav">' + (I.isFav(g.id) ? "★ Saved" : "☆ Save") + "</button></div>" +
       '<div class="row small muted" style="margin-top:8px"><span>▶ ' + I.num(plays) + " plays</span><span>★ " + (r ? r.avg + " (" + r.n + ")" : "not rated yet") + '</span><button class="chip" id="d-rate">Rate it</button><button class="chip" id="d-share">Copy link</button><button class="chip" id="d-dl" title="Save this game as a file you can open later">⬇ Download</button><button class="chip" id="d-tab">Open in new tab</button></div>' +
-      '<div id="d-top"></div><div id="d-sim"></div></div>' +
+      '<div id="d-rec"></div><div id="d-top"></div><div id="d-sim"></div></div>' +
       '<div><div style="font-size:22px;font-weight:700" id="d-n"></div><div class="row" style="margin:6px 0">' + (g.multiplayer ? '<span class="pill mp">👥 ' + esc(g.players || "Online") + " players</span>" : "") + (g.official ? '<span class="pill new">Featured</span>' : "") + "</div>" +
       '<p class="muted" id="d-desc" style="white-space:pre-wrap"></p>' +
       '<div class="gsec" style="margin-top:14px">Comments</div><div class="row"><input class="i3-in" id="d-cin" maxlength="400" placeholder="Say what you think…" style="flex:1"><button class="btn pri" id="d-cgo">Post</button></div>' +
       '<div class="clist" id="d-cl"><div class="muted small">Loading…</div></div></div></div>' });
+    (function () {
+      var o = I.gameTrophies ? I.gameTrophies(g.id) : null, box = $("#d-rec", m.body); if (!o || !box) return;
+      var tot = Math.max(o.def.length, o.an), line = el('<div class="d-rec small"></div>');
+      line.textContent = "Your record: " + (o.r.w || 0) + " won · " + (o.r.l || 0) + " lost" + (o.r.b > 1 ? " · best streak " + o.r.b : "") + (tot ? "  ·  🏆 " + o.an + " of " + tot + " achievements" : "");
+      line.title = "Open the Trophy room"; line.style.cursor = "pointer"; line.onclick = function () { m.close(); I.showTrophies(); };
+      box.appendChild(line);
+    })();
     $("#d-n", m.body).textContent = g.name;
     $("#d-desc", m.body).textContent = g.description || "No description yet.";
     $("#d-play", m.body).onclick = function () { m.close(); I.play(g); };
