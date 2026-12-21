@@ -91,6 +91,7 @@ body.menu .hud,body.menu #ctrl,body.menu #ctrlL{display:none}
  <div class="subt" id="bestLine" style="margin-top:12px"></div>
  <div class="subt" id="dailyLine" style="margin:0"></div>
  <div class="subt" id="fxrec" style="margin:0;font-size:13px"></div>
+ <div class="subt" id="fxach" style="margin:0;font-size:13px;color:#ffd86b"></div>
 </div></div>
 
 <div class="ov" id="ovSelect"><div class="card">
@@ -1540,11 +1541,26 @@ const ggFx={race:null,ghosts:{},
     for(const id in this.ghosts) if(!r.others[id]){ scene.remove(this.ghosts[id].g); delete this.ghosts[id]; } },
   raceEnd(r){ if(!r||!r.room) return; const me=r.room.me.id, ids=Object.keys(r.others); this.hideGhosts(); if(ids.length<2) return;
     const mine=(r.others[me]||{}).s||0; let top=-1; ids.forEach(id=>{ if(id!==me) top=Math.max(top,r.others[id].s||0); });
-    const out=mine>top?'win':mine===top?'draw':'loss'; window.__ggOutcome=out; try{ FX.result(GAME,out); }catch(e){}
+    const out=mine>top?'win':mine===top?'draw':'loss'; window.__ggOutcome=out; try{ FX.result(GAME,out); }catch(e){} ach('online'); if(out==='win') ach('onlinewin');
     showMsg(out==='win'?'You won the match!':out==='draw'?'Match tied!':'Match over',`${mine} points`,3200); fxRec(); }
 };
 const GAME='GravityGolf3D';
-function fxRec(){ const r=FX.recordText(GAME); $('fxrec').textContent=r?'Online matches · '+r:''; }
+function fxRec(){ const r=FX.recordText(GAME); $('fxrec').textContent=r?'Online matches · '+r:''; try{ $('fxach').textContent=FX.achText?FX.achText(GAME):''; }catch(e){} }
+// achievements (the site's Trophy room lists them)
+const ach=id=>{ try{ FX.ach&&FX.ach(GAME,id); }catch(e){} };
+try{ FX.achList&&FX.achList(GAME,[
+  {id:'sink',t:'Tee off',d:'Sink your first hole',i:'⛳'},
+  {id:'birdie',t:'Birdie',d:'Finish a hole one under par',i:'🐦'},
+  {id:'eagle',t:'Eagle eye',d:'Finish a hole two or more under par',i:'🦅'},
+  {id:'ace',t:'Hole in one',d:'Sink a hole with a single stroke',i:'🎯'},
+  {id:'stars',t:'Star catcher',d:'Grab all 3 stars and sink the hole',i:'⭐'},
+  {id:'tour',t:'Course complete',d:'Finish a whole course',i:'🏁'},
+  {id:'under',t:'Under par',d:'Finish a course under par',i:'🏆'},
+  {id:'daily',t:'Daily golfer',d:'Finish the Daily 3',i:'🗓'},
+  {id:'online',t:'Space league',d:'Finish an online match',i:'🌐'},
+  {id:'onlinewin',t:'Galaxy champ',d:'Win an online match',i:'👑'}]); }catch(e){}
+function tourStats(){ const c={ace:0,un:0,par:0,ov:0}; for(let i=tourA;i<=tourB;i++){ const s=scores[i]; if(s==null) continue; const d=s-HOLES[i].par; if(s===1) c.ace++; else if(d<0) c.un++; else if(d===0) c.par++; else c.ov++; }
+  return [c.ace&&c.ace+' hole'+(c.ace>1?'s':'')+' in one',c.un&&c.un+' under par',c.par&&c.par+' par',c.ov&&c.ov+' over par'].filter(Boolean).join(' · '); }
 // daily challenge: three holes in a row picked from today's date, the same for everyone, scored in points
 let daily=false;
 const today=()=>{ const d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); };
@@ -1565,6 +1581,12 @@ $('bSelect').addEventListener('click',()=>{ daily=false; });
     else if(last&&!ggOnline&&!daily&&/New best/.test($('hoSub').textContent)){ FX.sound('win'); FX.confetti(); }
   }; }
 { const _st=showTitle; showTitle=function(){ _st(); dailyLine(); fxRec(); }; }
+{ const _shc=showHoleCard; showHoleCard=function(gaveUp,s){ const last=tour&&curIdx===tourB; _shc(gaveUp,s); if(!curHole) return;
+    if(!gaveUp){ const d=s-curHole.par; ach('sink'); if(d<=-1) ach('birdie'); if(d<=-2) ach('eagle'); if(s===1) ach('ace'); if(curHole.stars.length&&popc(holeGot)>=curHole.stars.length) ach('stars'); }
+    if(last){ let tot=0,par=0,all=true; for(let i=tourA;i<=tourB;i++){ if(scores[i]==null) all=false; tot+=scores[i]||0; par+=HOLES[i].par; }
+      if(all){ if(daily) ach('daily'); else if(!ggOnline){ ach('tour'); if(tot<par) ach('under'); } }
+      const ts=tourStats(); if(ts) $('hoSub').textContent+=' · '+ts; } }; }
+{ const _sh=startHole; startHole=function(i){ _sh(i); const b=save.best[i]; if(b!=null&&!daily&&!ggOnline) setTimeout(()=>{ if(curIdx===i&&state==='intro') showMsg(`Hole ${i+1}`,`${curHole.name} · Par ${curHole.par} · your best ${b} · stars ${starStr(save.stars[i]||0,curHole.stars.length)}`,2400); },60); }; }
 { const _ho=holeOut; holeOut=function(g){ const u=save.unlocked; _ho(g); if(daily&&save.unlocked!==u){ save.unlocked=u; persist(); } }; } // the daily holes don't unlock the tour
 dailyLine(); fxRec();
 window.GG.daily=()=>daily; window.GG.dailyStart=dailyStart; window.GG.scores=()=>scores; window.GG.ggFx=ggFx; window.GG.holeOut=(g)=>holeOut(g); window.GG.tourB=()=>tourB; window.GG.curIdx=()=>curIdx;

@@ -906,6 +906,71 @@ $("bOnline").onclick = function () {
 };
 reset(1); showRec();
 if (/room=/.test(location.hash)) $("bOnline").click();
+// ---------- achievements (i3fx round 2) ----------
+var FXG = GAME;
+var fxAchOn = !!(window.I3FX && I3FX.achList && I3FX.ach) && !/[?&]thumb/.test(location.search);
+if (window.I3FX && I3FX.achList) I3FX.achList(FXG, [
+  { id: "win", t: "Four!", d: "Win a game vs the computer or online", i: "🏆" },
+  { id: "hard", t: "Tough nut", d: "Beat the Hard computer", i: "🥈" },
+  { id: "expert", t: "Grandmaster", d: "Beat the Expert computer", i: "🥇" },
+  { id: "diag", t: "Slanted", d: "Win with a diagonal line", i: "↗️" },
+  { id: "five", t: "High five", d: "Connect 5 or more in a row", i: "🖐️" },
+  { id: "quick", t: "Speed run", d: "Win using 7 or fewer of your discs", i: "⚡" },
+  { id: "pure", t: "No help needed", d: "Beat Medium or harder with no hints or undos", i: "🧠" },
+  { id: "draw", t: "Stalemate", d: "Fill the board with no winner", i: "🧱" },
+  { id: "streak", t: "Hat trick", d: "Win 3 games in a row", i: "🎩" },
+  { id: "online", t: "Online match", d: "Finish an online game", i: "🌐" }
+]);
+function fxAchLine() { if (!window.I3FX || !I3FX.achText) return; var p = document.querySelector("#menu .card"); if (!p) return; var d = document.getElementById("fxach"); if (!d) { d = document.createElement("div"); d.id = "fxach"; d.style.cssText = "font-size:13px;opacity:.8;margin-top:4px"; var r = document.getElementById("fxrec"); if (r && r.parentNode === p) p.insertBefore(d, r.nextSibling); else p.appendChild(d); } d.textContent = I3FX.achText(FXG); }
+function fxAch(id) { if (!fxAchOn) return false; var n = false; try { n = I3FX.ach(FXG, id); } catch (e) {} if (n) fxAchLine(); return n; }
+fxAchLine();
+var _fxShowRecA = showRec; showRec = function () { _fxShowRecA(); fxAchLine(); };
+var fxHelped = false, fxMoves = [], fxRepTok = 0, fxReplaying = false;
+var _fxHintA = hint; hint = function () { if (mode === "ai" && hints && canClick()) fxHelped = true; return _fxHintA.apply(this, arguments); };
+var _fxUndoA = undo; undo = function () { if (hist.length && mode !== "online" && !thinking) fxHelped = true; var r = _fxUndoA.apply(this, arguments); fxRepTok++; fxReplaying = false; fxMoves.length = Math.min(fxMoves.length, moveCount()); return r; };
+var _fxResetA = reset; reset = function () { fxHelped = false; fxMoves = []; fxRepTok++; fxReplaying = false; return _fxResetA.apply(this, arguments); };
+var _fxPlayA = play;
+play = function (c) {
+  var was = winner, ok = _fxPlayA.apply(this, arguments);
+  if (ok && lastMove) fxMoves.push([lastMove[0], lastMove[1], board[lastMove[0]][lastMove[1]]]);
+  if (ok && winner && !was) fxEnd();
+  return ok;
+};
+function fxEnd() {
+  if (mode === "online") fxAch("online");
+  if (winner === 3) { fxAch("draw"); return; }
+  var me = mode === "ai" ? 1 : mode === "online" ? myColor : winner;
+  if (!me || winner !== me) return;
+  var rows = {}, cols = {}; winCells.forEach(function (w) { rows[w[0]] = 1; cols[w[1]] = 1; });
+  if (Object.keys(rows).length > 1 && Object.keys(cols).length > 1) fxAch("diag");
+  if (winCells.length >= 5) fxAch("five");
+  var mine = 0; board.forEach(function (row) { row.forEach(function (x) { if (x === me) mine++; }); });
+  if (mine <= 7) fxAch("quick");
+  if (mode === "local") return;
+  fxAch("win");
+  var lv = +$("lvl").value;
+  if (mode === "ai" && lv >= 7) fxAch("hard"); if (mode === "ai" && lv >= 9) fxAch("expert");
+  if (mode === "ai" && lv >= 4 && !fxHelped) fxAch("pure");
+  setTimeout(function () { try { if (I3FX.record(GAME).s >= 3) fxAch("streak"); } catch (e) {} }, 500);
+}
+// replay: watch the finished game again move by move
+function fxReplay() {
+  if (fxReplaying || !fxMoves.length) return;
+  fxReplaying = true; var tok = ++fxRepTok, saveB = board, saveW = winCells, saveL = lastMove, mv = fxMoves.slice(), i = 0;
+  board = []; for (var r = 0; r < R; r++) board.push([0, 0, 0, 0, 0, 0, 0]); winCells = []; lastMove = null; render();
+  var t = setInterval(function () {
+    if (tok !== fxRepTok) { clearInterval(t); return; }
+    if (i >= mv.length) { clearInterval(t); board = saveB; winCells = saveW; lastMove = saveL; fxReplaying = false; render(); return; }
+    var m = mv[i++]; board[m[0]][m[1]] = m[2]; lastMove = [m[0], m[1]]; FX.sound("drop"); render();
+    $("sub").textContent = "Replay: move " + i + " of " + mv.length;
+  }, document.body.classList.contains("lo") ? 250 : 420);
+}
+var _fxRenderA = render;
+render = function () {
+  _fxRenderA.apply(this, arguments);
+  if (winner && fxMoves.length && !fxReplaying) { var b = mkBtn("▶ Replay"); b.title = "Watch this game again move by move"; b.onclick = fxReplay; var bt = $("btns"); bt.insertBefore(b, bt.lastChild); }
+};
+// ---------- end of achievements ----------
 window.__fiar = { get board() { return board; }, get turn() { return turn; }, get winner() { return winner; }, get mode() { return mode; }, get myColor() { return myColor; }, get hintCol() { return hintCol; }, get hist() { return hist.length; }, clickCol: clickCol, bestMove: bestMove, undo: undo, hint: hint, moveCount: function () { return moveCount(); } };
 })();
 </script>

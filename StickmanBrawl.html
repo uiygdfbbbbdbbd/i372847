@@ -3949,6 +3949,8 @@ drawMenus = function(){
     const rt = FXK.recordText('StickmanBrawl');
     const extra = ARCBEST.best ? 'Arcade best: stage ' + ARCBEST.best + '/' + ARC.length + (ARCBEST.champ ? ' · Champion ' + ARCBEST.champ + 'x' : '') : '';
     ctx.fillText([rt, extra].filter(Boolean).join('   ·   '), VW - 24, VH - 42);
+    let at = ''; try { at = FXK.achText ? FXK.achText('StickmanBrawl') : ''; } catch (e) {}
+    if (at){ ctx.fillStyle = 'rgba(255,210,63,0.75)'; ctx.fillText(at, VW - 24, VH - 62); }
   }
 };
 // arcade HUD tag
@@ -3956,6 +3958,49 @@ const _hud = drawHUD;
 drawHUD = function(M){
   _hud(M);
   if (M.cfg.arcade && G.arcade){ ctx.textAlign = 'left'; ctx.font = font(16, '900'); ctx.fillStyle = '#ffd23f'; ctx.fillText('ARCADE · STAGE ' + M.cfg.arcade + '/' + ARC.length, 18, 30); }
+};
+
+// achievements (the site's Trophy room lists them)
+const sbAch = id => { try { FXK.ach && FXK.ach('StickmanBrawl', id); } catch (e) {} };
+try { FXK.achList && FXK.achList('StickmanBrawl', [
+  { id: 'win', t: 'First win', d: 'Win a match against a bot', i: '🥊' },
+  { id: 'insane', t: 'Insane in the brawl', d: 'Beat an Insane bot', i: '🤯' },
+  { id: 'flawless', t: 'Flawless victory', d: 'Win a match without being KO\'d', i: '✨' },
+  { id: 'combo10', t: 'Combo king', d: 'Land a 10-hit combo', i: '🔥' },
+  { id: 'parry5', t: 'Iron wall', d: 'Parry 5 attacks in one match', i: '🛡️' },
+  { id: 'arcade3', t: 'Climber', d: 'Clear stage 3 of the Arcade Ladder', i: '🪜' },
+  { id: 'champ', t: 'Champion', d: 'Beat the Arcade Champion', i: '👑' },
+  { id: 'wave10', t: 'Survivor', d: 'Reach wave 10 in Survival', i: '🧟' },
+  { id: 'online', t: 'Online brawler', d: 'Finish an online match', i: '🌐' },
+  { id: 'onlinewin', t: 'Stick legend', d: 'Win an online match', i: '🏆' }]); } catch (e) {}
+const _showResultsA = showResults;
+showResults = function(M){
+  _showResultsA(M);
+  try {
+    if (M.attract || M.cfg.mode === 'watch') return;
+    const me = myFighter(M); if (!me) return;
+    if (M.cfg.mode === 'survival'){ if ((M.wave | 0) >= 10) sbAch('wave10'); }
+    if (M.cfg.mode !== 'training'){ if (me.stats.maxCombo >= 10) sbAch('combo10'); if (me.stats.parries >= 5) sbAch('parry5'); }
+    if (M.cfg.mode === 'survival' || M.cfg.mode === 'training' || (M.cfg.mode === '2p' && !M.cfg.online)) return;
+    const won = M.matchWinner != null && me.team === M.matchWinner;
+    if (M.cfg.online){ sbAch('online'); if (won) sbAch('onlinewin'); }
+    else if (won){ sbAch('win'); if ((M.cfg.diff | 0) >= 3) sbAch('insane'); if (M.cfg.arcade >= 3) sbAch('arcade3'); if (M.cfg.arcade === ARC.length) sbAch('champ'); }
+    if (won && !me.stats.deaths) sbAch('flawless');
+  } catch (e) {}
+};
+// after beating a bot in a normal match: one tap to fight the next difficulty up with the same settings
+const _drawResultsN = drawResults;
+drawResults = function(){
+  const M = G.results && G.results.M, me = M && myFighter(M), d = M ? (M.cfg.diff | 0) : 9;
+  const ok = M && M.cfg.mode === 'vs' && !M.cfg.online && !M.cfg.arcade && me && M.matchWinner != null && me.team === M.matchWinner && d < DIFF.length - 1;
+  if (!ok) return _drawResultsN();
+  const oldLM = listMenu;
+  listMenu = function(items, x, y, w, h, o){
+    if (!items.some(it => it.nextDiff)) items.splice(1, 0, { nextDiff: true, label: '▶ TRY ' + DIFF[d + 1].name.toUpperCase() + ' BOT', act: () => {
+      SETUP.diff = d + 1; save('sb_setup', SETUP); const cfg = Object.assign({}, G.lastCfg, { diff: d + 1 }); G.lastCfg = cfg; G.match = buildMatch(cfg, false); G.screen = 'game'; G.paused = false; G.results = null; Snd.play('confirm'); } });
+    return oldLM(items, x, y, w, h, o);
+  };
+  try { return _drawResultsN(); } finally { listMenu = oldLM; }
 };
 
 // test hooks

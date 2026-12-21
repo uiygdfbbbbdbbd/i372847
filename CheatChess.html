@@ -55,6 +55,8 @@ header .sp{flex:1}
 .colTog{height:42px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);font-size:12px}
 #overBanner{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#0b0c17ee;border:1px solid var(--accent);border-radius:16px;padding:18px 22px;text-align:center;display:none;box-shadow:0 20px 80px #000c;z-index:5;max-width:90%}
 #overBanner.show{display:block;animation:pop .3s}
+#overCard{display:grid;grid-template-columns:repeat(4,auto);gap:4px 14px;justify-content:center;margin:4px 0 12px;font-size:12px;color:#c8cbe6}
+#overCard b{display:block;font-size:17px;color:#fff}#overRank{font-size:13px;color:#fbbf24;margin:-2px 0 8px}
 #overBanner h2{margin:0 0 4px;font-size:26px}
 #overBanner p{margin:0 0 12px;color:var(--muted)}
 #overBanner .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
@@ -2260,6 +2262,64 @@ if (/room=/.test(location.hash)) setTimeout(()=>document.getElementById('onlineB
   updateUI();
 })();
 const _openNew=openNew; openNew=function(){ if(netOn()){ if(NET.room.isHost) NET.room.start(NET.cfg); else { NET.room.send({k:'rematch'}); toast('Asked '+NET.oppName+' for a rematch'); } return; } return _openNew(); };
+// ---------- end-of-game report card and achievements for the site's Trophy room ----------
+(function(){
+  const FX=window.I3FX||{}, AG='CheatChess';
+  try{ if(FX.achList) FX.achList(AG,[
+    {id:'win',t:'First Victory',d:'Beat the AI, by any means.',i:'♟️'},
+    {id:'mate',t:'Checkmate!',d:'Win a game by checkmate.',i:'👑'},
+    {id:'honest',t:'Honest Player',d:'Beat the AI without a single cheat.',i:'😇'},
+    {id:'fair',t:'Fair and Square',d:'Beat Hard or Beast without cheating.',i:'🏅'},
+    {id:'beast',t:'Beast Slayer',d:'Beat the Beast AI (cheats allowed).',i:'🐉'},
+    {id:'regicide',t:'Off With His Head',d:'Use Regicide on the AI’s king.',i:'🗡️'},
+    {id:'nuke',t:'Fallout',d:'Fire an Orbital Strike.',i:'🚀'},
+    {id:'cheater',t:'Serial Cheater',d:'Use 10 cheats in one game.',i:'🃏'},
+    {id:'tilt',t:'Fully Tilted',d:'Push the AI’s anger to 100%.',i:'😡'},
+    {id:'online',t:'Friendly Fire',d:'Beat a friend online.',i:'🌐'}
+  ]); }catch(e){}
+  const give=id=>{ try{ if(FX.ach) FX.ach(AG,id); }catch(e){} };
+  // count which cheats were used this game (for the report card)
+  const _uc=useCheat; useCheat=function(id,label,evt,data){ const r=_uc.apply(this,arguments);
+    if(G){ G.cheatIds=G.cheatIds||{}; G.cheatIds[id]=(G.cheatIds[id]||0)+1;
+      if(id==='regicide') give('regicide'); if(id==='nuke') give('nuke'); if(G.cheats>=10) give('cheater'); if(G.anger>=100) give('tilt'); }
+    return r; };
+  const card=document.createElement('div'); card.id='overCard';
+  const rank=document.createElement('div'); rank.id='overRank';
+  const why=$('#overWhy'); if(why){ const row=$('#overBanner .row'); if(row){ row.before(rank); row.before(card); } }
+  const RANKS=[[0,'😇 Honest player'],[1,'😏 A little sneaky'],[3,'🃏 Card-carrying cheater'],[10,'😈 Chaos lord'],[25,'🌋 Reality breaker']];
+  function nameOf(id){ const c=CHEATS_ALL.find(x=>x.id===id); return c?c.ic+' '+c.name:id; }
+  function fillCard(){
+    card.textContent=''; rank.textContent='';
+    if(!G||!G.over) return;
+    const cell=(label,val)=>{ const d=document.createElement('div'); const b=document.createElement('b'); b.textContent=val; d.appendChild(b); d.appendChild(document.createTextNode(label)); card.appendChild(d); };
+    cell('moves',String(Math.ceil((G.ply||0)/2)));
+    cell('cheats',String(G.cheats||0));
+    if(!G.online) cell('AI anger',Math.round(G.anger||0)+'%');
+    const mat=material(G.human)-material(G.ai); cell('material',(mat>0?'+':'')+mat);
+    let r=RANKS[0][1]; for(const k of RANKS) if((G.cheats||0)>=k[0]) r=k[1];
+    const top=Object.entries(G.cheatIds||{}).sort((a,b)=>b[1]-a[1]).slice(0,3).map(e=>nameOf(e[0])+(e[1]>1?' ×'+e[1]:''));
+    rank.textContent=(G.online?'':'Your style: '+r)+(top.length?(G.online?'':' · ')+'favourite cheats: '+top.join(', '):'');
+  }
+  const _so=showOver; showOver=function(){
+    const first=G&&!G.achDone; if(G) G.achDone=true;
+    const r=_so.apply(this,arguments);
+    try{ fillCard(); }catch(e){}
+    try{ const o=G.over; if(first&&o&&o.winner&&o.winner===G.human){
+      if(G.online) give('online');
+      else{ give('win'); if(!G.cheats){ give('honest'); if(OPT.diff==='hard'||OPT.diff==='beast') give('fair'); } if(OPT.diff==='beast') give('beast'); }
+      if(/^Checkmate/.test(o.why||'')) give('mate');
+      if(G.cheats>=10) give('cheater');
+    } }catch(e){}
+    showAch(); return r;
+  };
+  // achievement count next to the record line in the new-game box
+  const ach=document.createElement('div'); ach.className='note'; ach.style.cssText='color:#fbbf24;margin-top:2px';
+  const mrow=$('#newModal .mrow'); if(mrow) mrow.before(ach);
+  function showAch(){ try{ ach.textContent=FX.achText?FX.achText(AG):''; }catch(e){} }
+  showAch();
+  const _on2=openNew; openNew=function(){ showAch(); return _on2.apply(this,arguments); };
+  window.__cheatchess.report=()=>({card:card.textContent,rank:rank.textContent});
+})();
 </script>
 </body>
 </html>

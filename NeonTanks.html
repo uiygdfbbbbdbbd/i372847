@@ -1038,7 +1038,7 @@ function handleEv(e) {
     if (e.by === myId && e.id !== myId) center("You got " + vn + "!", 1200);
   } else if (e.k === "pick") {
     burst(e.x, e.y, PW[e.type], 14, 3);
-    if (e.id === myId) { snd("pick"); center(PWN[e.type] + "!", 1000); }
+    if (e.id === myId) { snd("pick"); center(PWN[e.type] + "!", 1000); ST.picks = ST.picks || {}; ST.picks[e.type] = 1; if (Object.keys(ST.picks).length >= 4) ntAch("picks"); }
   } else if (e.k === "over") { gameOver(e); }
 }
 // ---------- streaks, stats and hit feedback ----------
@@ -1047,12 +1047,15 @@ function resetStats() { ST = { shots: 0, hits: 0, dmg: 0, streak: 0, bestStreak:
 function hurtFx() { var h = $("hurtfx"); if (S.gfx !== "low") { h.style.transition = "none"; h.style.opacity = "0.55"; void h.offsetWidth; h.style.transition = "opacity .35s"; h.style.opacity = "0"; } camShake = Math.max(camShake, 6); FX.buzz(25); }
 function streakMsg(t) { var el = $("streak"); el.textContent = t; el.style.opacity = "1"; clearTimeout(streakMsg.t); streakMsg.t = setTimeout(function () { el.style.opacity = "0"; }, 1600); }
 function onKillFx(e) {
-  if (e.id === myId) { ST.streak = 0; ST.multi = 0; return; }
+  if (e.id === myId) { ST.streak = 0; ST.multi = 0; if (e.by !== myId) ST.nemesis = e.by; return; }
   if (e.by !== myId) return;
+  ntAch("kill");
+  if (ST.nemesis && e.id === ST.nemesis) { ST.nemesis = null; ntAch("revenge"); setTimeout(function () { streakMsg("REVENGE!"); FX.sound("perfect"); }, ST.multi >= 1 ? 900 : 0); }
   var t = Date.now();
   ST.multi = t - ST.lastKill < 4000 ? ST.multi + 1 : 1; ST.lastKill = t;
   ST.streak++; ST.bestStreak = Math.max(ST.bestStreak, ST.streak);
   var names = { 3: "KILLING SPREE", 5: "RAMPAGE", 8: "UNSTOPPABLE", 12: "GODLIKE" };
+  if (ST.streak >= 3) ntAch("spree"); if (ST.streak >= 5) ntAch("rampage");
   if (ST.multi >= 2) { streakMsg(ST.multi === 2 ? "DOUBLE KILL" : ST.multi === 3 ? "TRIPLE KILL" : "MULTI KILL x" + ST.multi); FX.sound("combo", ST.multi); }
   else if (names[ST.streak]) { streakMsg(names[ST.streak]); FX.sound("combo", ST.streak); }
   else FX.sound("capture");
@@ -1106,7 +1109,11 @@ function gameOver(e) {
     if (e.mode === "Teams") out = e.t0 === e.t1 ? "draw" : ((e.t0 > e.t1 ? 0 : 1) === mine[4] ? "win" : "loss");
     else out = e.list[0] && e.list[0][5] === myId ? "win" : "loss";
   }
-  if (out) { FX.result(GAME, out); fxRec(); }
+  if (out) { FX.result(GAME, out);
+    if (room) { ntAch("online"); if (out === "win") ntAch("onlinewin"); }
+    else if (out === "win") { ntAch("win"); if (+S.skill >= 1.5) ntAch("hard"); }
+    if (out === "win" && ST.shots >= 10 && ST.hits / ST.shots >= 0.5) ntAch("sharp");
+    fxRec(); }
   showBoard(title, true);
   if (out) {
     var sp = document.createElement("p"); sp.className = "sub"; sp.style.margin = "10px 0 0";
@@ -1412,7 +1419,12 @@ function updHud() {
   else {
     var best = 0; for (var k in tanks) best = Math.max(best, tanks[k].kills);
     $("tScore").textContent = "Kills " + me2.kills + " · Leader " + best + "/" + killTarget;
+    // match point: one kill from the win
+    if (!over && killTarget > 1 && best === killTarget - 1) { var lead = null; for (var k3 in tanks) if (tanks[k3].kills === best) { lead = tanks[k3]; break; }
+      var mk = lead ? lead.id + ":" + best : ""; if (lead && ST.mp !== mk) { ST.mp = mk; center(lead.id === myId ? "MATCH POINT! One more kill to win" : "MATCH POINT: " + lead.name + " needs one more kill", 1800); FX.sound(lead.id === myId ? "combo" : "error", 3); } }
   }
+  // last ten seconds: the clock turns red and ticks
+  if (!over && s <= 10 && s > 0) { $("tTime").style.color = "#ff5470"; if (ST.tick !== s) { ST.tick = s; FX.sound("tick"); } } else $("tTime").style.color = "";
   $("hpfill").style.width = me2.hp + "%";
   $("pw").textContent = me2.pw && me2.pwUntil > Date.now() ? PWN[me2.pw] + " " + Math.ceil((me2.pwUntil - Date.now()) / 1000) + "s" : (me2.shield > Date.now() ? "Shielded" : "");
 }
@@ -1435,7 +1447,20 @@ function loop() {
   fpsN++; fpsT += dt; if (fpsT > 0.5) { $("fps").textContent = Math.round(fpsN / fpsT) + " fps"; fpsN = 0; fpsT = 0; }
 }
 resize(); applyS(); loop();
-function fxRec() { var p = document.querySelector("#menu .card"); if (!p) return; var d = $("fxrec"); if (!d) { d = document.createElement("div"); d.id = "fxrec"; p.appendChild(d); } d.textContent = FX.recordText(GAME); }
+function fxRec() { var p = document.querySelector("#menu .card"); if (!p) return; var d = $("fxrec"); if (!d) { d = document.createElement("div"); d.id = "fxrec"; p.appendChild(d); } d.textContent = FX.recordText(GAME);
+  var a = $("fxach"); if (!a) { a = document.createElement("div"); a.id = "fxach"; a.style.cssText = "color:#ffd86b;font-size:13px;margin-top:4px"; p.appendChild(a); } try { a.textContent = FX.achText ? FX.achText(GAME) : ""; } catch (e) {} }
+function ntAch(id) { try { FX.ach && FX.ach(GAME, id); } catch (e) {} }
+try { FX.achList && FX.achList(GAME, [
+  { id: "kill", t: "First blood", d: "Destroy a tank", i: "💥" },
+  { id: "spree", t: "Killing spree", d: "Destroy 3 tanks without dying", i: "🔥" },
+  { id: "rampage", t: "Rampage", d: "Destroy 5 tanks without dying", i: "😤" },
+  { id: "revenge", t: "Payback", d: "Destroy the tank that last got you", i: "😈" },
+  { id: "picks", t: "Power collector", d: "Grab 4 kinds of power-up in one match", i: "⚡" },
+  { id: "win", t: "Last tank rolling", d: "Win a match against bots", i: "🏆" },
+  { id: "hard", t: "Bot breaker", d: "Win against Hard bots", i: "🤖" },
+  { id: "sharp", t: "Sharpshooter", d: "Win with 50%+ accuracy (10+ shots)", i: "🎯" },
+  { id: "online", t: "Tank commander", d: "Finish an online match", i: "🌐" },
+  { id: "onlinewin", t: "Neon champion", d: "Win an online match", i: "👑" }]); } catch (e) {}
 try { FX.muteButton({ pos: "right:10px;bottom:10px" }); } catch (e) {}
 fxRec();
 window.__neontanks = { get tanks() { return tanks; }, get running() { return running; }, get over() { return over; }, get mode() { return mode; }, get killTarget() { return killTarget; }, get results() { return results; }, get ST() { return ST; }, get isHost() { return isHost; }, get myId() { return myId; }, S: S,

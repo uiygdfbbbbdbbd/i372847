@@ -52,6 +52,7 @@
   #arrow.on{opacity:1}
   #stats{font-size:13px;color:#cfcaf5;line-height:1.6}
   #fxrec{font-size:12px;color:#a9a3d9;min-height:14px;text-align:center}
+  #tbox{display:none}#tbox.on{display:block}#tbox.low b{color:#ff6d8a}
   body.lo .tile{box-shadow:none;transition-duration:.06s}body.lo .pts,body.lo #arrow{display:none}
   @media(max-height:640px){body{gap:8px}.box{padding:4px 10px}h1{font-size:24px}}
 </style>
@@ -62,6 +63,7 @@
   <div class="scores">
     <div class="box"><small>Score</small><b id="score">0</b></div>
     <div class="box"><small>Best</small><b id="best">0</b></div>
+    <div class="box" id="tbox" title="Blitz: score as much as you can before the clock runs out"><small>Time</small><b id="timer">2:00</b></div>
   </div>
 </header>
 <div class="bar">
@@ -69,6 +71,10 @@
     <option value="numbers">🔢 Numbers</option>
     <option value="planets">🪐 Planets</option>
     <option value="animals">🦁 Animals</option>
+  </select>
+  <select id="mode" aria-label="Mode" title="Classic, or a 2-minute Blitz against the clock">
+    <option value="classic">♾️ Classic</option>
+    <option value="blitz">⏱️ 2-min Blitz</option>
   </select>
   <select id="size" aria-label="Board size" title="Board size">
     <option value="3">3×3</option><option value="4">4×4</option><option value="5">5×5</option><option value="6">6×6</option>
@@ -750,11 +756,15 @@ const GOAL={3:8,4:11,5:12,6:13};
 let rnd=Math.random,race=null,raceLock=false;const racing=()=>race&&race.live;
 let theme='numbers',best=0,score=0,tiles=[],nextId=1,busy=false,won=false,keepGoing=false,prev=null;
 let N=4,soloN=4,combo=0,stats=null,hintT=0;
-const bestKey=n=>n===4?'merge.best':'merge.best'+n;
+// Blitz mode: 2 minutes on the clock, its own best score per board size
+const BLITZ=120;let blitz=false,tLeft=BLITZ,tRun=false,tOver=false,tLast=0;
+try{blitz=localStorage.getItem('merge.mode')==='blitz'}catch(e){}
+const bestKey=n=>(blitz?'merge.blitz':n===4?'merge.best':'merge.best')+(blitz||n!==4?n:'');
 function readBest(n){try{return +localStorage.getItem(bestKey(n))||0}catch(e){return 0}}
 try{theme=localStorage.getItem('merge.theme')||'numbers';soloN=+localStorage.getItem('merge.size')||4}catch(e){}
 if(!THEMES[theme])theme='numbers';if(!GOAL[soloN])soloN=4;
 N=soloN;best=readBest(N);
+$('mode').value=blitz?'blitz':'classic';
 $('theme').value=theme;$('size').value=String(N);$('best').textContent=best;
 
 function buildCells(){
@@ -818,6 +828,7 @@ function newGame(){
   if(racing()&&!raceLock)return;
   if(!racing()){setSize(soloN);raceLock=false}
   tiles.forEach(t=>t.el.remove());tiles=[];score=0;won=false;keepGoing=false;prev=null;busy=false;combo=0;stats=freshStats();
+  tLeft=BLITZ;tRun=false;tOver=false;drawTimer();
   $('msg').style.display='none';updateScore();spawn();spawn();saveCur();
 }
 // pure move on a level grid (array of N*N, 0 = empty) for the hint helper
@@ -869,7 +880,8 @@ function showCombo(){
   if(combo>=3){el.textContent='🔥 Combo x'+combo;el.classList.add('on')}else el.classList.remove('on');
 }
 function move(dr,dc){
-  if(busy||raceLock)return;
+  if(busy||raceLock||(isBlitz()&&tOver))return;
+  if(isBlitz()&&!tRun){tRun=true;tLast=performance.now()}
   const before=snapshot();
   const grid=Array.from({length:N},()=>Array(N).fill(null));
   tiles.forEach(t=>grid[t.r][t.c]=t);
@@ -916,14 +928,16 @@ function move(dr,dc){
       if(b.v===GOAL[N]&&!won&&!keepGoing){won=true}
     }
     if(merges.length){
+      achGive('first');if(merges.length>=3)achGive('triple');if(combo>=5)achGive('combo5');if(top>=9)achGive('t512');
+      if(top>=7&&theme==='planets')achGive('sun');if(score>=10000)achGive('score10k');if(isBlitz()&&score>=2000)achGive('blitz');
       if(top>stats.maxV){stats.maxV=top;if(top>=7){FX.sound('perfect');FX.shake(board,3)}else FX.sound(combo>=3?'combo':'pop',combo)}
       else FX.sound(combo>=3?'combo':'pop',combo);
     }
     spawn();busy=false;
-    if(won&&!keepGoing&&!racing()){FX.sound('win');FX.confetti();showMsg('You win! 🎉','You made the '+tileName(GOAL[N])+' tile!',true)}
+    if(won&&!keepGoing&&!racing()){achGive('goal');if(N===3)achGive('tiny');FX.sound('win');FX.confetti();showMsg('You win! 🎉','You made the '+tileName(GOAL[N])+' tile!',true)}
     else if(!canMove()){
       if(racing()){raceLock=true;FX.sound('lose');showMsg('Board full','Race score: '+score+'. Waiting for the others…',false);race.over(score)}
-      else{const nb=score>=best&&score>0;FX.sound(nb?'win':'lose');if(nb)FX.confetti(80);showMsg(nb?'New best! 🏆':'Game over','Final score: '+score,false)}
+      else{if(isBlitz()){tOver=true;tRun=false}const nb=score>=best&&score>0;FX.sound(nb?'win':'lose');if(nb)FX.confetti(80);showMsg(nb?'New best! 🏆':'Game over','Final score: '+score,false)}
     }
     saveCur();
   },125);
@@ -946,7 +960,7 @@ function showMsg(t,s,canKeep){
 }
 // keep the current solo game so a refresh picks up where you left off
 function saveCur(){
-  if(racing())return;
+  if(racing()||isBlitz())return;
   try{
     if($('msg').style.display==='flex'&&!canMove()){localStorage.removeItem('merge.cur');return}
     localStorage.setItem('merge.cur',JSON.stringify({n:N,score,won,keepGoing,stats,grid:tiles.map(t=>({r:t.r,c:t.c,v:t.v}))}));
@@ -964,7 +978,7 @@ function loadCur(){
 }
 $('keep').onclick=()=>{keepGoing=true;won=false;$('msg').style.display='none';FX.sound('tap');saveCur()};
 $('again').onclick=()=>{FX.sound('start');newGame()};$('new').onclick=()=>{FX.sound('start');newGame()};
-$('undo').onclick=()=>{if(racing())return;if(prev&&!busy){restore(prev);prev=null;combo=0;showCombo();$('msg').style.display='none';FX.sound('flip');saveCur()}else FX.sound('error')};
+$('undo').onclick=()=>{if(racing())return;if(isBlitz()&&tOver){FX.sound('error');return}if(prev&&!busy){restore(prev);prev=null;combo=0;showCombo();$('msg').style.display='none';FX.sound('flip');saveCur()}else FX.sound('error')};
 $('hintBtn').onclick=showHint;
 $('size').onchange=e=>{
   if(racing()){e.target.value=String(N);return}
@@ -977,6 +991,43 @@ $('theme').onchange=e=>{
   $('title').textContent=THEMES[theme].title;tiles.forEach(paint);
 };
 $('title').textContent=THEMES[theme].title;
+function isBlitz(){return blitz&&!racing()}
+function drawTimer(){
+  const on=isBlitz();$('tbox').classList.toggle('on',on);if(!on)return;
+  const t=Math.max(0,Math.ceil(tLeft));$('timer').textContent=Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
+  $('tbox').classList.toggle('low',t<=10&&tRun);
+}
+setInterval(()=>{
+  if(!isBlitz()||!tRun||tOver)return;
+  const now=performance.now();if(document.hidden){tLast=now;return}
+  const before=Math.ceil(tLeft);tLeft-=(now-tLast)/1000;tLast=now;
+  if(Math.ceil(tLeft)!==before&&tLeft<=5&&tLeft>0)FX.sound('tick');
+  if(tLeft<=0){tLeft=0;tOver=true;tRun=false;
+    const nb=score>=best&&score>0;FX.sound(nb?'win':'lose');if(nb)FX.confetti(80);
+    showMsg(nb?'Time! New Blitz best 🏆':'Time!','Blitz score: '+score,false);}
+  drawTimer();
+},200);
+$('mode').onchange=e=>{
+  if(racing()){e.target.value=blitz?'blitz':'classic';return}
+  blitz=e.target.value==='blitz';try{localStorage.setItem('merge.mode',blitz?'blitz':'classic')}catch(_){}
+  best=readBest(N);FX.sound('start');
+  if(blitz||!loadCur())newGame();
+  $('best').textContent=best;drawTimer();
+};
+// ---------- achievements for the site's Trophy room ----------
+try{if(FX.achList)FX.achList(GAME,[
+  {id:'first',t:'First Merge',d:'Merge two matching tiles.',i:'🧩'},
+  {id:'triple',t:'Triple Merge',d:'Merge 3 pairs in a single slide.',i:'🎯'},
+  {id:'combo5',t:'On Fire',d:'Reach a x5 merge combo.',i:'🔥'},
+  {id:'sun',t:'Here Comes the Sun',d:'Make a Sun tile in the Planets theme.',i:'🌞'},
+  {id:'t512',t:'Halfway There',d:'Make a 512 tile.',i:'🚀'},
+  {id:'score10k',t:'Five Digits',d:'Score 10,000 in one game.',i:'💯'},
+  {id:'blitz',t:'Speed Merger',d:'Score 2,000 in a 2-minute Blitz.',i:'⏱️'},
+  {id:'goal',t:'Goal Tile',d:'Make the goal tile on any board size.',i:'🏆'},
+  {id:'tiny',t:'Tiny Titan',d:'Make 256 on the 3x3 board.',i:'🐜'},
+  {id:'race',t:'Race Winner',d:'Win an online Merge 2048 race.',i:'🏁'}
+])}catch(e){}
+function achGive(id){try{if(FX.ach&&FX.ach(GAME,id))fxRec()}catch(e){}}
 
 addEventListener('keydown',e=>{
   if(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'))return;
@@ -1002,23 +1053,24 @@ addEventListener('mouseup',e=>{
 });
 document.addEventListener('touchmove',e=>{if(!e.target.closest||!e.target.closest('.i3mp-box,.i3r-panel,input,select'))e.preventDefault()},{passive:false});
 
-if(!loadCur())newGame();
-function fxRec(){$('fxrec').textContent=FX.recordText(GAME)}
+if(blitz||!loadCur())newGame();
+function fxRec(){$('fxrec').textContent=[FX.recordText(GAME),FX.achText?FX.achText(GAME):''].filter(Boolean).join(' · ')}
 try{FX.muteButton()}catch(e){}
 fxRec();
 if(window.I3MP)race=I3MP.race({game:'Merge2048',title:'Merge 2048',timeLimit:120,
-  onStart(){rnd=race.random;raceLock=true;setSize(4);newGame();keepGoing=true;$('size').disabled=true;$('hintBtn').disabled=true},
+  onStart(){rnd=race.random;raceLock=true;setSize(4);best=readBest(4);newGame();keepGoing=true;$('size').disabled=true;$('mode').disabled=true;$('hintBtn').disabled=true;drawTimer()},
   onGo(){raceLock=false;FX.sound('start')},
   onTimeUp(){raceLock=true;FX.sound('tick');showMsg('Time!','Race score: '+score+'. Waiting for the others…',false)},
-  onEnd(){rnd=Math.random;raceLock=true;$('size').disabled=false;$('hintBtn').disabled=false;
+  onEnd(){rnd=Math.random;raceLock=true;$('size').disabled=false;$('mode').disabled=false;$('hintBtn').disabled=false;
     const me=race.room&&race.room.me&&race.room.me.id,ids=Object.keys(race.others).filter(k=>k!==me);
     if(ids.length){const mine=race.myScore,top=Math.max(...ids.map(k=>race.others[k].s||0));
-      FX.result(GAME,mine>top?'win':mine<top?'loss':'draw');fxRec();
+      FX.result(GAME,mine>top?'win':mine<top?'loss':'draw');if(mine>top)achGive('race');fxRec();
       showMsg(mine>top?'You won the race! 🏆':mine<top?'Race over':'Tied race','Your score: '+mine+' · best rival: '+top,false)}
     else FX.sound('win');
     best=readBest(N);$('best').textContent=best},
-  onLeave(){rnd=Math.random;raceLock=false;$('size').disabled=false;$('hintBtn').disabled=false;$('msg').style.display='none';if(!loadCur())newGame();best=readBest(N);$('best').textContent=best}});
-window.__game={move,get tiles(){return tiles.length},get score(){return score},get size(){return N},bestMove,newGame,setBoard(n){soloN=n;newGame()}};
+  onLeave(){rnd=Math.random;raceLock=false;$('size').disabled=false;$('mode').disabled=false;$('hintBtn').disabled=false;$('msg').style.display='none';if(blitz||!loadCur())newGame();best=readBest(N);$('best').textContent=best}});
+window.__game={move,get tiles(){return tiles.length},get score(){return score},get size(){return N},bestMove,newGame,setBoard(n){soloN=n;newGame()},
+  setMode(m){$('mode').value=m;$('mode').onchange({target:$('mode')})},get timeLeft(){return tLeft},set timeLeft(v){tLeft=v}};
 })();
 </script>
 </body>

@@ -940,6 +940,59 @@ newGame('solo');
 if(/[?&]thumb/.test(location.search)){mine=randomFleet();placeIdx=SHIPS.length;phase='play';turn='me';
   for(let k=0;k<26;k++){const i=Math.random()*100|0;if(!theirs.shots[i]){const r=resolve(ai.b,i);theirs.shots[i]=r.hit?2:1;}}
   for(let k=0;k<18;k++){const i=Math.random()*100|0;if(!mine.shots[i])resolve(mine,i);}say('Your turn. Fire at the enemy waters!');draw();}
+// ---------- achievements (i3fx round 2) ----------
+var FXG = 'FleetStrike';
+var fxAchOn = !!(window.I3FX && I3FX.achList && I3FX.ach) && !/[?&]thumb/.test(location.search);
+if (window.I3FX && I3FX.achList) I3FX.achList(FXG, [
+  { id: "sink", t: "Glug glug", d: "Sink an enemy ship", i: "🚢" },
+  { id: "win", t: "Admiral", d: "Win a game vs the computer or online", i: "🏆" },
+  { id: "hard", t: "Sea legend", d: "Beat the Hard computer", i: "🥇" },
+  { id: "streak5", t: "Broadside", d: "Hit 5 times in a row", i: "💥" },
+  { id: "sonar3", t: "Ping!", d: "Find 3+ ship squares with one sonar", i: "📡" },
+  { id: "sharp", t: "Sharpshooter", d: "Win with 60% accuracy or better", i: "🎯" },
+  { id: "flawless", t: "Not a scratch", d: "Win without losing a ship", i: "🛡️" },
+  { id: "close", t: "Close call", d: "Win with just 1 ship left", i: "😰" },
+  { id: "quick", t: "Quick draw", d: "Win in 45 shots or fewer", i: "⚡" },
+  { id: "online", t: "Online battle", d: "Finish an online game", i: "🌐" }
+]);
+function fxAchLine() { if (!window.I3FX || !I3FX.achText) return; var p = document.getElementById("stats") && document.getElementById("stats").parentNode; if (!p) return; var d = document.getElementById("fxach"); if (!d) { d = document.createElement("div"); d.id = "fxach"; d.style.cssText = "font-size:13px;opacity:.8;margin-top:4px"; var r = document.getElementById("fxrec"); if (r && r.parentNode === p) p.insertBefore(d, r.nextSibling); else p.appendChild(d); } d.textContent = I3FX.achText(FXG); }
+function fxAch(id) { if (!fxAchOn) return false; var n = false; try { n = I3FX.ach(FXG, id); } catch (e) {} if (n) fxAchLine(); return n; }
+fxAchLine();
+(function () { var d = document.getElementById("fxach"), s = document.getElementById("stats"); if (d && s) { s.parentNode.insertBefore(d, s.nextSibling); d.style.cssText = "font-size:13px;color:#8fb4e0;text-align:center;margin-top:4px"; } })();
+var _fxApplyResA = applyResult;
+applyResult = function (idx, r) { var res = _fxApplyResA.apply(this, arguments); if (r && r.sunk) fxAch("sink"); if (streak >= 5) fxAch("streak5"); return res; };
+var _fxSonarResA = sonarResult;
+sonarResult = function (idx, n) { var res = _fxSonarResA.apply(this, arguments); if (n >= 3) fxAch("sonar3"); return res; };
+var _fxEndA = end;
+end = function (win) {
+  if (phase === "over") return _fxEndA.apply(this, arguments);
+  var res = _fxEndA.apply(this, arguments);
+  if (mode === "online") fxAch("online");
+  if (win && (mode === "solo" || mode === "online")) {
+    fxAch("win");
+    if (mode === "solo" && ai && ai.diff === "hard") fxAch("hard");
+    if (shots && hits / shots >= 0.6) fxAch("sharp");
+    var left = mine.ships.filter(function (sh, k) { return sh && sh.hits < SHIPS[k].l; }).length;
+    if (left >= 5) fxAch("flawless"); if (left === 1) fxAch("close");
+    if (shots <= 45) fxAch("quick");
+  }
+  return res;
+};
+// keyboard aiming: arrow keys move a target on the enemy waters, Enter or Space fires
+(function () { var st = document.createElement("style"); st.textContent = "#them .cell.kcur{outline:3px solid #4cd9a0;outline-offset:-3px;z-index:1}"; document.head.appendChild(st); })();
+var fxCur = -1;
+function fxMark() { var o = themEl.querySelector(".kcur"); if (o && +o.dataset.i !== fxCur) o.classList.remove("kcur"); if (fxCur >= 0 && phase === "play") themEl.children[fxCur].classList.add("kcur"); }
+var _fxDrawA = draw; draw = function () { _fxDrawA.apply(this, arguments); fxMark(); };
+addEventListener("keydown", function (e) {
+  if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  if (phase !== "play") return;
+  var k = e.key, dx = k === "ArrowLeft" ? -1 : k === "ArrowRight" ? 1 : 0, dy = k === "ArrowUp" ? -1 : k === "ArrowDown" ? 1 : 0;
+  if (dx || dy) { e.preventDefault(); if (fxCur < 0) fxCur = 44; else { var x = Math.max(0, Math.min(N - 1, fxCur % N + dx)), y = Math.max(0, Math.min(N - 1, (fxCur / N | 0) + dy)); fxCur = y * N + x; } FX.sound("tick"); fxMark(); return; }
+  if ((k === "Enter" || k === " ") && fxCur >= 0) { e.preventDefault(); if (turn === "me" && !busy) themEl.children[fxCur].click(); }
+});
+var _fxNewGameA = newGame; newGame = function () { fxCur = -1; return _fxNewGameA.apply(this, arguments); };
+(function () { var s = document.getElementById("stats"); if (s) { var t = document.createElement("div"); t.style.cssText = "font-size:12px;color:#6f93bd;text-align:center;margin-top:2px"; t.textContent = "Tip: aim with the arrow keys and fire with Enter."; s.parentNode.appendChild(t); } })();
+// ---------- end of achievements ----------
 window.__fleet={get mine(){return mine},get theirs(){return theirs},get phase(){return phase},get turn(){return turn},online,get scans(){return scans},get sonarLeft(){return sonarLeft},hardPick,setDiff(d){diff=d;$('#diff').value=d},get ai(){return ai}};
 })();
 </script>

@@ -864,6 +864,61 @@ $('#onlineBtn').onclick=online;
 if(!window.I3MP)$('#onlineBtn').style.display='none';
 reset();showTally();
 if(/[?&]thumb/.test(location.search)){mode='local';big.style.width='430px';$('#help').style.display='none';const seq=[[4,4],[4,0],[0,4],[4,8],[8,4],[4,2],[2,4],[4,6],[6,0],[0,0],[0,8],[8,0],[0,2],[2,0],[0,6]];for(const [b,c] of seq)play(b,c);}
+// ---------- achievements (i3fx round 2) ----------
+var FXG = 'MegaTacToe';
+var fxAchOn = !!(window.I3FX && I3FX.achList && I3FX.ach) && !/[?&]thumb/.test(location.search);
+if (window.I3FX && I3FX.achList) I3FX.achList(FXG, [
+  { id: "board", t: "Little win", d: "Win a small board", i: "🔹" },
+  { id: "win", t: "Mega win", d: "Win a game vs the bot or online", i: "🏆" },
+  { id: "tricky", t: "Out-tricked", d: "Beat the tricky bot", i: "🧩" },
+  { id: "master", t: "Mastermind", d: "Beat the master bot", i: "🧠" },
+  { id: "center", t: "Center stage", d: "Win the middle small board", i: "🎯" },
+  { id: "five", t: "Board collector", d: "Win 5 small boards in one game", i: "🗂️" },
+  { id: "quick", t: "Speed demon", d: "Win in 35 moves or fewer", i: "⚡" },
+  { id: "draw", t: "Cat's game", d: "Finish a game in a draw", i: "🐱" },
+  { id: "asO", t: "Second mover", d: "Win while playing O", i: "⭕" },
+  { id: "online", t: "Online duel", d: "Finish an online game", i: "🌐" }
+]);
+function fxAchLine() { if (!window.I3FX || !I3FX.achText) return; var p = document.body; if (!p) return; var d = document.getElementById("fxach"); if (!d) { d = document.createElement("div"); d.id = "fxach"; d.style.cssText = "font-size:13px;opacity:.8;margin-top:4px"; var r = document.getElementById("fxrec"); if (r && r.parentNode === p) p.insertBefore(d, r.nextSibling); else p.appendChild(d); } d.textContent = I3FX.achText(FXG); }
+function fxAch(id) { if (!fxAchOn) return false; var n = false; try { n = I3FX.ach(FXG, id); } catch (e) {} if (n) fxAchLine(); return n; }
+fxAchLine();
+(function () { var d = document.getElementById("fxach"), t = document.getElementById("msg"); if (d && t) { t.parentNode.insertBefore(d, t.nextSibling); d.style.cssText = "width:100%;text-align:center;color:#a59fc7;font-size:13px;margin-top:-8px;min-height:16px"; } })();
+var _fxPlayA = play;
+play = function (b, c) {
+  var t0 = turn, s0 = small[b], ok = _fxPlayA.apply(this, arguments);
+  if (ok && !s0 && small[b] === t0 && (mode === "local" || t0 === me)) { fxAch("board"); if (b === 4) fxAch("center"); if (boardsWon[t0] >= 5) fxAch("five"); }
+  return ok;
+};
+var _fxFinishA = finish;
+finish = function () {
+  var r = _fxFinishA.apply(this, arguments);
+  if (mode === "online") fxAch("online");
+  if (over === "D") fxAch("draw");
+  else if (mode !== "local" && over === me) {
+    fxAch("win");
+    if (mode === "bot" && level === "hard") fxAch("tricky");
+    if (mode === "bot" && level === "master") fxAch("master");
+    if (moveCount <= 35) fxAch("quick");
+    if (me === "O") fxAch("asO");
+  }
+  return r;
+};
+// hint button vs the bot: the tricky bot's pick for you glows for a moment (3 per game)
+(function () { var st = document.createElement("style"); st.textContent = "#big .c.fxhint{box-shadow:inset 0 0 0 3px #7dff8a;background:#7dff8a33}"; document.head.appendChild(st); })();
+var fxHints = 3, fxHintB = document.createElement("button"); fxHintB.className = "btn"; fxHintB.id = "fxHintBtn"; fxHintB.title = "Show a good move (3 per game)";
+$("#undoBtn").parentNode.insertBefore(fxHintB, $("#undoBtn").nextSibling);
+function fxHintUi() { fxHintB.textContent = "💡 Hint (" + fxHints + ")"; fxHintB.style.display = mode === "bot" ? "" : "none"; fxHintB.disabled = !fxHints || !!over || thinking || turn !== me; }
+fxHintB.onclick = function () {
+  if (mode !== "bot" || !fxHints || over || thinking || turn !== me) return;
+  var ms = legal(); if (!ms.length) return;
+  var mv = search(ms); fxHints--; fxHintUi(); FX.sound("pop");
+  var cell = big.children[mv[0]].children[mv[1]]; cell.classList.add("fxhint");
+  setTimeout(function () { cell.classList.remove("fxhint"); }, 2200);
+};
+var _fxDrawA = draw; draw = function () { _fxDrawA.apply(this, arguments); fxHintUi(); };
+var _fxResetA = reset; reset = function () { fxHints = 3; return _fxResetA.apply(this, arguments); };
+fxHintUi();
+// ---------- end of achievements ----------
 window.__mtt={get cells(){return cells},get small(){return small},get turn(){return turn},get over(){return over},get me(){return me},get next(){return next},legal,play,online,mcts,search,setLevel,get level(){return level},get thinking(){return thinking},bot:botMove};
 })();
 </script>

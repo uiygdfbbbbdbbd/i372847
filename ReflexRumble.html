@@ -691,8 +691,11 @@ h1{margin:0;font-size:40px;letter-spacing:.05em}h1 b{color:#3ddc84}
 (()=>{
 const $=s=>document.querySelector(s),stage=$('#stage'),big=$('#big'),small=$('#small');
 const GAME='ReflexRumble',FX=window.I3FX||{sound(){},result(){},recordText(){return''},muteButton(){},confetti(){},shake(){},best(){return null},muted(){return false},buzz(){}};
+const ACH=id=>{try{const r=window.I3FX&&I3FX.ach?I3FX.ach(GAME,id):false;if(r){const a=document.getElementById('fxach');if(a)a.textContent=I3FX.achText(GAME)}return r}catch(e){return false}};
+function achLine(after){try{if(!after||!window.I3FX||!I3FX.achText)return;let a=document.getElementById('fxach');if(!a){a=document.createElement('div');a.id='fxach';a.style.cssText='font-size:13px;opacity:.8;margin-top:4px';after.after(a)}a.textContent=I3FX.achText(GAME)}catch(e){}}
+try{window.I3FX&&I3FX.achList&&I3FX.achList(GAME,[{id:"win",t:"First win",d:"Win a match vs bots",i:"⚡"},{id:"hard",t:"Faster than bots",d:"Win a match vs Hard bots",i:"🤖"},{id:"tricky",t:"Not fooled",d:"Win a match with Tricky mode on",i:"🃏"},{id:"clean",t:"Steady nerves",d:"Win a match with no false starts",i:"🧘"},{id:"q250",t:"Quick draw",d:"Tap in under 250 ms",i:"🤠"},{id:"q200",t:"Lightning",d:"Tap in under 200 ms",i:"🌩️"},{id:"streak3",t:"Hat trick",d:"Win 3 rounds in a row",i:"🎩"},{id:"set5",t:"Gym rat",d:"Finish a 5-tap set in practice",i:"🏋️"},{id:"online",t:"Rumble online",d:"Finish an online match",i:"🌐"},{id:"onlinewin",t:"Fastest in the room",d:"Win an online match",i:"👑"}])}catch(e){}
 try{FX.muteButton()}catch(e){}
-function fxRec(){const p=document.querySelector('#menu .panel');if(!p)return;let d=document.getElementById('fxrec');if(!d){d=document.createElement('div');d.id='fxrec';d.style.cssText='font-size:13px;opacity:.8;margin-top:10px';p.appendChild(d)}d.textContent=FX.recordText(GAME)}
+function fxRec(){const p=document.querySelector('#menu .panel');if(!p)return;let d=document.getElementById('fxrec');if(!d){d=document.createElement('div');d.id='fxrec';d.style.cssText='font-size:13px;opacity:.8;margin-top:10px';p.appendChild(d)}d.textContent=FX.recordText(GAME);achLine(d)}
 
 const FAST=/[?&]fast/.test(location.search);
 const S={win:+localStorage.getItem('reflex.win')||5,diff:localStorage.getItem('reflex.diff')||'normal',tricky:localStorage.getItem('reflex.tricky')==='1'};
@@ -700,7 +703,7 @@ let WIN=S.win,myTimes=[],falseStarts=0,streak=0,matchDone=false;
 const WORDS=['TAP!','GO!','GREEN'],DIFF={easy:{add:90,early:.12},normal:{add:0,early:.07},hard:{add:-55,early:.04}};
 let best=+localStorage.getItem('reflex.best')||0;
 let mode='menu',net=null,myId='me',players=[],round=0,state='idle',goAt=0,fakeAt=0,pressed=false,timers=[],results={},practice=[];
-function showBest(){$('#best').textContent=best?'Your best: '+best+' ms':'No best time yet'}
+function showBest(){const b5=+localStorage.getItem('reflex.best5')||0;$('#best').textContent=(best?'Your best: '+best+' ms':'No best time yet')+(b5?' · best 5-tap average: '+b5+' ms':'')}
 showBest();
 function clearT(){timers.forEach(clearTimeout);timers=[]}
 function T(f,ms){timers.push(setTimeout(f,ms))}
@@ -728,18 +731,20 @@ function runRound(p,startAt){
   T(()=>{if(state==='go'&&!pressed)press(true)},lead+p.delay+(FAST?1500:2500));
 }
 function press(timeout){
-  if(mode==='menu'||pressed)return;
+  if(mode==='menu'||(pressed&&mode!=='practice'))return;
   if(mode==='practice'){
+    if(state==='go'&&timeout){pressed=true;state='done';set('early','TOO SLOW','Tap to try again');FX.sound('error');return}
     if(state==='wait'){clearT();pressed=true;state='done';set('early','TOO EARLY','Tap to try again');earlyFx();return}
-    if(state==='go'){pressed=true;state='done';const ms=Math.round(performance.now()-goAt);practice.push(ms);const nb=!best||ms<best;if(nb){best=ms;localStorage.setItem('reflex.best',best);showBest()}
+    if(state==='go'){pressed=true;state='done';const ms=Math.round(performance.now()-goAt);practice.push(ms);tapAch(ms);const nb=!best||ms<best;if(nb){best=ms;localStorage.setItem('reflex.best',best);showBest()}
       FX.sound(nb&&practice.length>1?'perfect':'tap');if(nb&&practice.length>1)FX.confetti(60);
-      const avg=Math.round(practice.slice(-5).reduce((a,b)=>a+b,0)/Math.min(5,practice.length));set('result',ms+' ms',rating(ms)+'. '+(nb&&practice.length>1?'New best! ':'')+'Average of last '+Math.min(5,practice.length)+': '+avg+' ms. Tap to go again.');
+      const avg=Math.round(practice.slice(-5).reduce((a,b)=>a+b,0)/Math.min(5,practice.length));let setMsg='';if(practice.length%5===0){const b5=+localStorage.getItem('reflex.best5')||0,nb5=!b5||avg<b5;if(nb5){localStorage.setItem('reflex.best5',avg);showBest()}ACH('set5');setMsg='Set of 5 done: '+avg+' ms average'+(nb5?(b5?' (new best set!)':''):' (best set: '+b5+' ms)')+'.';if(nb5&&b5){FX.sound('perfect');FX.confetti(60)}}
+      set('result',ms+' ms',rating(ms)+'. '+(nb&&practice.length>1?'New best! ':'')+(setMsg||'Try '+(practice.length%5)+' of 5. Average of last '+Math.min(5,practice.length)+': '+avg+' ms.')+' Tap to go again.');
       $('#stats').textContent=practice.length>1?'Last tries: '+practice.slice(-8).join(' · ')+' ms':'';return}
     if(state==='done'||state==='idle'){runRound(plan(),performance.now());return}
     return;
   }
   if(state==='wait'){pressed=true;report(-1);falseStarts++;set('early','TOO EARLY','You lose this round, wait for the others');earlyFx();return}
-  if(state==='go'){pressed=true;const ms=timeout?9999:Math.round(performance.now()-goAt);report(ms);if(!timeout)myTimes.push(ms);FX.sound(timeout?'error':'tap');
+  if(state==='go'){pressed=true;const ms=timeout?9999:Math.round(performance.now()-goAt);report(ms);if(!timeout){myTimes.push(ms);tapAch(ms)}FX.sound(timeout?'error':'tap');
     if(!timeout&&ms<9999&&(!best||ms<best)){best=ms;localStorage.setItem('reflex.best',best);showBest()}
     set('result',timeout?'TOO SLOW':ms+' ms','Waiting for the others...');}
 }
@@ -747,9 +752,13 @@ stage.addEventListener('pointerdown',e=>{e.preventDefault();press()});
 addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='Enter'){e.preventDefault();if(!e.repeat)press()}});
 // ---------- scoring (solo host or online host) ----------
 function rating(ms){return ms<190?'Lightning fast ⚡':ms<240?'Super quick':ms<290?'Quick':ms<360?'Average':ms<450?'A bit slow':'Sleepy 😴'}
+function tapAch(ms){if(ms>0&&ms<250)ACH('q250');if(ms>0&&ms<200)ACH('q200')}
 function earlyFx(){FX.sound('error');FX.shake(stage,10);FX.buzz(80)}
 function matchStats(){if(!myTimes.length&&!falseStarts)return'';const avg=myTimes.length?Math.round(myTimes.reduce((a,b)=>a+b,0)/myTimes.length):0;return(myTimes.length?'Your best this match: '+Math.min(...myTimes)+' ms · average '+avg+' ms':'No clean taps this match')+' · false starts: '+falseStarts}
-function fxEnd(champ){if(matchDone)return;matchDone=true;if(mode==='solo'||mode==='online')FX.result(GAME,champ.id===myId?'win':'loss');fxRec();$('#stats').textContent=matchStats()}
+function fxEnd(champ){if(matchDone)return;matchDone=true;if(mode==='solo'||mode==='online')FX.result(GAME,champ.id===myId?'win':'loss');
+  if(mode==='online'){ACH('online');if(champ.id===myId)ACH('onlinewin')}
+  if(champ.id===myId&&(mode==='solo'||mode==='online')){if(mode==='solo'){ACH('win');if(S.diff==='hard')ACH('hard');if(S.tricky)ACH('tricky')}if(!falseStarts)ACH('clean')}
+  fxRec();$('#stats').textContent=matchStats()}
 function newMatch(){myTimes=[];falseStarts=0;streak=0;matchDone=false;$('#stats').textContent=''}
 function report(ms){
   if(mode==='solo'){results[myId]=ms;checkRound();}
@@ -774,7 +783,7 @@ function showSummary(s){
   const w=players.find(p=>p.id===s.w);
   const lines=players.filter(p=>!p.gone).map(p=>{const m=s.res[p.id];return esc(p.name)+': '+(m===-1?'too early':m>=9999||m===undefined?'too slow':m+' ms')}).join(' · ');
   const champ=players.find(p=>p.score>=WIN);
-  if(w&&w.id===myId)streak++;else streak=0;
+  if(w&&w.id===myId)streak++;else streak=0;if(streak>=3&&(mode==='solo'||mode==='online'))ACH('streak3');
   set('result',w?(w.id===myId?(streak>=2?'🔥 '+streak+' in a row!':'You got it!'):w.name+' wins the round'):'Nobody scores',lines);
   if(w&&w.id===myId)FX.sound('combo',streak);else if(w)FX.sound('drop');
   board();

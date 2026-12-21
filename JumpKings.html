@@ -849,6 +849,68 @@ fxWatch(function () { return over; }, function () {
   return !winner ? "draw" : winner === me ? "win" : "loss";
 });
 
+// ---------- achievements (i3fx round 2) ----------
+var FXG = GAME;
+var fxAchOn = !!(window.I3FX && I3FX.achList && I3FX.ach) && !/[?&]thumb/.test(location.search);
+if (window.I3FX && I3FX.achList) I3FX.achList(FXG, [
+  { id: "crown", t: "Long live the king", d: "Crown your first king", i: "👑" },
+  { id: "win", t: "First victory", d: "Beat the computer or a friend online", i: "🏆" },
+  { id: "hard", t: "Board master", d: "Beat the Hard computer", i: "🥇" },
+  { id: "double", t: "Double jump", d: "Capture 2 pieces in one turn", i: "⚔️" },
+  { id: "triple", t: "Triple threat", d: "Capture 3 pieces in one turn", i: "🔥" },
+  { id: "court", t: "Royal court", d: "Have 3 kings at once", i: "🏰" },
+  { id: "flawless", t: "Untouchable", d: "Win without losing a piece", i: "🛡️" },
+  { id: "close", t: "Last one standing", d: "Win with just 1 piece left", i: "😅" },
+  { id: "hint", t: "Ask the sage", d: "Use a hint", i: "💡" },
+  { id: "online", t: "Online match", d: "Finish an online game", i: "🌐" }
+]);
+function fxAchLine() { if (!window.I3FX || !I3FX.achText) return; var p = document.querySelector("#ui .panel"); if (!p) return; var d = document.getElementById("fxach"); if (!d) { d = document.createElement("div"); d.id = "fxach"; d.style.cssText = "font-size:13px;opacity:.8;margin-top:4px"; var r = document.getElementById("fxrec"); if (r && r.parentNode === p) p.insertBefore(d, r.nextSibling); else p.appendChild(d); } d.textContent = I3FX.achText(FXG); }
+function fxAch(id) { if (!fxAchOn) return false; var n = false; try { n = I3FX.ach(FXG, id); } catch (e) {} if (n) fxAchLine(); return n; }
+fxAchLine();
+var _fxRecA = fxRec; fxRec = function () { _fxRecA(); fxAchLine(); };
+function fxMe() { return mode === "solo" ? 1 : mode === "online" ? mySide : 0; }
+function fxPieces(p, kings) { var n = 0; bd.forEach(function (row) { row.forEach(function (v) { if (side(v) === p && (!kings || isKing(v))) n++; }); }); return n; }
+var fxCap = 0, fxCapSide = 0;
+var _fxPlayA = play;
+play = function (m) {
+  var t0 = turn, was = over, opp0 = fxPieces(3 - t0), k0 = fxPieces(t0, true), ok = _fxPlayA.apply(this, arguments);
+  if (ok !== false) {
+    if (t0 !== fxCapSide) { fxCap = 0; fxCapSide = t0; }
+    var got = opp0 - fxPieces(3 - t0); fxCap += got;
+    var mine = mode === "local" || t0 === fxMe();
+    if (mine) {
+      if (fxCap >= 2) fxAch("double"); if (fxCap >= 3) fxAch("triple");
+      var k1 = fxPieces(t0, true); if (k1 > k0) fxAch("crown"); if (k1 >= 3) fxAch("court");
+    }
+    if (turn !== t0) fxCapSide = 0;
+    if (!was && over) fxEnd();
+  }
+  return ok;
+};
+function fxEnd() {
+  if (mode === "online") fxAch("online");
+  var me = fxMe(); if (!me || winner !== me) return;
+  fxAch("win"); if (mode === "solo" && lvl >= 6) fxAch("hard");
+  var left = fxPieces(me); if (left >= 12) fxAch("flawless"); if (left === 1) fxAch("close");
+}
+// hint button (vs computer): shows the move the computer would pick for you
+(function () { var st = document.createElement("style"); st.textContent = "#board .c.hint{box-shadow:inset 0 0 0 4px #7dff8a,0 0 16px #7dff8a}"; document.head.appendChild(st); })();
+var fxHintT = 0;
+function fxHint() {
+  if (mode !== "solo" || !canAct() || chain) return;
+  var keep = lvl; lvl = Math.max(4, lvl); var path = null; try { path = aiTurn(); } catch (e) {} lvl = keep;
+  if (!path || !path.length) return;
+  var mv = path[0]; sel = [mv[0], mv[1]]; render(); fxAch("hint"); FX.sound("pop");
+  var dst = $("board").querySelector('[data-r="' + mv[2] + '"][data-c="' + mv[3] + '"]'); if (dst) dst.classList.add("hint");
+  clearTimeout(fxHintT); fxHintT = setTimeout(function () { var h = $("board").querySelector(".hint"); if (h) h.classList.remove("hint"); }, 2500);
+}
+var _fxRenderA = render;
+render = function () {
+  _fxRenderA.apply(this, arguments);
+  if (mode === "solo" && canAct() && !chain && !over) { var b = document.createElement("button"); b.className = "btn"; b.textContent = "💡 Hint"; b.title = "Show a good move"; b.onclick = fxHint; var bt = $("btns"); bt.insertBefore(b, bt.lastChild); }
+};
+var _fxResetA = reset; reset = function () { fxCap = 0; fxCapSide = 0; return _fxResetA.apply(this, arguments); };
+// ---------- end of achievements ----------
 window.__jk = { state: function () { return { bd: bd, turn: turn, over: over, winner: winner, mySide: mySide, chain: chain, legal: legal(bd, turn, chain).map(function (m) { return m.slice(0, 4); }) }; }, click: click, play: play };
 })();
 </script>

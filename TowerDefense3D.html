@@ -61,6 +61,8 @@
   <kbd>Space</kbd> start wave &nbsp; <kbd>F</kbd> speed &nbsp; <kbd>P</kbd> pause &nbsp; <kbd>Q</kbd>/<kbd>E</kbd> rotate camera &nbsp; <kbd>Wheel</kbd> zoom &nbsp; <kbd>Esc</kbd>/right-click cancel</p>
   <button class="btn go" id="go" style="font-size:20px;padding:14px 38px">Play</button>
   <p id="fxrec" style="font-size:13px;opacity:.8"></p>
+  <p id="tdbest" style="font-size:14px;opacity:.9"></p>
+  <p id="fxach" style="font-size:13px;opacity:.85;color:#ffd86b"></p>
 </div>
 <script id="i3fx">
 /* i3fx: small shared kit for the i372847 games. Sounds made on the fly (no files), a mute button,
@@ -842,12 +844,12 @@ function place(type,c,r){
   if(pathCell[r*COLS+c]||occ[r*COLS+c])return false;
   gold-=d.cost;const m=buildTower(type);
   built++;
-  const t={type,c,r,level:1,cd:0,invest:d.cost,mode:'first',...m};t.group.position.set(cx(c),0,cz(r));scene.add(t.group);towers.push(t);occ[r*COLS+c]=t;
+  const t={type,c,r,level:1,cd:0,invest:d.cost,mode:'first',...m};t.group.position.set(cx(c),0,cz(r));scene.add(t.group);towers.push(t);occ[r*COLS+c]=t;if(new Set(towers.map(x=>x.type)).size>=TKEYS.length)tdAch('all5');
   burst(cx(c),.5,cz(r),d.color,10);sfx(520,.1,'triangle',.05,300);ui();refreshBar();return true;
 }
 function upgrade(t){
   if(t.level>=3)return;const c=upCost(t);if(gold<c){toast('Need '+c+' gold');return}
-  gold-=c;t.invest+=c;t.level++;setPips(t);sfx(700,.2,'triangle',.05,500);burst(t.group.position.x,1,t.group.position.z,0xffd86b,14);ui();showInfo(t);refreshBar();
+  gold-=c;t.invest+=c;t.level++;setPips(t);if(t.level>=3)tdAch('maxed');sfx(700,.2,'triangle',.05,500);burst(t.group.position.x,1,t.group.position.z,0xffd86b,14);ui();showInfo(t);refreshBar();
 }
 function sell(t){
   gold+=sellVal(t);scene.remove(t.group);towers.splice(towers.indexOf(t),1);occ[t.r*COLS+t.c]=null;selectTower(null);sfx(300,.15,'sawtooth',.04,-100);ui();refreshBar();
@@ -897,7 +899,7 @@ function hurt(e,dmg,slow,slowT){
   if(e.dead)return;if(e.armor&&dmg>0)dmg=Math.max(dmg*.25,dmg-e.armor);e.hp-=dmg;
   if(slow){e.slow=slowT||2;e.slowF=1-slow}
   e.fg.scale.x=Math.max(.001,e.hp/e.max);e.fg.position.x=-(1-e.fg.scale.x)*e.bw/2;
-  if(e.hp<=0){e.dead=true;gold+=e.rew;kills++;earned+=e.rew;if(e.k==='boss'){FX.sound('boom');FX.shake(renderer.domElement,8)}burst(e.pos.x,e.s*.6,e.pos.z,ET[e.k].c,e.k==='boss'?30:10);sfx(180+Math.random()*60,.1,'sawtooth',.03,-60);ui()}
+  if(e.hp<=0){e.dead=true;gold+=e.rew;kills++;earned+=e.rew;if(e.k==='boss'){FX.sound('boom');FX.shake(renderer.domElement,8);tdAch('boss')}burst(e.pos.x,e.s*.6,e.pos.z,ET[e.k].c,e.k==='boss'?30:10);sfx(180+Math.random()*60,.1,'sawtooth',.03,-60);ui()}
 }
 function zap(t,target,st){
   const hit=[target];let cur=target;
@@ -1083,7 +1085,33 @@ requestAnimationFrame(loop);
 window.__game={place,startWave,get state(){return state},get gold(){return gold},get lives(){return lives},get wave(){return wave},get enemies(){return enemies.length},get towers(){return towers.length},set gold(v){gold=v},upgrade,towersList:()=>towers,
  set wave(v){wave=v},set lives(v){lives=v},enemiesList:()=>enemies,cycleTarget,setLow,get stats(){return{kills,leaks,built,earned}},go:()=>$('go').onclick()};
 try{FX.muteButton({pos:'right:10px;bottom:10px'})}catch(e){}
-function fxRec(){$('fxrec').textContent=FX.recordText('TowerDefense3D')}
+function fxRec(){$('fxrec').textContent=FX.recordText('TowerDefense3D');try{$('fxach').textContent=FX.achText?FX.achText('TowerDefense3D'):''}catch(e){}
+  $('tdbest').textContent=bestWave?'🏰 Your best: survived '+bestWave+' wave'+(bestWave>1?'s':'')+(bestWave>MAXW?' (endless)':''):''}
+// achievements and your best wave (kept in this browser)
+function tdAch(id){try{FX.ach&&FX.ach('TowerDefense3D',id)}catch(e){}}
+try{FX.achList&&FX.achList('TowerDefense3D',[
+ {id:'wave5',t:'Holding the line',d:'Clear wave 5',i:'🛡️'},
+ {id:'boss',t:'Boss down',d:'Defeat a boss',i:'👹'},
+ {id:'maxed',t:'Fully upgraded',d:'Upgrade a tower to level 3',i:'⭐'},
+ {id:'all5',t:'Full arsenal',d:'Have all 5 tower kinds on the map',i:'🏗️'},
+ {id:'kills500',t:'Exterminator',d:'Defeat 500 foes in one game',i:'💀'},
+ {id:'win',t:'Victory',d:'Survive all 20 waves',i:'🏆'},
+ {id:'perfect',t:'Not one leak',d:'Win with all 20 lives left',i:'💎'},
+ {id:'endless30',t:'Endless defender',d:'Clear wave 30 in endless mode',i:'♾️'},
+ {id:'online',t:'Online defender',d:'Finish an online race',i:'🌐'},
+ {id:'onlinewin',t:'Last tower standing',d:'Win an online race',i:'👑'}])}catch(e){}
+let bestWave=0;try{bestWave=+localStorage.getItem('td3d.bestWave')||0}catch(e){}
+let tdPrev='ready';
+setInterval(()=>{
+  if(state==='ready')return;const cleared=state==='lost'||waveActive?wave-1:wave;
+  if(state!=='lost'&&!waveActive){if(wave>=5)tdAch('wave5');if(wave>=30&&endless)tdAch('endless30')}
+  if(kills>=500)tdAch('kills500');
+  if(state==='won'&&tdPrev!=='won'){tdAch('win');if(lives>=20)tdAch('perfect')}
+  if(state!==tdPrev&&(state==='lost'||state==='won')&&cleared>bestWave&&!fxRacing){const was=bestWave;bestWave=cleared;try{localStorage.setItem('td3d.bestWave',bestWave)}catch(e){}
+    if((state==='lost'||state==='won')&&was>0){const b=document.createElement('div');b.style.cssText='color:#ffd86b;font-weight:800;margin-top:4px';b.textContent='🏰 New best: '+bestWave+' waves!';$('om').appendChild(b)}}
+  if(state!==tdPrev&&(state==='lost'||state==='won'))fxRec();
+  tdPrev=state;
+},250);
 fxRec();
 let fxRacing=false,fxLast=state;
 setInterval(()=>{if(state!==fxLast){if((state==='won'||state==='lost')&&!fxRacing){FX.result('TowerDefense3D',state==='won'?'win':'loss');fxRec()}fxLast=state}},250);
@@ -1098,8 +1126,9 @@ setInterval(()=>{if(state!==fxLast){if((state==='won'||state==='lost')&&!fxRacin
   onGo:function(){sent=false;fxRacing=true;reset();endless=false;state='play';$('ov').style.display='none';ui();},
   onLeave:function(){fxRacing=false},
   onEnd:function(){try{var me=race.room&&race.room.me.id,my=race.myScore,o=race.others,ids=Object.keys(o).filter(function(k){return k!==me});
-   if(ids.length){FX.result('TowerDefense3D',ids.every(function(k){return my>o[k].s})?'win':ids.some(function(k){return o[k].s>my})?'loss':'draw');fxRec()}}catch(e){}},
+   if(ids.length){var out=ids.every(function(k){return my>o[k].s})?'win':ids.some(function(k){return o[k].s>my})?'loss':'draw';window.__tdOutcome=out;FX.result('TowerDefense3D',out);tdAch('online');if(out==='win')tdAch('onlinewin');fxRec()}}catch(e){}},
   onTimeUp:function(){}});
+ window.__tdRace=race;
  setInterval(function(){if(!race.live||sent)return;var s=Math.round(+((wave||0)*100+(lives||0))||0);
   if(state==='lost'){sent=true;race.over(s);}else race.update(s);},250);
 })();

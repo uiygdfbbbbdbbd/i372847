@@ -918,6 +918,63 @@ if(!window.I3MP)$('#onlineBtn').style.display='none';
 function boom(){}
 function boomFx(mine){FX.sound('boom');const b=$('#bomb');b.style.boxShadow='0 0 0 6px #2a2338,0 0 80px #ff7a3c';b.classList.remove('blast');void b.offsetWidth;b.classList.add('blast');setTimeout(()=>{b.style.boxShadow=''},300);if(mine){FX.shake(document.body,10);fxBuzz(120)}}
 if(/[?&]thumb/.test(location.search)){S.bots=3;startSolo();clearTimeout(botTimer);G.prompt='ing';G.players[0].letters='abegilnrst';G.players[2].lives=1;G.cur=1;G.typing='singi';G.deadline=performance.now()+3500;G.turnMs=9000;push(true);G.deadline=1e12}
+// ---------- achievements (i3fx round 2) ----------
+var FXG = 'LetterBomb';
+var fxAchOn = !!(window.I3FX && I3FX.achList && I3FX.ach) && !/[?&]thumb/.test(location.search);
+if (window.I3FX && I3FX.achList) I3FX.achList(FXG, [
+  { id: "word", t: "First word", d: "Get a word past the bomb", i: "💬" },
+  { id: "win", t: "Last one ticking", d: "Win a game vs bots or online", i: "🏆" },
+  { id: "long10", t: "Wordsmith", d: "Play a word of 10 or more letters", i: "📜" },
+  { id: "long13", t: "Dictionary", d: "Play a word of 13 or more letters", i: "📚" },
+  { id: "heart", t: "Alphabet soup", d: "Use every letter to earn a heart", i: "❤️" },
+  { id: "one", t: "Glass cannon", d: "Win vs bots with only 1 heart", i: "💔" },
+  { id: "four", t: "Crowd control", d: "Beat 4 bots at once", i: "🤖" },
+  { id: "hard", t: "Hard words", d: "Win on Hard letters", i: "🧨" },
+  { id: "clutch", t: "Clutch", d: "Beat the bomb with under a second left", i: "⏱️" },
+  { id: "online", t: "Online blast", d: "Finish an online game", i: "🌐" }
+]);
+function fxAchLine() { if (!window.I3FX || !I3FX.achText) return; var p = document.querySelector("#menu .panel"); if (!p) return; var d = document.getElementById("fxach"); if (!d) { d = document.createElement("div"); d.id = "fxach"; d.style.cssText = "font-size:13px;opacity:.8;margin-top:4px"; var r = document.getElementById("fxrec"); if (r && r.parentNode === p) p.insertBefore(d, r.nextSibling); else p.appendChild(d); } d.textContent = I3FX.achText(FXG); }
+function fxAch(id) { if (!fxAchOn) return false; var n = false; try { n = I3FX.ach(FXG, id); } catch (e) {} if (n) fxAchLine(); return n; }
+fxAchLine();
+var _fxRecA = fxRec; fxRec = function () { _fxRecA(); fxAchLine(); };
+let fxPrevLast = null, fxOver = false, fxN = -1, fxUsed = [];
+var _fxApplySnapA = applySnap;
+applySnap = function (s) {
+  var left = snap && snap.st === "play" ? snap.tl - (performance.now() - snapAt) : 1e9;
+  if (s && typeof s.n === "number" && s.n < fxN) fxUsed = [];
+  _fxApplySnapA.apply(this, arguments);
+  if (!s) return;
+  fxN = s.n;
+  var key = JSON.stringify(s.last || null);
+  if (s.last && key !== fxPrevLast && s.last.ok && s.last.word) {
+    if (fxUsed.indexOf(s.last.word) < 0) fxUsed.push(s.last.word);
+    fxUsedUi();
+    if (s.last.id === myId) {
+      fxAch("word"); var L = s.last.word.length; if (L >= 10) fxAch("long10"); if (L >= 13) fxAch("long13");
+      if (s.last.bonus) fxAch("heart"); if (left < 1000) fxAch("clutch");
+    }
+  }
+  fxPrevLast = key;
+  if (s.st === "over" && !fxOver && (mode === "solo" || mode === "online")) {
+    if (mode === "online") fxAch("online");
+    if (s.w === myId) { fxAch("win"); if (mode === "solo" && S.hp === 1) fxAch("one"); if (mode === "solo" && S.bots >= 4) fxAch("four"); if (S.lv === "hard") fxAch("hard"); }
+  }
+  fxOver = s.st === "over";
+};
+// used words list: the words already played this game, so you know what not to repeat
+var fxUsedEl = document.createElement("div"); fxUsedEl.id = "fxused";
+fxUsedEl.style.cssText = "position:fixed;right:10px;bottom:128px;max-width:170px;font:600 12px system-ui;color:#b3a8d6;text-align:right;pointer-events:none;text-shadow:0 2px 6px #000;line-height:1.5;display:none";
+document.body.appendChild(fxUsedEl);
+function fxUsedUi() {
+  var show = mode !== "menu" && fxUsed.length && innerWidth >= 640;
+  fxUsedEl.style.display = show ? "" : "none"; if (!show) return;
+  fxUsedEl.textContent = "Used (" + fxUsed.length + "): " + fxUsed.slice(-12).reverse().map(function (w) { return clean(w); }).join(", ");
+}
+var _fxStartSoloA = startSolo; startSolo = function () { fxUsed = []; fxN = -1; fxPrevLast = null; fxOver = false; fxUsedUi(); return _fxStartSoloA.apply(this, arguments); };
+var _fxHostNewA = hostNew; hostNew = function () { fxUsed = []; fxN = -1; fxPrevLast = null; fxOver = false; fxUsedUi(); return _fxHostNewA.apply(this, arguments); };
+$("#soloBtn").onclick = startSolo;
+setInterval(function () { if (mode === "menu" && fxUsedEl.style.display !== "none") fxUsedEl.style.display = "none"; }, 500);
+// ---------- end of achievements ----------
 window.__lb={get G(){return G},get snap(){return snap},get mode(){return mode},hint:()=>$('#hintBtn').click(),get hintTxt(){return hintTxt},S,submit:(w)=>{const i=$('#inp');i.value=w;i.dispatchEvent(new Event('input'));i.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}))}};
 })();
 </script>

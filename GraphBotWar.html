@@ -162,6 +162,8 @@ label.chk{display:flex;align-items:center;gap:7px;font-size:13px;cursor:pointer}
             <button data-ex="0.2x">line</button>
             <button data-ex="0.9x-0.04x^2">arc</button>
             <button data-ex="2sin(0.6x)">wave</button>
+            <button id="pUp" title="Bend the curve a little higher (Shift + Up in the box)">⤴ higher</button>
+            <button id="pDown" title="Bend the curve a little lower (Shift + Down in the box)">⤵ lower</button>
             <button id="pHint" title="Fill in what your neural net would shoot">🧠 brain hint</button>
             <button id="pAuto" title="Let your neural net take this shot">🤖 auto</button>
           </span>
@@ -2453,9 +2455,65 @@ const _showPB=showPlayerBar;
 showPlayerBar=function(b){const r=_showPB.apply(this,arguments);if(!b.remote)FX.sound('tick');return r;};
 showRec();
 
+// ---------- nudge buttons: after a shot report says "try a higher curve", one tap bends your equation ----------
+function nudgeEq(dir){
+  const el=$('pIn');let v=el.value.trim()||'0';const step=0.05*dir;
+  // change the first linear term outside brackets (like 0.3x or - 0.2x), or add one
+  const re=/(^|[+\-])\s*(\d*\.?\d+)?\s*\*?\s*x(?![\w^(])/g;let m,f=null;
+  while((m=re.exec(v))){const pre=v.slice(0,m.index);if((pre.match(/\(/g)||[]).length===(pre.match(/\)/g)||[]).length){f=m;break;}}
+  if(f){
+    const sign=f[1]==='-'?-1:1,coef=f[2]==null?1:parseFloat(f[2]),nv=+(sign*coef+step).toFixed(4);
+    const txt=f.index===0?(nv<0?'-':'')+Math.abs(nv)+'x':(nv<0?' - ':' + ')+Math.abs(nv)+'x';
+    v=v.slice(0,f.index).replace(/\s+$/,'')+txt+v.slice(f.index+f[0].length);
+  }else v=v+(step<0?' - ':' + ')+Math.abs(step)+'x';
+  el.value=v.trim();compilePlayer();updateTopbar();FX.sound('tap');
+}
+$('pUp').onclick=()=>nudgeEq(1);$('pDown').onclick=()=>nudgeEq(-1);
+$('pIn').addEventListener('keydown',e=>{if(e.shiftKey&&(e.key==='ArrowUp'||e.key==='ArrowDown')){e.preventDefault();e.stopImmediatePropagation();nudgeEq(e.key==='ArrowUp'?1:-1);}},true);
+// ---------- achievements for the site's Trophy room ----------
+const AG='GraphBotWar';
+try{if(FX.achList)FX.achList(AG,[
+  {id:'hit',t:'Direct Hit',d:'Hit an enemy bot with your shot.',i:'🎯'},
+  {id:'crit',t:'Bullseye',d:'Land a critical hit.',i:'💥'},
+  {id:'kill',t:'Takedown',d:'Knock out an enemy bot yourself.',i:'🤖'},
+  {id:'double',t:'Double Trouble',d:'Knock out 2 enemies with one shot.',i:'✌️'},
+  {id:'wave',t:'Wave Rider',d:'Hit an enemy with a sin or cos curve.',i:'🌊'},
+  {id:'far',t:'Long Shot',d:'Hit an enemy 25 units away or more.',i:'🔭'},
+  {id:'oops',t:'Friendly Fire',d:'Hit your own teammate. Oops.',i:'🙈'},
+  {id:'win',t:'Graph Champion',d:'Win a round you play in.',i:'🏆'},
+  {id:'gen10',t:'Bot Trainer',d:'Evolve the bot brains to Generation 10.',i:'🧬'},
+  {id:'online',t:'Online Victor',d:'Win an online battle.',i:'🌐'}
+])}catch(e){}
+function achGive(id){try{if(FX.ach&&FX.ach(AG,id))showAch();}catch(e){}}
+function showAch(){let el=$('fxAch');if(!el){el=document.createElement('div');el.id='fxAch';el.className='small';el.style.cssText='text-align:center;color:#ffc857;margin-top:8px';const bb=document.querySelector('#setup .btnbig');if(bb)bb.after(el);else return;}
+  el.textContent=FX.achText?FX.achText(AG):'';const r=$('fxRec');if(r){const t=FX.recordText('GraphBotWar');r.textContent=[t?t+' (rounds you play in)':'',FX.achText?FX.achText(AG):''].filter(Boolean).join(' · ');}}
+const _impact2=impact;
+impact=function(){
+  _impact2.apply(this,arguments);
+  try{
+    const ev=A.ev;if(!ev||!ev.res||S.headless||S.demo)return;
+    const b=ev.shooter,res=ev.res;if(!b||!b.isPlayer)return;
+    const direct=res.hurt.filter(h=>!h.splash&&h.bot.team!==b.team),any=res.hurt.filter(h=>h.bot.team!==b.team&&h.bot!==b);
+    if(direct.length)achGive('hit');
+    if(res.hurt.some(h=>h.crit&&h.bot.team!==b.team))achGive('crit');
+    const ek=res.kills.filter(o=>o.team!==b.team);if(ek.length)achGive('kill');if(ek.length>=2)achGive('double');
+    if(res.ff&&res.ff.length)achGive('oops');
+    if(direct.length){const src=(ev.shots&&ev.shots[0]&&ev.shots[0].P&&ev.shots[0].P.src)||$('pIn').value||'';if(/sin|cos/i.test(src))achGive('wave');
+      if(direct.some(h=>hyp(h.bot.x-b.x,h.bot.y-b.y)>=25))achGive('far');}
+  }catch(e){}
+};
+const _fxRoundOver=fxRoundOver;
+fxRoundOver=function(){
+  const was=FXG.done;_fxRoundOver.apply(this,arguments);
+  try{if(!was&&!S.demo&&!S.headless){const me=S.bots.find(x=>x.isPlayer);if(me&&winTeamNow()===me.team){achGive('win');if(NET.room)achGive('online');}}}catch(e){}
+  showAch();
+};
+setInterval(()=>{if(S.gen>=10&&!NET.guest)achGive('gen10');},2000);
+showAch();
+
 // test hook (harmless): lets automated tests read state
 if (/room=/.test(location.hash)) setTimeout(()=>$('bOnline').click(), 300);
-window.__GBW={NET,S,A,startTraining,compileExpr,playerFire,setSpeed,sense,decode,newRound,winTeamNow,setLo,get eqHist(){return eqHist;}};
+window.__GBW={NET,S,A,nudgeEq,startTraining,compileExpr,playerFire,setSpeed,sense,decode,newRound,winTeamNow,setLo,get eqHist(){return eqHist;}};
 })();
 </script>
 </body>

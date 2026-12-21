@@ -6801,7 +6801,8 @@ var I3X = (function (C) {
     '#xgoals .xg-foot{margin-top:6px;font-size:11px;color:#a9bdd0}' +
     '#xmute{position:fixed;z-index:31;' + (C.mutePos || 'right:12px;bottom:12px') + ';width:36px;height:36px;border-radius:50%;border:1px solid #3a5675;background:rgba(16,26,38,.9);color:#fff;font-size:17px;cursor:pointer;line-height:34px;padding:0}' +
     '#xmute.xin{position:static;width:38px;height:34px;border-radius:9px;line-height:normal;font-size:15px}' +
-    '.xrec{margin-top:10px;font-size:12.5px;color:#a9bdd0}' +
+    '.xrec{margin-top:10px;font-size:12.5px;color:#a9bdd0}.xach{margin-top:4px;font-size:12.5px;color:#ffd23f}' +
+    '#xgoals .xg-tr{margin-top:7px;padding-top:6px;border-top:1px solid #2c4057}#xgoals .xg-tr .xg-b i{background:linear-gradient(90deg,#d9a520,#ffe27a)}#xgoals .xg-tr .xg-t b{color:#a9bdd0}' +
     (C.css || '');
   document.head.appendChild(css);
 
@@ -6920,20 +6921,70 @@ var I3X = (function (C) {
         h += '<div class="xg-g' + (g.done ? ' done' : '') + '"><div class="xg-t"><span>' + k.ic + '</span><span>' + k.t(g.n) + '</span><b>+' + C.fmt(g.rw) + '</b>' + (!g.done && !gs.swapped ? '<i class="xg-sw" data-xsw="' + gi + '" title="Swap this goal for another one (once a day)">↻</i>' : '') + '</div>' +
           '<div class="xg-b"><i style="width:' + Math.round((g.done ? 1 : p / g.n) * 100) + '%"></i></div></div>';
       });
+      h += trophyHtml();
       h += '</div><div class="xg-foot">' + (gs.all ? 'All done! New goals tomorrow.' : 'Finish all ' + gs.list.length + ' today for a bonus.') + (gs.streak > 0 ? ' Streak: ' + gs.streak + ' 🔥' : '') + ' · ' + (gs.done || 0) + ' goals done in total</div>';
     }
     if (force || h !== lastHtml) { el.innerHTML = h; lastHtml = h; }
   }
   X.draw = draw;
 
+  // ---------- achievements for the site's Trophy room (bridged from the game's own awards) ----------
+  var ACHL = C.ach || [];
+  try { if (FXK && FXK.achList && ACHL.length) FXK.achList(C.game, ACHL.map(function (a) { return { id: a.id, t: a.t, d: a.d, i: a.i }; })); } catch (e) { }
+  X.achText = function () { try { return FXK && FXK.achText ? FXK.achText(C.game) : ''; } catch (e) { return ''; } };
+  X.ach = function (id) { try { return !!(FXK && FXK.ach && FXK.ach(C.game, id)); } catch (e) { return false; } };
+  function achHave() { try { return (FXK && FXK.achGot) ? FXK.achGot(C.game) : {}; } catch (e) { return {}; } }
+  function achOk(a) { var got = (G && G.ach) || {}; try { return a.src ? !!got[a.src] : a.ck ? !!a.ck() : false; } catch (e) { return false; } }
+  var achSynced = false;
+  function achOff() { if (!G || X.racing || !FXK) return true; try { return !!(C.achOff && C.achOff()); } catch (e) { return true; } }
+  function achCheck() {
+    if (achOff()) return;
+    var have = achHave(), fresh = ACHL.filter(function (a) { return !have[a.id] && achOk(a); });
+    if (!achSynced) {
+      // awards already earned in an older save count quietly, with no pop-up storm on load
+      achSynced = true;
+      if (fresh.length) { fresh.forEach(function (a) { have[a.id] = Date.now(); }); try { localStorage.setItem('i3fx_ach_' + C.game, JSON.stringify(have)); } catch (e) { } }
+      return;
+    }
+    fresh.forEach(function (a) { X.ach(a.id); });
+  }
+  X.achCheck = achCheck;
+  // the next trophy to aim for: the first unearned one with a progress bar (the lists go from easy to hard)
+  function nextTrophy() {
+    if (!G || X.racing) return null;
+    var have = achHave(), first = null;
+    ACHL.forEach(function (a) {
+      if (first || have[a.id] || !a.p) return;
+      var v = null; try { v = a.p(); } catch (e) { v = null; }
+      if (!v || !(v[1] > 0)) return;
+      first = { a: a, cur: +v[0] || 0, n: v[1], r: Math.max(0, Math.min(0.999, (+v[0] || 0) / v[1])) };
+    });
+    return first;
+  }
+  X.nextTrophy = nextTrophy;
+  function shortNum(v) { v = Math.floor(v); return v >= 1e6 ? (v / 1e6).toFixed(v >= 1e7 ? 0 : 1) + 'M' : v >= 1e4 ? Math.floor(v / 1e3) + 'k' : String(v); }
+  function trophyHtml() {
+    var t = nextTrophy(); if (!t) return '';
+    var a = t.a, prog = a.fmt ? a.fmt(t.cur, t.n) : shortNum(t.cur) + ' / ' + shortNum(t.n);
+    return '<div class="xg-tr" title="Your next trophy. All of them show in the Trophy room on the games site."><div class="xg-t"><span>' + a.i + '</span><span>Next trophy: <b style="color:#ffd23f;margin:0">' + a.t + '</b> · ' + a.d + '</span><b>' + prog + '</b></div><div class="xg-b"><i style="width:' + Math.round(t.r * 100) + '%"></i></div></div>';
+  }
+
   // ---------- record line on the settings panel ----------
   X.recText = function () { try { return FXK ? FXK.recordText(C.game) : ''; } catch (e) { return ''; } };
   X.addRec = function (box) {
-    if (!box || box.querySelector('.xrec')) return;
-    var d = document.createElement('div'); d.className = 'xrec';
+    if (!box) return;
+    var d = box.querySelector('.xrec');
+    if (!d) { d = document.createElement('div'); d.className = 'xrec'; box.appendChild(d); }
     var r = X.recText();
-    d.textContent = '🌐 Online money race: ' + (r || 'no races yet. Press Race online to play friends.');
-    box.appendChild(d);
+    var t = '🌐 Online money race: ' + (r || 'no races yet. Press Race online to play friends.');
+    if (d.textContent !== t) d.textContent = t;
+    var at = X.achText();
+    if (at) {
+      var e = box.querySelector('.xach');
+      if (!e) { e = document.createElement('div'); e.className = 'xach'; d.parentNode.insertBefore(e, d.nextSibling); }
+      at += ' (the Trophy room on the games site lists them)';
+      if (e.textContent !== at) e.textContent = at;
+    }
   };
 
   // ---------- online race hooks ----------
@@ -6948,6 +6999,7 @@ var I3X = (function (C) {
       ids.forEach(function (k) { top = Math.max(top, race.others[k].s || 0); });
       var out = mine > top ? 'win' : mine < top ? 'loss' : 'draw';
       if (FXK) FXK.result(C.game, out);
+      if (out === 'win') X.ach('race');
       C.toast(out === 'win' ? '🏆 You won the money race with ' + C.fmt(mine) + '!' : out === 'loss' ? 'Race over. You earned ' + C.fmt(mine) + '; the winner earned ' + C.fmt(top) + '.' : 'The race ended in a tie!', out === 'win' ? 'gold' : 'info');
     } catch (e) { }
   };
@@ -6955,7 +7007,7 @@ var I3X = (function (C) {
   X.boot = function () {
     X.initMute();
     try { if (C.boot) C.boot(X); } catch (e) { console.error(e); }
-    setInterval(function () { try { check(); } catch (e) { } }, 1000);
+    setInterval(function () { try { check(); } catch (e) { } try { achCheck(); } catch (e) { } }, 1000);
     try { check(); } catch (e) { }
   };
   return X;
@@ -6982,6 +7034,18 @@ var I3X = (function (C) {
       setInterval(function () { var m = document.getElementById('menu'); if (m && !m.classList.contains('hidden')) { var b = m.querySelector('.mbox'); if (b) X.addRec(b); } }, 700);
       window.__parksideTycoon = { get G() { return G; }, Main: Main, UI: UI, Extras: X, Rides: Rides, Econ: Econ };
     },
+    achOff: function () { return !G.started || G.sandbox; },
+    ach: [
+      { id: 'open', src: 'ride1', t: 'Doors Open', d: 'Open your first ride.', i: '🎠', p: function () { return [n(G.rides) ? 1 : 0, 1]; } },
+      { id: 'coaster', src: 'coaster', t: 'Scream Machine', d: 'Open a roller coaster.', i: '🎢' },
+      { id: 'thrill', src: 'thrill6', t: 'Big Thrills', d: 'Open a coaster with excitement 6+.', i: '⚡' },
+      { id: 'packed', src: 'g500', t: 'Packed', d: 'Have 500 guests in the park.', i: '👪', p: function () { return [G.inPark || 0, 500]; } },
+      { id: 'liked', src: 'r700', t: 'Well Liked', d: 'Reach a park rating of 700.', i: '⭐', p: function () { return [G.rating || 0, 700]; } },
+      { id: 'fire', src: 'fireworks', t: 'Sky Show', d: 'Put on a fireworks show.', i: '🎆' },
+      { id: 'critic', src: 'critic', t: "Critics' Choice", d: 'Win a good review from the park critic.', i: '🏅' },
+      { id: 'win', ck: function () { return G.goalState === 'won'; }, t: 'Scenario Winner', d: 'Reach every goal in a scenario.', i: '🏆' },
+      { id: 'race', t: 'Money Race Winner', d: 'Win an online money race.', i: '🏁' }
+    ],
     kinds: [
       { id: 'admit', ic: '🎟️', t: function (v) { return 'Let ' + v + ' guests into the park'; }, m: function () { return G.stats.admissions; }, n: function (l) { return perDay(G.stats.admissions, 40) * 0.6 * (1 + l * 0.01); } },
       { id: 'rides', ic: '🎢', t: function (v) { return 'Give ' + v + ' ride trips'; }, m: function () { return G.stats.rides; }, n: function (l) { return perDay(G.stats.rides, 60) * 0.6 * (1 + l * 0.01); }, ok: function () { return n(G.rides) > 0; } },

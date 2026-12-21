@@ -46,7 +46,7 @@
     <h2 id="ot">NEON SNAKE</h2>
     <p id="om">Arrow keys / WASD or swipe to steer. <kbd>Space</kbd> pause. <kbd>M</kbd> mute.<br>
     <span style="color:#0f8">● Food</span> &nbsp; <span style="color:#4af">● Slow-mo</span> &nbsp;
-    <span style="color:#fd0">● x2 Score</span> &nbsp; <span style="color:#c6f">● Ghost</span> &nbsp; <span style="color:#f4a">● Shrink</span><br>
+    <span style="color:#fd0">● x2 Score</span> &nbsp; <span style="color:#c6f">● Ghost</span> &nbsp; <span style="color:#f4a">● Shrink</span> &nbsp; <span style="color:#ffb020">★ Bonus star (grab it before it fades!)</span><br>
     Eat quickly to build a <b style="color:#fd0">combo</b> (up to x5). <kbd>G</kbd> fast graphics.</p>
     <div id="modes"><button data-m="classic">Classic</button><button data-m="wrap">Wrap</button><button data-m="maze">Maze</button><button id="gfx">Fast</button></div>
     <button id="go">Play</button>
@@ -740,17 +740,23 @@ const PU={
   ghost:{c:'#c6f',label:'GHOST',dur:6},
   shrink:{c:'#f4a',label:'SHRINK',dur:0}
 };
-let snake,dir,queue,food,power,fx,parts,score,state,acc,last,ticks,floats,shake,combo,lastEat,stats,startBest=0;
+let snake,dir,queue,food,power,fx,parts,score,state,acc,last,ticks,floats,shake,combo,lastEat,stats,startBest=0,bonus=null;
 let rnd=Math.random,race=null;const racing=()=>race&&race.live;
 
 function reset(){
   snake=[{x:12,y:12},{x:11,y:12},{x:10,y:12}];
   dir={x:1,y:0};queue=[];score=0;acc=0;ticks=0;parts=[];floats=[];shake=0;combo=0;lastEat=-99;
   stats={food:0,maxCombo:0,pu:0,t0:performance.now()};best=loadBest();
-  fx={slow:0,x2:0,ghost:0};power=null;food=null;
+  fx={slow:0,x2:0,ghost:0};power=null;food=null;bonus=null;
   placeFood();update();
 }
-function free(x,y){return !isWall(x,y)&&!snake.some(s=>s.x===x&&s.y===y)&&!(food&&food.x===x&&food.y===y)&&!(power&&power.x===x&&power.y===y)}
+function free(x,y){return !isWall(x,y)&&!snake.some(s=>s.x===x&&s.y===y)&&!(food&&food.x===x&&food.y===y)&&!(power&&power.x===x&&power.y===y)&&!(bonus&&bonus.x===x&&bonus.y===y)}
+// bonus star (solo only, so race food stays the same for everyone): shows up every few bites, fades after ~40 moves
+function maybeBonus(){
+  if(racing()||bonus||stats.food%5!==0)return;
+  for(let k=0;k<40;k++){const x=Math.random()*N|0,y=Math.random()*N|0,h=snake[0];
+    if(free(x,y)&&Math.abs(x-h.x)+Math.abs(y-h.y)>=5){bonus={x,y,ttl:40,max:40};FX.sound('tick');return}}
+}
 // exactly two random draws per spot, then the next free cell: racers keep the same food sequence
 function rndFree(){const x=rnd()*N|0,y=rnd()*N|0,i0=y*N+x;for(let k=0;k<N*N;k++){const i=(i0+k)%(N*N),cx=i%N,cy=i/N|0;if(free(cx,cy))return{x:cx,y:cy}}return{x,y}}
 function placeFood(){food=rndFree()}
@@ -779,6 +785,7 @@ function comboWin(){return Math.max(12,22-Math.floor(snake.length/8))}
 function step(){
   if(queue.length){const d=queue.shift();if(!(d.x===-dir.x&&d.y===-dir.y))dir=d}
   const h=snake[0];let nx=h.x+dir.x,ny=h.y+dir.y;
+  if(fx.ghost>0&&curMode()!=='wrap'&&(nx<0||ny<0||nx>=N||ny>=N))achGive('phase');
   if(fx.ghost>0||curMode()==='wrap'){nx=(nx+N)%N;ny=(ny+N)%N}
   else if(nx<0||ny<0||nx>=N||ny>=N)return die();
   if(fx.ghost<=0&&isWall(nx,ny))return die();
@@ -795,19 +802,40 @@ function step(){
     const pts=10*combo*(fx.x2>0?2:1);score+=pts;
     floats.push({x:nx*CS,y:ny*CS,t:'+'+pts+(combo>1?' x'+combo:''),l:.9,c:combo>1?'#fd0':'#0f8'});
     burst(nx,ny,'#0f8');sfx(520+Math.min(snake.length*6,400),.09,'square',.04,300);if(combo>1)FX.sound('combo',combo);
-    placeFood();maybePower();
+    placeFood();maybePower();maybeBonus();
+    if(stats.food===1)achGive('first');if(combo>=5)achGive('combo5');
   }else snake.pop();
+  if(bonus){
+    if(bonus.x===nx&&bonus.y===ny){const pts=50*Math.max(1,combo)*(fx.x2>0?2:1);score+=pts;stats.stars=(stats.stars||0)+1;
+      floats.push({x:nx*CS,y:ny*CS,t:'★ +'+pts,l:1.2,c:'#ffb020'});burst(nx,ny,'#ffb020',30);FX.sound('perfect');achGive('star');bonus=null}
+    else if(--bonus.ttl<=0)bonus=null;
+  }
   if(power){
     if(power.x===nx&&power.y===ny){
-      const k=power.k;burst(nx,ny,PU[k].c,24);sfx(880,.2,'sawtooth',.04,-500);FX.sound('perfect');stats.pu++;
+      const k=power.k;burst(nx,ny,PU[k].c,24);sfx(880,.2,'sawtooth',.04,-500);FX.sound('perfect');stats.pu++;if(stats.pu>=4)achGive('pu4');
       if(k==='shrink'){for(let i=0;i<4&&snake.length>3;i++)snake.pop();score+=25}
       else fx[k]=PU[k].dur;
       floats.push({x:nx*CS,y:ny*CS,t:PU[k].label,l:1.1,c:PU[k].c});power=null;
     }else if(ticks%8===0&&--power.ttl<=0)power=null;
   }
   if(score>best){best=score;try{localStorage.setItem(bestKey(),best)}catch(e){}}
+  if(snake.length>=30)achGive('len30');if(score>=300)achGive('s300');if(score>=200&&curMode()==='maze')achGive('maze');
   update();
 }
+// ---------- achievements for the site's Trophy room ----------
+const AG='NeonSnake';
+try{if(FX.achList)FX.achList(AG,[
+  {id:'first',t:'First Bite',d:'Eat your first food.',i:'🍏'},
+  {id:'combo5',t:'Max Combo',d:'Reach a x5 eating combo.',i:'🔥'},
+  {id:'star',t:'Star Catcher',d:'Grab a bonus star before it fades.',i:'⭐'},
+  {id:'pu4',t:'Power Hungry',d:'Collect 4 power-ups in one game.',i:'⚡'},
+  {id:'phase',t:'Phase Shift',d:'Pass through a wall while Ghost is on.',i:'👻'},
+  {id:'len30',t:'Long Snake',d:'Grow to a length of 30.',i:'🐍'},
+  {id:'s300',t:'300 Club',d:'Score 300 in one game.',i:'🏅'},
+  {id:'maze',t:'Maze Master',d:'Score 200 in Maze mode.',i:'🧱'},
+  {id:'race',t:'Race Winner',d:'Win an online Neon Snake race.',i:'🏁'}
+])}catch(e){}
+function achGive(id){try{if(FX.ach)FX.ach(AG,id)}catch(e){}}
 function die(){
   state='over';shake=.5;sfx(160,.5,'sawtooth',.06,-120);FX.sound('boom');FX.buzz(100);
   const wasRace=racing();if(wasRace)race.over(score);
@@ -817,14 +845,14 @@ function die(){
   const h=snake[0];burst(Math.min(N-1,Math.max(0,h.x)),Math.min(N-1,Math.max(0,h.y)),'#f0f',40);
   $('ot').textContent='GAME OVER';
   $('om').innerHTML='Score <b style="color:#fff">'+score+'</b> &nbsp;·&nbsp; Best <b style="color:#fff">'+best+'</b>'+(nb?' &nbsp;<b style="color:#fd0">NEW BEST!</b>':'')+
-    '<br>'+MODES[curMode()]+' · length '+snake.length+' · '+stats.food+' food · best combo x'+stats.maxCombo+' · '+stats.pu+' power-ups · '+Math.floor(secs/60)+'m '+(secs%60)+'s';
+    '<br>'+MODES[curMode()]+' · length '+snake.length+' · '+stats.food+' food · best combo x'+stats.maxCombo+' · '+stats.pu+' power-ups'+(stats.stars?' · '+stats.stars+' ★':'')+' · '+Math.floor(secs/60)+'m '+(secs%60)+'s';
   showRec();
   $('go').textContent='Play again';
   if(wasRace){$('om').innerHTML+='<br>Waiting for the others to finish the race…';$('go').textContent='Watching…'}
   setTimeout(()=>{if(state==='over')$('ov').style.display='flex'},650);
 }
 function start(){if(racing())return;reset();startBest=best;state='play';$('ov').style.display='none';last=performance.now();FX.sound('start')}
-function showRec(){$('rec').textContent=FX.recordText('NeonSnake');$('modes').style.display=racing()?'none':'flex';
+function showRec(){$('rec').textContent=[FX.recordText('NeonSnake'),FX.achText?FX.achText(AG):''].filter(Boolean).join(' · ');$('modes').style.display=racing()?'none':'flex';
   for(const b of $('modes').querySelectorAll('[data-m]'))b.classList.toggle('on',b.dataset.m===mode)}
 $('modes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();
   if(b.id==='gfx'){setLo(!LO);return}
@@ -877,6 +905,11 @@ function draw(t){
   const pulse=1+Math.sin(t/160)*.15;
   ctx.shadowColor='#0f8';ctx.shadowBlur=20;ctx.fillStyle='#0f8';
   ctx.beginPath();ctx.arc(food.x*CS+CS/2,food.y*CS+CS/2,CS*.32*pulse,0,6.283);ctx.fill();
+  // bonus star
+  if(bonus){const bx=bonus.x*CS+CS/2,by=bonus.y*CS+CS/2,f=bonus.ttl/bonus.max;ctx.save();ctx.translate(bx,by);
+    ctx.shadowColor='#ffb020';ctx.shadowBlur=18;ctx.fillStyle='#ffb020';ctx.globalAlpha=f<.3?.5+.5*Math.sin(t/60):1;
+    ctx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?CS*.18:CS*.42;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}ctx.closePath();ctx.fill();
+    ctx.globalAlpha=1;ctx.shadowBlur=0;ctx.strokeStyle='#ffb02099';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,CS*.56,-Math.PI/2,-Math.PI/2+Math.PI*2*f);ctx.stroke();ctx.restore()}
   // power-up
   if(power){const c=PU[power.k].c;ctx.shadowColor=c;ctx.shadowBlur=22;ctx.strokeStyle=c;ctx.lineWidth=3;
     ctx.save();ctx.translate(power.x*CS+CS/2,power.y*CS+CS/2);ctx.rotate(t/400);
@@ -924,10 +957,10 @@ if(window.I3MP)race=I3MP.race({game:'NeonSnake',title:'Neon Snake',
   onEnd(){rnd=Math.random;$('go').textContent='Play again';
     const ids=Object.keys(race.others),me=race.room&&race.room.me.id;if(me){
     if(ids.length<2)FX.sound('win');else{const mine=race.others[me]?race.others[me].s:race.myScore,top=ids.every(k=>k===me||race.others[k].s<=mine),tie=ids.some(k=>k!==me&&race.others[k].s===mine);
-    FX.result('NeonSnake',!top?'loss':tie?'draw':'win')}}showRec()},
+    FX.result('NeonSnake',!top?'loss':tie?'draw':'win');if(top&&!tie)achGive('race')}}showRec()},
   onLeave(){rnd=Math.random;showRec()}});
 window.__game={get snake(){return snake},get food(){return food},get dir(){return dir},start:()=>start(),get score(){return score},get state(){return state},
-  turn,get combo(){return combo},get mode(){return mode},get stats(){return stats},setLo,step:()=>step()};
+  turn,get combo(){return combo},get bonus(){return bonus},set bonus(v){bonus=v},get fx(){return fx},get mode(){return mode},get stats(){return stats},setLo,step:()=>step()};
 try{FX.muteButton({pos:'left:10px;bottom:10px'})}catch(e){}
 })();
 </script>

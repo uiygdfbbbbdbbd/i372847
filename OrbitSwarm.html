@@ -1868,7 +1868,29 @@ function renderThreat(){const tl=$('threatList'),ti=$('threatInfo');if(!tl)retur
   b.onclick=()=>{save.threat=i;persist();renderThreat();fx('click');};tl.appendChild(b);});
  const t=save.threat;ti.textContent=t?('Enemies +'+t*30+'% hull, +'+t*15+'% damage · credits +'+t*25+'%'):('Win a run or survive 10:00 to unlock '+THREATS[Math.min(5,save.threatMax+1)]+(save.threatMax>=5?'':'.'));
  if(save.threatMax>=5&&!t)ti.textContent='All threat levels unlocked.';}
-function fxRec(){const box=document.querySelector('#menu .box');if(!box)return;let d=$('fxrec');if(!d){d=document.createElement('div');d.id='fxrec';box.appendChild(d);}d.textContent=FX.recordText('OrbitSwarm');}
+function fxRec(){const box=document.querySelector('#menu .box');if(!box)return;let d=$('fxrec');if(!d){d=document.createElement('div');d.id='fxrec';box.appendChild(d);}d.textContent=FX.recordText('OrbitSwarm');
+ let a=$('fxach');if(!a){a=document.createElement('div');a.id='fxach';a.style.cssText='color:#ffd166;font-size:12px;text-align:center;margin-top:4px';d.after(a);}try{a.textContent=FX.achText?FX.achText('OrbitSwarm'):'';}catch(e){}}
+// achievements (the site's Trophy room lists them)
+const ach=id=>{try{FX.ach&&FX.ach('OrbitSwarm',id);}catch(e){}};
+try{FX.achList&&FX.achList('OrbitSwarm',[
+ {id:'t5',t:'Holding orbit',d:'Survive 5:00 in one run',i:'🛰'},
+ {id:'boss',t:'Boss breaker',d:'Destroy a boss',i:'👾'},
+ {id:'win',t:'Swarm broken',d:'Destroy the Hive Heart',i:'🏆'},
+ {id:'evo',t:'Evolution',d:'Evolve a weapon',i:'🧬'},
+ {id:'k1000',t:'Thousand cuts',d:'Get 1,000 kills in one run',i:'☠️'},
+ {id:'combo200',t:'Chain reaction',d:'Reach a 200 kill combo',i:'🔥'},
+ {id:'lv25',t:'Fully armed',d:'Reach level 25 in one run',i:'⬆️'},
+ {id:'threat',t:'Under pressure',d:'Break the swarm on a Threat level',i:'⚠️'},
+ {id:'online',t:'Race pilot',d:'Finish an online race',i:'🌐'},
+ {id:'onlinewin',t:'Ace of the swarm',d:'Win an online race',i:'👑'}]);}catch(e){}
+let achT=0;
+function achCheck(){if(!run||!P)return;if(run.time>=300)ach('t5');if(run.bossesKilled>0)ach('boss');if(run.won){ach('win');if(run.threat>0)ach('threat');}
+ if(run.kills>=1000)ach('k1000');if((run.maxCombo||0)>=200)ach('combo200');if(P.lv>=25)ach('lv25');for(const id in P.weapons)if(P.weapons[id].evo){ach('evo');break;}}
+// pause screen: how each of your weapons evolves and whether you have its partner module
+function evoGuide(){const box=$('pList');if(!box||!P)return;const h=document.createElement('div');h.style.cssText='grid-column:1/-1;color:#ffd166;font-weight:700;margin-top:8px';h.textContent='Evolutions (max level + partner module)';box.appendChild(h);
+ for(const id of P.worder){const w=P.weapons[id],D=WEAPONS[id],pa=PASSIVES[D.evo];if(!pa)continue;const r=document.createElement('div'),a=document.createElement('span'),b=document.createElement('span');
+  a.textContent=D.icon+' '+D.name+' → '+D.evoName;b.textContent=w.evo?'✓ evolved':(w.lv>=D.max?'✓ max':'L'+w.lv+'/'+D.max)+' · '+(P.passives[D.evo]?'✓ ':'needs ')+pa.icon+' '+pa.name;b.style.color=w.evo?'#ffd166':'#8f96c2';r.appendChild(a);r.appendChild(b);box.appendChild(r);}}
+const _pauseG=pauseGame;pauseGame=function(){_pauseG.apply(this,arguments);if(state==='pause')try{evoGuide();}catch(e){}};
 const _renderMenu=renderMenu;renderMenu=function(){_renderMenu.apply(this,arguments);renderThreat();fxRec();document.body.classList.toggle('lo',QL());};
 const _hpMul=hpMul;hpMul=function(){return _hpMul()*(1+.3*TH());};
 const _dmgP=damagePlayer;damagePlayer=function(d){const hp0=P?P.hp:0;_dmgP(d*(1+.15*TH()));if(P&&P.hp<hp0){run.combo=Math.floor((run.combo||0)/2);FX.buzz(20);}};
@@ -1881,7 +1903,7 @@ const _kill=killEnemy;killEnemy=function(e){const was=e.dead;_kill.apply(this,ar
   const c=run.combo;if(c===50||c===100||c===200||c===350||(c>=500&&c%250===0)){toast(c+' KILL COMBO! +'+Math.round(comboBonus()*100)+'% XP','#ffd166',1.4);fx('combo',Math.min(8,c/50));}}
  if(!was&&e.boss){fx('boom');}};
 const _gain=gainXp;gainXp=function(v){return _gain(v*(1+comboBonus()));};
-const _update=update;update=function(dt){_update(dt);if(run&&run.comboT>0){run.comboT-=dt;if(run.comboT<=0)run.combo=0;}};
+const _update=update;update=function(dt){_update(dt);if(run&&run.comboT>0){run.comboT-=dt;if(run.comboT<=0)run.combo=0;}achT-=dt;if(achT<=0){achT=.5;achCheck();}};
 const _hud=drawHUD;drawHUD=function(c){_hud(c);if(!run)return;
  c.save();c.textBaseline='middle';c.textAlign='right';
  if(run.combo>=10){c.font='900 20px system-ui,sans-serif';c.fillStyle=run.combo>=50?'#ffd166':'#eef1ff';c.fillText(run.combo+' COMBO',W-14,80);
@@ -1895,13 +1917,14 @@ const _go=gameOver;gameOver=function(won){const was=state==='over';_go.apply(thi
  const s=$('oStats');if(s){const sp=document.createElement('span');sp.innerHTML='Best combo <b></b>';sp.querySelector('b').textContent=run.maxCombo||0;s.appendChild(sp);
   if(run.threat){const t=document.createElement('span');t.innerHTML='Threat <b></b>';t.querySelector('b').textContent=THREATS[run.threat];s.appendChild(t);}}
  if(unl){const sub=$('oSub');const d=document.createElement('div');d.style.cssText='color:#ffd166;margin-top:6px;font-weight:700';d.textContent='🔓 New threat level unlocked: '+unl+' (more credits)';sub.appendChild(d);}
+ achCheck();
  if(!racing()&&!(race&&race.room)){FX.result('OrbitSwarm',won||run.won?'win':'loss');}
  else fx(won||run.won?'win':'lose');
  fxRec();};
 // online race result when everyone has finished
 if(race){let ended=false;setInterval(()=>{if(!race||!race.room){ended=false;return;}
  if(race.ended&&!ended){ended=true;const me=race.room.me.id,o=race.others,ids=Object.keys(o).filter(k=>k!==me),my=race.myScore;
-  if(ids.length)FX.result('OrbitSwarm',ids.every(k=>my>o[k].s)?'win':ids.some(k=>o[k].s>my)?'loss':'draw');fxRec();}
+  if(ids.length){const out=ids.every(k=>my>o[k].s)?'win':ids.some(k=>o[k].s>my)?'loss':'draw';window.__orbitOutcome=out;FX.result('OrbitSwarm',out);ach('online');if(out==='win')ach('onlinewin');}fxRec();}
  if(race.live)ended=false;},400);}
 renderThreat();fxRec();document.body.classList.toggle('lo',QL());
 window.__orbit={get run(){return run;},get P(){return P;},get state(){return state;},startRun:()=>startRun(),gameOver:w=>gameOver(w),save,THREATS,renderMenu:()=>renderMenu(),spawn:(t,x,y)=>spawnEnemy(t,x,y),kill:e=>killEnemy(e),get enemies(){return enemies;},gainXp:v=>gainXp(v),get race(){return race;}};

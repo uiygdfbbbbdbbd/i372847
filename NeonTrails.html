@@ -836,7 +836,81 @@ endRound = function (w) {
 };
 var _fxNew = newRound; newRound = function () { var r = _fxNew.apply(this, arguments); FX.sound("start"); return r; };
 
-window.__nt = { state: function () { return { state: state, round: round, riders: riders.map(pack), me: myId }; }, steer: steer };
+// ---------- achievements (i3fx round 2) ----------
+var FXG = GAME;
+var fxAchOn = !!(window.I3FX && I3FX.achList && I3FX.ach) && !/[?&]thumb/.test(location.search);
+if (window.I3FX && I3FX.achList) I3FX.achList(FXG, [
+  { id: "round", t: "Last rider", d: "Win a round", i: "🏁" },
+  { id: "win", t: "Grid champion", d: "Win a match", i: "🏆" },
+  { id: "five", t: "Five alive", d: "Win a match against 5 bots", i: "🖐️" },
+  { id: "fast", t: "Light speed", d: "Win a match on Fast speed", i: "⚡" },
+  { id: "flawless", t: "Perfect run", d: "Win a match 3 rounds to 0", i: "💎" },
+  { id: "sudden", t: "Sudden survivor", d: "Stay alive while the walls close in", i: "🧱" },
+  { id: "minute", t: "Marathon", d: "Stay alive for 60 seconds in a round", i: "⏱️" },
+  { id: "online", t: "Online rider", d: "Finish an online match", i: "🌐" }
+]);
+function fxAchLine() { if (!window.I3FX || !I3FX.achText) return; var p = document.querySelector("#ui .panel"); if (!p) return; var d = document.getElementById("fxach"); if (!d) { d = document.createElement("div"); d.id = "fxach"; d.style.cssText = "font-size:13px;opacity:.8;margin-top:4px"; var r = document.getElementById("fxrec"); if (r && r.parentNode === p) p.insertBefore(d, r.nextSibling); else p.appendChild(d); } d.textContent = I3FX.achText(FXG); }
+function fxAch(id) { if (!fxAchOn) return false; var n = false; try { n = I3FX.ach(FXG, id); } catch (e) {} if (n) fxAchLine(); return n; }
+fxAchLine();
+var _fxRecA = fxRec; fxRec = function () { _fxRecA(); fxAchLine(); };
+// watch rounds on every screen (solo, host and guests) for achievements, and give guests their match result
+var fxSt = "idle", fxPlayAt = 0, fxMatchDone = false;
+setInterval(function () {
+  var m = me();
+  if (state === "play" && fxSt !== "play") fxPlayAt = Date.now();
+  if (state === "play" && m && m.alive) { if (ring > 0) fxAch("sudden"); if (fxPlayAt && Date.now() - fxPlayAt >= 60000) fxAch("minute"); }
+  if (state === "count") fxMatchDone = false;
+  if (state === "end" && fxSt !== "end" && m) {
+    var champ = riders.filter(function (r) { return r.w >= WIN; })[0];
+    var alive = riders.filter(function (r) { return r.alive; });
+    if (alive.length === 1 && alive[0].id === myId) fxAch("round");
+    if (champ && !fxMatchDone) {
+      fxMatchDone = true;
+      if (mode === "online") fxAch("online");
+      if (mode === "online" && room && !room.isHost) { FX.result(GAME, champ.id === myId ? "win" : "loss"); fxRec(); }
+      if (champ.id === myId) {
+        fxAch("round"); fxAch("win");
+        if (mode === "solo" && bots >= 5) fxAch("five");
+        if (mode === "solo" && speed >= 18) fxAch("fast");
+        if (riders.every(function (r) { return r.id === myId || !r.w; })) fxAch("flawless");
+      }
+    }
+  }
+  fxSt = state;
+}, 150);
+// controls: two quick turns in a row (a fast U-turn) both count now, the second one runs on the next step
+var fxQ = [], fxSent = null, fxSentAt = 0;
+var _fxSteerA = steer;
+steer = function (d) {
+  var m = me(); if (!m || !m.alive || state !== "play") { fxQ = []; return _fxSteerA(d); }
+  var p = auth() ? m.nd : fxSent;
+  if (p != null && p !== m.d) { if (fxQ.length < 2 && d !== p && d !== fxQ[fxQ.length - 1]) fxQ.push(d); return; }
+  if (!auth()) { if ((d + 2) % 4 === m.d || d === m.d) return; fxSent = d; fxSentAt = Date.now(); }
+  return _fxSteerA(d);
+};
+turnRel = function (s) {
+  var m = me(); if (!m) return;
+  var base = fxQ.length ? fxQ[fxQ.length - 1] : auth() ? (m.nd != null ? m.nd : m.d) : (fxSent != null ? fxSent : m.d);
+  steer((base + (s > 0 ? 1 : 3)) & 3);
+};
+var _fxTickA = tick;
+tick = function () {
+  _fxTickA.apply(this, arguments);
+  if (!auth() || state !== "play") return;
+  var m = me(); if (!m || !m.alive) { fxQ = []; return; }
+  while (fxQ.length) { var d = fxQ.shift(); if ((d + 2) % 4 !== m.d && d !== m.d) { m.nd = d; break; } }
+};
+var _fxHudA = hud;
+hud = function () {
+  _fxHudA.apply(this, arguments);
+  if (auth() || mode !== "online" || !room) return;
+  var m = me(); if (!m || !m.alive || state !== "play") { fxQ = []; fxSent = null; return; }
+  if (fxSent != null && (m.d === fxSent || Date.now() - fxSentAt > 400)) fxSent = null;
+  if (fxSent == null && fxQ.length) { var d = fxQ.shift(); if ((d + 2) % 4 !== m.d && d !== m.d) { fxSent = d; fxSentAt = Date.now(); room.toHost({ k: "dir", d: d }); } }
+};
+var _fxNewA = newRound; newRound = function () { fxQ = []; fxSent = null; return _fxNewA.apply(this, arguments); };
+// ---------- end of achievements ----------
+window.__nt = { state: function () { return { state: state, round: round, riders: riders.map(pack), me: myId, ring: ring }; }, steer: steer, turnRel: turnRel, grid: function () { return grid; } };
 })();
 </script>
 </body>

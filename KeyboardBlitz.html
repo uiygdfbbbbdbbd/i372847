@@ -730,8 +730,11 @@ function mul(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15
 const store={get(k,d){try{const v=localStorage.getItem('kblitz.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('kblitz.'+k,JSON.stringify(v))}catch(e){}}};
 const S={len:store.get('len',30),kind:store.get('kind','easy'),bot:store.get('bot',60)};
 const GAME='KeyboardBlitz',FX=window.I3FX||{sound(){},result(){},recordText(){return''},muteButton(){},confetti(){},shake(){},buzz(){}};
+const ACH=id=>{try{const r=window.I3FX&&I3FX.ach?I3FX.ach(GAME,id):false;if(r){const a=document.getElementById('fxach');if(a)a.textContent=I3FX.achText(GAME)}return r}catch(e){return false}};
+function achLine(after){try{if(!after||!window.I3FX||!I3FX.achText)return;let a=document.getElementById('fxach');if(!a){a=document.createElement('div');a.id='fxach';a.style.cssText='font-size:13px;opacity:.8;margin-top:4px';after.after(a)}a.textContent=I3FX.achText(GAME)}catch(e){}}
+try{window.I3FX&&I3FX.achList&&I3FX.achList(GAME,[{id:"bots",t:"Bot beater",d:"Win a race against the bots",i:"🏁"},{id:"fastbots",t:"Speed demon",d:"Beat the Fast bots",i:"🏎️"},{id:"w60",t:"Sixty club",d:"Finish a run at 60 wpm or more",i:"⌨️"},{id:"w90",t:"Flying fingers",d:"Finish a run at 90 wpm or more",i:"🚀"},{id:"clean",t:"Flawless",d:"Finish 30+ words with 100% accuracy",i:"💎"},{id:"streak",t:"On fire",d:"Type 100 letters in a row with no mistake",i:"🔥"},{id:"pb",t:"Personal best",d:"Set a new best score",i:"📈"},{id:"drill",t:"Practice makes perfect",d:"Finish a tricky-keys drill",i:"🎯"},{id:"online",t:"Race day",d:"Finish an online race",i:"🌐"},{id:"onlinewin",t:"Fastest typist",d:"Win an online race",i:"👑"}])}catch(e){}
 let rng=Math.random,words=[],typed=[],wi=0,started=0,ended=0,errors=0,keys=0,samples=[],online=null,locked=false;
-let streak=0,bestStreak=0,miss={},bots=null,botT0=0,countT=null;
+let streak=0,bestStreak=0,miss={},bots=null,botT0=0,countT=null,lastMiss=[],drill=false;
 function gen(seed){
   rng=seed==null?Math.random:mul(seed);const out=[];let cap=true;
   for(let i=0;i<S.len;i++){
@@ -773,15 +776,19 @@ function stats(){
 function finish(){
   ended=performance.now();const w=Math.round(wpm()),a=acc();stats();
   const k='best'+S.len+S.kind,b=store.get(k,0);let pb=false;
-  if(!(online&&online.live)&&w>b){store.set(k,w);pb=true;}
+  if(!(online&&online.live)&&!drill&&w>b){store.set(k,w);pb=true;}
   $('#rTitle').textContent=pb?'New personal best!':(online&&online.live?'Finished!':'Done');
   $('#rLine').innerHTML='<b style="font-size:22px">'+w+'</b> words per minute &middot; '+a+'% accuracy &middot; '+((ended-started)/1000).toFixed(1)+' seconds &middot; best streak '+bestStreak;
   // the letters you missed most, to practice
-  const top=Object.keys(miss).sort((x,y)=>miss[y]-miss[x]).slice(0,4);
+  const top=Object.keys(miss).sort((x,y)=>miss[y]-miss[x]).slice(0,4);lastMiss=top.filter(k=>k.length===1&&/[a-z]/i.test(k)).map(k=>k.toLowerCase()).filter((k,i,a)=>a.indexOf(k)===i).slice(0,3);
   $('#miss').textContent=top.length?'Trickiest keys this time: '+top.map(k=>(k===' '?'space':k==='extra'?'extra letters':k)+' ('+miss[k]+'×)').join(', '):'No mistakes at all. Clean run!';
   if(bots){const myT=ended-botT0,place=1+bots.filter(b=>b.ms<myT).length;$('#rTitle').textContent=place===1?'You beat the bots! 🏆':'You placed '+['1st','2nd','3rd','4th'][place-1]+' of '+(bots.length+1);
     bots.forEach(b=>b.done=true);FX.result(GAME,place===1?'win':'loss');fxRec();}
   else if(pb){FX.sound('win');FX.confetti(90);}else if(!online||!online.live)FX.sound('perfect');
+  if(!(online&&online.live)||ended){if(w>=60)ACH('w60');if(w>=90)ACH('w90');if(a>=100&&words.length>=30&&!errors)ACH('clean');if(pb)ACH('pb');if(drill)ACH('drill')}
+  if(bots){const myT=ended-botT0;if(!bots.some(b=>b.ms<myT)){ACH('bots');if(S.bot>=90)ACH('fastbots')}}
+  if(lastMiss.length&&!(online&&online.live)){const db=$('#drillBtn');db.style.display='inline-block';db.textContent='🎯 Practice '+lastMiss.map(k=>k===' '?'space':k).join(' ')+' keys'}else $('#drillBtn').style.display='none';
+  drill=false;
   $('#res').style.display='block';drawGraph();
   if(online&&online.live){online.over(Math.round(w*a/100));}
   stats();
@@ -811,7 +818,7 @@ function key(e){
   if(!started){started=performance.now();lastSample=0;}
   const w=words[wi],t=typed[wi];keys++;if(t.length>=w.length+8)return;
   if(w[t.length]!==e.key){errors++;errFlag=true;if(streak>=25)toast('Streak lost at '+streak);streak=0;const mk=w[t.length]||'extra';miss[mk]=(miss[mk]||0)+1;FX.sound('hit',0);}
-  else{streak++;if(streak>bestStreak)bestStreak=streak;FX.sound('tick');if(streak%50===0){FX.sound('combo',streak/50);toast('🔥 '+streak+' in a row!');}}
+  else{streak++;if(streak>bestStreak)bestStreak=streak;if(streak===100)ACH('streak');FX.sound('tick');if(streak%50===0){FX.sound('combo',streak/50);toast('🔥 '+streak+' in a row!');}}
   typed[wi]=t+e.key;render();
   if(wi===words.length-1&&typed[wi]===words[wi])finish();
 }
@@ -836,7 +843,11 @@ function raceBots(){
   clearInterval(countT);countT=setInterval(()=>{n--;if(n>0){c.textContent=n;FX.sound('tick');}else if(n===0){c.textContent='GO!';FX.sound('start');locked=false;botT0=performance.now();cap.focus();}else{clearInterval(countT);c.style.display='none';}},700);
 }
 $('#botBtn').onclick=raceBots;
-function fxRec(){let d=$('#fxrec');if(!d){d=document.createElement('div');d.id='fxrec';d.style.cssText='font-size:13px;opacity:.8;margin:-6px 0 12px';$('.sub').after(d);}const t=FX.recordText(GAME);d.textContent=t?'Races · '+t:'';}
+function startDrill(){if(online&&online.live)return toast('Leave the online race first');const ks=lastMiss.slice();if(!ks.length)return;reset();
+  const pool=EASY.concat(HARD).filter(w=>/^[a-z]+$/.test(w)&&ks.some(k=>w.includes(k)));if(pool.length<5)return;
+  words=[];for(let i=0;i<Math.min(S.len,30);i++)words.push(pool[Math.random()*pool.length|0]);typed=words.map(()=>'');drill=true;render();stats();cap.focus();toast('Drill: words full of '+ks.join(', '))}
+{const db=document.createElement('button');db.id='drillBtn';db.className='btn';db.style.cssText='display:none;margin-top:10px';db.onclick=startDrill;$('#res').appendChild(db)}
+function fxRec(){let d=$('#fxrec');if(!d){d=document.createElement('div');d.id='fxrec';d.style.cssText='font-size:13px;opacity:.8;margin:-6px 0 12px';$('.sub').after(d);}const t=FX.recordText(GAME);d.textContent=t?'Races · '+t:'';achLine(d);}
 fxRec();try{FX.muteButton();}catch(e){}
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200);}
 // online race: everyone types the same text; lanes show where each racer is
@@ -861,14 +872,14 @@ if(window.I3MP&&!/[?&](test|thumb)/.test(location.search)){
     onStart(seed){for(const k in lastX)delete lastX[k];reset(seed>>>0);locked=true;toast('Get ready: everyone types the same text');},
     onGo(){locked=false;cap.focus();FX.sound('start');},
     onTimeUp(){if(!ended){ended=performance.now();stats();}},
-    onEnd(){const r=online.room,o=online.others,ids=Object.keys(o);if(!r||!r.me||ids.length<2||!o[r.me.id])return;const my=o[r.me.id].s;FX.result(GAME,ids.every(id=>id===r.me.id||o[id].s<my)?'win':ids.some(id=>id!==r.me.id&&o[id].s>my)?'loss':'draw');fxRec();},
+    onEnd(){const r=online.room,o=online.others,ids=Object.keys(o);if(!r||!r.me||ids.length<2||!o[r.me.id])return;const my=o[r.me.id].s;const res=ids.every(id=>id===r.me.id||o[id].s<my)?'win':ids.some(id=>id!==r.me.id&&o[id].s>my)?'loss':'draw';FX.result(GAME,res);ACH('online');if(res==='win')ACH('onlinewin');fxRec();},
     onLeave(){locked=false;reset();}});
   $('#onlineBtn').onclick=()=>{const b=document.querySelector('.i3r-btn');if(b)b.click();};
 }else $('#onlineBtn').style.display='none';
 if(/[?&]thumb/.test(location.search)){reset(7);typed[0]=words[0];typed[1]=words[1];typed[2]=words[2].slice(0,2);wi=2;started=performance.now()-9000;ended=started+9400;render();$('#sWpm').textContent='87';$('#sAcc').textContent='98%';$('#sBest').textContent='104';$('#sTime').textContent='9.4';}
 else reset();
 box.classList.add('blur');
-window.__kb={get words(){return words},key:(k)=>key({key:k,preventDefault(){}}),get wpm(){return wpm()},get ended(){return ended},get progress(){return progress()},get bots(){return bots},get locked(){return locked},raceBots,get streak(){return bestStreak}};
+window.__kb={get words(){return words},key:(k)=>key({key:k,preventDefault(){}}),get wpm(){return wpm()},get ended(){return ended},get progress(){return progress()},get bots(){return bots},get locked(){return locked},raceBots,get streak(){return bestStreak},startDrill,get lastMiss(){return lastMiss}};
 })();
 </script>
 </body>

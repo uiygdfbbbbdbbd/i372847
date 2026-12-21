@@ -31,12 +31,14 @@
   #bank{color:#ffd84a;font-weight:800}
   #fxrec{font-size:13px;opacity:.8}
   .lo #flash{display:none}
+  #fxach{font-size:13px;opacity:.85;color:#ffd84a}
+  #msg{position:fixed;left:50%;top:26%;transform:translateX(-50%);font-weight:900;font-size:clamp(22px,4.5vh,40px);color:#ffe066;text-shadow:0 3px 14px #000c;pointer-events:none;opacity:0;transition:opacity .3s;white-space:nowrap}
 </style>
 </head>
 <body>
 <div id="flash"></div>
 <div id="pu"></div><div id="mult"></div>
-<div id="hud"><div>SCORE <b id="sc">0</b></div><div style="color:#ffd84a">🪙 <b id="co">0</b></div><div>BEST <b id="hi">0</b></div></div>
+<div id="hud"><div>SCORE <b id="sc">0</b></div><div>🏃 <b id="dm">0</b>m</div><div style="color:#ffd84a">🪙 <b id="co">0</b></div><div>BEST <b id="hi">0</b>m</div></div><div id="msg"></div>
 <div id="ov">
   <h1 id="ot">LANE RUNNER</h1>
   <p id="om"><kbd>←</kbd><kbd>→</kbd> / <kbd>A</kbd><kbd>D</kbd> change lane &nbsp; <kbd>↑</kbd>/<kbd>W</kbd>/<kbd>Space</kbd> jump &nbsp; <kbd>↓</kbd>/<kbd>S</kbd> slide<br>
@@ -48,7 +50,7 @@
   <div id="bank"></div>
   <div id="shop"></div>
   <div id="opts"><button data-g="hi">Fancy graphics</button><button data-g="lo">Fast graphics</button></div>
-  <div id="fxrec"></div>
+  <div id="fxrec"></div><div id="fxach"></div>
 </div>
 <script id="i3fx">
 /* i3fx: small shared kit for the i372847 games. Sounds made on the fly (no files), a mute button,
@@ -710,6 +712,20 @@
 const $=id=>document.getElementById(id);
 const GAME='LaneRunner3D',FX=window.I3FX||{sound(){},result(){},recordText(){return''},muteButton(){},confetti(){},shake(){},muted(){return false},buzz(){}};
 function snd(n,a){try{FX.sound(n,a)}catch(e){}}
+function ach(id){try{FX.ach&&FX.ach(GAME,id)}catch(e){}}
+try{FX.achList&&FX.achList(GAME,[
+ {id:'run500',t:'Warmed up',d:'Run 500 m in one run',i:'🏃'},
+ {id:'run2k',t:'Marathon',d:'Run 2000 m in one run',i:'🏅'},
+ {id:'coins100',t:'Pocket money',d:'Grab 100 coins in one run',i:'🪙'},
+ {id:'combo3',t:'Combo master',d:'Reach a ×3 coin combo',i:'🔥'},
+ {id:'all4',t:'Power hungry',d:'Use all 4 power-ups in one run',i:'⚡'},
+ {id:'shield',t:'Saved!',d:'Let a shield take a crash for you',i:'🛡️'},
+ {id:'limbo',t:'Limbo',d:'Slide under 10 bars in one run',i:'🤸'},
+ {id:'close',t:'Close shave',d:'Get 25 near misses in one run',i:'😅'},
+ {id:'online',t:'Online runner',d:'Finish an online race',i:'🌐'},
+ {id:'onlinewin',t:'Fastest feet',d:'Win an online race',i:'👑'}])}catch(e){}
+let runAch={pu:{},limbo:0,close:0,bestShown:false};
+function msg(t){const m=$('msg');m.textContent=t;m.style.opacity=1;clearTimeout(msg._t);msg._t=setTimeout(()=>m.style.opacity=0,1600)}
 let muted=false,AC;
 function sfx(f=440,d=.08,t='square',v=.04,slide=0){
   if(muted||(FX.muted&&FX.muted()))return;
@@ -792,7 +808,7 @@ function drawShop(){$('bank').textContent='🪙 '+bank+' coins banked · spend t
     b.onclick=()=>{if(up[o.k]>=5||bank<cost)return;bank-=cost;up[o.k]++;saveBank();snd('perfect');drawShop()};sh.appendChild(b)});
   const b=document.createElement('button');b.textContent=up.shield?'🛡️ Start shield ready for next run':'🛡️ Start next run with a shield · 150🪙';b.classList.toggle('on',!!up.shield);b.disabled=!up.shield&&bank<150;
   b.onclick=()=>{if(up.shield||bank<150)return;bank-=150;up.shield=1;saveBank();snd('perfect');drawShop()};sh.appendChild(b);
-  const r=FX.recordText(GAME);$('fxrec').textContent=r?'Online races · '+r:''}
+  const r=FX.recordText(GAME);$('fxrec').textContent=r?'Online races · '+r:'';try{$('fxach').textContent=FX.achText?FX.achText(GAME):''}catch(e){}}
 function puHud(){const a=[];for(const k of['magnet','x2','jet'])if(pu[k]>0)a.push(PU[k].ic+' '+Math.ceil(pu[k])+'s');if(pu.shield)a.push('🛡️');const key=a.join('|'),el=$('pu');if(el.dataset.k===key)return;el.dataset.k=key;el.textContent='';a.forEach(x=>{const sp=document.createElement('span');sp.textContent=x;el.appendChild(sp)})}
 function flash(c,o){const f=$('flash');f.style.transition='none';f.style.background=c;f.style.opacity=o||.45;requestAnimationFrame(()=>{f.style.transition='opacity .35s';f.style.opacity=0})}
 
@@ -802,7 +818,7 @@ function reset(){
   obs=[];cns=[];speed=15;dist=0;coins=0;lane=1;px=0;py=0;vy=0;slide=0;spawnZ=-45;t=0;shake=0;palIdx=0;palT=0;deadT=0;
   player.rotation.set(0,0,0);player.position.set(0,0,0);
   for(const q of pus||[])scene.remove(q.mesh);pus=[];pu={magnet:0,x2:0,jet:0,shield:false};score=0;mult=1;inv=0;streak=0;jetY=0;
-  shieldMesh.visible=false;jetPack.visible=false;$('mult').textContent='';puHud();
+  shieldMesh.visible=false;jetPack.visible=false;$('mult').textContent='';puHud();runAch={pu:{},limbo:0,close:0,bestShown:best<=0};$('msg').style.opacity=0;
   $('co').textContent=0;$('sc').textContent=0;
 }
 function addObs(type,ln,z,wide){
@@ -851,7 +867,7 @@ function spawnRow(z){
 }
 function hit(o){
   if(state!=='play'||inv>0||pu.jet>0)return;
-  if(pu.shield){pu.shield=false;shieldMesh.visible=false;inv=1;streak=0;if(o){o.z=99}shake=.25;flash('#3de0ff',.35);snd('pop');snd('hit',.8);FX.buzz(30);puHud();return}
+  if(pu.shield){ach('shield');pu.shield=false;shieldMesh.visible=false;inv=1;streak=0;if(o){o.z=99}shake=.25;flash('#3de0ff',.35);snd('pop');snd('hit',.8);FX.buzz(30);puHud();return}
   state='dead';shake=.6;deadT=0;sfx(120,.6,'sawtooth',.08,-90);snd('boom');FX.buzz(80);flash('#ff3b3b',.5);
   const d=Math.floor(dist),newBest=d>best&&best>0;
   if(d>best){best=d;try{localStorage.setItem('lanerunner3d.best',best)}catch(e){}}
@@ -904,6 +920,9 @@ function update(dt){
     for(const k of['magnet','x2','jet'])if(pu[k]>0){pu[k]-=dt;if(pu[k]<=0){pu[k]=0;snd('drop');if(k==='jet'){jetPack.visible=false;inv=Math.max(inv,.8)}}}
     mult=(pu.x2>0?2:1)*(1+Math.min(4,Math.floor(streak/25)));
     score+=speed*dt*mult;
+    if(dist>=500)ach('run500');if(dist>=2000)ach('run2k');if(mult>=3&&streak>=50)ach('combo3');
+    if(!runAch.bestShown&&dist>best){runAch.bestShown=true;msg('🏆 NEW BEST DISTANCE!');snd('perfect');flash('#ffe066',.25)}
+    else{const mk=Math.floor(dist/1000);if(mk>0&&mk!==runAch.km){runAch.km=mk;msg(mk*1000+' m!');snd('combo',3)}}
     {const m=mult>1?'COMBO ×'+mult:(streak>4?'combo '+streak%25+'/25':'');if($('mult').textContent!==m)$('mult').textContent=m}
     puHud();
     if(slide>0)slide-=dt;
@@ -922,17 +941,19 @@ function update(dt){
       if(Math.abs(o.z)<o.d/2+.35&&Math.abs(px-o.x)<o.w/2+pw-.05){
         if(py+h>o.y0+.02&&py<o.y1-.05)hit(o);
       }
-      if(!o.passed&&o.z>.9){o.passed=true;if(state==='play'&&Math.abs(px-o.x)<o.w/2+pw+.9&&Math.abs(px-o.x)>=o.w/2+pw-.05&&o.type!=='high'){score+=25*mult;snd('tick');}}
+      if(!o.passed&&o.z>.9){o.passed=true;if(state==='play'&&o.type==='high'&&pu.jet<=0&&py<1.2){if(++runAch.limbo>=10)ach('limbo')}
+        if(state==='play'&&Math.abs(px-o.x)<o.w/2+pw+.9&&Math.abs(px-o.x)>=o.w/2+pw-.05&&o.type!=='high'){score+=25*mult;snd('tick');if(++runAch.close>=25)ach('close')}}
     }
     for(const c of cns){
       if(c.got)continue;
       if(!c.missed&&c.z>1.2){c.missed=true;if(Math.abs(c.x-px)<1.2&&streak>0){streak=0;snd('error')}}
       if(pu.magnet>0&&c.z>-14&&c.z<1){c.x+=(px-c.x)*Math.min(1,dt*9);c.y+=(py+1-c.y)*Math.min(1,dt*9);c.mesh.position.x=c.x;c.mesh.position.y=c.y}
-      if(Math.abs(c.z)<.9&&Math.abs(c.x-px)<.9&&c.y>py-.3&&c.y<py+h+.4){c.got=true;c.fly=0;coins++;streak++;score+=5*mult;sfx(900+Math.min(coins,30)*20,.07,'sine',.05);$('co').textContent=coins;
+      if(Math.abs(c.z)<.9&&Math.abs(c.x-px)<.9&&c.y>py-.3&&c.y<py+h+.4){c.got=true;c.fly=0;coins++;streak++;score+=5*mult;sfx(900+Math.min(coins,30)*20,.07,'sine',.05);$('co').textContent=coins;if(coins>=100)ach('coins100');
         if(streak%25===0){snd('combo',Math.min(8,streak/25));$('mult').style.transform='scale(1.4)';setTimeout(()=>$('mult').style.transform='',150)}}
     }
     for(const q of pus){
       if(!q.got&&Math.abs(q.z)<1&&Math.abs(q.x-px)<1&&py<2.2){q.got=true;q.mesh.visible=false;const k=q.k;snd('combo',4);FX.buzz(20);
+        runAch.pu[k]=1;if(Object.keys(runAch.pu).length>=4)ach('all4');
         if(k==='shield'){pu.shield=true;shieldMesh.visible=true}else{pu[k]=puTime(k);if(k==='jet'){jetPack.visible=true;slide=0}}
         flash('#'+PU[k].c.toString(16).padStart(6,'0'),.25);}
     }
@@ -972,7 +993,7 @@ function update(dt){
   const sk=gfx==='lo'?shake*.3:shake;
   camera.position.set(px*.5+(Math.random()-.5)*sk,4.3+py*.45+(Math.random()-.5)*sk,7.6+(pu.jet>0?1.2:0));
   camera.lookAt(px*.3,1.3+py*.35,-10);
-  $('sc').textContent=Math.floor(score);
+  $('sc').textContent=Math.floor(score);$('dm').textContent=Math.floor(dist);
 }
 let last=performance.now();
 function loop(now){
@@ -999,7 +1020,7 @@ function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a
   onStart:function(seed){sent=false;window.__laneOutcome=null;G._race(true);G._seed(seed>>>0);try{G._reset()}catch(e){}},
   onGo:function(){sent=false;G._race(true);start();},
   onTimeUp:function(){if(G.state==='play'){sent=true;G._end("TIME'S UP!")}},
-  onEnd:function(){var o=outcome();if(o)try{FX.result(GAME,o)}catch(e){}window.__laneOutcome=o;G._race(false);drawShop();$('go').style.display='';
+  onEnd:function(){var o=outcome();if(o)try{FX.result(GAME,o);ach('online');if(o==='win')ach('onlinewin')}catch(e){}window.__laneOutcome=o;G._race(false);drawShop();$('go').style.display='';
     if($('ov').style.display!=='none')G._show($('ot').textContent)},
   onLeave:function(){G._race(false);$('go').style.display=''}});
  window.__laneRace=race;

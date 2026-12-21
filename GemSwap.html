@@ -936,7 +936,7 @@ function finish() {
   playing = false; sel = null; hint = null;
   var best = +(localStorage.getItem("gemswap_best") || 0); if (score > best) localStorage.setItem("gemswap_best", score);
   if (mode !== "online") { if (score > best && best > 0) { snd("win"); try { I3FX.confetti(); } catch (e) {} } else snd("pop"); }
-  else setTimeout(function () { var mine = score, beat = Object.keys(others).every(function (id) { return mine >= others[id].s; }); try { I3FX.result(GAME, beat ? "win" : "loss"); } catch (e) {} }, 1500);
+  else fxRaceResult();
   try { var sp = I3MP.submitScore(GAME, score, { board: mode === "daily" ? "d" + dayKey() : "90s" }); if (mode === "daily") { var dk = "gemswap_daily_" + dayKey(); localStorage.setItem(dk, Math.max(score, +(localStorage.getItem(dk) || 0))); Promise.resolve(sp).then(function () { $("rbox").style.display = ""; showTop($("ranks"), "Today's top"); }); } } catch (e) {}
   if (mode === "online" && room) { room.send({ k: "fin", s: score }); $("msg").textContent = "Time! Final scores are on the right."; }
   else if (mode === "daily") $("msg").textContent = "Time! You scored " + score + " on today's board. Come back tomorrow for a new one.";
@@ -972,6 +972,65 @@ newBoard(12345); layout(); ui();
 try { I3FX.muteButton(); } catch (e) {}
 if (/room=/.test(location.hash)) $("onlineBtn").click();
 else if (/daily/.test(location.hash)) $("dailyBtn").click();
+// ---------- achievements (i3fx round 2) ----------
+var FXG = GAME;
+var fxAchOn = !!(window.I3FX && I3FX.achList && I3FX.ach) && !/[?&]thumb/.test(location.search);
+if (window.I3FX && I3FX.achList) I3FX.achList(FXG, [
+  { id: "first", t: "Time's up", d: "Finish a timed game", i: "💎" },
+  { id: "s1500", t: "Gem collector", d: "Score 1,500 in one game", i: "💠" },
+  { id: "s4000", t: "Gem hoarder", d: "Score 4,000 in one game", i: "💰" },
+  { id: "s8000", t: "Gem tycoon", d: "Score 8,000 in one game", i: "👑" },
+  { id: "combo4", t: "Chain gang", d: "Make a x4 combo", i: "⛓️" },
+  { id: "striped", t: "Striped!", d: "Make a striped gem", i: "📏" },
+  { id: "bomb", t: "Kaboom", d: "Make a bomb gem", i: "💣" },
+  { id: "rainbow", t: "Over the rainbow", d: "Make a rainbow gem", i: "🌈" },
+  { id: "daily", t: "Daily player", d: "Finish the daily challenge", i: "📅" },
+  { id: "online", t: "Race winner", d: "Win an online race", i: "🏁" }
+]);
+function fxAchLine() { if (!window.I3FX || !I3FX.achText) return; var p = document.querySelector("#ui .panel"); if (!p) return; var d = document.getElementById("fxach"); if (!d) { d = document.createElement("div"); d.id = "fxach"; d.style.cssText = "font-size:13px;opacity:.8;margin-top:4px"; var r = document.getElementById("fxrec"); if (r && r.parentNode === p) p.insertBefore(d, r.nextSibling); else p.appendChild(d); } d.textContent = I3FX.achText(FXG); }
+function fxAch(id) { if (!fxAchOn) return false; var n = false; try { n = I3FX.ach(FXG, id); } catch (e) {} if (n) fxAchLine(); return n; }
+fxAchLine();
+function fxBestLine() { var p = document.querySelector("#ui .panel"); if (!p) return; var d = document.getElementById("fxrec"); if (!d) { d = document.createElement("div"); d.id = "fxrec"; d.style.cssText = "font-size:13px;opacity:.8;margin-top:10px"; p.appendChild(d); } var bst = +(localStorage.getItem("gemswap_best") || 0); d.textContent = bst ? "Your best score: " + bst : ""; fxAchLine(); }
+fxBestLine();
+var fxStats = { moves: 0, combo: 0, made: 0, hints: 0 };
+var _fxClearA = clearAndFall;
+clearAndFall = function (hit, make) {
+  var r = _fxClearA.apply(this, arguments);
+  if (!playing) return r;
+  if (combo === 1) fxStats.moves++;
+  fxStats.combo = Math.max(fxStats.combo, combo); fxStats.made += (make || []).length;
+  (make || []).forEach(function (c) { fxAch(c.sp === 4 ? "rainbow" : c.sp === 3 ? "bomb" : "striped"); });
+  if (combo >= 4) fxAch("combo4");
+  if (score >= 1500) fxAch("s1500"); if (score >= 4000) fxAch("s4000"); if (score >= 8000) fxAch("s8000");
+  return r;
+};
+var _fxBeginA = begin; begin = function () { fxStats = { moves: 0, combo: 0, made: 0, hints: 0 }; return _fxBeginA.apply(this, arguments); };
+var _fxHintA = $("hintB").onclick; $("hintB").onclick = function () { if (playing) fxStats.hints++; return _fxHintA.apply(this, arguments); };
+// end screen stats: moves, best combo, special gems made and hints used
+var _fxFinishA = finish;
+finish = function () {
+  var m0 = mode, r = _fxFinishA.apply(this, arguments);
+  fxAch("first"); if (m0 === "daily") fxAch("daily");
+  var st = "Moves " + fxStats.moves + " · Best combo x" + Math.max(1, fxStats.combo) + " · Special gems " + fxStats.made + " · Hints " + fxStats.hints;
+  var el = document.getElementById("fxstats"); if (!el) { el = document.createElement("div"); el.id = "fxstats"; el.style.cssText = "font-size:13px;opacity:.85;margin-top:6px"; $("msg").parentNode.insertBefore(el, $("msg").nextSibling); }
+  el.textContent = st; el.style.display = "";
+  fxBestLine();
+  return r;
+};
+var _fxBeginB = begin; begin = function () { var el = document.getElementById("fxstats"); if (el) el.style.display = "none"; return _fxBeginB.apply(this, arguments); };
+// online race result: wait until every racer's final score is in (up to 10 s) so a late score can't give two winners
+function fxRaceResult() {
+  var t0 = Date.now(), r0 = room;
+  (function wait() {
+    if (room !== r0 || mode !== "online" || playing) return;
+    var ids = Object.keys(others), done = ids.every(function (id) { return others[id].fin; });
+    if (!done && Date.now() - t0 < 10000) { setTimeout(wait, 300); return; }
+    var mine = score, beat = ids.every(function (id) { return mine >= others[id].s; });
+    try { I3FX.result(GAME, beat ? "win" : "loss"); } catch (e) {}
+    if (beat && ids.length) fxAch("online");
+  })();
+}
+// ---------- end of achievements ----------
 window.__gs = { board: function () { return g; }, blasts: function () { return blasts.length; }, daySeed: daySeed, state: function () { return { score: score, playing: playing, busy: busy, mode: mode, others: others, endAt: endAt }; }, move: function () { var m = findMove(); if (m) tryMove(m[0], m[1]); return !!m; }, len: function (s) { LEN = s; } };
 })();
 </script>

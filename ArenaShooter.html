@@ -678,6 +678,18 @@ let best=0;try{best=+localStorage.getItem('arenashooter.best')||0}catch(e){}
 const R=(a,b)=>a+Math.random()*(b-a);
 const FX=window.I3FX||{sound(){},result(){},recordText(){return''},muteButton(){},confetti(){},shake(){},best(){return null},buzz(){}};
 const snd=(n,a)=>{try{FX.sound(n,a)}catch(e){}};
+const ach=id=>{try{FX.ach&&FX.ach('ArenaShooter',id)}catch(e){}};
+try{FX.achList&&FX.achList('ArenaShooter',[
+ {id:'w5',t:'Survivor',d:'Clear wave 5',i:'🛡️'},
+ {id:'w10',t:'Veteran',d:'Clear wave 10',i:'🎖️'},
+ {id:'w15',t:'Arena legend',d:'Clear wave 15',i:'🏟️'},
+ {id:'boss',t:'Overlord down',d:'Defeat a boss',i:'👾'},
+ {id:'combo30',t:'Combo frenzy',d:'Reach a 30 kill combo',i:'🔥'},
+ {id:'flawless',t:'Untouchable',d:'Clear a wave without taking damage',i:'✨'},
+ {id:'nuke',t:'Big red button',d:'Set off a nuke power-up',i:'☢️'},
+ {id:'hard',t:'Hardcore',d:'Clear wave 10 on Hard',i:'💀'},
+ {id:'online',t:'Arena racer',d:'Finish an online race',i:'🌐'},
+ {id:'onlinewin',t:'Top gun',d:'Win an online race',i:'👑'}])}catch(e){}
 // difficulty, graphics and touch
 const DIFF=[{n:'Easy',hp:.75,dmg:.6,sc:.8},{n:'Normal',hp:1,dmg:1,sc:1},{n:'Hard',hp:1.4,dmg:1.4,sc:1.5}];
 let diff=1,LO=false;try{const dv=localStorage.getItem('arenashooter.diff'),d=+dv;if(dv!=null&&d>=0&&d<3)diff=d;LO=localStorage.getItem('arenashooter.gfx')==='fast'}catch(e){}
@@ -763,7 +775,7 @@ function dmgEnemy(e,d,crit){
   e.hp-=d;e.flash=.08;floats.push({x:e.x,y:e.y-e.r,t:Math.round(d),l:.5,c:crit?'#ffe14a':'#fff'});
   if(e.hp<=0&&!e.dead){
     e.dead=true;kills++;
-    combo++;comboT=2.6;bestCombo=Math.max(bestCombo,combo);
+    combo++;comboT=2.6;bestCombo=Math.max(bestCombo,combo);if(combo>=30)ach('combo30');if(e.k==='boss')ach('boss');
     const mul=comboMul();if(combo%10===0){snd('combo',combo/10);floats.push({x:e.x,y:e.y-30,t:combo+' COMBO! x'+mul.toFixed(1),l:1,c:'#ffe14a'})}
     score+=Math.round(ET[e.k].sc*mul*DIFF[runDiff].sc);burst(e.x,e.y,e.c,e.k==='boss'?60:14);sfx(R(150,220),.12,'sawtooth',.03,-80);
     if(e.k==='boss'){snd('boom');FX.shake(cv,10);dropPup(e.x,e.y)}else if(Math.random()<.035)dropPup(e.x,e.y);
@@ -784,7 +796,7 @@ function explode(e){
 }
 function takePup(p){
   const u=PUP[p.k];snd('pop');floats.push({x:P.x,y:P.y-26,t:u.n+'!',l:1.1,c:u.c});
-  if(p.k==='nuke'){for(const e of enemies)if(!e.dead)dmgEnemy(e,e.k==='boss'?e.max*.15:9999);ebullets=[];shake=.5;snd('boom');parts.push({x:P.x,y:P.y,vx:0,vy:0,l:.5,c:'#ffffff55',r:900})}
+  if(p.k==='nuke'){ach('nuke');for(const e of enemies)if(!e.dead)dmgEnemy(e,e.k==='boss'?e.max*.15:9999);ebullets=[];shake=.5;snd('boom');parts.push({x:P.x,y:P.y,vx:0,vy:0,l:.5,c:'#ffffff55',r:900})}
   else if(p.k==='magnet'){for(const g of gems){g.pull=true}}
   else pw[p.k]=time+8;
 }
@@ -797,7 +809,8 @@ function hurtPlayer(d){
     snd('boom');FX.shake(cv,12);if(!racing)setTimeout(()=>{snd(newBest?'win':'lose');if(newBest)FX.confetti()},350)}
 }
 function offer(){
-  flawless=0;if(waveDmg===0&&wave>0){const b=50*wave;score+=b;flawless=b;snd('perfect')}
+  flawless=0;if(waveDmg===0&&wave>0){const b=50*wave;score+=b;flawless=b;snd('perfect');ach('flawless')}
+  if(wave>=5)ach('w5');if(wave>=10)ach('w10');if(wave>=15)ach('w15');if(wave>=10&&runDiff===2)ach('hard');
   else snd('win');
   const pool=UPG.slice().sort(()=>Math.random()-.5);choices=pool.slice(0,3);state='upgrade';
 }
@@ -980,8 +993,9 @@ function draw(t){
   if(state==='ready'){dim('ARENA SHOOTER',isTouch?'Tap to start':'Click to start',isTouch?'Left thumb moves · auto-aim fires for you · DASH button':'WASD move · Mouse aim & hold to shoot · Space dash · E auto-fire · P pause');
     if(!racing){DIFF.forEach((D,i)=>{const x=W/2-180+i*125,y=H/2+85;ctx.fillStyle=i===diff?'#1d3358':'#111c33';ctx.strokeStyle=i===diff?'#29d3ff':'#29d3ff44';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(x,y,110,34,8);ctx.fill();ctx.stroke();ctx.fillStyle='#fff';ctx.font='bold 15px "Segoe UI"';ctx.fillText(D.n+(isTouch?'':' ['+(i+1)+']'),x+55,y+22)})}
     ctx.font='13px "Segoe UI"';ctx.fillStyle='#7f93b8';ctx.fillText('Graphics: '+(LO?'Fast':'Fancy')+' [G]  ·  Combos multiply your score  ·  Grab power-ups (R, x3, S, ☢, M)',W/2,H/2+150);
-    const rt=FX.recordText('ArenaShooter');if(rt){ctx.fillText(rt,W/2,H/2+172)}}
-  else if(state==='pause')dim('PAUSED','Press P to resume');
+    const rt=FX.recordText('ArenaShooter');if(rt){ctx.fillText(rt,W/2,H/2+172)}
+    let at='';try{at=FX.achText?FX.achText('ArenaShooter'):''}catch(e){}if(at){ctx.fillStyle='#ffd86b';ctx.fillText(at,W/2,H/2+(rt?192:172))}}
+  else if(state==='pause')dim('PAUSED',isTouch?'Tap to resume':'Press P or click to resume');
   else if(state==='over'){dim(newBest?'NEW BEST!':'YOU DIED','Reached wave '+wave+' · Score '+score+' · Best '+best,isTouch?'Tap to try again':'Click to try again');
     const mm=Math.floor(time/60),ss=('0'+Math.floor(time%60)).slice(-2);ctx.font='15px "Segoe UI"';ctx.fillStyle='#c8d6f0';
     ctx.fillText('Time '+mm+':'+ss+'  ·  Kills '+kills+'  ·  Best combo '+bestCombo+'  ·  Accuracy '+(shotsN?Math.round(Math.min(1,hitsN/shotsN)*100):0)+'%  ·  Damage taken '+Math.round(dmgTaken)+'  ·  '+DIFF[runDiff].n,W/2,H/2+95)}
@@ -1015,6 +1029,7 @@ function setDiff(i){diff=i;try{localStorage.setItem('arenashooter.diff',i)}catch
 cv.addEventListener('pointerdown',e=>{
   if(e.pointerType==='touch')isTouch=true;
   mpos(e);
+  if(state==='pause'){state='play';return}
   if(state==='ready'){const di=diffHit();if(di>=0){setDiff(di);return}}
   if(state==='ready'||state==='over'){if(state==='over'&&performance.now()-overAt<700)return;newGame();return}
   if(e.pointerType==='touch'&&state==='play'){
@@ -1038,7 +1053,8 @@ addEventListener('keydown',e=>{
   else if((state==='ready'||state==='over')&&(e.code==='Enter'))newGame();
 });
 addEventListener('keyup',e=>keys[e.code]=false);
-addEventListener('blur',()=>{keys={};fire=false});
+addEventListener('blur',()=>{keys={};fire=false;if(state==='play'&&!racing)state='pause'});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'&&!racing){keys={};fire=false;state='pause'}});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 // idle preview state
 P={x:W/2,y:H/2,r:13,hp:100,max:100,spd:230,dmg:10,rate:3.2,shots:1,pierce:0,bspd:620,cd:0,dash:0,dashcd:2.2,dashT:0,dvx:0,dvy:0,inv:0,mag:90,orbit:0,orbA:0,crit:0,xp:0,hitFlash:0,ang:0};
@@ -1059,7 +1075,7 @@ try{FX.muteButton({pos:'right:10px;bottom:10px'})}catch(e){}
   onGo:function(){sent=false;racing=true;newGame();},
   onLeave:function(){racing=false},
   onEnd:function(){racing=false;try{var me=race.room&&race.room.me.id,my=race.myScore,o=race.others,ids=Object.keys(o).filter(function(k){return k!==me});
-   if(ids.length)FX.result('ArenaShooter',ids.every(function(k){return my>=o[k].s})?(ids.some(function(k){return my===o[k].s})?'draw':'win'):'loss');}catch(e){}},
+   if(ids.length){var out=ids.every(function(k){return my>=o[k].s})?(ids.some(function(k){return my===o[k].s})?'draw':'win'):'loss';window.__asOutcome=out;FX.result('ArenaShooter',out);ach('online');if(out==='win')ach('onlinewin');}}catch(e){}},
   onTimeUp:function(){}});
  setInterval(function(){if(!race.live||sent)return;var s=Math.round(+(score)||0);
   if(state==='over'){sent=true;race.over(s);}else race.update(s);},250);

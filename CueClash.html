@@ -959,6 +959,65 @@ settle = function () {
 };
 window.__fxHit = function (v) { var t = performance.now(); if (t - fxLastHit > 45) { fxLastHit = t; FX.sound("hit", Math.min(1, v / 1500)); } };
 
+// ---------- achievements (i3fx round 2) ----------
+var FXG = GAME;
+var fxAchOn = !!(window.I3FX && I3FX.achList && I3FX.ach) && !/[?&]thumb/.test(location.search);
+if (window.I3FX && I3FX.achList) I3FX.achList(FXG, [
+  { id: "pot", t: "Sunk it", d: "Sink one of your balls", i: "🎱" },
+  { id: "win", t: "Table winner", d: "Win a game vs the computer or online", i: "🏆" },
+  { id: "hard", t: "Pool shark", d: "Beat the Hard computer", i: "🦈" },
+  { id: "break", t: "Breaking news", d: "Sink a ball on the break", i: "💥" },
+  { id: "double", t: "Double trouble", d: "Sink 2 of your balls in one shot", i: "✌️" },
+  { id: "run3", t: "On a run", d: "Sink balls on 3 shots in a row", i: "🔥" },
+  { id: "scratch", t: "Oops", d: "Sink the cue ball", i: "⚪" },
+  { id: "clear", t: "Clearance", d: "Win while your opponent has 5+ balls left", i: "🧹" },
+  { id: "online", t: "Online match", d: "Finish an online game", i: "🌐" }
+]);
+function fxAchLine() { if (!window.I3FX || !I3FX.achText) return; var p = document.querySelector("#ui .panel"); if (!p) return; var d = document.getElementById("fxach"); if (!d) { d = document.createElement("div"); d.id = "fxach"; d.style.cssText = "font-size:13px;opacity:.8;margin-top:4px"; var r = document.getElementById("fxrec"); if (r && r.parentNode === p) p.insertBefore(d, r.nextSibling); else p.appendChild(d); } d.textContent = I3FX.achText(FXG); }
+function fxAch(id) { if (!fxAchOn) return false; var n = false; try { n = I3FX.ach(FXG, id); } catch (e) {} if (n) fxAchLine(); return n; }
+fxAchLine();
+var _fxRecA = fxRec; fxRec = function () { _fxRecA(); fxAchLine(); };
+function fxMe() { return mode === "solo" ? 0 : mode === "online" ? mySide : -1; }
+var fxRun = 0;
+var _fxSettleA = settle;
+settle = function () {
+  var s = shot, shooter = turn, was = over, n0 = n;
+  _fxSettleA.apply(this, arguments);
+  if (!s) return;
+  var mine = mode === "local" || shooter === fxMe(), g = groups[shooter];
+  var own = s.potted.filter(function (id) { return id && id !== 8 && (!g || typeOf(id) === g); }).length;
+  var kept = turn === shooter && !over;
+  if (mine) {
+    if (s.potted.indexOf(0) >= 0) fxAch("scratch");
+    if (own && kept) { fxAch("pot"); if (own >= 2) fxAch("double"); }
+    if (n0 === 1 && s.potted.some(function (id) { return id; }) && s.potted.indexOf(0) < 0) fxAch("break");
+    fxRun = own && kept ? fxRun + 1 : 0; if (fxRun >= 3) fxAch("run3");
+  }
+  if (over && !was) {
+    if (mode === "online") fxAch("online");
+    var me = fxMe();
+    if (me >= 0 && winner === me) { fxAch("win"); if (mode === "solo" && lvl >= 2) fxAch("hard"); var og = groups[1 - me]; if (og && left(og) >= 5) fxAch("clear"); }
+  }
+};
+var _fxRackA = rack; rack = function () { fxRun = 0; return _fxRackA.apply(this, arguments); };
+// clearer scoreboard: each player's bar shows the exact balls still left to sink (then the 8)
+(function () { var st = document.createElement("style"); st.textContent = ".fxchips{display:inline-flex;gap:3px;margin-left:8px;vertical-align:middle}.fxchips i{width:12px;height:12px;border-radius:50%;display:inline-block;box-shadow:inset 0 0 0 1px #0007}"; document.head.appendChild(st); })();
+function fxChip(id) { var i = document.createElement("i"), col = COLS[id > 8 ? id - 8 : id]; i.style.background = id > 8 ? "linear-gradient(#fff 28%," + col + " 28%," + col + " 72%,#fff 72%)" : col; i.title = String(id); return i; }
+var _fxRenderA = render;
+render = function () {
+  _fxRenderA.apply(this, arguments);
+  if (!balls) return;
+  var pls = $("bar").children;
+  [0, 1].forEach(function (s) {
+    var g = groups[s], el = pls[s]; if (!g || !el) return;
+    var box = document.createElement("span"); box.className = "fxchips";
+    var ids = balls.filter(function (b) { return !b.in && b.id && b.id !== 8 && typeOf(b.id) === g; }).map(function (b) { return b.id; }).sort(function (a, b) { return a - b; });
+    if (!ids.length && !ball(8).in) ids = [8];
+    ids.forEach(function (id) { box.appendChild(fxChip(id)); });
+    el.appendChild(box);
+  });
+};
+// ---------- end of achievements ----------
 window.__cc = { speed: function (x) { SPD = x; }, state: function () { return { turn: turn, groups: groups, over: over, winner: winner, inHand: inHand, moving: moving, n: n, mySide: mySide, left: [left(1), left(2)], balls: balls.map(function (b) { return [b.id, Math.round(b.x), Math.round(b.y), b.in ? 1 : 0]; }) }; }, bot: botShot, fire: fire, canShoot: canShoot, lvl: function (x) { lvl = x; } };
 })();
 </script>

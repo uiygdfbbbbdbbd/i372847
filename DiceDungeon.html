@@ -2229,7 +2229,33 @@ const _die2=die;die=function(){const was=S&&S.dead;_die2.apply(this,arguments);i
 const _vic=showVictory;showVictory=function(){_vic.apply(this,arguments);if(S&&!S.race)I3.result('DiceDungeon','win');};
 if(race){let ended=false;setInterval(()=>{if(!race.room){ended=false;return;}if(race.live){ended=false;return;}
  if(race.ended&&!ended){ended=true;const me=race.room.me.id,o=race.others,ids=Object.keys(o).filter(k=>k!==me),my=race.myScore;
-  if(ids.length)I3.result('DiceDungeon',ids.every(k=>my>o[k].s)?'win':ids.some(k=>o[k].s>my)?'loss':'draw');}},500);}
+  if(ids.length){const out=ids.every(k=>my>o[k].s)?'win':ids.some(k=>o[k].s>my)?'loss':'draw';window.__ddOutcome=out;I3.result('DiceDungeon',out);ach('online');if(out==='win')ach('onlinewin');}}},500);}
+// achievements (the site's Trophy room lists them) and a "last runs" list on the title screen
+const ach=id=>{try{I3.ach&&I3.ach('DiceDungeon',id);}catch(e){}};
+try{I3.achList&&I3.achList('DiceDungeon',[
+ {id:'f5',t:'Halfway down',d:'Reach floor 5',i:'🪜'},
+ {id:'boss',t:'Bone breaker',d:'Defeat a boss',i:'💀'},
+ {id:'win',t:'Lich slayer',d:'Beat the Dicemaster Lich',i:'🏆'},
+ {id:'cursed',t:'Cursed champion',d:'Beat the Lich on Cursed',i:'😈'},
+ {id:'f15',t:'Endless depths',d:'Reach floor 15',i:'🕳️'},
+ {id:'flaw',t:'Untouched',d:'Win a fight without losing health',i:'✨'},
+ {id:'triple',t:'Triple kill',d:'Defeat 3 foes in one turn',i:'⚔️'},
+ {id:'classes',t:'Jack of all dice',d:'Start a run with every class',i:'🎲'},
+ {id:'online',t:'Dice racer',d:'Finish an online race',i:'🌐'},
+ {id:'onlinewin',t:'Luckiest roller',d:'Win an online race',i:'👑'}]);}catch(e){}
+const HKEY='diceDungeon.hist';
+function hist(){try{const h=JSON.parse(localStorage.getItem(HKEY)||'[]');return Array.isArray(h)?h:[];}catch(e){return[];}}
+function addHist(won){if(!S||S.race||S._histed)return;S._histed=1;const h=hist();h.unshift({c:S.cls,f:S.floor|0,w:won?1:0,k:S.kills|0,d:DF(),t:Date.now()});try{localStorage.setItem(HKEY,JSON.stringify(h.slice(0,5)));}catch(e){}}
+const _dieH=die;die=function(){const was=S&&S.dead;_dieH.apply(this,arguments);if(!was&&S&&S.dead&&!S.won)addHist(false);};
+const _vicH=showVictory;showVictory=function(){_vicH.apply(this,arguments);if(S){addHist(true);ach('win');if(DF()==='cursed')ach('cursed');}};
+const _nrA=newRun;newRun=function(cls){_nrA.apply(this,arguments);try{const k='diceDungeon.cls',o=JSON.parse(localStorage.getItem(k)||'{}')||{};o[cls]=1;localStorage.setItem(k,JSON.stringify(o));if(Object.keys(CLASSES).every(c=>o[c]))ach('classes');}catch(e){}};
+const _ecA=endCombat;endCombat=function(){const f0=S&&S.flawless||0;const r=_ecA.apply(this,arguments);if(S&&(S.flawless||0)>f0)ach('flaw');return r;};
+const _kA=killEnemy;killEnemy=function(e){const was=e.dead;_kA.apply(this,arguments);if(!was&&e.dead&&S){if((S.turnKills||0)>=3)ach('triple');if(EN[e.k]&&EN[e.k].boss)ach('boss');}};
+setInterval(()=>{if(!S||S.dead)return;if(S.floor>=5)ach('f5');if(S.floor>=15)ach('f15');},700);
+const _titleA=showTitle;showTitle=function(){_titleA.apply(this,arguments);const pn=$('#panel');if(!pn||!pn.querySelector('.seedrow'))return;
+ const a=document.createElement('p');a.className='sub';a.style.cssText='font-size:12px;margin-top:2px;color:#ffd84a';try{a.textContent=I3.achText?I3.achText('DiceDungeon'):'';}catch(e){}pn.appendChild(a);
+ const h=hist();if(h.length){const box=document.createElement('div');box.style.cssText='font-size:12px;opacity:.85;margin-top:6px;text-align:center';const t=document.createElement('div');t.style.fontWeight='700';t.textContent='Last runs';box.appendChild(t);
+  h.forEach(r=>{const c=CLASSES[r.c]||{icon:'🎲',name:'?'},d=document.createElement('div');d.textContent=c.icon+' '+c.name+' · '+(r.w?'🏆 beat the Lich':'died on floor '+r.f)+' · '+r.k+' foes'+(r.d&&r.d!=='normal'&&DIFFS[r.d]?' · '+DIFFS[r.d].name:'');box.appendChild(d);});pn.appendChild(box);}};
 document.body.classList.toggle('lo',GFX==='low');
 if(!S&&overlayOpen()&&document.querySelector('#panel .seedrow'))showTitle(false);
 window.__dd={get S(){return S;},newRun:(c,s)=>newRun(c,s),die:()=>die(),killEnemy:e=>killEnemy(e),startCombat:t=>startCombat(t),endCombat:()=>endCombat(),get DIFF(){return DIFF;},setDiff:d=>{DIFF=d;},showTitle:()=>showTitle(false),get race(){return race;}};

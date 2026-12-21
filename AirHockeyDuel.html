@@ -695,12 +695,14 @@ try { FX.muteButton({ pos: "right:10px;top:10px" }); } catch (e) {}
 function fxBuzz(ms){try{if(navigator.userActivation&&!navigator.userActivation.hasBeenActive)return;}catch(e){}FX.buzz(ms)}
 // power-ups: orb on the table, and effects per side (end times, local clock)
 var orb = null, nextOrb = 0, big = [0, 0], shield = [0, 0], lastHitter = -1, shakeT = 0, flashT = 0, flashC = "#fff", parts = [];
-var stats = null, rally = 0, lastCount = -1;
+var stats = null, rally = 0, lastCount = -1, down3 = false, paused = false;
 function newStats() { stats = { hits: [0, 0], top: 0, rally: 0, pu: [0, 0] }; }
 newStats();
 try { $("goals").value = localStorage.getItem("ah_goals") || "7"; $("pups").value = localStorage.getItem("ah_pups") || "1"; $("lvl").value = localStorage.getItem("ah_lvl") || "1"; } catch (e) {}
 ["goals", "pups", "lvl"].forEach(function (k) { $(k).addEventListener("change", function () { try { localStorage.setItem("ah_" + k, this.value); } catch (e) {} FX.sound("click"); }); });
-function showRec() { $("rec").textContent = FX.recordText(GAME); }
+var ACH = function (id) { try { var r = window.I3FX && I3FX.ach ? I3FX.ach(GAME, id) : false; if (r) { var a = $("fxach"); if (a) a.textContent = I3FX.achText(GAME); } return r; } catch (e) { return false; } };
+try { window.I3FX && I3FX.achList && I3FX.achList(GAME, [{id:"win",t:"First win",d:"Beat the computer",i:"🏒"},{id:"hard",t:"Pro slayer",d:"Beat the Pro computer",i:"🤖"},{id:"shutout",t:"Shutout",d:"Win without letting in a goal",i:"🧤"},{id:"comeback",t:"Comeback kid",d:"Win after being 3 goals down",i:"🔄"},{id:"rally",t:"Long rally",d:"Keep a rally going for 12 hits",i:"🔁"},{id:"slap",t:"Slapshot",d:"Hit the puck at top speed",i:"💨"},{id:"big",t:"Big mallet",d:"Grab the BIG power-up",i:"🟡"},{id:"wall",t:"Brick wall",d:"Block a shot with your goal wall",i:"🧱"},{id:"online",t:"Table for two",d:"Finish an online match",i:"🌐"},{id:"onlinewin",t:"Air ace",d:"Win an online match",i:"👑"}]); } catch (e) {}
+function showRec() { $("rec").textContent = FX.recordText(GAME); try { var a = $("fxach"); if (!a) { a = document.createElement("div"); a.id = "fxach"; a.style.cssText = "font-size:13px;color:#9aa3c7;margin-top:4px"; $("rec").after(a); } a.textContent = I3FX.achText(GAME); } catch (e) {} }
 showRec();
 function prad(side) { return Date.now() < big[side] ? PR * 1.45 : PR; }
 function pups() { return $("pups").value === "1"; }
@@ -725,7 +727,7 @@ function resetPositions(serveTo) {
   p1 = p1 || { x: TW / 2, y: TH - 80, vx: 0, vy: 0 };
   p2 = p2 || { x: TW / 2, y: 80, vx: 0, vy: 0 };
 }
-function newMatch() { score = [0, 0]; over = false; p1 = null; p2 = null; if (isHost) WIN = +$("goals").value || 7; orb = null; big = [0, 0]; shield = [0, 0]; lastHitter = -1; rally = 0; newStats(); nextOrb = Date.now() + 7000; resetPositions(Math.random() < 0.5 ? 0 : 1); pauseUntil = Date.now() + 2400; say("First to " + WIN + "!", 1100); if (mode) FX.sound("start"); lastCount = -1; }
+function newMatch() { down3 = false; paused = false; score = [0, 0]; over = false; p1 = null; p2 = null; if (isHost) WIN = +$("goals").value || 7; orb = null; big = [0, 0]; shield = [0, 0]; lastHitter = -1; rally = 0; newStats(); nextOrb = Date.now() + 7000; resetPositions(Math.random() < 0.5 ? 0 : 1); pauseUntil = Date.now() + 2400; say("First to " + WIN + "!", 1100); if (mode) FX.sound("start"); lastCount = -1; }
 function say(t, ms) { $("msg").textContent = t; msgT = Date.now() + (ms || 1500); }
 
 // ---------- input (in table coords, own side always at the bottom on screen) ----------
@@ -761,7 +763,7 @@ function collide(p) {
     var nx = dx / d, ny = dy / d;
     puck.x = p.x + nx * (R + KR); puck.y = p.y + ny * (R + KR);
     var rvx = puck.vx - p.vx, rvy = puck.vy - p.vy, vn = rvx * nx + rvy * ny;
-    if (vn < 0) { puck.vx -= 1.9 * vn * nx; puck.vy -= 1.9 * vn * ny; if (lastHitter !== side) { rally++; stats.rally = Math.max(stats.rally, rally); } lastHitter = side; stats.hits[side]++; hitSnd(Math.min(1, -vn / 1400)); }
+    if (vn < 0) { puck.vx -= 1.9 * vn * nx; puck.vy -= 1.9 * vn * ny; if (lastHitter !== side) { rally++; stats.rally = Math.max(stats.rally, rally); if (rally >= 12 && mode) ACH("rally"); } lastHitter = side; if (side === mySide() && mode && Math.hypot(puck.vx, puck.vy) >= 1350) ACH("slap"); stats.hits[side]++; hitSnd(Math.min(1, -vn / 1400)); }
     var sp = Math.hypot(puck.vx, puck.vy), mx = 1400;
     if (sp > mx) { puck.vx *= mx / sp; puck.vy *= mx / sp; }
     stats.top = Math.max(stats.top, Math.min(sp, mx));
@@ -807,6 +809,7 @@ function handle(e) {
     score = e.score; over = e.over;
     var mine = mySide();
     if (e.st && e.st.hits) stats = e.st;
+    if (score[1 - mine] - score[mine] >= 3) down3 = true;
     shakeT = Date.now() + 350; flashT = Date.now() + 300; flashC = e.who === 0 ? "#3ff" : "#f5a"; burst(TW / 2, e.who === 0 ? 0 : TH, flashC, 40);
     if (e.who === mine) { FX.sound("perfect"); fxBuzz(40); } else { FX.sound("boom"); fxBuzz(120); }
     if (over) { orb = null; say(e.who === mine ? "You win! 🎉" : "You lose", 100000); showEnd(e.who === mine); }
@@ -814,6 +817,7 @@ function handle(e) {
   } else if (e.k === "pu") {
     var now = Date.now(), side = e.who === 1 ? 1 : 0, me2 = mySide(); orb = null;
     if (e.t === "big") big[side] = now + 8000; else shield[side] = now + 6000;
+    if (side === me2 && e.t === "big" && mode) ACH("big");
     if (stats.pu) stats.pu[side]++;
     say((side === me2 ? "You got " : "They got ") + (e.t === "big" ? "BIG MALLET!" : "GOAL WALL!"), 1300);
     FX.sound(side === me2 ? "combo" : "pop", 3);
@@ -851,7 +855,7 @@ var ac = null;
 function tone(f, d, type, vol) { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); var o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + d); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d); } catch (e) {} }
 var lastHit = 0;
 function hitSnd(v) { if (Date.now() - lastHit < 60) return; lastHit = Date.now(); v = v || 0.4; FX.sound("hit", v); if (v > 0.6) { shakeT = Date.now() + 120; burst(puck.x, puck.y, "#fff", 8); } if (room) room.send({ k: "snd", s: "hit", v: Math.round(v * 100) / 100 }); }
-function wallSnd(shieldHit) { if (Date.now() - lastHit < 60) return; lastHit = Date.now(); if (shieldHit) { FX.sound("flip"); burst(puck.x, puck.y, "#7dff8a", 10); } else FX.sound("tick"); }
+function wallSnd(shieldHit) { if (shieldHit && mode && ((puck.y > TH / 2) === (mySide() === 0))) ACH("wall"); if (Date.now() - lastHit < 60) return; lastHit = Date.now(); if (shieldHit) { FX.sound("flip"); burst(puck.x, puck.y, "#7dff8a", 10); } else FX.sound("tick"); }
 function goalSnd() { FX.sound("perfect"); }
 function burst(x, y, c, n) { if (!trail()) return; for (var i = 0; i < n; i++) { var a = Math.random() * 6.283, s = 80 + Math.random() * 320; parts.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, l: 0.5 + Math.random() * 0.4, c: c }); } if (parts.length > 160) parts.splice(0, parts.length - 160); }
 
@@ -935,7 +939,7 @@ function loop() {
   requestAnimationFrame(loop);
   var t = performance.now(), dt = Math.min(0.033, (t - last) / 1000); last = t;
   if (!mode) return;
-  if (mode === "ai") { movePaddle(p1, pointer.x, pointer.y, dt, true, 2600); ai(dt); physics(dt); }
+  if (mode === "ai") { if (!paused) { movePaddle(p1, pointer.x, pointer.y, dt, true, 2600); ai(dt); physics(dt); } }
   else if (mode === "online") {
     if (isHost) {
       movePaddle(p1, pointer.x, pointer.y, dt, true, 2600);
@@ -960,6 +964,8 @@ function r1(v) { return Math.round(v * 10) / 10; }
 
 function showEnd(won) {
   if (mode === "ai" || mode === "online") FX.result(GAME, won ? "win" : "loss");
+  if (mode === "online") { ACH("online"); if (won) ACH("onlinewin"); }
+  if (won && (mode === "ai" || mode === "online")) { if (mode === "ai") { ACH("win"); if (+$("lvl").value >= 2) ACH("hard"); } if (score[1 - mySide()] === 0) ACH("shutout"); if (down3) ACH("comeback"); }
   var me = mySide(), st = stats || { hits: [0, 0], top: 0, rally: 0, pu: [0, 0] };
   setTimeout(function () {
     if (!over) return;
@@ -1004,10 +1010,21 @@ $("bOnline").onclick = function () {
     if (!isHost) { pointer.x = TW / 2; pointer.y = 80; }
   });
 };
+function setPause(on) {
+  if (mode !== "ai" || over || on === paused) return;
+  paused = on;
+  if (on) { say("Paused · press P, click or move back onto the table", 3600000); FX.sound("click"); }
+  else { msgT = 0; pauseUntil = Math.max(pauseUntil, Date.now() + 900); FX.sound("click"); }
+}
+addEventListener("keydown", function (e) { if ((e.key === "p" || e.key === "P" || e.key === "Escape") && !e.repeat && mode === "ai") { e.preventDefault(); setPause(!paused); } });
+document.addEventListener("visibilitychange", function () { if (document.hidden) setPause(true); });
+document.documentElement.addEventListener("mouseleave", function () { setPause(true); });
+cv.addEventListener("mouseenter", function () { if (paused) setPause(false); });
+cv.addEventListener("mousedown", function () { if (paused) setPause(false); });
 newMatch(); mode = null;
 loop();
 window.__ah = { get puck() { return puck; }, get p1() { return p1; }, get p2() { return p2; }, get score() { return score; }, get over() { return over; }, get orb() { return orb; }, get stats() { return stats; }, get big() { return big; }, get shield() { return shield; }, get mode() { return mode; }, get isHost() { return isHost; }, get WIN() { return WIN; }, pointer: pointer,
-  shoot: function (vx, vy) { puck.vx = vx; puck.vy = vy; }, place: function (x, y) { puck.x = x; puck.y = y; }, spawnOrb: function (t) { nextOrb = 0; orb = null; powerups(); if (orb && t) orb.t = t; return orb; }, hitBy: function (s) { lastHitter = s; } };
+  shoot: function (vx, vy) { puck.vx = vx; puck.vy = vy; }, place: function (x, y) { puck.x = x; puck.y = y; }, setPause: setPause, get paused() { return paused; }, spawnOrb: function (t) { nextOrb = 0; orb = null; powerups(); if (orb && t) orb.t = t; return orb; }, hitBy: function (s) { lastHitter = s; } };
 if (/room=/.test(location.hash)) $("bOnline").click();
 })();
 </script>

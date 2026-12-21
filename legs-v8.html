@@ -28,6 +28,16 @@
   .card{text-align:left;padding:12px 14px;font-size:15px;font-weight:normal;line-height:1.35}
   .card b{display:block;font-size:19px;color:#ffd24a}
   .card small{color:#9ab}
+  /* touch buttons (phones, tablets, touch Chromebooks) */
+  #pad{display:none;width:1000px;margin:6px auto 0;justify-content:space-between;align-items:center;user-select:none;-webkit-user-select:none;touch-action:none}
+  body.pad #pad{display:flex}
+  #pad .cl{display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,54px);gap:6px}
+  #pad .mid{display:flex;gap:8px;align-items:center}
+  #pad button{padding:0;font-size:17px;touch-action:none;min-width:0}
+  #pad button.dn{background:#fa4;color:#111;border-color:#fa4}
+  #pad .cap{font-size:12px;color:#aab;grid-column:1/4;align-self:end;display:none}
+  @media (max-width:1010px){#wrap,#pad,#menu{width:100vw!important}canvas{width:100vw;height:50vw}#menu{height:50vw!important}
+    #pad{flex-wrap:wrap;justify-content:space-around;row-gap:8px}#pad .mid{order:3;width:100%;justify-content:center}#pad .cl{grid-template-columns:repeat(3,min(60px,15vw))}}
 </style>
 </head>
 <body>
@@ -36,6 +46,17 @@
 <div id="wrap">
   <canvas id="c" width="1000" height="500"></canvas>
   <div id="menu"></div>
+</div>
+<div id="pad" aria-label="Touch controls">
+  <div class="cl" title="Left leg">
+    <span></span><button data-k="w">W ▲</button><span></span>
+    <button data-k="a">A ◀</button><button data-k="s">S ▼</button><button data-k="d">D ▶</button>
+  </div>
+  <div class="mid"><button data-k="q" style="width:70px;height:54px">↺ Q</button><button data-k="r" style="width:70px;height:54px">R ⚑</button><button data-k="e" style="width:70px;height:54px">E ↻</button></div>
+  <div class="cl" title="Right leg">
+    <span></span><button data-k="arrowup">▲</button><span></span>
+    <button data-k="arrowleft">◀</button><button data-k="arrowdown">▼</button><button data-k="arrowright">▶</button>
+  </div>
 </div>
 <script id="i3fx">
 /* i3fx: small shared kit for the i372847 games. Sounds made on the fly (no files), a mute button,
@@ -813,7 +834,8 @@ const DIFF={
   hard:  {TIP:0.012,COM_PULL:0.0012,SUPPORT:65, SWING_REACT:0.10,FALL_T:1.0}
 };
 function load(key,def){try{return Object.assign(def,JSON.parse(localStorage.getItem(key)||'{}'));}catch(e){return def;}}
-const settings=load('legsSettings',{diff:'normal',bot:true,depth:true,hints:true});
+const settings=load('legsSettings',{diff:'normal',bot:true,depth:true,hints:true,pad:'auto'});
+let sawTouch=false;try{sawTouch=matchMedia('(pointer:coarse)').matches}catch(e){}
 const bests=load('legsBests',{});
 const stars=load('legsStars',{});   // best star rating per level (3 = no falls)
 let run={falls:0,resets:0};
@@ -827,6 +849,7 @@ function applySettings(){
   botOn=!!settings.bot;
   DX=settings.depth?22:0; DY=settings.depth?-26:0;
   document.getElementById('msg').style.display=settings.hints?'':'none';
+  document.body.classList.toggle('pad',settings.pad==='on'||(settings.pad!=='off'&&sawTouch));
   try{localStorage.setItem('legsSettings',JSON.stringify(settings));}catch(e){}
 }
 
@@ -1204,6 +1227,7 @@ function showPage(p){
        <div class="row"><span>Bot partner</span>${opt('bot',true,'On')}${opt('bot',false,'Off')}</div>
        <div class="row"><span>2.5D depth</span>${opt('depth',true,'On')}${opt('depth',false,'Flat')}</div>
        <div class="row"><span>Controls bar</span>${opt('hints',true,'Show')}${opt('hints',false,'Hide')}</div>
+       <div class="row"><span>Touch buttons</span>${opt('pad','auto','Auto')}${opt('pad','on','On')}${opt('pad','off','Off')}</div>
        <p style="font-size:13px">Difficulty changes how easily gravity tips you over. Takes effect right away.</p>
        <button onclick="showPage('main')">Back</button>`;
   } else if(p==='win'){
@@ -1219,7 +1243,7 @@ function showPage(p){
        <button class="big" onclick="showPage('main')">Main Menu</button>`;
   }
   menuEl.innerHTML=h;
-  const fr=document.getElementById('fxrec');if(fr){const r=FX.recordText('legs');fr.textContent=r?r.replace(' won',' cleared').replace(/ · \d+ lost/,''):''}
+  const fr=document.getElementById('fxrec');if(fr){const r=FX.recordText('legs');fr.textContent=[r?r.replace(' won',' cleared').replace(/ · \d+ lost/,''):'',FX.achText?FX.achText('legs'):''].filter(Boolean).join(' · ')}
 }
 function setSetting(k,v){settings[k]=v; applySettings(); showPage('settings');}
 var startLevel=function(i){
@@ -1334,10 +1358,45 @@ function fxTick(){
   if(won&&!FXS.won){
     if(finalTime>0&&(!bests[lvl]||finalTime<bests[lvl])){bests[lvl]=finalTime;try{localStorage.setItem('legsBests',JSON.stringify(bests));}catch(e){}}
     const s=starsFor(run.falls);if(!stars[lvl]||s>stars[lvl]){stars[lvl]=s;try{localStorage.setItem('legsStars',JSON.stringify(stars));}catch(e){}}
-    FX.result('legs','win');if(screen==='win')showPage('win');
+    FX.result('legs','win');
+    achGive('first');if(run.falls===0)achGive('perfect');if(lvl===1)achGive('ice');if(lvl===2)achGive('crumble');if(lvl===4)achGive('gauntlet');if(lvl===LEVELS.length-1)achGive('last');
+    if(!LN.on&&settings.diff==='hard')achGive('hard');if(finalTime>0&&finalTime<45)achGive('quick');if(LN.on)achGive('coop');
+    if(Object.values(stars).reduce((a,b)=>a+b,0)>=12)achGive('stars');
+    if(screen==='win')showPage('win');
   }
   FXS.won=won;
 }
+// ---------- achievements for the site's Trophy room ----------
+try{if(FX.achList)FX.achList('legs',[
+  {id:'first',t:'Baby Steps',d:'Clear any level.',i:'🦵'},
+  {id:'perfect',t:'Perfect Balance',d:'Clear a level without falling once.',i:'⭐'},
+  {id:'quick',t:'Speed Walker',d:'Clear a level in under 45 seconds.',i:'⏱️'},
+  {id:'ice',t:'Ice Skater',d:'Clear Frozen Lake.',i:'⛸️'},
+  {id:'crumble',t:'Light Feet',d:'Clear Crumble Canyon.',i:'🪨'},
+  {id:'gauntlet',t:'Gauntlet Runner',d:'Clear The Gauntlet.',i:'🛡️'},
+  {id:'hard',t:'Hard Legs',d:'Clear a level on Hard difficulty.',i:'💀'},
+  {id:'stars',t:'Star Collector',d:'Earn 12 stars across the levels.',i:'🌟'},
+  {id:'last',t:'Last Stand',d:'Clear the final level.',i:'🏁'},
+  {id:'coop',t:'Better Together',d:'Clear a level in online co-op.',i:'🤝'}
+])}catch(e){}
+function achGive(id){try{if(FX.ach)FX.ach('legs',id)}catch(e){}}
+// touch buttons: they press the same keys as the keyboard (so online co-op works with them too)
+(function(){
+  const pad=document.getElementById('pad');
+  const down=(k,on)=>{
+    if(k==='r'){if(on&&screen==='play'){if(LN.guest&&LN.N.room)LN.N.room.send({k:'r'});else respawn(player);}return;}
+    keys[k]=on;
+    if(on&&screen==='play'&&!started){started=true;startTime=performance.now();}
+  };
+  pad.querySelectorAll('button').forEach(b=>{
+    const k=b.dataset.k;
+    const on=e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}b.classList.add('dn');down(k,true);};
+    const off=()=>{if(!b.classList.contains('dn'))return;b.classList.remove('dn');down(k,false);};
+    b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',off);
+    b.addEventListener('contextmenu',e=>e.preventDefault());
+  });
+  addEventListener('touchstart',()=>{if(!sawTouch){sawTouch=true;applySettings();}},{passive:true,once:true});
+})();
 // pause when the tab is hidden (not during online co-op, where the friend keeps playing)
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&screen==='play'&&!LN.busy)openMenu('main');});
 

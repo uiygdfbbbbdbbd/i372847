@@ -827,6 +827,54 @@ setInterval(function () {
   FX.result(GAME, ids.every(function (id) { return score >= others[id].s; }) ? "win" : "loss");
 }, 400);
 
+// ---------- achievements (i3fx round 2) ----------
+var FXG = GAME;
+var fxAchOn = !!(window.I3FX && I3FX.achList && I3FX.ach) && !/[?&]thumb/.test(location.search);
+if (window.I3FX && I3FX.achList) I3FX.achList(FXG, [
+  { id: "perf", t: "Perfect!", d: "Make a perfect drop", i: "✨" },
+  { id: "ten", t: "Ten high", d: "Stack 10 blocks", i: "🧱" },
+  { id: "t25", t: "Skyscraper", d: "Stack 25 blocks", i: "🏙️" },
+  { id: "t50", t: "Cloud piercer", d: "Stack 50 blocks", i: "☁️" },
+  { id: "grow", t: "Growth spurt", d: "Make 4 perfect drops in a row", i: "🌱" },
+  { id: "perf8", t: "Laser focus", d: "Make 8 perfect drops in a row", i: "🎯" },
+  { id: "sliver", t: "Sliver", d: "Land a really thin block and keep going", i: "🪡" },
+  { id: "online", t: "Race finished", d: "Finish an online race", i: "🏁" },
+  { id: "raceWin", t: "Tallest tower", d: "Win an online race", i: "🏆" }
+]);
+function fxAchLine() { if (!window.I3FX || !I3FX.achText) return; var p = document.querySelector("#ui .panel"); if (!p) return; var d = document.getElementById("fxach"); if (!d) { d = document.createElement("div"); d.id = "fxach"; d.style.cssText = "font-size:13px;opacity:.8;margin-top:4px"; var r = document.getElementById("fxrec"); if (r && r.parentNode === p) p.insertBefore(d, r.nextSibling); else p.appendChild(d); } d.textContent = I3FX.achText(FXG); }
+function fxAch(id) { if (!fxAchOn) return false; var n = false; try { n = I3FX.ach(FXG, id); } catch (e) {} if (n) fxAchLine(); return n; }
+fxAchLine();
+var _fxRecA = fxRec; fxRec = function () { _fxRecA(); fxAchLine(); };
+var _fxDropA = drop;
+drop = function () {
+  var p0 = perfects, ok = _fxDropA.apply(this, arguments);
+  if (alive && tower && tower.length > 1) {
+    if (perfects > p0) fxAch("perf");
+    if (perfects >= 4) fxAch("grow"); if (perfects >= 8) fxAch("perf8");
+    if (score >= 10) fxAch("ten"); if (score >= 25) fxAch("t25"); if (score >= 50) fxAch("t50");
+    if (tower[tower.length - 1].w < 20) fxAch("sliver");
+  }
+  return ok;
+};
+var fxRaceAch = false;
+setInterval(function () {
+  if (!fxRaceDone || mode !== "online") { fxRaceAch = false; return; }
+  if (fxRaceAch) return; fxRaceAch = true; fxAch("online");
+  if (Object.keys(others).every(function (id) { return score >= others[id].s; })) fxAch("raceWin");
+}, 450);
+// best-height line: a dashed line marks your best tower while you play solo
+function fxBestLine() {
+  if (mode !== "solo" || !tower || $("ui").style.display !== "none") return;
+  var bst = best(); if (!bst || bst < 3) return;
+  var K = Math.min(1, W / 720, H / 640), y = H * 0.72 + K * (-(bst * BH - camY) - BH);
+  if (y < -20 || y > H + 20) return;
+  var beat = score >= bst && alive;
+  ctx.save(); ctx.setLineDash([10, 8]); ctx.strokeStyle = beat ? "#7dff8a" : "#ffffffaa"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = ctx.strokeStyle; ctx.font = "700 14px system-ui"; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; ctx.fillText(beat ? "Best beaten! Keep going" : "Your best: " + bst, 12, y - 7); ctx.restore();
+}
+var _fxFrameA = frame;
+frame = function (t) { _fxFrameA(t); try { fxBestLine(); } catch (e) {} };
+// ---------- end of achievements ----------
 window.__su = { state: function () { return { score: score, alive: alive, cur: cur && { x: cur.x, w: cur.w }, top: tower[tower.length - 1], others: others }; }, drop: drop, perfect: function () { var t = tower[tower.length - 1]; if (cur) cur.x = t.x; drop(); } };
 })();
 </script>

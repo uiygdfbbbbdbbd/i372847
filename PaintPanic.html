@@ -701,8 +701,11 @@ addEventListener('resize',resize);resize();
 const GW=40,GH=26,TIME=90,COLORS=['#4fd1ff','#ff5fa2','#ffd166','#7cff8a','#c77dff','#ff9f43','#f2f2f2','#5f7bff'];
 const S={bots:3,diff:1};try{Object.assign(S,JSON.parse(localStorage.getItem('paintp')||'{}'));}catch(e){}
 const GAME='PaintPanic',FX=window.I3FX||{sound(){},result(){},recordText(){return''},muteButton(){},confetti(){},shake(){},buzz(){}};
+const ACH=id=>{try{const r=window.I3FX&&I3FX.ach?I3FX.ach(GAME,id):false;if(r){const a=document.getElementById('fxach');if(a)a.textContent=I3FX.achText(GAME)}return r}catch(e){return false}};
+function achLine(after){try{if(!after||!window.I3FX||!I3FX.achText)return;let a=document.getElementById('fxach');if(!a){a=document.createElement('div');a.id='fxach';a.style.cssText='font-size:13px;opacity:.8;margin-top:4px';after.after(a)}a.textContent=I3FX.achText(GAME)}catch(e){}}
+try{window.I3FX&&I3FX.achList&&I3FX.achList(GAME,[{id:"win",t:"Masterpiece",d:"Win a match vs bots",i:"🎨"},{id:"hard",t:"Old master",d:"Win a match vs Hard bots",i:"🤖"},{id:"half",t:"Half the floor",d:"Finish with 50% of the floor",i:"🌓"},{id:"bomb",t:"Paint bomb",d:"Set off a paint bomb",i:"💣"},{id:"ice",t:"Freeze frame",d:"Freeze everyone with ice",i:"❄️"},{id:"items5",t:"Power painter",d:"Grab 5 power-ups in one match",i:"⚡"},{id:"steal",t:"Art thief",d:"Paint over 250 rival tiles in one match",i:"🖌️"},{id:"online",t:"Group project",d:"Finish an online match",i:"🌐"},{id:"onlinewin",t:"Gallery owner",d:"Win an online match",i:"👑"}])}catch(e){}
 const ITI={bomb:'💣',fast:'⚡',brush:'🖌️',ice:'❄️'},BOTSPD=[128,95,84];
-let vis={},lastTick=-1,myFx='';
+let vis={},lastTick=-1,myFx='',myItems=0;
 let G=null,mode='menu',net=null,myId='me',snap=null;
 const keys={};
 // grid holds player index+1 (0 = clean)
@@ -712,10 +715,10 @@ function newGame(players,seed){
   G={grid:new Uint8Array(GW*GH),rnd,t0:performance.now()+1500,state:'count',items:[],nextItem:0,diff:mode==='solo'?S.diff:1,
      ps:players.map((p,i)=>({id:p.id,name:p.name,bot:!!p.bot,col:COLORS[i%8],x:spots[i%8][0],y:spots[i%8][1],dx:0,dy:0,want:{x:0,y:0},mt:0,fast:0,brush:0,frz:0,steals:0,items:0,goal:null}))};
   G.ps.forEach((p,i)=>paint(p.x,p.y,i+1,1));
-  vis={};lastTick=-1;
+  vis={};lastTick=-1;myItems=0;
   banner('Ready…',1300);FX.sound('tick');
 }
-function paint(x,y,v,r){let st=0;for(let j=-r+1;j<r;j++)for(let i=-r+1;i<r;i++){const X=x+i,Y=y+j;if(X>=0&&Y>=0&&X<GW&&Y<GH&&(i*i+j*j)<=(r-1)*(r-1)+1){const o=G.grid[Y*GW+X];if(o&&o!==v)st++;G.grid[Y*GW+X]=v;}}const p=G.ps[v-1];if(p)p.steals+=st;return st;}
+function paint(x,y,v,r){let st=0;for(let j=-r+1;j<r;j++)for(let i=-r+1;i<r;i++){const X=x+i,Y=y+j;if(X>=0&&Y>=0&&X<GW&&Y<GH&&(i*i+j*j)<=(r-1)*(r-1)+1){const o=G.grid[Y*GW+X];if(o&&o!==v)st++;G.grid[Y*GW+X]=v;}}const p=G.ps[v-1];if(p){p.steals+=st;if(p.id===myId&&p.steals>=250&&mode!=='menu')ACH('steal')}return st;}
 function counts(grid,n){const c=new Array(n).fill(0);for(let i=0;i<grid.length;i++)if(grid[i])c[grid[i]-1]++;return c;}
 function botThink(p,i){
   // head for the nearest tile that is not ours, prefer items
@@ -734,7 +737,8 @@ function step(now){
   if(G.state!=='play')return;
   const left=TIME-(now-G.t0)/1000;
   if(left<=0){G.state='done';onDone();return;}
-  if(now>G.nextItem){G.nextItem=now+3500+G.rnd()*2500;if(G.items.length<4){const r=G.rnd();G.items.push({x:2+G.rnd()*(GW-4)|0,y:2+G.rnd()*(GH-4)|0,k:r<.4?'bomb':r<.65?'fast':r<.87?'brush':'ice'});}}
+  if(left<=15&&!G.frenzy){G.frenzy=1;G.nextItem=0;frenzyFx()}
+  if(now>G.nextItem){G.nextItem=now+(G.frenzy?1100+G.rnd()*600:3500+G.rnd()*2500);if(G.items.length<(G.frenzy?7:4)){const r=G.rnd();G.items.push({x:2+G.rnd()*(GW-4)|0,y:2+G.rnd()*(GH-4)|0,k:r<.4?'bomb':r<.65?'fast':r<.87?'brush':'ice'});}}
   G.ps.forEach((p,i)=>{
     if(p.bot){botThink(p,i);if(p.goal){const dx=Math.sign(p.goal[0]-p.x),dy=Math.sign(p.goal[1]-p.y);p.want=Math.abs(p.goal[0]-p.x)>Math.abs(p.goal[1]-p.y)||(dy===0)?{x:dx,y:0}:{x:0,y:dy};}}
     if(p.frz>now)return;
@@ -749,9 +753,10 @@ function step(now){
   });
 }
 // sounds and a short message when someone grabs a power-up
-function itemFx(k,id,name){const mine=id===myId;
+function itemFx(k,id,name){const mine=id===myId;if(mine&&mode!=='menu'){if(k==='bomb')ACH('bomb');if(k==='ice')ACH('ice');if(++myItems>=5)ACH('items5')}
   if(k==='bomb')FX.sound(mine?'capture':'pop');else if(k==='ice'){FX.sound(mine?'perfect':'error');if(!mine){banner('❄️ '+String(name||'Someone').slice(0,14)+' froze you!',1000);FX.buzz(40);}else banner('❄️ Everyone else is frozen!',1000);}
   else if(mine){FX.sound('pop');banner(k==='brush'?'🖌️ Big brush!':'⚡ Speed!',800);}}
+function frenzyFx(){banner('🎨 Paint frenzy! Power-ups everywhere',1600);FX.sound('combo',2)}
 let fx=[];
 function fxBurst(x,y,c){for(let i=0;i<24;i++){const a=Math.random()*6.28,s=.1+Math.random()*.3;fx.push({x:x+.5,y:y+.5,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:1,c});}}
 let bt=0;function banner(t,ms){const e=$('#banner');e.textContent=t;e.style.opacity=1;clearTimeout(bt);bt=setTimeout(()=>e.style.opacity=0,ms||1500);}
@@ -806,14 +811,15 @@ function sendSnap(now){
   let s='';for(let i=0;i<G.grid.length;i++)s+=G.grid[i];
   net.room.send({k:'s',g:s,st:G.state,tl:G.state==='count'?TIME:Math.max(0,Math.ceil(TIME-(now-G.t0)/1000)),items:G.items,ps:G.ps.map(p=>({id:p.id,name:p.name,col:p.col,x:p.x,y:p.y,fz:p.frz>now?1:0,br:p.brush>now?1:0,fs:p.fast>now?1:0,st:p.steals,it:p.items}))});
 }
-function fxRec(){const p=document.querySelector('#ui .panel');if(!p)return;let d=$('#fxrec');if(!d){d=document.createElement('div');d.id='fxrec';d.style.cssText='font-size:13px;opacity:.8;margin-top:10px';p.appendChild(d);}d.textContent=FX.recordText(GAME);}
+function fxRec(){const p=document.querySelector('#ui .panel');if(!p)return;let d=$('#fxrec');if(!d){d=document.createElement('div');d.id='fxrec';d.style.cssText='font-size:13px;opacity:.8;margin-top:10px';p.appendChild(d);}achLine(d);d.textContent=FX.recordText(GAME);}
 function showStats(ps,c,wid){const el=$('#stats');if(!el||!ps)return;el.innerHTML='';const h=document.createElement('div');const hb=document.createElement('b');hb.textContent='Last match';const hs=document.createElement('span');hs.textContent='floor · tiles stolen · power-ups';h.append(hb,hs);el.appendChild(h);
   ps.map((p,i)=>({p,c:c[i]||0})).sort((a,b)=>b.c-a.c).forEach(({p,c})=>{const r=document.createElement('div');const n=document.createElement('span');n.textContent=(p.id===wid?'🏆 ':'')+(p.id===myId?'You':p.name);n.style.color=p.col;const v=document.createElement('span');v.textContent=Math.round(c/(GW*GH)*100)+'% · '+(p.steals!=null?p.steals:p.st||0)+' · '+(p.items!=null?p.items:p.it||0);r.append(n,v);el.appendChild(r);});el.style.display='block';}
 function onDone(){
   const c=counts(G.grid,G.ps.length);let bi=0;c.forEach((v,i)=>{if(v>c[bi])bi=i;});const w=G.ps[bi];
   banner(w.id===myId?'You win! '+Math.round(c[bi]/(GW*GH)*100)+'%':w.name+' wins!',3200);
   if(net&&net.room)net.room.send({k:'win',id:w.id,name:w.name,pct:Math.round(c[bi]/(GW*GH)*100)});
-  if(G.ps.some(p=>p.id===myId)){FX.result(GAME,w.id===myId?'win':'loss');fxRec();}showStats(G.ps,c,w.id);
+  if(G.ps.some(p=>p.id===myId)){FX.result(GAME,w.id===myId?'win':'loss');const mi=G.ps.findIndex(p=>p.id===myId);if(c[mi]>=GW*GH/2)ACH('half');
+    if(mode==='online'){ACH('online');if(w.id===myId)ACH('onlinewin')}if(mode==='solo'&&w.id===myId){ACH('win');if(S.diff===2)ACH('hard')}fxRec();}showStats(G.ps,c,w.id);
   if(mode==='solo'){const me=c[0];try{const b=+localStorage.getItem('paintp.best')||0;if(me>b)localStorage.setItem('paintp.best',me);}catch(e){}setTimeout(()=>{if(mode==='solo')toMenu();},3500);}
   else if(net&&net.room&&net.room.isHost)setTimeout(()=>{if(net&&net.room&&mode==='online')hostNew();},6000);
 }
@@ -837,11 +843,12 @@ async function online(){
     if(G&&r.isHost){if(m.k==='in'){const p=G.ps.find(q=>q.id===from);if(p)p.want={x:Math.sign(+m.x||0),y:Math.sign(+m.y||0)};}}
     else if(m.k==='s'&&typeof m.g==='string'&&Array.isArray(m.ps)){
       if(snap&&snap.state==='count'&&m.st==='play'){banner('GO!',700);FX.sound('start');}
-      if(!snap||(snap.state!=='count'&&m.st==='count')){banner('Ready…',1300);FX.sound('tick');lastTick=-1;}
+      if(!snap||(snap.state!=='count'&&m.st==='count')){banner('Ready…',1300);FX.sound('tick');lastTick=-1;myItems=0;}
+      if(snap&&snap.state==='play'&&m.st==='play'&&snap.tl>15&&m.tl<=15)frenzyFx();
       const grid=new Uint8Array(GW*GH);for(let i=0;i<grid.length&&i<m.g.length;i++)grid[i]=m.g.charCodeAt(i)-48;
       snap={grid,ps:m.ps,items:Array.isArray(m.items)?m.items:[],state:m.st,tl:m.tl};
     }
-    else if(m.k==='win'&&!G){banner(m.id===myId?'You win! '+m.pct+'%':String(m.name).slice(0,14)+' wins!',3200);FX.result(GAME,m.id===myId?'win':'loss');fxRec();if(snap)showStats(snap.ps,counts(snap.grid,snap.ps.length),m.id);}
+    else if(m.k==='win'&&!G){banner(m.id===myId?'You win! '+m.pct+'%':String(m.name).slice(0,14)+' wins!',3200);FX.result(GAME,m.id===myId?'win':'loss');ACH('online');if(m.id===myId)ACH('onlinewin');if(snap){const mi=snap.ps.findIndex(p=>p.id===myId);if(mi>=0&&counts(snap.grid,snap.ps.length)[mi]>=GW*GH/2)ACH('half')}fxRec();if(snap)showStats(snap.ps,counts(snap.grid,snap.ps.length),m.id);}
     else if(m.k==='it'&&!G&&ITI[m.it]){itemFx(m.it,m.id,m.n);if(m.it==='bomb')fxBurst(+m.x||0,+m.y||0,'#fff');}
   });
   r.on('leave',id=>{if(G){const i=G.ps.findIndex(p=>p.id===id);if(i>=0)G.ps[i].want={x:0,y:0};}});

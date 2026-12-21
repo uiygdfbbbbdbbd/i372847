@@ -30,6 +30,8 @@
   #joy{position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid #ffffff55;background:#ffffff12;display:none;pointer-events:none}
   #joy i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:#ffffff55}
   #fxrec{font-size:13px;opacity:.75}
+  #fxach{font-size:13px;opacity:.85;color:#ffd86b}
+  #cont{font-size:14px;padding:10px 24px;background:#ffffff14;color:#e8f0ff;border:1px solid #7dffb088;display:none}
   #touchHint{display:none;font-size:13px;color:#9fb4d8}
   @media (pointer:coarse){#touchHint{display:block}#mini{width:140px;height:140px}}
 </style>
@@ -51,9 +53,9 @@
   Every level the maze gets bigger. Grab <b style="color:#6fe3ff">◆ time crystals</b> (−3 s each) in dead ends.<br>
   From level 3 the exit is locked: find the <b style="color:#ffd86b">golden key</b> first. Watch out for the <b style="color:#ff8fa3">wraith</b>: if it catches you, you're sent back to the start.</p>
   <p id="touchHint">Touch: drag on the left side to walk (push far to sprint), drag on the right side to look.</p>
-  <button id="go">Enter the maze</button>
+  <button id="go">Enter the maze</button><button id="cont"></button>
   <div id="opts"><button data-o="ghost">👻 Wraith: on</button><button data-o="gfx">Graphics: Fancy</button></div>
-  <div id="fxrec"></div>
+  <div id="fxrec"></div><div id="fxach"></div>
 </div>
 <script id="i3fx">
 /* i3fx: small shared kit for the i372847 games. Sounds made on the fly (no files), a mute button,
@@ -715,6 +717,18 @@
 const $=id=>document.getElementById(id);
 const GAME='MazeRunner3D',FX=window.I3FX||{sound(){},result(){},recordText(){return''},muteButton(){},confetti(){},shake(){},muted(){return false},buzz(){}};
 function snd(n,a){try{FX.sound(n,a)}catch(e){}}
+function ach(id){try{FX.ach&&FX.ach(GAME,id)}catch(e){}}
+try{FX.achList&&FX.achList(GAME,[
+ {id:'out',t:'Way out',d:'Clear your first maze',i:'🚪'},
+ {id:'lock',t:'Locksmith',d:'Clear a maze with a locked exit',i:'🔑'},
+ {id:'lvl5',t:'Labyrinth lord',d:'Clear level 5',i:'🏰'},
+ {id:'lvl8',t:'Minotaur',d:'Clear level 8',i:'🐂'},
+ {id:'crys',t:'Crystal clear',d:'Grab every crystal in a maze',i:'💎'},
+ {id:'nohint',t:'No help needed',d:'Clear level 3+ without hints',i:'🧭'},
+ {id:'ghost',t:'Untouchable',d:'Clear a wraith maze without getting caught',i:'👻'},
+ {id:'fast',t:'Speedrunner',d:'Clear level 2+ in under 40 seconds',i:'⚡'},
+ {id:'online',t:'Online explorer',d:'Finish an online race',i:'🌐'},
+ {id:'onlinewin',t:'Maze master',d:'Win an online race',i:'👑'}])}catch(e){}
 let opt={ghost:true,gfx:'hi'};try{Object.assign(opt,JSON.parse(localStorage.getItem('mazerunner3d.opt')||'{}'))}catch(e){}
 let muted=false,AC;
 function sfx(f=440,d=.08,t='sine',v=.04,slide=0){
@@ -889,7 +903,10 @@ function win(){
   $('om').innerHTML='Time <b>'+fmt(total)+'</b>'+(penalty?' (incl. '+(penalty>0?'+':'')+penalty+'s from hints, crystals and the wraith)':'')+(nb?'<br><b style="color:#7dffb0">New best for this size!</b>':'')+
     '<br>◆ '+stats.crystals+'/'+crystals.length+' crystals · '+stats.hints+' hints'+(ghost?' · caught '+stats.caught+'×':'')+
     '<br>Next maze: '+Math.min(22,5+(level+1)*2)+'×'+Math.min(22,5+(level+1)*2)+(level+1>=3?' · locked exit':'')+(opt.ghost&&level+1>=2?' · wraith':'');
-  $('go').textContent='Next level';$('ov').style.display='flex';level++;
+  $('go').textContent='Next level';$('ov').style.display='flex';
+  ach('out');if(genKey>=0)ach('lock');if(level>=5)ach('lvl5');if(level>=8)ach('lvl8');if(crystals.length&&stats.crystals>=crystals.length)ach('crys');
+  if(level>=3&&!stats.hints)ach('nohint');if(ghost&&!stats.caught)ach('ghost');if(level>=2&&total<40)ach('fast');
+  level++;if(!inRace){try{if(level>(+localStorage.getItem('mazerunner3d.lvl')||1))localStorage.setItem('mazerunner3d.lvl',level)}catch(e){}}updCont();
   if(inRace)setTimeout(()=>{if(inRace&&state==='done'&&$('ov').style.display!=='none')begin()},1800);
 }
 function drawMini(){
@@ -911,7 +928,7 @@ function hint(){
 }
 function begin(){
   if(state==='timeup'){level=1;build();state='play'}else if(state==='done'||state==='ready'){build();state='play'}else if(state==='pause')state='play';
-  $('ov').style.display='none';sfx(400,.15);snd('start');invHud();
+  $('ov').style.display='none';sfx(400,.15);snd('start');invHud();updCont();
   try{const p=$('gl').requestPointerLock&&$('gl').requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch(e){}
 }
 $('go').onclick=begin;
@@ -957,7 +974,11 @@ function loop(now){
 // preview maze behind the title screen
 level=1;build();px=1.5*S;pz=1.5*S;
 function drawOpts(){document.querySelectorAll('#opts button').forEach(b=>{if(b.dataset.o==='ghost'){b.textContent='👻 Wraith: '+(opt.ghost?'on':'off');b.classList.toggle('on',opt.ghost)}else{b.textContent='Graphics: '+(opt.gfx==='lo'?'Fast':'Fancy');b.classList.toggle('on',opt.gfx!=='lo')}});
-  const r=FX.recordText(GAME);$('fxrec').textContent=r?'Online races · '+r:''}
+  const r=FX.recordText(GAME);$('fxrec').textContent=r?'Online races · '+r:'';try{$('fxach').textContent=FX.achText?FX.achText(GAME):''}catch(e){}updCont()}
+// continue: start again from the highest level you've reached (solo)
+function savedLvl(){let v=1;try{v=Math.min(8,+localStorage.getItem('mazerunner3d.lvl')||1)}catch(e){}return v}
+function updCont(){const c=$('cont'),v=savedLvl(),show=!inRace&&(state==='ready'||state==='timeup')&&v>1;c.style.display=show?'inline-block':'none';if(show)c.textContent='⏩ Continue at level '+v}
+$('cont').onclick=()=>{if(inRace)return;const v=savedLvl();state='ready';level=v;snd('tap');begin()};
 document.querySelectorAll('#opts button').forEach(b=>b.onclick=()=>{if(b.dataset.o==='ghost'){if(inRace)return;opt.ghost=!opt.ghost}else{opt.gfx=opt.gfx==='lo'?'hi':'lo';applyGfx()}try{localStorage.setItem('mazerunner3d.opt',JSON.stringify(opt))}catch(e){}snd('tap');drawOpts()});
 drawOpts();try{FX.muteButton({pos:'left:16px;bottom:16px'})}catch(e){}
 requestAnimationFrame(loop);
@@ -976,8 +997,8 @@ window.__game={begin,get state(){return state},get level(){return level},get pos
   onStart:function(seed){sent=false;_seed=seed|0;G._race(true);try{level=1;state='ready'}catch(e){}},
   onGo:function(){sent=false;G._race(true);begin();},
   onTimeUp:function(){sent=true;G._end("TIME'S UP!")},
-  onEnd:function(){var o=outcome();window.__mazeOutcome=o;if(o)try{FX.result(GAME,o)}catch(e){}G._race(false);G._drawOpts();
-    if(state!=='play'){$('om').textContent=(o==='win'?'🏆 You won the race!':o==='draw'?'The race was a tie.':o==='loss'?'Race over: someone got further.':'Race over.')+' You reached level '+level+'.';$('go').textContent='Play solo';$('ov').style.display='flex';state='ready';G._level(1)}},
+  onEnd:function(){var o=outcome();window.__mazeOutcome=o;if(o)try{FX.result(GAME,o);ach('online');if(o==='win')ach('onlinewin')}catch(e){}G._race(false);G._drawOpts();
+    if(state!=='play'){$('om').textContent=(o==='win'?'🏆 You won the race!':o==='draw'?'The race was a tie.':o==='loss'?'Race over: someone got further.':'Race over.')+' You reached level '+level+'.';$('go').textContent='Play solo';$('ov').style.display='flex';state='ready';G._level(1);updCont()}},
   onLeave:function(){G._race(false)}});
  window.__mazeRace=race;
  setInterval(function(){if(!race.live||sent)return;var s=Math.round(+((level-1)*1000+G.progress())||0);

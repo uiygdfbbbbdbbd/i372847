@@ -693,8 +693,11 @@ h1{margin:0;font-size:40px;letter-spacing:.04em}h1 b{color:#ffd23f}
 (()=>{
 const $=s=>document.querySelector(s),cv=$('#c'),ctx=cv.getContext('2d');
 const GAME='KartDash',FX=window.I3FX||{sound(){},result(){},recordText(){return''},muteButton(){},confetti(){},shake(){},best(){return null},muted(){return false},buzz(){}};
+const ACH=id=>{try{const r=window.I3FX&&I3FX.ach?I3FX.ach(GAME,id):false;if(r){const a=document.getElementById('fxach');if(a)a.textContent=I3FX.achText(GAME)}return r}catch(e){return false}};
+function achLine(after){try{if(!after||!window.I3FX||!I3FX.achText)return;let a=document.getElementById('fxach');if(!a){a=document.createElement('div');a.id='fxach';a.style.cssText='font-size:13px;opacity:.8;margin-top:4px';after.after(a)}a.textContent=I3FX.achText(GAME)}catch(e){}}
+try{window.I3FX&&I3FX.achList&&I3FX.achList(GAME,[{id:"race",t:"Green flag",d:"Finish a race",i:"🏁"},{id:"win",t:"Podium top",d:"Win a race vs bots",i:"🥇"},{id:"hard",t:"Pro racer",d:"Win a race vs Hard bots",i:"🤖"},{id:"rocket",t:"Rocket start",d:"Hit the gas right before GO",i:"🚀"},{id:"turbo",t:"Mini-turbo",d:"Hold a turn at speed to charge a mini-turbo",i:"🌀"},{id:"oil",t:"Slick move",d:"Spin a rival out with your oil",i:"🛢️"},{id:"shield",t:"Bulletproof",d:"Let your shield eat an oil slick",i:"🛡️"},{id:"clean",t:"Clean driver",d:"Finish a race with no oil spins",i:"✨"},{id:"online",t:"Grand prix",d:"Finish an online race",i:"🌐"},{id:"onlinewin",t:"Champion",d:"Win an online race",i:"🏆"}])}catch(e){}
 try{FX.muteButton()}catch(e){}
-function fxRec(){const p=document.querySelector('#ui .panel');if(!p)return;let d=document.getElementById('fxrec');if(!d){d=document.createElement('div');d.id='fxrec';d.style.cssText='font-size:13px;opacity:.8;margin-top:10px';p.appendChild(d)}d.textContent=FX.recordText(GAME)}
+function fxRec(){const p=document.querySelector('#ui .panel');if(!p)return;let d=document.getElementById('fxrec');if(!d){d=document.createElement('div');d.id='fxrec';d.style.cssText='font-size:13px;opacity:.8;margin-top:10px';p.appendChild(d)}d.textContent=FX.recordText(GAME);achLine(d);if(!document.getElementById('kdtip')){const t=document.createElement('div');t.id='kdtip';t.style.cssText='font-size:12px;opacity:.7;margin-top:6px';t.textContent='Tip: keep steering through a bend at speed to charge a mini-turbo (sparks), then drive straight to fire it.';d.before(t)}}
 
 const FAST=/[?&]fast/.test(location.search),LAPS=FAST?1:3,W=96,NS=480;
 const COLORS=['#e63946','#3a86ff','#ffbe0b','#8338ec','#06d6a0','#fb5607','#ff70a6','#ffffff'];
@@ -757,6 +760,7 @@ function stepCar(c,inp,dt){
   if(inp.g)c.v=Math.min(maxV,c.v+acc*dt*inp.g);else if(inp.b)c.v=Math.max(-2.5,c.v-.3*dt);else c.v*=Math.pow(.985,dt);
   if(c.v>maxV)c.v-=(.25*dt);
   const turn=.055*Math.min(1,Math.abs(c.v)/3)*(c.v<0?-1:1);c.a+=inp.s*turn*dt;
+  if(!c.bot&&!c.fin&&race.state==='go'){if(off||c.spin>0){c.drift=0;c.str=0}else if(Math.abs(inp.s)>.3&&c.v>5.5){c.drift=(c.drift||0)+dt;c.str=0}else{c.str=(c.str||0)+dt;if(c.str>12){if(c.drift>40){c.boost=Math.max(c.boost,c.drift>95?45:26);if(c.id===myId){FX.sound(c.drift>95?'perfect':'pop');banner(c.drift>95?'Super mini-turbo!':'Mini-turbo!',600);ACH('turbo')}}c.drift=0}}}
   const fx=Math.cos(c.a),fy=Math.sin(c.a);
   // velocity blends toward heading (grip)
   const grip=off?.3:.18;c.vx+=(fx*c.v-c.vx)*grip*dt;c.vy+=(fy*c.v-c.vy)*grip*dt;
@@ -770,7 +774,7 @@ function stepCar(c,inp,dt){
   c.idx=ni;c.prog=c.lap*n+((ni-0+n)%n)+(c.cp===0&&ni>n*.75?-n:0);
   for(const pi of track.pads){const pp=p[pi];if(Math.hypot(pp[0]-c.x,pp[1]-c.y)<34&&c.boost<20){c.boost=55;if(c.id===myId)beep(990,.1)}}
   if(itemsOn&&!c.fin)track.boxes.forEach((b,i)=>{if(b.t<=0&&Math.hypot(b.x-c.x,b.y-c.y)<26){b.t=60*4;if(net)net.room.send({k:'box',rid:race.seed,i});if(!c.item){c.item=rollItem(c);if(c.id===myId){FX.sound('card');banner(ITI[c.item]+' '+ITN[c.item],700)}}}});
-  for(const o of race.oils.slice()){if(Math.hypot(o.x-c.x,o.y-c.y)<22&&!(o.o===c.id&&performance.now()-o.born<1500)){removeOil(o.id,true);if(c.shield>0){if(c.id===myId)FX.sound('tap')}else{c.spin=45;c.oiled++;if(c.id===myId){FX.sound('error');FX.shake(cv,8);FX.buzz(80);banner('Oil!',600)}}}}
+  for(const o of race.oils.slice()){if(Math.hypot(o.x-c.x,o.y-c.y)<22&&!(o.o===c.id&&performance.now()-o.born<1500)){removeOil(o.id,true);if(c.shield>0){if(c.id===myId){FX.sound('tap');ACH('shield')}}else{c.spin=45;c.oiled++;if(o.o===myId&&c.id!==myId)ACH('oil');if(c.id===myId){FX.sound('error');FX.shake(cv,8);FX.buzz(80);banner('Oil!',600)}}}}
 }
 function botInput(c){const p=track.pts,n=track.len,look=(c.v>6?16:11)+(S.diff==='hard'&&c.bot?2:0),t=p[(c.idx+look)%n],want=Math.atan2(t[1]-c.y,t[0]-c.x);let da=want-c.a;while(da>Math.PI)da-=Math.PI*2;while(da<-Math.PI)da+=Math.PI*2;
   return{g:Math.abs(da)>.8&&c.v>5?0:1,b:Math.abs(da)>1.1&&c.v>4?1:0,s:Math.max(-1,Math.min(1,da*3))}}
@@ -786,7 +790,7 @@ function step(dt,t){
   if(!race)return;const now=performance.now();
   if(race.state==='count'){const left=Math.ceil((race.t0-now)/1000);if(left!==race.cd){race.cd=left;if(left>0){banner(left,800);FX.sound('tick')}}if(now>=race.t0){race.state='go';banner('GO!',700);FX.sound('start');
       // rocket start: gas pressed in the last moment before GO
-      const me=race.cars.find(c=>c.id===myId&&c.local);if(me&&myInput().g&&gasAt>race.t0-650){me.boost=60;banner('Rocket start!',900);FX.sound('perfect')}
+      const me=race.cars.find(c=>c.id===myId&&c.local);if(me&&myInput().g&&gasAt>race.t0-650){me.boost=60;banner('Rocket start!',900);FX.sound('perfect');ACH('rocket')}
       for(const c of race.cars)if(c.bot&&c.local&&Math.random()<(S.diff==='hard'?.5:S.diff==='easy'?0:.25))c.boost=45}}
   if(race.state==='go'){
     for(const b of track.boxes)if(b.t>0)b.t-=dt;
@@ -801,7 +805,8 @@ function step(dt,t){
   }
 }
 function finish(){if(race.state==='done')return;race.state='done';const st=standings();
-  const mc=race.cars.find(c=>c.id===myId);if(mc&&(mode==='solo'||mode==='online'))FX.result(GAME,mc.fin&&placeOf(mc)===1?'win':'loss');fxRec();
+  const mc=race.cars.find(c=>c.id===myId);if(mc&&(mode==='solo'||mode==='online')){FX.result(GAME,mc.fin&&placeOf(mc)===1?'win':'loss');const won=mc.fin&&placeOf(mc)===1;
+    if(mc.fin){ACH('race');if(!mc.oiled)ACH('clean')}if(mode==='online'){ACH('online');if(won)ACH('onlinewin')}if(mode==='solo'&&won){ACH('win');if(S.diff==='hard')ACH('hard')}}fxRec();
   const stat=mc?'<p style="margin:8px 0 0;font-size:13px;opacity:.85">'+(mc.bestLap?'Your best lap: '+(mc.bestLap/1000).toFixed(2)+'s · ':'')+'items used: '+mc.used+' · oil spins: '+mc.oiled+'</p>':'';
   const res=st.map((c,i)=>'<div><span>'+(i+1)+'. <b style="color:'+c.c+'">'+esc(c.name)+'</b>'+(c.id===myId?' (you)':'')+'</span><span>'+(c.fin?(c.fin/1000).toFixed(2)+'s':'DNF')+'</span></div>').join('');
   const me=race.cars.find(c=>c.id===myId);if(me&&me.fin&&mode==='solo'){const b=+localStorage.getItem('kart.wins')||0;if(placeOf(me)===1)localStorage.setItem('kart.wins',b+1)}
@@ -829,6 +834,7 @@ function draw(dt){
     ctx.fillStyle=c.c;ctx.beginPath();ctx.roundRect?ctx.roundRect(-14,-8,28,16,5):ctx.rect(-14,-8,28,16);ctx.fill();
     ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-2,0,4.5,0,7);ctx.fill();
     if(c.shield>0||(c.rf&4)){ctx.strokeStyle='#7fd8ffcc';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,22,0,7);ctx.stroke()}
+    if(c.drift>40){ctx.fillStyle=c.drift>95?'#ff8c2b':'#5cc8ff';for(const sy of [-9,9])for(let k=0;k<(S.gfx==='hi'?3:1);k++){ctx.beginPath();ctx.arc(-15-Math.random()*6,sy+(Math.random()-.5)*4,2+Math.random()*2,0,7);ctx.fill()}}
     if(c.boost>0||(c.rf&1)){ctx.fillStyle='#ffb703';ctx.beginPath();ctx.moveTo(-14,-5);ctx.lineTo(-24-Math.random()*8,0);ctx.lineTo(-14,5);ctx.fill()}
     ctx.restore();ctx.fillStyle='#fff';ctx.font='800 12px system-ui';ctx.textAlign='center';ctx.fillText(c.name,c.x,c.y-20)}
   ctx.restore();

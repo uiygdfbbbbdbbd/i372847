@@ -677,7 +677,12 @@ function sfx(f=440,d=.08,t='square',v=.05,slide=0){
 }
 const FX=window.I3FX||{sound(){},result(){},recordText(){return''},muteButton(){},confetti(){},shake(){},buzz(){}};
 // difficulty: Easy (wide gaps), Normal (the classic), Hard (narrow gaps, every pipe can move). Races always use Normal.
-const MODES={easy:{name:'EASY',gap:1.2,speed:.86,move:999,key:'flaprunner.best.easy'},normal:{name:'NORMAL',gap:1,speed:1,move:15,key:'flaprunner.best'},hard:{name:'HARD',gap:.85,speed:1.12,move:0,key:'flaprunner.best.hard'}};
+// Daily: the same pipes for everyone all day (seeded by the date), normal difficulty, its own best for today
+function dayStr(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function dailyRng(){let h=2166136261;const s='flaprunner'+dayStr();for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}
+  let a=h>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
+const MODES={easy:{name:'EASY',gap:1.2,speed:.86,move:999,key:'flaprunner.best.easy'},normal:{name:'NORMAL',gap:1,speed:1,move:15,key:'flaprunner.best'},hard:{name:'HARD',gap:.85,speed:1.12,move:0,key:'flaprunner.best.hard'},
+  daily:{name:'DAILY',gap:1,speed:1,move:15,get key(){return 'flaprunner.daily.'+dayStr()}}};
 let mode='normal';try{mode=localStorage.getItem('flaprunner.mode')||'normal';if(!MODES[mode])mode='normal'}catch(e){}
 let LO=false;try{LO=localStorage.getItem('flaprunner.lo')==='1'}catch(e){}
 function setLo(v){LO=!!v;document.body.classList.toggle('lo',LO);try{localStorage.setItem('flaprunner.lo',LO?'1':'0')}catch(e){}}
@@ -694,6 +699,7 @@ function init(){
   bird={x:110,y:290,vy:0,rot:0,wing:0,shield:0};
   pipes=[];parts=[];pops=[];score=0;passed=0;coins=0;inv=0;flashC='255,255,255';speed=150;scroll=0;spawnT=1.1;flash=0;shake=0;newBest=false;deadT=0;paused=false;
   best=loadBest();
+  if(!(race&&(race.live||raceLock)))rnd=mode==='daily'?dailyRng():Math.random;
   if(!clouds){clouds=Array.from({length:6},()=>({x:Math.random()*W,y:40+Math.random()*260,s:.5+Math.random()*1,w:50+Math.random()*60}));
     stars=Array.from({length:60},()=>({x:Math.random()*W,y:Math.random()*400,r:Math.random()*1.5+.3,p:Math.random()*6}))}
 }
@@ -719,13 +725,31 @@ function spawnPipe(){
 }
 function hit(ground){
   if(state!=='play'||inv>0)return;
-  if(bird.shield){bird.shield=0;inv=1.1;flash=.6;flashC='120,190,255';shake=.2;FX.sound('pop');FX.buzz(40);
+  if(bird.shield){bird.shield=0;inv=1.1;achGive('saved');flash=.6;flashC='120,190,255';shake=.2;FX.sound('pop');FX.buzz(40);
     pops.push({x:bird.x,y:bird.y-30,t:'SHIELD SAVED YOU',l:1.2,c:'#9fd2ff'});if(ground)bird.vy=FLAP;return}
   state='dead';flashC='255,255,255';FX.sound('boom');FX.buzz(120);deadT=0;flash=1;shake=.4;if(race&&race.live)race.over(score);sfx(150,.45,'sawtooth',.07,-110);
   for(let i=0;i<26;i++){const a=Math.random()*6.28,s=60+Math.random()*220;
     parts.push({x:bird.x,y:bird.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:.8,c:['#ffd23a','#ff7a3a','#fff'][i%3],r:3+Math.random()*3})}
   if(score>best){newBest=best>0;best=score;try{localStorage.setItem(curMode().key,best)}catch(e){}}
   if(!(race&&race.live))setTimeout(()=>{if(state!=='dead')return;if(newBest){FX.sound('win');FX.confetti()}else FX.sound('lose')},450);
+}
+// ---------- achievements for the site's Trophy room ----------
+const AG='FlapRunner';
+try{if(FX.achList)FX.achList(AG,[
+  {id:'first',t:'Take Off',d:'Fly through your first pipe.',i:'🐤'},
+  {id:'bronze',t:'Bronze Medal',d:'Score 10 in one run.',i:'🥉'},
+  {id:'night',t:'Night Flight',d:'Fly on until the sky turns dark (20 points).',i:'🌙'},
+  {id:'gold',t:'Gold Medal',d:'Score 50 in one run.',i:'🥇'},
+  {id:'coins',t:'Coin Collector',d:'Grab 10 coins in one run.',i:'🪙'},
+  {id:'saved',t:'Saved by the Bubble',d:'Let a shield save you from a crash.',i:'🫧'},
+  {id:'hard',t:'Hardcore',d:'Pass 20 pipes on Hard.',i:'💀'},
+  {id:'daily',t:'Daily Flyer',d:'Pass 10 pipes in the Daily run.',i:'📅'},
+  {id:'race',t:'Race Winner',d:'Win an online Flap Runner race.',i:'🏁'}
+])}catch(e){}
+function achGive(id){try{if(FX.ach)FX.ach(AG,id)}catch(e){}}
+function achScore(){
+  if(passed>=1)achGive('first');if(score>=10)achGive('bronze');if(score>=20)achGive('night');if(score>=50)achGive('gold');
+  const live=race&&race.live;if(!live&&mode==='hard'&&passed>=20)achGive('hard');if(!live&&mode==='daily'&&passed>=10)achGive('daily');
 }
 function update(dt){
   if(state==='ready'){bird.y=290+Math.sin(performance.now()/260)*10;bird.wing=(bird.wing+dt*4)%1;scroll+=speed*dt;return}
@@ -742,10 +766,10 @@ function update(dt){
     p.x-=speed*dt;
     if(p.move){p.ph+=dt*1.6;p.off=Math.sin(p.ph)*38}else p.off=0;
     const top=p.top+(p.off||0);
-    if(!p.passed&&p.x+PIPE_W<bird.x-12){p.passed=true;passed++;score++;sfx(880,.07,'square',.04);if(passed%10===0){sfx(1200,.25,'triangle',.05,600);FX.sound('combo',passed/10)}}
+    if(!p.passed&&p.x+PIPE_W<bird.x-12){p.passed=true;passed++;score++;achScore();sfx(880,.07,'square',.04);if(passed%10===0){sfx(1200,.25,'triangle',.05,600);FX.sound('combo',passed/10)}}
     const r=13,bx=bird.x,by=bird.y;
     if(p.item&&!p.item.got&&Math.hypot(bx-(p.x+PIPE_W/2),by-(top+p.item.dy))<24){p.item.got=true;
-      if(p.item.k==='coin'){coins++;score++;FX.sound('pop');pops.push({x:p.x+PIPE_W/2,y:top+p.item.dy-16,t:'+1',l:.8,c:'#ffe266'});
+      if(p.item.k==='coin'){coins++;score++;achScore();if(coins>=10)achGive('coins');FX.sound('pop');pops.push({x:p.x+PIPE_W/2,y:top+p.item.dy-16,t:'+1',l:.8,c:'#ffe266'});
         if(!LO)for(let i=0;i<8;i++){const a=Math.random()*6.28;parts.push({x:p.x+PIPE_W/2,y:top+p.item.dy,vx:Math.cos(a)*120,vy:Math.sin(a)*120,l:.35,c:'#ffd23a',r:2.5})}}
       else{bird.shield=1;FX.sound('perfect');pops.push({x:bird.x,y:bird.y-30,t:'SHIELD',l:1,c:'#9fd2ff'})}}
     // collision (circle vs rects)
@@ -835,11 +859,13 @@ function draw(){
   if(state==='ready'){
     text('FLAP RUNNER',W/2,170,44,'#fff','#1a3b8a');
     text('Tap / Click / Space to flap',W/2,430,20);
-    if(best)text('Best ('+curMode().name.toLowerCase()+'): '+best,W/2,465,22,'#ffe266');
+    if(best)text('Best ('+(curMode()===MODES.daily?'today':curMode().name.toLowerCase())+'): '+best,W/2,465,22,'#ffe266');
     if(!(race&&race.live)&&!raceLock){for(const b of modeBtns()){const on=b.k===mode;ctx.fillStyle=on?'#ffd23a':'#ffffffcc';ctx.strokeStyle='#1a3b8a';ctx.lineWidth=3;
       ctx.beginPath();ctx.roundRect(b.x,b.y,b.w,b.h,10);ctx.fill();ctx.stroke();ctx.font='900 15px "Trebuchet MS"';ctx.textAlign='center';ctx.fillStyle='#1a3b8a';ctx.fillText(MODES[b.k].name,b.x+b.w/2,b.y+23)}
       text('Coins = +1 · S bubble = shield · P pause · G '+(LO?'fancy':'fast')+' graphics',W/2,600,12);
-      const rt=FX.recordText('FlapRunner');if(rt)text(rt,W/2,622,12,'#ffe266')}
+      const rt=FX.recordText('FlapRunner');if(rt)text(rt,W/2,618,12,'#ffe266');
+      const at=FX.achText?FX.achText(AG):'';if(at)text(at,W/2,634,12,'#ffe266');
+      if(mode==='daily')text("Today's pipes are the same for everyone",W/2,545,13,'#fff')}
   }
   if(state==='dead'&&deadT>.4){
     const a=Math.min(1,(deadT-.4)*4);ctx.globalAlpha=a;
@@ -872,10 +898,10 @@ addEventListener('keydown',e=>{
   if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW'){e.preventDefault();if(!e.repeat)flap()}
   else if(e.code==='KeyP'&&state==='play'&&!(race&&race.live))paused=!paused;
   else if(e.code==='KeyG')setLo(!LO);
-  else if(state==='ready'&&!raceLock&&!(race&&race.live)&&/^Digit[123]$/.test(e.code))setMode(['easy','normal','hard'][+e.code.slice(5)-1]);
+  else if(state==='ready'&&!raceLock&&!(race&&race.live)&&/^Digit[1234]$/.test(e.code))setMode(['easy','normal','hard','daily'][+e.code.slice(5)-1]);
 });
-function modeBtns(){return['easy','normal','hard'].map((k,i)=>({k,x:40+i*112,y:492,w:96,h:34}))}
-function setMode(k){if(!MODES[k])return;mode=k;try{localStorage.setItem('flaprunner.mode',k)}catch(e){}best=loadBest();FX.sound('click')}
+function modeBtns(){return['easy','normal','hard','daily'].map((k,i)=>({k,x:14+i*94,y:492,w:84,h:34}))}
+function setMode(k){if(!MODES[k])return;mode=k;try{localStorage.setItem('flaprunner.mode',k)}catch(e){}best=loadBest();if(state==='ready'&&!(race&&(race.live||raceLock)))rnd=mode==='daily'?dailyRng():Math.random;FX.sound('click')}
 cv.addEventListener('pointerdown',e=>{e.preventDefault();
   if(state==='ready'&&!raceLock&&!(race&&race.live)){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;
     for(const b of modeBtns())if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h){setMode(b.k);return}}
@@ -883,13 +909,13 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'&&!(race&&race.live))paused=true});
 init();state='ready';requestAnimationFrame(loop);
 if(window.I3MP)race=I3MP.race({game:'FlapRunner',title:'Flap Runner',
-  onStart(seed){rnd=race.random;init();state='ready';raceLock=true},
+  onStart(seed){rnd=race.random;raceLock=true;init();state='ready'},
   onGo(){raceLock=false;state='play';flap()},
   onEnd(){rnd=Math.random;const ids=Object.keys(race.others),me=race.room&&race.room.me.id;if(!me)return;
     if(ids.length<2){FX.sound('win');return}
     const mine=race.others[me]?race.others[me].s:race.myScore,top=ids.every(k=>k===me||race.others[k].s<=mine),tie=ids.some(k=>k!==me&&race.others[k].s===mine);
-    FX.result('FlapRunner',!top?'loss':tie?'draw':'win')},
-    onLeave(){rnd=Math.random;raceLock=false}});
+    FX.result('FlapRunner',!top?'loss':tie?'draw':'win');if(top&&!tie)achGive('race')},
+    onLeave(){raceLock=false;rnd=mode==='daily'?dailyRng():Math.random}});
 window.__game={get bird(){return bird},get pipes(){return pipes},flap,get score(){return score},get state(){return state},get passed(){return passed},get coins(){return coins},setMode,get mode(){return mode},setLo,hit,get inv(){return inv},get paused(){return paused}};
 try{FX.muteButton({pos:'left:10px;bottom:10px'})}catch(e){}
 })();

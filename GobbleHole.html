@@ -695,6 +695,9 @@ const TIERS=[{r:7,p:1,c:['#ffd166','#ff9f43','#f8f9fa']},{r:13,p:3,c:['#4cc9f0',
 const COLORS=['#ff5e7e','#4fd1ff','#ffd166','#7dffb3','#c77dff','#ff9f43','#f8f9fa','#ff7aa2'];
 const S={bots:+(localStorage.getItem('hole.bots')||5),diff:+(localStorage.getItem('hole.diff')||1),gfx:localStorage.getItem('hole.gfx')||'hi'};
 const GAME='GobbleHole',FX=window.I3FX||{sound(){},result(){},recordText(){return''},muteButton(){},confetti(){},shake(){},buzz(){}};
+const ACH=id=>{try{const r=window.I3FX&&I3FX.ach?I3FX.ach(GAME,id):false;if(r){const a=document.getElementById('fxach');if(a)a.textContent=I3FX.achText(GAME)}return r}catch(e){return false}};
+function achLine(after){try{if(!after||!window.I3FX||!I3FX.achText)return;let a=document.getElementById('fxach');if(!a){a=document.createElement('div');a.id='fxach';a.style.cssText='font-size:13px;opacity:.8;margin-top:4px';after.after(a)}a.textContent=I3FX.achText(GAME)}catch(e){}}
+try{window.I3FX&&I3FX.achList&&I3FX.achList(GAME,[{id:"win",t:"Top hole",d:"Win a game vs bots",i:"🕳️"},{id:"hard",t:"Black hole",d:"Win a game vs Hard bots",i:"🌌"},{id:"gob",t:"Hole-ception",d:"Gobble another hole",i:"😋"},{id:"combo",t:"Vacuum cleaner",d:"Reach a ×30 gobble combo",i:"🌀"},{id:"boulder",t:"Rock eater",d:"Swallow one of the biggest things",i:"🪨"},{id:"gold",t:"Gold digger",d:"Eat a gold star",i:"⭐"},{id:"big",t:"Big appetite",d:"Score 500 in one game",i:"🍔"},{id:"safe",t:"Slippery",d:"Win without getting gobbled",i:"🧈"},{id:"online",t:"Hungry crowd",d:"Finish an online game",i:"🌐"},{id:"onlinewin",t:"Biggest hole",d:"Win an online game",i:"👑"}])}catch(e){}
 const PUI={spd:'⚡',mag:'🧲',gold:'⭐'},BOTSP=[.78,1,1.1];
 let pops=[],lastGulpSnd=0,lastTick=-1,myFlags='';
 let curSeed=null,G=null,objs=[],eaten=new Set(),mode='menu',net=null,myId='me',snap=null,prevSnap=null,snapAt=0,keys={},ptr=null,last=0,lastSend=0,pendingEaten=[],shake=0,parts=[];
@@ -732,9 +735,9 @@ function hostStep(dt){
     for(const o of nearObjs(h.x,h.y,h.r)){
       if(eaten.has(o.id))continue;
       if(o.r<h.r*0.82&&Math.hypot(o.x-h.x,o.y-h.y)<h.r-o.r*0.35+(h.magT>now?55:0)){eaten.add(o.id);pendingEaten.push(o.id);h.score+=o.p;h.ate++;
-        if(o.pu==='spd')h.spdT=now+6000;else if(o.pu==='mag')h.magT=now+8000;
+        if(o.pu==='spd')h.spdT=now+6000;else if(o.pu==='mag')h.magT=now+8000;if(h.id===myId&&mode!=='menu'){if(o.pu==='gold')ACH('gold');if(o.t===4&&!o.pu)ACH('boulder')}
         h.ch=now-h.cht<650?h.ch+1:1;h.cht=now;h.bestCh=Math.max(h.bestCh,h.ch);let bonus=0;if(h.ch>=10&&h.ch%10===0){bonus=10;h.score+=bonus}
-        h.r=radius(h.score);h.peak=Math.max(h.peak,h.score);
+        h.r=radius(h.score);h.peak=Math.max(h.peak,h.score);if(h.id===myId&&mode!=='menu'){if(h.ch>=30)ACH('combo');if(h.score>=500)ACH('big');beatBest(h)}
         if(h.id===myId){gulp(o);if(o.pu)puMsg(o.pu);if(bonus){pop(h.x,h.y-h.r-20,'Combo ×'+h.ch+'! +'+bonus,'#ffd166',26);FX.sound('combo',h.ch/10)}}}
     }
   }
@@ -744,7 +747,7 @@ function hostStep(dt){
     if(Math.hypot(a.x-b.x,a.y-b.y)<a.r-b.r*0.4){
       const gain=Math.max(5,Math.floor(b.score*0.5));a.score+=gain;a.r=radius(a.score);a.gob++;b.got++;a.peak=Math.max(a.peak,a.score);
       b.score=Math.floor(b.score*0.5);b.r=radius(b.score);
-      if(a.id===myId){pop(a.x,a.y-a.r-24,'+'+gain,'#c3ff6b',30);FX.sound('capture')}if(b.id===myId){FX.sound('lose');FX.buzz(80)}
+      if(a.id===myId){pop(a.x,a.y-a.r-24,'+'+gain,'#c3ff6b',30);FX.sound('capture');if(mode!=='menu'){ACH('gob');if(a.score>=500)ACH('big');beatBest(a)}}if(b.id===myId){FX.sound('lose');FX.buzz(80)}
       const ang=Math.random()*Math.PI*2;b.x=Math.max(80,Math.min(MAP-80,MAP/2+Math.cos(ang)*900));b.y=Math.max(80,Math.min(MAP-80,MAP/2+Math.sin(ang)*900));
       if(b.id===myId){banner('You got gobbled!',1400);shake=12}else if(a.id===myId)banner('You gobbled '+b.name+'!',1400);
       if(net)net.room.send({k:'gob',a:a.id,b:b.id});
@@ -841,17 +844,22 @@ function esc(t){return String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','
 function gulp(o){if(S.gfx==='hi')for(let i=0;i<5;i++)parts.push({x:o.x,y:o.y,vx:(Math.random()-.5)*4,vy:(Math.random()-.5)*4,l:20,c:o.c});
   const t=performance.now();if(o.t>=2||o.pu||t-lastGulpSnd>45){lastGulpSnd=t;FX.sound(o.pu?'perfect':o.t>=3?'drop':o.t>=2?'pop':'tick')}
   if(o.t>=2||o.pu==='gold')pop(o.x,o.y-10,'+'+o.p,o.pu==='gold'?'#ffd166':'#fff',o.t>=3?24:18)}
+// solo: a pop-up the moment you pass your best score
+function beatBest(h){if(mode!=='solo'||!G||G.passed)return;const old=+localStorage.getItem('hole.best')||0;if(old&&h.score>old){G.passed=1;pop(h.x,h.y-h.r-46,'New best!','#ffd166',30);FX.sound('perfect')}}
 function pop(x,y,t,c,s){if(pops.length>30)pops.shift();pops.push({x,y,t,c,s:s||18,l:45})}
 function puMsg(k){if(k==='gold')return;banner(k==='spd'?'⚡ Speed boost!':'🧲 Magnet!',900)}
 function banner(t,ms){const b=$('#banner');b.textContent=t;b.style.opacity=1;clearTimeout(banner.t);banner.t=setTimeout(()=>b.style.opacity=0,ms)}
 // ---------- end of round: result, record and stats ----------
-function fxRec(){const p=$('#menu');if(!p)return;let d=$('#fxrec');if(!d){d=document.createElement('div');d.id='fxrec';d.style.cssText='font-size:13px;opacity:.8;margin-top:10px';p.appendChild(d)}d.textContent=FX.recordText(GAME)}
+function fxRec(){const p=$('#menu');if(!p)return;let d=$('#fxrec');if(!d){d=document.createElement('div');d.id='fxrec';d.style.cssText='font-size:13px;opacity:.8;margin-top:10px';p.appendChild(d)}const hb=+localStorage.getItem('hole.best')||0;d.textContent=FX.recordText(GAME)+(hb?(FX.recordText(GAME)?' · ':'')+'best score '+hb:'');achLine(d)}
 function showStats(hs,wid){const el=$('#stats');if(!el)return;el.innerHTML='';const h=document.createElement('div');const hb=document.createElement('b');hb.textContent='Last game';const hsp=document.createElement('span');hsp.textContent='score · gobbled · best combo';h.append(hb,hsp);el.appendChild(h);
   hs.slice().sort((a,b)=>b.score-a.score).forEach(q=>{const r=document.createElement('div');const n=document.createElement('span');n.textContent=(q.id===wid?'🏆 ':'')+q.name+(q.id===myId?' (you)':'');n.style.color=q.c;const v=document.createElement('span');v.textContent=q.score+' · '+(q.gob||0)+' · ×'+(q.bestCh||0);r.append(n,v);el.appendChild(r)});
-  const me=hs.find(q=>q.id===myId);if(me){const r=document.createElement('div');r.style.opacity='.8';r.textContent='You swallowed '+(me.ate||0)+' things and got gobbled '+(me.got||0)+' times.';el.appendChild(r)}el.style.display='block'}
+  const me=hs.find(q=>q.id===myId);if(me){const r=document.createElement('div');r.style.opacity='.8';r.textContent='You swallowed '+(me.ate||0)+' things and got gobbled '+(me.got||0)+' times.';el.appendChild(r);if(G&&G.bestMsg){const q=document.createElement('div');q.style.cssText='color:#ffd166;font-weight:700';q.textContent=G.bestMsg;el.appendChild(q)}}el.style.display='block'}
 let fxWasOver=false;
 setInterval(()=>{const st=G?G.state:snap&&snap.st,w=G?G.winner:snap&&snap.w,over=mode!=='menu'&&st==='over';
-  if(over&&!fxWasOver){FX.result(GAME,w===myId?'win':'loss');fxRec();showStats(G?G.holes:holesNow(),w)}fxWasOver=over},250);
+  if(over&&!fxWasOver){FX.result(GAME,w===myId?'win':'loss');if(mode==='online'){ACH('online');if(w===myId)ACH('onlinewin')}
+    if(w===myId){if(mode==='solo'){ACH('win');if(S.diff===2)ACH('hard')}const mh=(G?G.holes:holesNow()).find(q=>q.id===myId);if(mh&&!(mh.got>0))ACH('safe')}
+    if(mode==='solo'&&G){const mh=G.holes.find(q=>q.id===myId),sc=mh?mh.score:0,old=+localStorage.getItem('hole.best')||0;if(sc>old){try{localStorage.setItem('hole.best',sc)}catch(e){}}G.bestMsg=sc>old?(old?'New best score! (was '+old+')':'First score saved: '+sc):'Your best: '+old}
+    fxRec();showStats(G?G.holes:holesNow(),w)}fxWasOver=over},250);
 // ---------- input ----------
 addEventListener('keydown',e=>{keys[e.key]=true;ptr=null});addEventListener('keyup',e=>{keys[e.key]=false});
 addEventListener('pointermove',e=>{ptr={x:e.clientX,y:e.clientY}});addEventListener('pointerdown',e=>{ptr={x:e.clientX,y:e.clientY}});
@@ -883,7 +891,7 @@ async function online(){
       if(snap&&snap.st!=='over'&&m.st==='over'){const w=m.h.find(a=>a[0]===m.w);banner(w?(w[0]===myId?'You win!':w[1]+' wins!'):'Time!',3000)}
       prevSnap=snap;snap=m;snapAt=performance.now();
     }
-    else if(m.k==='gob'){if(m.b===myId){banner('You got gobbled!',1400);shake=12;FX.sound('lose');FX.buzz(80)}else if(m.a===myId){const v=snap&&snap.h.find(a=>a[0]===m.b);banner('You gobbled '+(v?v[1]:'someone')+'!',1400);FX.sound('capture')}}
+    else if(m.k==='gob'){if(m.b===myId){banner('You got gobbled!',1400);shake=12;FX.sound('lose');FX.buzz(80)}else if(m.a===myId){ACH('gob');const v=snap&&snap.h.find(a=>a[0]===m.b);banner('You gobbled '+(v?v[1]:'someone')+'!',1400);FX.sound('capture')}}
   });
   r.on('leave',id=>{if(G)G.holes=G.holes.filter(h=>h.id!==id)});
   r.on('host',()=>{if(r.isHost&&mode==='online')hostNew()});

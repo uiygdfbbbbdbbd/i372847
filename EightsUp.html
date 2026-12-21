@@ -916,6 +916,67 @@ apply = function (m) {
   return ok;
 };
 
+// ---------- achievements (i3fx round 2) ----------
+var FXG = GAME;
+var fxAchOn = !!(window.I3FX && I3FX.achList && I3FX.ach) && !/[?&]thumb/.test(location.search);
+if (window.I3FX && I3FX.achList) I3FX.achList(FXG, [
+  { id: "eight", t: "Crazy eight", d: "Play a wild 8", i: "🎱" },
+  { id: "win", t: "Out of cards", d: "Win a round vs the computer or online", i: "🏆" },
+  { id: "four", t: "Table for four", d: "Win a round against 3 computer players", i: "🃏" },
+  { id: "party", t: "Party animal", d: "Win a round with party rules", i: "🎉" },
+  { id: "stack", t: "Stack attack", d: "Pass on a +2 by playing a 2", i: "➕" },
+  { id: "last8", t: "Wild finish", d: "Win by playing an 8 as your last card", i: "🌈" },
+  { id: "nodraw", t: "Clean hand", d: "Win a round without drawing a card", i: "✋" },
+  { id: "comeback", t: "Comeback kid", d: "Win after holding 10 or more cards", i: "💪" },
+  { id: "online", t: "Online round", d: "Finish an online round", i: "🌐" }
+]);
+function fxAchLine() { if (!window.I3FX || !I3FX.achText) return; var p = document.querySelector("#ui .panel"); if (!p) return; var d = document.getElementById("fxach"); if (!d) { d = document.createElement("div"); d.id = "fxach"; d.style.cssText = "font-size:13px;opacity:.8;margin-top:4px"; var r = document.getElementById("fxrec"); if (r && r.parentNode === p) p.insertBefore(d, r.nextSibling); else p.appendChild(d); } d.textContent = I3FX.achText(FXG); }
+function fxAch(id) { if (!fxAchOn) return false; var n = false; try { n = I3FX.ach(FXG, id); } catch (e) {} if (n) fxAchLine(); return n; }
+fxAchLine();
+var _fxRecA = fxRec; fxRec = function () { _fxRecA(); fxAchLine(); };
+function fxMe() { return mode === "online" ? mySeat : mode === "solo" ? 0 : -1; }
+var fxDrew = false, fxMax = 0, fxSkip = false, fxWarned = {};
+var _fxDealA = deal;
+deal = function () { fxDrew = false; fxMax = 0; fxWarned = {}; fxSkip = true; Promise.resolve().then(function () { fxSkip = false; }); return _fxDealA.apply(this, arguments); };
+var _fxApplyA = apply;
+apply = function (m) {
+  var s = S ? S.turn : -1, pend0 = S ? S.pend : 0, was = S && S.over, ok = _fxApplyA.apply(this, arguments);
+  if (!ok || fxSkip || s < 0) return ok;
+  var me = fxMe(), mine = mode === "local" ? !S.seats[s].bot : s === me;
+  if (mine) {
+    if (m.t === "play" && rankOf(m.c) === 7) fxAch("eight");
+    if (m.t === "play" && rankOf(m.c) === 1 && pend0 > 0) fxAch("stack");
+    if (m.t === "draw") fxDrew = true;
+  }
+  if (me >= 0 && S.hands[me]) fxMax = Math.max(fxMax, S.hands[me].length);
+  if (S.over && !was) {
+    if (mode === "online") fxAch("online");
+    if (me >= 0 && S.winner === me) {
+      fxAch("win");
+      if (mode === "solo" && S.seats.length >= 4) fxAch("four");
+      if (S.party) fxAch("party");
+      if (m.t === "play" && rankOf(m.c) === 7) fxAch("last8");
+      if (!fxDrew) fxAch("nodraw");
+      if (fxMax >= 10) fxAch("comeback");
+    }
+  }
+  return ok;
+};
+// last-card alert: a player down to one card gets a badge and a warning beep
+(function () { var st = document.createElement("style"); st.textContent = ".fxlast{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:8px;background:#ff4d5e;color:#fff;font:800 11px system-ui;animation:fxlb .7s ease-in-out infinite alternate}@keyframes fxlb{to{transform:scale(1.12)}}.lo .fxlast{animation:none}"; document.head.appendChild(st); })();
+var _fxRenderA = render;
+render = function () {
+  _fxRenderA.apply(this, arguments);
+  if (!S || S.over) return;
+  var me = mode === "online" ? mySeat : mode === "solo" ? 0 : viewSeat, k = 0, ops = $("opps").children;
+  S.seats.forEach(function (st, i) {
+    if (i === me) return; var el = ops[k++];
+    if (S.hands[i].length !== 1) { delete fxWarned[i]; return; }
+    if (el && el.firstChild) { var t = document.createElement("span"); t.className = "fxlast"; t.textContent = "LAST CARD!"; el.firstChild.appendChild(t); }
+    if (!fxWarned[i]) { fxWarned[i] = 1; FX.sound("tick"); }
+  });
+};
+// ---------- end of achievements ----------
 window.__eu = { party: function (v) { party = v; }, state: function () { return S; }, send: send, myTurn: myTurn, playable: playable, botMove: botMove, mySeat: function () { return mySeat; }, canPlay: canPlay };
 })();
 </script>

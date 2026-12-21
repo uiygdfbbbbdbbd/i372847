@@ -71,7 +71,7 @@
 <canvas id="stars"></canvas>
 <div id="app">
   <section class="panel" id="left">
-    <h2>Forge Upgrades</h2>
+    <h2 style="display:flex;align-items:center;gap:8px">Forge Upgrades <button class="sm" id="buyall" style="margin-left:auto;font-size:11px;padding:4px 8px;letter-spacing:0;text-transform:none" title="Buy every upgrade you can afford, cheapest first (key U)">Buy all (U)</button></h2>
     <div id="upgrades"></div>
     <h2 style="margin-top:18px">Achievements <span id="achc" style="color:#ffe58a"></span></h2>
     <div id="ach"></div>
@@ -91,7 +91,7 @@
       <button class="sm" id="import">📥 Import</button>
       <button class="sm" id="reset">🗑 Hard reset</button>
     </div>
-    <div style="font-size:11px;color:#6f68ad;margin-top:6px">Auto-saves every 10s · Earns offline for up to 8 hours · Catch golden meteors for big bonuses! · Space clicks the star · 1-4 sets how many to buy</div>
+    <div style="font-size:11px;color:#6f68ad;margin-top:6px">Auto-saves every 10s · Earns offline for up to 8 hours · Catch golden meteors for big bonuses! · Space clicks the star · 1-4 sets how many to buy · U buys all upgrades</div>
     <div id="fxrec"></div>
   </section>
   <section class="panel" id="right">
@@ -860,6 +860,38 @@ function amtFor(i){
 }
 function buy(i,k){k=k||amtFor(i);const c=k===1?cost(i):costN(i,k);if(S.dust>=c){S.dust-=c;S.gens[i]+=k;sfx(500+i*60,.08);fx('place')}else fx('error')}
 function buyUp(u){if(!S.ups[u.id]&&S.dust>=u.cost){S.dust-=u.cost;S.ups[u.id]=1;sfx(800,.15,'triangle');fx('perfect');toast('Bought: '+u.n)}else fx('error')}
+// buy every upgrade you can afford, cheapest first
+function buyAll(){
+  const list=UPS.filter(u=>!S.ups[u.id]&&(!u.req||u.req())).sort((a,b)=>a.cost-b.cost);let n=0;
+  for(const u of list){if(S.dust>=u.cost){S.dust-=u.cost;S.ups[u.id]=1;n++}}
+  if(n){sfx(800,.15,'triangle');fx('perfect');toast('Bought '+n+' upgrade'+(n>1?'s':''));if(n>=3)achGive('shop')}else{fx('error');toast(list.length?'Not enough stardust for any upgrade yet':'No upgrades to buy right now')}
+  return n;
+}
+$('buyall').onclick=()=>buyAll();
+// ---------- achievements for the site's Trophy room ----------
+const AG='IdleClicker';
+// [trophy id, index in ACH] for the game's own achievements that also count on the site
+const ACH_BR=[['spark',0],['frenzy',7],['million',3],['meteor',13],['blue',23],['hot',22],['quests',20],['nova',15]];
+try{if(window.I3FX&&I3FX.achList)I3FX.achList(AG,[
+  {id:'spark',t:'First Spark',d:'Forge your first stardust.',i:'🌟'},
+  {id:'frenzy',t:'Clicking Frenzy',d:'Click the star 1,000 times.',i:'🖱️'},
+  {id:'million',t:'Millionaire',d:'Forge 1,000,000 stardust.',i:'💎'},
+  {id:'meteor',t:'Meteor Catcher',d:'Catch a golden meteor.',i:'☄️'},
+  {id:'blue',t:'Blue Moon',d:'Catch a rare blue meteor.',i:'🔵'},
+  {id:'hot',t:'White Hot',d:'Heat the forge all the way up.',i:'🌡️'},
+  {id:'quests',t:'Quest Taker',d:'Finish 5 quests.',i:'📜'},
+  {id:'shop',t:'Shopping Spree',d:'Buy 3 upgrades at once with Buy all.',i:'🛍️'},
+  {id:'nova',t:'Supernova!',d:'Collapse your star into a supernova.',i:'💥'},
+  {id:'race',t:'Race Winner',d:'Win an online stardust race.',i:'🏁'}
+])}catch(e){}
+function achGive(id){try{if(window.I3FX&&I3FX.ach&&I3FX.ach(AG,id))fxRec()}catch(e){}}
+let achSynced=false;
+function achBridge(){
+  if(window.__noSave||!window.I3FX||!I3FX.achGot)return; // not during an online race
+  const have=I3FX.achGot(AG),fresh=ACH_BR.filter(b=>S.ach[b[1]]&&!have[b[0]]);
+  if(!achSynced){achSynced=true;if(fresh.length){fresh.forEach(b=>{have[b[0]]=Date.now()});try{localStorage.setItem('i3fx_ach_'+AG,JSON.stringify(have))}catch(e){}fxRec()}return}
+  fresh.forEach(b=>achGive(b[0]));
+}
 function fx(n,a){try{if(window.I3FX)I3FX.sound(n,a)}catch(e){}}
 document.querySelectorAll('#buyamt button').forEach(b=>b.onclick=()=>setAmt(b.dataset.n));
 function setAmt(n){buyAmt=n;document.querySelectorAll('#buyamt button').forEach(x=>x.classList.toggle('on',x.dataset.n===n));fx('click')}
@@ -994,6 +1026,7 @@ function render(){
   }
   ACH.forEach((a,i)=>{if(!S.ach[i]&&a.t()){S.ach[i]=1;toast('🏆 Achievement: '+a.n+' (+2% production)');sfx(1000,.3,'triangle');fx('win')}aRefs[i].classList.toggle('on',!!S.ach[i])});
   $('achc').textContent=Object.keys(S.ach).length+'/'+ACH.length;
+  achBridge();
   const ng=novaGain()+'|'+S.shards+'|'+S.nova;if(ng!==lastNova){lastNova=ng;renderPrestige()}
   document.title=fmt(S.dust)+' – Stardust Forge';
 }
@@ -1009,6 +1042,7 @@ setInterval(save,10000);addEventListener('beforeunload',save);
 addEventListener('keydown',e=>{
   const tg=e.target;if(tg&&(tg.tagName==='INPUT'||tg.tagName==='TEXTAREA'))return;
   if((e.code==='Space'||e.code==='Enter')&&!e.repeat&&(!tg||tg===document.body||tg.id==='star')){e.preventDefault();forgeClick(null)}
+  else if(e.key==='u'||e.key==='U')buyAll();
   else if(e.key==='1')setAmt('1');else if(e.key==='2')setAmt('10');else if(e.key==='3')setAmt('100');else if(e.key==='4')setAmt('max');
 });
 
@@ -1018,7 +1052,7 @@ if(load()){
 }
 requestAnimationFrame(tick);render();
 
-function fxRec(){try{$('fxrec').textContent=window.I3FX?I3FX.recordText('IdleClicker'):''}catch(e){}}
+function fxRec(){try{$('fxrec').textContent=window.I3FX?[I3FX.recordText('IdleClicker'),I3FX.achText?I3FX.achText('IdleClicker'):''].filter(Boolean).join(' · '):''}catch(e){}}
 try{if(window.I3FX)I3FX.muteButton({pos:'left:10px;bottom:10px'})}catch(e){}
 fxRec();
 
@@ -1041,13 +1075,13 @@ if(window.I3MP)(function(){
     onEnd(){
       const me=race.room&&race.room.me&&race.room.me.id,ids=Object.keys(race.others).filter(k=>k!==me);
       if(ids.length&&window.I3FX){const mine=race.myScore,top=Math.max(...ids.map(k=>race.others[k].s||0));
-        I3FX.result('IdleClicker',mine>top?'win':mine<top?'loss':'draw');toast(mine>top?'🏆 You won the race with '+fmt(mine)+' stardust!':mine<top?'Race over: best rival forged '+fmt(top):'Tied race!');fxRec()}
+        I3FX.result('IdleClicker',mine>top?'win':mine<top?'loss':'draw');if(mine>top)achGive('race');toast(mine>top?'🏆 You won the race with '+fmt(mine)+' stardust!':mine<top?'Race over: best rival forged '+fmt(top):'Tied race!');fxRec()}
       restore();lastNova=-1;},
     onLeave(){restore();}});
   setInterval(()=>{if(race.live)race.update(Math.floor(S.total));},500);
   addEventListener('beforeunload',()=>{if(backup){S=backup;window.__noSave=false;save();}});
 })();
-window.__game={get S(){return S},buy,earn,cps,clickVal,spawnMeteor,forgeClick,setAmt,get heat(){return heat},newQuest};
+window.__game={get S(){return S},buy,buyAll,earn,cps,clickVal,spawnMeteor,forgeClick,setAmt,get heat(){return heat},newQuest};
 })();
 </script>
 </body>

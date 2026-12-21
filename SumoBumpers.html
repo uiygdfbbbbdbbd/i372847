@@ -704,9 +704,12 @@ const COLORS=['#4fc3ff','#ff6b6b','#ffd166','#7cff8a','#c77dff','#ff9f43','#f8f8
 const R0=300,BALL=22,ACC=0.55,FRIC=0.965,DASH=9,DASHCD=1800,WIN=3;
 const S={bots:3,gfx:'hi',diff:1};
 const GAME='SumoBumpers',FX=window.I3FX||{sound(){},result(){},recordText(){return''},muteButton(){},confetti(){},shake(){},buzz(){}};
+const ACH=id=>{try{const r=window.I3FX&&I3FX.ach?I3FX.ach(GAME,id):false;if(r){const a=document.getElementById('fxach');if(a)a.textContent=I3FX.achText(GAME)}return r}catch(e){return false}};
+function achLine(after){try{if(!after||!window.I3FX||!I3FX.achText)return;let a=document.getElementById('fxach');if(!a){a=document.createElement('div');a.id='fxach';a.style.cssText='font-size:13px;opacity:.8;margin-top:4px';after.after(a)}a.textContent=I3FX.achText(GAME)}catch(e){}}
+try{window.I3FX&&I3FX.achList&&I3FX.achList(GAME,[{id:"win",t:"Yokozuna",d:"Win a match vs bots",i:"🏆"},{id:"hard",t:"Grand champion",d:"Win a match vs Hard bots",i:"🤖"},{id:"round",t:"Ring survivor",d:"Win a round",i:"⭐"},{id:"ko",t:"Push it",d:"Knock somebody off the ring",i:"🥊"},{id:"bump",t:"Super bump",d:"Hit somebody with a super bump",i:"💥"},{id:"pw3",t:"Power shopper",d:"Grab all three power-ups in one match",i:"🛍️"},{id:"shrink",t:"Last stand",d:"Win a round on the smallest ring",i:"⭕"},{id:"flawless",t:"Never fell",d:"Win a match without falling off once",i:"🧱"},{id:"online",t:"Online sumo",d:"Finish an online match",i:"🌐"},{id:"onlinewin",t:"Ring master",d:"Win an online match",i:"👑"}])}catch(e){}
 const PWI={spd:'⚡',hvy:'🪨',bmp:'💥'},PWN={spd:'Turbo!',hvy:'Heavy!',bmp:'Super bump ready!'},PWC={spd:'#4fd1ff',hvy:'#c9c9c9',bmp:'#ff4f4f'},PWT={spd:5000,hvy:6000,bmp:9000};
 const BOTK=[{acc:.62,dash:.015,edge:.6},{acc:1,dash:.04,edge:.72},{acc:1.08,dash:.07,edge:.68}];
-let tShift=0,hitCount=0,lastHitSnd=0,simT=0,simAcc=0;
+let myPw=new Set(),myDashLocal=-9999,tShift=0,hitCount=0,lastHitSnd=0,simT=0,simAcc=0;
 try{Object.assign(S,JSON.parse(localStorage.getItem('sumob')||'{}'));}catch(e){}
 function saveS(){try{localStorage.setItem('sumob',JSON.stringify(S));}catch(e){}}
 // ---------- game state (simulated by solo player or the online host) ----------
@@ -714,7 +717,7 @@ let G=null,mode='menu',net=null,myId='me',lastSnap=null,prevSnap=null,snapAt=0;
 const keys={};
 function newGame(players){
   G={balls:players.map((p,i)=>({id:p.id,name:p.name,bot:!!p.bot,col:COLORS[i%COLORS.length],x:0,y:0,vx:0,vy:0,alive:true,dashAt:-9999,inp:{x:0,y:0,d:0},score:0,hitBy:null,ko:0,falls:0,pw:'',pwT:0})),
-     r:R0,round:0,state:'count',t:0,winner:null,flash:0,pu:[],nextPu:0,diff:mode==='solo'?S.diff:1};
+     r:R0,round:0,state:'count',t:0,winner:null,flash:0,pu:[],nextPu:0,diff:mode==='solo'?S.diff:1};myPw=new Set();
   startRound();
 }
 function startRound(){
@@ -758,7 +761,7 @@ function step(now){
     if(inp.d&&now-b.dashAt>DASHCD){b.dashAt=now;const dm=Math.hypot(ix,iy)||Math.hypot(b.vx,b.vy)||1;const dx=(ix||b.vx)/dm,dy=(iy||b.vy)/dm;b.vx+=dx*DASH;b.vy+=dy*DASH;if(!b.bot&&b.id===myId)buzz(20);}
     if(!b.bot)b.inp.d=0;
     b.vx*=FRIC;b.vy*=FRIC;b.x+=b.vx;b.y+=b.vy;
-    for(let k=G.pu.length-1;k>=0;k--){const p=G.pu[k];if(Math.hypot(p.x-b.x,p.y-b.y)<BALL+14){G.pu.splice(k,1);b.pw=p.k;b.pwT=now+PWT[p.k];if(b.id===myId){banner(PWN[p.k],900);FX.sound('pop');}if(net&&net.room)net.room.send({k:'pw',id:b.id,p:p.k});}}
+    for(let k=G.pu.length-1;k>=0;k--){const p=G.pu[k];if(Math.hypot(p.x-b.x,p.y-b.y)<BALL+14){G.pu.splice(k,1);b.pw=p.k;b.pwT=now+PWT[p.k];if(b.id===myId){banner(PWN[p.k],900);FX.sound('pop');myPw.add(p.k);if(myPw.size>=3&&mode!=='menu')ACH('pw3')}if(net&&net.room)net.room.send({k:'pw',id:b.id,p:p.k});}}
   }
   // ball collisions: elastic push, dashing balls hit harder
   const A=G.balls.filter(b=>b.alive);
@@ -768,18 +771,18 @@ function step(now){
       const nx=dx/d,ny=dy/d,ov=BALL*2-d;a.x-=nx*ov/2;a.y-=ny*ov/2;b.x+=nx*ov/2;b.y+=ny*ov/2;
       const rv=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;
       if(rv<0){let ka=now-a.dashAt<350?1.5:1,kb=now-b.dashAt<350?1.5:1;const imp=-rv*1.15;
-        const big=a.pw==='bmp'||b.pw==='bmp';if(a.pw==='bmp'){ka*=2.3;a.pw='';}if(b.pw==='bmp'){kb*=2.3;b.pw='';}
+        const big=a.pw==='bmp'||b.pw==='bmp';if(a.pw==='bmp'){ka*=2.3;a.pw='';if(a.id===myId&&mode!=='menu')ACH('bump')}if(b.pw==='bmp'){kb*=2.3;b.pw='';if(b.id===myId&&mode!=='menu')ACH('bump')}
         const ma=a.pw==='hvy'?2.4:1,mb=b.pw==='hvy'?2.4:1,fa=2*mb/(ma+mb),fb=2*ma/(ma+mb);
         a.vx-=nx*imp*kb*fa;a.vy-=ny*imp*kb*fa;b.vx+=nx*imp*ka*fb;b.vy+=ny*imp*ka*fb;
         a.hitBy=b.id;b.hitBy=a.id;a.hitAt=b.hitAt=now;if(-rv>4||big){G.flash=now;sparks((a.x+b.x)/2,(a.y+b.y)/2,big);hitCount++;hitFx(Math.min(1,-rv/12)+(big?.5:0),a.id===myId||b.id===myId);if(a.id===myId||b.id===myId)buzz(30);}}
     }
   }
   for(const b of A){if(Math.hypot(b.x,b.y)>G.r+BALL*.4){b.alive=false;b.falls++;splash(b);
-    const k=b.hitBy&&now-(b.hitAt||0)<3500?G.balls.find(q=>q.id===b.hitBy):null;if(k)k.ko++;
+    const k=b.hitBy&&now-(b.hitAt||0)<3500?G.balls.find(q=>q.id===b.hitBy):null;if(k){k.ko++;if(k.id===myId&&mode!=='menu')ACH('ko')}
     const msg=k?'🥊 '+(k.id===myId?'You':k.name)+' knocked out '+(b.id===myId?'you':b.name):'💦 '+(b.id===myId?'You fell off':b.name+' fell off');feed(msg);if(net&&net.room)net.room.send({k:'ko',m:msg});
     if(b.id===myId){FX.sound('lose');FX.shake(document.body,8);}else FX.sound('drop');}}
   const live=G.balls.filter(b=>b.alive);
-  if(live.length<=1){G.state='over';G.t=now;const w=live[0]||null;G.winner=w?w.id:null;if(w)w.score++;
+  if(live.length<=1){G.state='over';G.t=now;const w=live[0]||null;G.winner=w?w.id:null;if(w){w.score++;if(w.id===myId&&mode!=='menu'){ACH('round');if(G.r<=120)ACH('shrink')}}
     banner(w?(w.id===myId?'You win the round!':w.name+' wins the round'):'Nobody survived!',2200);if(w&&w.id===myId)FX.sound('combo',w.score);}
 }
 function hitFx(v,mine){const t=performance.now();if(t-lastHitSnd>60){lastHitSnd=t;FX.sound('hit',Math.min(1,v));}if(v>.9||mine&&v>.6)shakeAmt=Math.max(shakeAmt,S.gfx==='hi'?8*v:0);}
@@ -816,6 +819,7 @@ function draw(now){
     if(S.gfx==='hi'){g.fillStyle='rgba(255,255,255,.35)';g.beginPath();g.arc(b.x-7,b.y-8,7,0,7);g.fill();}
     if(b.dash){g.strokeStyle='#fff';g.lineWidth=3;g.beginPath();g.arc(b.x,b.y,BALL+5,0,7);g.stroke();}
     if(b.pw&&PWC[b.pw]){g.strokeStyle=PWC[b.pw];g.lineWidth=b.pw==='hvy'?6:3;g.globalAlpha=.6+Math.sin(now/90)*.3;g.beginPath();g.arc(b.x,b.y,BALL+(b.pw==='hvy'?3:9),0,7);g.stroke();g.globalAlpha=1;}
+    if(b.id===myId){const mb=G&&G.balls.find(q=>q.id===myId),since=mb?performance.now()+tShift-mb.dashAt:performance.now()-myDashLocal;if(since<DASHCD&&since>=0){g.strokeStyle='rgba(255,255,255,.75)';g.lineWidth=3;g.beginPath();g.arc(b.x,b.y,BALL+4,-Math.PI/2,-Math.PI/2+Math.PI*2*since/DASHCD);g.stroke()}}
     if(b.id===myId){g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.moveTo(b.x,b.y-BALL-14);g.lineTo(b.x-6,b.y-BALL-22);g.lineTo(b.x+6,b.y-BALL-22);g.closePath();g.stroke();}
     g.fillStyle='#fff';g.font='700 13px system-ui';g.textAlign='center';g.fillText(b.name,b.x,b.y+BALL+16);
   }
@@ -862,7 +866,7 @@ function loop(now){
   if(G){const me=G.balls.find(b=>b.id===myId);if(me){me.inp.x=inp.x;me.inp.y=inp.y;if(dashQ)me.inp.d=1;}dashQ=0;
     simAcc+=Math.min(100,now-(simT||now));simT=now;let n=0;while(simAcc>=16.6&&n<5){step(now+tShift);simAcc-=16.6;n++;}if(n===5)simAcc=0;
     if(net&&net.room&&now-lastSend>50){lastSend=now;net.room.send(snapshot());}}
-  else if(net&&net.room&&mode==='online'){simT=0;const j=JSON.stringify([inp.x,inp.y,dashQ]);if(j!==lastInp||dashQ||now-lastSend>400){lastInp=j;lastSend=now;net.room.send({k:'in',x:inp.x,y:inp.y,d:dashQ});}dashQ=0;}
+  else if(net&&net.room&&mode==='online'){simT=0;const j=JSON.stringify([inp.x,inp.y,dashQ]);if(j!==lastInp||dashQ||now-lastSend>400){if(dashQ&&now-myDashLocal>DASHCD)myDashLocal=now;lastInp=j;lastSend=now;net.room.send({k:'in',x:inp.x,y:inp.y,d:dashQ});}dashQ=0;}
   draw(now);requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
@@ -878,12 +882,13 @@ function solo(){
   newGame(ps);$('#ui').style.display='none';
 }
 function toMenu(){mode='menu';G=null;lastSnap=prevSnap=null;$('#ui').style.display='flex';showMenu();fxRec();}
-function fxRec(){const p=$('#menu');if(!p)return;let d=$('#fxrec');if(!d){d=document.createElement('div');d.id='fxrec';d.style.cssText='font-size:13px;opacity:.8;margin-top:10px';p.appendChild(d);}d.textContent=FX.recordText(GAME);}
+function fxRec(){const p=$('#menu');if(!p)return;let d=$('#fxrec');if(!d){d=document.createElement('div');d.id='fxrec';d.style.cssText='font-size:13px;opacity:.8;margin-top:10px';p.appendChild(d);}d.textContent=FX.recordText(GAME);achLine(d);}
 function showStats(balls){const el=$('#stats');if(!el||!balls)return;el.innerHTML='';const h=document.createElement('div');const hb=document.createElement('b');hb.textContent='Last match';const hs=document.createElement('span');hs.textContent='rounds · knockouts · falls';h.append(hb,hs);el.appendChild(h);
   balls.slice().sort((a,b)=>b.score-a.score||(b.ko||0)-(a.ko||0)).forEach(b=>{const r=document.createElement('div');const n=document.createElement('span');n.textContent=(b.score>=WIN?'🏆 ':'')+(b.id===myId?'You':b.name);n.style.color=b.col;const v=document.createElement('span');v.textContent=b.score+' · '+(b.ko||0)+' · '+(b.falls||0);r.append(n,v);el.appendChild(r);});el.style.display='block';}
 let fxWasDone=false;
 setInterval(()=>{const v=view();const done=mode!=='menu'&&v&&v.state==='done';
-  if(done&&!fxWasDone){const w=v.balls.find(b=>b.score>=WIN);FX.result(GAME,w&&w.id===myId?'win':'loss');fxRec();showStats(v.balls);}
+  if(done&&!fxWasDone){const w=v.balls.find(b=>b.score>=WIN);FX.result(GAME,w&&w.id===myId?'win':'loss');const won=w&&w.id===myId;
+    if(mode==='online'){ACH('online');if(won)ACH('onlinewin')}if(mode==='solo'&&won){ACH('win');if(S.diff===2)ACH('hard')}if(won&&mode!=='menu'&&!(w.falls>0))ACH('flawless');fxRec();showStats(v.balls);}
   fxWasDone=!!done;},250);
 function onDone(){
   const w=G.balls.find(b=>b.score>=WIN);
@@ -907,15 +912,15 @@ async function online(){
     if(!m||typeof m!=='object')return;
     if(G&&r.isHost){if(m.k==='in'){const b=G.balls.find(q=>q.id===from);if(b){b.inp.x=Math.max(-1,Math.min(1,+m.x||0));b.inp.y=Math.max(-1,Math.min(1,+m.y||0));if(m.d)b.inp.d=1;}}}
     else if(m.k==='s'&&Array.isArray(m.balls)){
-      if(lastSnap&&m.state==='over'&&lastSnap.state!=='over'){banner(m.w===myId?'You win the round!':((m.balls.find(b=>b.id===m.w)||{}).name||'Nobody')+' wins the round',2200);if(m.w===myId)FX.sound('combo',1);}
-      if(lastSnap&&m.round!==lastSnap.round){banner('Round '+m.round,1200);FX.sound('tick');}
+      if(lastSnap&&m.state==='over'&&lastSnap.state!=='over'){if(m.w===myId){ACH('round');if(m.r<=120)ACH('shrink')}banner(m.w===myId?'You win the round!':((m.balls.find(b=>b.id===m.w)||{}).name||'Nobody')+' wins the round',2200);if(m.w===myId)FX.sound('combo',1);}
+      if(lastSnap&&m.round!==lastSnap.round){banner('Round '+m.round,1200);FX.sound('tick');}if(lastSnap&&m.round<lastSnap.round)myPw=new Set();
       if(lastSnap&&lastSnap.state==='count'&&m.state==='play')FX.sound('start');
       if(lastSnap&&m.hc!=null&&m.hc!==lastSnap.hc)hitFx(.7,false);
       if(lastSnap)for(const b of m.balls){const o=lastSnap.balls.find(q=>q.id===b.id);if(o&&o.alive&&!b.alive){splash(b);if(b.id===myId){FX.sound('lose');FX.shake(document.body,8);}else FX.sound('drop');}}
       prevSnap=lastSnap;lastSnap=m;snapAt=performance.now();
     }
     else if(m.k==='ko'&&typeof m.m==='string')feed(m.m.slice(0,70));
-    else if(m.k==='pw'&&m.id===myId&&PWN[m.p]){banner(PWN[m.p],900);FX.sound('pop');}
+    else if(m.k==='pw'&&m.id===myId&&PWN[m.p]){banner(PWN[m.p],900);FX.sound('pop');myPw.add(m.p);if(myPw.size>=3)ACH('pw3')}
   });
   r.on('host',()=>{if(r.isHost&&mode==='online'&&!G)hostNew();});
   r.on('leave',id=>{if(G){G.balls=G.balls.filter(b=>b.id!==id);}});

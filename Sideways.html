@@ -234,6 +234,7 @@ body.touch #pauseBtn{display:none!important}
     <button class="btn ttl" id="bHow">How to play</button>
   </div>
   <div id="fxrec" style="font-size:13px;opacity:.8;margin-top:10px;text-align:center"></div>
+  <div id="fxach" style="font-size:13px;opacity:.85;margin-top:4px;text-align:center;color:#ffd84a"></div>
 </div>
 
 <div id="playScr" class="screen panelbg hidden">
@@ -4392,6 +4393,33 @@ if (!TEST) {
   window.__swGhost = GH;
 }
 
+/* ---------------- achievements (i3fx) and "next rank" on the results ---------------- */
+try { FXK.achList && FXK.achList(GAME, [
+  { id: 'run', t: 'Keys in the ignition', d: 'Finish a Score Attack run', i: '🏁' },
+  { id: 'rankA', t: 'A-grade', d: 'Get an A rank or better', i: '🅰️' },
+  { id: 'rankS', t: 'S-rank legend', d: 'Get an S rank', i: '🌟' },
+  { id: 'chain20k', t: 'Mega chain', d: 'Bank a single chain of 20,000+', i: '🔗' },
+  { id: 'mult10', t: 'Max multiplier', d: 'Push a chain to ×10', i: '✖️' },
+  { id: 'long', t: 'Endless slide', d: 'Hold one drift chain for 10 seconds', i: '💨' },
+  { id: 'clean', t: 'Untouched', d: 'Score 30,000+ with no wall hits', i: '✨' },
+  { id: 'maps', t: 'World tour', d: 'Finish a Score Attack run on every map', i: '🗺️' },
+  { id: 'online', t: 'Battle ready', d: 'Finish an online drift battle', i: '🌐' },
+  { id: 'onlinewin', t: 'Drift king', d: 'Win an online drift battle', i: '👑' }]); } catch (e) { }
+const swAch = id => { try { FXK.ach && FXK.ach(GAME, id); } catch (e) { } };
+function swAchLine() { try { const el = $('fxach'); if (el) el.textContent = FXK.achText ? FXK.achText(GAME) : ''; } catch (e) { } }
+swAchLine();
+{ const _tm = toMenu; toMenu = function (s) { const r = _tm.apply(this, arguments); swAchLine(); return r; }; window.__SW.toMenu = toMenu; }
+{ const _t3 = tick; tick = function (dt) { _t3(dt); if (GS.state === 'drive' && GS.mode === 'attack') { if (SC.mult >= 10) swAch('mult10'); if (SC.active && SC.chainT >= 10) swAch('long'); } }; }
+{ const _f3 = finishRun; finishRun = function (quit) { const was = GS.state, mode = GS.mode; _f3(quit);
+    if (was === 'results' || GS.state !== 'results' || !GS.result || mode !== 'attack') return; const r = GS.result;
+    if (!quit) { swAch('run'); if (r.rank === 'A' || r.rank === 'S') swAch('rankA'); if (r.rank === 'S') swAch('rankS'); if (r.score >= 30000 && !SC.hits) swAch('clean'); if (SC.longest >= 10) swAch('long');
+      if (MAPS.every(m => (SAVE.best[m.id] || 0) > 0)) swAch('maps'); }
+    if (SC.bestChain >= 20000) swAch('chain20k');
+    if (!NODOM) try { const map = MAPMAP[GS.mapId], th = map.rank, names = ['C', 'B', 'A', 'S']; let k = 0; while (k < 4 && r.score >= th[k]) k++;
+      const box = $('rStats'), a = document.createElement('span'), b = document.createElement('span'); b.className = 'v';
+      a.textContent = 'Next rank'; b.textContent = k >= 4 ? 'Top rank reached!' : names[k] + ' needs ' + fmt(th[k] - r.score) + ' more'; box.appendChild(a); box.appendChild(b); } catch (e) { }
+    swAchLine(); }; window.__SW.finishRun = finishRun; }
+
 /* ---------------- online race (i3mp) ---------------- */
 if (window.I3MP && !TEST) {
   let race = null;
@@ -4450,7 +4478,7 @@ if (window.I3MP && !TEST) {
       popup('ONLINE: ' + map.name.toUpperCase(), 'big');
     },
     onTimeUp() { if (GS.state === 'drive' || GS.state === 'countdown' || GS.state === 'paused') { UI.hide('pause'); GS.state = 'drive'; finishRun(false); } },
-    onEnd() { const o = outcome(); window.__swOutcome = o; if (o) { try { FXK.result(GAME, o); } catch (e) { } popup(o === 'win' ? 'YOU WON THE BATTLE!' : o === 'draw' ? 'BATTLE TIED' : 'BATTLE LOST', 'big'); } },
+    onEnd() { const o = outcome(); window.__swOutcome = o; if (o) { try { FXK.result(GAME, o); } catch (e) { } swAch('online'); if (o === 'win') swAch('onlinewin'); popup(o === 'win' ? 'YOU WON THE BATTLE!' : o === 'draw' ? 'BATTLE TIED' : 'BATTLE LOST', 'big'); } },
     onLeave() { for (const id in rivals) dropRival(id); }
   });
   window.__swRace = race; window.__swRivals = rivals;

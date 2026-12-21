@@ -791,6 +791,65 @@ rows();fxRec();$('#soloBtn').onclick=solo;
 $('#menuBtn').onclick=()=>{if(mode!=='solo')return;G=null;view=null;mode='menu';built=0;$('#grid').innerHTML='';$('#results').textContent='';$('#menuBtn').style.display='none';$('#ui').style.display='flex';FX.sound('tap')};$('#onlineBtn').onclick=online;if(!window.I3MP)$('#onlineBtn').style.display='none';
 if(/[?&]thumb/.test(location.search)){S.bots=1;solo();G.players[0].bot=false;const d=G.deck;const pairs={};d.forEach((e,i)=>(pairs[e]=pairs[e]||[]).push(i));const ks=Object.keys(pairs);
   for(let k=0;k<4;k++){const [a,b]=pairs[ks[k]];G.gone[a]=G.gone[b]=k%2}G.players[0].pts=2;G.players[1].pts=2;G.up=[pairs[ks[5]][0],pairs[ks[6]][0]];G.lock=1;push()}
+// ---------- achievements (i3fx round 2) ----------
+var FXG = 'MemoryDuel';
+var fxAchOn = !!(window.I3FX && I3FX.achList && I3FX.ach) && !/[?&]thumb/.test(location.search);
+if (window.I3FX && I3FX.achList) I3FX.achList(FXG, [
+  { id: "pair", t: "First pair", d: "Find a matching pair", i: "🃏" },
+  { id: "win", t: "Sharp mind", d: "Win a game vs bots or online", i: "🏆" },
+  { id: "sharp3", t: "Memory master", d: "Beat 3 sharp bots", i: "🧠" },
+  { id: "run3", t: "Hat trick", d: "Find 3 pairs in one turn", i: "🎩" },
+  { id: "run5", t: "Total recall", d: "Find 5 pairs in one turn", i: "🔥" },
+  { id: "prac", t: "Solo cleaner", d: "Clear the board in practice", i: "🧹" },
+  { id: "prac18", t: "Efficient", d: "Clear 24 cards in 18 turns, no peek", i: "⚡" },
+  { id: "big", t: "Big board", d: "Win with 36 cards", i: "🗺️" },
+  { id: "lucky", t: "Lucky start", d: "Match on your very first try", i: "🍀" },
+  { id: "online", t: "Online duel", d: "Finish an online game", i: "🌐" }
+]);
+function fxAchLine() { if (!window.I3FX || !I3FX.achText) return; var p = document.getElementById("menu"); if (!p) return; var d = document.getElementById("fxach"); if (!d) { d = document.createElement("div"); d.id = "fxach"; d.style.cssText = "font-size:13px;opacity:.8;margin-top:4px"; var r = document.getElementById("fxrec"); if (r && r.parentNode === p) p.insertBefore(d, r.nextSibling); else p.appendChild(d); } d.textContent = I3FX.achText(FXG); }
+function fxAch(id) { if (!fxAchOn) return false; var n = false; try { n = I3FX.ach(FXG, id); } catch (e) {} if (n) fxAchLine(); return n; }
+fxAchLine();
+var _fxRecA = fxRec; fxRec = function () { _fxRecA(); fxAchLine(); };
+let fxTries = 0, fxLastMoves = 0, fxPeeked = false;
+var _fxSfxA = sfx;
+sfx = function (ev) {
+  _fxSfxA.apply(this, arguments);
+  var v = view; if (!v) return;
+  if ((v.moves | 0) < fxLastMoves) fxTries = 0;
+  fxLastMoves = v.moves | 0;
+  var t = v.ps[v.turn]; if (!t || t.id !== myId || (ev !== "match" && ev !== "miss")) return;
+  if (ev === "match") { fxAch("pair"); if (!fxTries) fxAch("lucky"); if (v.streak >= 3) fxAch("run3"); if (v.streak >= 5) fxAch("run5"); }
+  fxTries++;
+};
+var _fxRenderA = render;
+render = function () {
+  var was = lastOver; _fxRenderA.apply(this, arguments);
+  var v = view; if (!v || !v.over || was || mode === "menu") return;
+  if (v.ps.length === 1) { fxAch("prac"); if (v.size === 24 && v.moves <= 18 && !fxPeeked) fxAch("prac18"); return; }
+  if (mode === "online") fxAch("online");
+  if (v.w && v.w.length === 1 && v.w[0] === myId) { fxAch("win"); if (mode === "solo" && S.diff === "hard" && v.ps.length >= 4) fxAch("sharp3"); if (v.size === 36) fxAch("big"); }
+};
+// start peek (vs bots and practice): every card shows for a moment before the first flip
+S.peek = localStorage.getItem("mem.peek") === "1";
+(function () { var st = document.createElement("style"); st.textContent = "#menu{max-height:calc(100vh - 16px);overflow-y:auto}"; document.head.appendChild(st); })();
+(function () {
+  var row = document.createElement("div"); row.className = "row"; row.id = "peekRow";
+  [["0", "No peek"], ["1", "Peek at the start"]].forEach(function (o) { var b = document.createElement("button"); b.dataset.v = o[0]; b.textContent = o[1]; b.title = o[0] === "1" ? "All cards show for 2 seconds when a game vs bots starts" : "Cards start face down"; row.appendChild(b); });
+  var g = document.getElementById("gfxRow"); g.parentNode.insertBefore(row, g);
+  function upd() { [].forEach.call(row.children, function (b) { b.classList.toggle("on", (b.dataset.v === "1") === S.peek); }); }
+  row.onclick = function (e) { var b = e.target.closest("button"); if (!b) return; S.peek = b.dataset.v === "1"; localStorage.setItem("mem.peek", S.peek ? "1" : "0"); FX.sound("click"); upd(); };
+  upd();
+})();
+var _fxSoloA = solo;
+solo = function () {
+  _fxSoloA.apply(this, arguments); fxTries = 0; fxLastMoves = 0; fxPeeked = !!S.peek;
+  if (!S.peek || !G) return;
+  var g0 = G; G.lock = 1;
+  [].forEach.call($("#grid").children, function (c, i) { c.classList.add("up"); var f = c.querySelector(".f"); if (f) f.textContent = g0.deck[i]; });
+  setTimeout(function () { if (G !== g0) return; G.lock = 0; render(); }, FAST ? 300 : 2000);
+};
+$("#soloBtn").onclick = solo;
+// ---------- end of achievements ----------
 window.__mem={get G(){return G},get view(){return view},flip:(i)=>tap(i),S};
 })();
 </script>

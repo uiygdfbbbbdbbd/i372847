@@ -88,7 +88,7 @@
       <h2 id="ovTitle">Ready?</h2>
       <p id="ovMsg">Eat the apples. Do not eat yourself.</p>
       <div class="opts" id="optSpeed"><span>Speed</span><button data-v="slow">Slow</button><button data-v="normal">Normal</button><button data-v="fast">Fast</button></div>
-      <div class="opts" id="optWrap"><span>Walls</span><button data-v="0">Solid</button><button data-v="1">Wrap around</button></div>
+      <div class="opts" id="optWrap"><span>Walls</span><button data-v="0">Solid</button><button data-v="1">Wrap around</button><button data-v="rocks" title="Solid walls, and a new rock drops onto the field every 4 apples">Rocks</button></div>
       <button id="startBtn">Play</button>
       <p id="rec"></p>
     </div>
@@ -759,11 +759,12 @@
   var lenEl = document.getElementById('len'), recEl = document.getElementById('rec');
   var queue = [], gold = null, parts = [], flashT = 0, eaten = 0, golds = 0, startBest = 0, t0 = 0, rng = Math.random, raceRef = null;
   var SPEEDS = { slow: [150, 80], normal: [110, 55], fast: [80, 45] };
-  var OPT = { speed: 'normal', wrap: false };
-  try { var so = JSON.parse(localStorage.getItem('snake_opts') || 'null'); if (so && SPEEDS[so.speed]) OPT.speed = so.speed; if (so) OPT.wrap = !!so.wrap; } catch (e) {}
+  var OPT = { speed: 'normal', wrap: false, rocks: false };
+  try { var so = JSON.parse(localStorage.getItem('snake_opts') || 'null'); if (so && SPEEDS[so.speed]) OPT.speed = so.speed; if (so) { OPT.wrap = !!so.wrap; OPT.rocks = !!so.rocks && !OPT.wrap; } } catch (e) {}
+  var rocks = [];
   function racing() { return !!(raceRef && raceRef.live); }
-  function opt() { return racing() ? { speed: 'normal', wrap: false } : OPT; }
-  function bestKey() { var o = opt(); return 'snake_best' + (o.speed === 'normal' && !o.wrap ? '' : '_' + o.speed + (o.wrap ? '_wrap' : '')); }
+  function opt() { return racing() ? { speed: 'normal', wrap: false, rocks: false } : OPT; }
+  function bestKey() { var o = opt(); return 'snake_best' + (o.speed === 'normal' && !o.wrap && !o.rocks ? '' : '_' + o.speed + (o.wrap ? '_wrap' : '') + (o.rocks ? '_rocks' : '')); }
   function loadBest() { try { return +localStorage.getItem(bestKey()) || 0; } catch (e) { return 0; } }
 
   try { best = +localStorage.getItem('snake_best') || 0; } catch(e){ best = 0; }
@@ -774,12 +775,21 @@
     dir = {x:1,y:0}; nextDir = dir; queue = [];
     score = 0; scoreEl.textContent = 0; lenEl.textContent = 3;
     tickMs = SPEEDS[opt().speed][0];
-    alive = true; paused = false; gold = null; food = null; parts = []; eaten = 0; golds = 0; t0 = Date.now();
+    alive = true; paused = false; gold = null; food = null; parts = []; eaten = 0; golds = 0; t0 = Date.now(); rocks = [];
     best = loadBest(); bestEl.textContent = best; startBest = best;
     placeFood();
   }
 
+  function isRock(x, y){ for(var i=0;i<rocks.length;i++) if(rocks[i].x===x && rocks[i].y===y) return true; return false; }
+  // Rocks mode (solo only): a rock drops on a free cell away from your head every 4 apples
+  function dropRock(){
+    if(!opt().rocks || rocks.length >= 30) return;
+    var h = snake[0];
+    for(var k=0;k<60;k++){ var x=(Math.random()*GRID)|0, y=(Math.random()*GRID)|0;
+      if(!occupied(x,y) && Math.abs(x-h.x)+Math.abs(y-h.y) >= 5 && !(x===h.x+dir.x*2 && y===h.y+dir.y*2)){ rocks.push({x:x,y:y,t:Date.now()}); FX.sound('drop'); return; } }
+  }
   function occupied(x, y){
+    if(rocks.length && isRock(x, y)) return true;
     for(var i=0;i<snake.length;i++) if(snake[i].x===x && snake[i].y===y) return true;
     return !!(food && food.x===x && food.y===y) || !!(gold && gold.x===x && gold.y===y);
   }
@@ -811,6 +821,8 @@
     var head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
     if(opt().wrap){ head.x = (head.x + GRID) % GRID; head.y = (head.y + GRID) % GRID; }
     else if(head.x < 0 || head.x >= GRID || head.y < 0 || head.y >= GRID) return die();
+    if(opt().wrap && (snake[0].x + dir.x < 0 || snake[0].x + dir.x >= GRID || snake[0].y + dir.y < 0 || snake[0].y + dir.y >= GRID)) achGive('edge');
+    if(rocks.length && isRock(head.x, head.y)) return die();
     var eat = head.x === food.x && head.y === food.y, eatGold = !!(gold && head.x === gold.x && head.y === gold.y);
     // the tail moves out of the way this tick unless we grow
     var last = eat || eatGold ? snake.length : snake.length - 1;
@@ -818,14 +830,16 @@
 
     snake.unshift(head);
     if(eatGold){
-      score += 5; golds++; gold = null; FX.sound('perfect'); burst(head.x, head.y, '#ffd34d', 22);
+      score += 5; golds++; gold = null; FX.sound('perfect'); burst(head.x, head.y, '#ffd34d', 22); achGive('gold');
       snake.push(snake[snake.length-1]); // golden apples make you grow 2
     }
     if(eat){
       score++; eaten++;
       FX.sound(eaten % 10 === 0 ? 'combo' : 'pop', eaten / 10); burst(head.x, head.y, '#ff6b6b', 12);
       tickMs = Math.max(SPEEDS[opt().speed][1], tickMs - 2);
+      achGive('first'); if(eaten >= 10) achGive('ten'); if(opt().rocks && rocks.length >= 10) achGive('rocks');
       placeFood();
+      if(eaten % 4 === 0) dropRock();
       var r = rng(), spot = freeSpot();
       if(!gold && r < .2) gold = { x: spot.x, y: spot.y, ttl: 45 };
     } else if(!eatGold) {
@@ -833,6 +847,7 @@
     }
     if(gold && --gold.ttl <= 0) gold = null;
     scoreEl.textContent = score; lenEl.textContent = snake.length;
+    if(snake.length >= 25) achGive('len25'); if(score >= 50) achGive('s50'); if(score >= 20 && opt().speed === 'fast') achGive('fast');
     if(score > best){
       best = score; bestEl.textContent = best;
       try { localStorage.setItem(bestKey(), best); } catch(e){}
@@ -862,6 +877,9 @@
       ctx.fillStyle = '#ffd34d'; ctx.beginPath(); ctx.arc(gx, gy, (CELL/2 - 2)*pul, 0, Math.PI*2); ctx.fill();
       ctx.strokeStyle = '#ffd34d88'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(gx, gy, CELL/2 + 2, -Math.PI/2, -Math.PI/2 + Math.PI*2*gold.ttl/45); ctx.stroke();
     }
+    for(var ri=0; ri<rocks.length; ri++){ var rk=rocks[ri], pop=Math.min(1,(Date.now()-rk.t)/250);
+      ctx.fillStyle = '#5b6378'; roundRect(rk.x*CELL+3+(1-pop)*CELL/2, rk.y*CELL+3+(1-pop)*CELL/2, (CELL-6)*pop, (CELL-6)*pop, 6); ctx.fill();
+      ctx.fillStyle = '#7d869c'; roundRect(rk.x*CELL+6, rk.y*CELL+5, (CELL-12)*pop, (CELL-14)*pop*.5, 3); ctx.fill(); }
     if(opt().wrap){ ctx.strokeStyle = '#7ee78733'; ctx.setLineDash([6,8]); ctx.lineWidth = 3; ctx.strokeRect(2,2,canvas.width-4,canvas.height-4); ctx.setLineDash([]); }
 
     for(var j=snake.length-1; j>=0; j--){
@@ -897,7 +915,7 @@
     if(!timeUp){ FX.sound('boom'); FX.shake(canvas, 7); FX.buzz(90); }
     if(!racing()) setTimeout(function(){ if(nb){ FX.sound('win'); FX.confetti(); } else FX.sound('lose'); }, 450);
     ovTitle.textContent = timeUp ? "Time's up!" : 'Game Over';
-    ovMsg.textContent = 'You scored ' + score + (nb ? ': a new best!' : '.') + ' Length ' + snake.length + ' · ' + eaten + ' apples · ' + golds + ' golden · ' + Math.floor(secs/60) + 'm ' + (secs%60) + 's.' + (racing() ? ' Waiting for the others to finish the race…' : '');
+    ovMsg.textContent = 'You scored ' + score + (nb ? ': a new best!' : '.') + ' Length ' + snake.length + ' · ' + eaten + ' apples · ' + golds + ' golden' + (opt().rocks ? ' · ' + rocks.length + ' rocks' : '') + ' · ' + Math.floor(secs/60) + 'm ' + (secs%60) + 's.' + (racing() ? ' Waiting for the others to finish the race…' : '');
     startBtn.textContent = 'Play again';
     showOpts();
     setTimeout(function(){ if(!alive) ov.classList.add('on'); }, timeUp ? 0 : 500);
@@ -915,12 +933,26 @@
     document.getElementById('optSpeed').style.display = ra ? 'none' : '';
     document.getElementById('optWrap').style.display = ra ? 'none' : '';
     [].forEach.call(document.querySelectorAll('#optSpeed button'), function(b){ b.classList.toggle('on', b.dataset.v === OPT.speed); });
-    [].forEach.call(document.querySelectorAll('#optWrap button'), function(b){ b.classList.toggle('on', (b.dataset.v === '1') === OPT.wrap); });
-    recEl.textContent = FX.recordText('snake');
+    [].forEach.call(document.querySelectorAll('#optWrap button'), function(b){ b.classList.toggle('on', b.dataset.v === (OPT.rocks ? 'rocks' : OPT.wrap ? '1' : '0')); });
+    recEl.textContent = [FX.recordText('snake'), FX.achText ? FX.achText(AG) : ''].filter(Boolean).join(' · ');
   }
   function saveOpts(){ try { localStorage.setItem('snake_opts', JSON.stringify(OPT)); } catch(e){} best = loadBest(); bestEl.textContent = best; FX.sound('click'); showOpts(); if(!alive || paused) draw(); }
   document.getElementById('optSpeed').onclick = function(e){ var b = e.target.closest('button'); if(!b || racing()) return; OPT.speed = b.dataset.v; saveOpts(); };
-  document.getElementById('optWrap').onclick = function(e){ var b = e.target.closest('button'); if(!b || racing()) return; OPT.wrap = b.dataset.v === '1'; saveOpts(); };
+  document.getElementById('optWrap').onclick = function(e){ var b = e.target.closest('button'); if(!b || racing()) return; OPT.wrap = b.dataset.v === '1'; OPT.rocks = b.dataset.v === 'rocks'; if(!alive) rocks = []; saveOpts(); };
+  // ---------- achievements for the site's Trophy room ----------
+  var AG = 'snake';
+  try { if(FX.achList) FX.achList(AG, [
+    {id:'first', t:'First Apple', d:'Eat your first apple.', i:'🍎'},
+    {id:'gold', t:'Golden Apple', d:'Catch a golden apple before it fades.', i:'🌟'},
+    {id:'ten', t:'Ten Apples', d:'Eat 10 apples in one game.', i:'🔟'},
+    {id:'edge', t:'Edge Runner', d:'Go out one side and come back on the other.', i:'🌀'},
+    {id:'rocks', t:'Rock Garden', d:'Keep going until 10 rocks have dropped.', i:'🪨'},
+    {id:'fast', t:'Need for Speed', d:'Score 20 on Fast speed.', i:'⚡'},
+    {id:'len25', t:'Long Snake', d:'Grow to a length of 25.', i:'🐍'},
+    {id:'s50', t:'50 Points', d:'Score 50 in one game.', i:'🏅'},
+    {id:'race', t:'Race Winner', d:'Win an online Snake race.', i:'🏁'}
+  ]); } catch(e){}
+  function achGive(id){ try { if(FX.ach && FX.ach(AG, id) && !alive) showOpts(); } catch(e){} }
   function turn(x, y){
     if(!alive || paused) return;
     var ref = queue.length ? queue[queue.length-1] : dir;
@@ -984,7 +1016,7 @@
   reset(); draw(); showOpts();
   try { FX.muteButton({ pos: 'right:10px;top:10px' }); } catch(e){}
   window.__snake = { get snake(){ return snake; }, get food(){ return food; }, get gold(){ return gold; }, get dir(){ return dir; }, get score(){ return score; }, get alive(){ return alive; },
-    start: start, step: function(){ clearTimeout(timer); step(); clearTimeout(timer); }, turn: turn, die: die, get opts(){ return OPT; } };
+    start: start, step: function(){ clearTimeout(timer); step(); clearTimeout(timer); }, turn: turn, die: die, get opts(){ return OPT; }, get rocks(){ return rocks; } };
 
 /* online score race: everyone starts together, highest score when time runs out wins */
 (function(){
@@ -996,7 +1028,7 @@
   onTimeUp:function(){if(alive)die(true);FX.sound('tick');},
   onEnd:function(){rng=Math.random;var ids=Object.keys(race.others),me=race.room&&race.room.me.id;if(me){
     if(ids.length<2)FX.sound('win');else{var mine=race.others[me]?race.others[me].s:race.myScore,top=ids.every(function(k){return k===me||race.others[k].s<=mine}),tie=ids.some(function(k){return k!==me&&race.others[k].s===mine});
-    FX.result('snake',!top?'loss':tie?'draw':'win');}}showOpts();},
+    FX.result('snake',!top?'loss':tie?'draw':'win');if(top&&!tie)achGive('race');}}showOpts();},
   onLeave:function(){rng=Math.random;showOpts();}});
  raceRef=race;
  setInterval(function(){if(!race.live||sent)return;var s=Math.round(+(score||0)||0);

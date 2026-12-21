@@ -35,6 +35,8 @@
   #board div{background:#0a1022a8;border-radius:8px;padding:3px 8px;margin-bottom:3px}
   #fxrec{font-size:13px;opacity:.75}
   #res{color:#fff;font-size:15px}
+  #fxach{font-size:13px;opacity:.8;color:#ffd84a}
+  #mmap{position:fixed;right:18px;bottom:96px;width:150px;height:150px;pointer-events:none;opacity:.9;display:none}
 </style>
 </head>
 <body>
@@ -58,8 +60,9 @@
   <div class="row" id="diff"><button data-d="0">Easy AI</button><button data-d="1">Normal AI</button><button data-d="2">Hard AI</button></div>
   <button id="go">Start engine</button>
   <div class="row" id="gfx"><button data-g="hi">Fancy graphics</button><button data-g="lo">Fast graphics</button></div>
-  <div id="fxrec"></div>
+  <div id="fxrec"></div><div id="fxach"></div>
 </div>
+<canvas id="mmap" width="150" height="150"></canvas>
 <script id="i3fx">
 /* i3fx: small shared kit for the i372847 games. Sounds made on the fly (no files), a mute button,
    a win/loss record kept in this browser, achievements, confetti and a little screen shake.
@@ -720,6 +723,18 @@
 const $=id=>document.getElementById(id);
 const GAME='DriftRacer3D',FX=window.I3FX||{sound(){},result(){},recordText(){return''},muteButton(){},confetti(){},shake(){},muted(){return false},buzz(){},best(){return null}};
 function snd(n,a){try{FX.sound(n,a)}catch(e){}}
+function ach(id){try{FX.ach&&FX.ach(GAME,id)}catch(e){}}
+try{FX.achList&&FX.achList(GAME,[
+ {id:'lap',t:'Lights out',d:'Finish your first lap',i:'🏁'},
+ {id:'clean',t:'Clean lap',d:'Finish a lap without leaving the track',i:'✨'},
+ {id:'hot',t:'Hot lap',d:'Finish a lap in under 30 seconds',i:'⏱'},
+ {id:'ghost',t:'Ghost buster',d:'Beat your saved best lap',i:'👻'},
+ {id:'drift500',t:'Sideways king',d:'Score a single drift of 500+',i:'💨'},
+ {id:'drift2k',t:'Smoke show',d:'Bank 2000 drift points in one race',i:'🔥'},
+ {id:'win',t:'Podium top',d:'Win a 3-lap race against the AI',i:'🏆'},
+ {id:'hard',t:'Pro racer',d:'Win a race on Hard AI',i:'🥇'},
+ {id:'online',t:'Online racer',d:'Finish an online race',i:'🌐'},
+ {id:'onlinewin',t:'Online champ',d:'Win an online race',i:'👑'}])}catch(e){}
 let opt={mode:'race',diff:1,gfx:'hi'};try{Object.assign(opt,JSON.parse(localStorage.getItem('driftracer3d.opt')||'{}'))}catch(e){}
 let muted=false,AC,engO,engG;
 function audio(){
@@ -881,7 +896,8 @@ let finishedAt=0;
 function finishRace(){
   finished=true;finishedAt=++finCount;const place=finishedAt;state='done';
   const best=driftBest;if(driftScore>0){driftTotal+=Math.floor(driftScore);driftScore=0}
-  if(ais.length){const out=place===1?'win':'loss';FX.result(GAME,out)}else snd('perfect');
+  if(ais.length){const out=place===1?'win':'loss';FX.result(GAME,out);if(place===1){ach('win');if(opt.diff===2)ach('hard')}}else snd('perfect');
+  if(driftTotal>=2000)ach('drift2k');
   const ords=['1st','2nd','3rd','4th'];
   setTimeout(()=>{$('ov').querySelector('h1').textContent=ais.length?(place===1?'YOU WIN!':'FINISHED '+ords[place-1]):'FINISHED';
     $('res').textContent=(ais.length?'Position '+ords[place-1]+' of '+(ais.length+1)+' · ':'')+'Best lap '+fmt(bestT)+' · Drift points '+driftTotal;drawMenu();$('ov').style.display='flex';},1400);
@@ -935,9 +951,9 @@ function updateRace(dt){
   if(ti.dist>70){const q=pts[ti.idx],t=tans[ti.idx];C.x=q.x;C.z=q.z;C.th=Math.atan2(t.x,t.z);C.vx=C.vz=0;banner('Back on track',1)}
   if(Math.abs(ti.idx-N/2)<40)half=true;
   if(prev>N-60&&ti.idx<60){
-    if(!timing){timing=true;lapT=0;rec=[];recT=0;half=false;banner('LAP 1',1)}
+    if(!timing){timing=true;lapT=0;rec=[];recT=0;half=false;lapDirty=false;banner('LAP 1',1)}
     else if(half){
-      half=false;lastLap=lapT;
+      half=false;lastLap=lapT;ach('lap');if(!lapDirty)ach('clean');if(lapT<30)ach('hot');if(bestT!=null&&lapT<bestT)ach('ghost');lapDirty=false;
       $('ls').textContent=fmt(lapT);snd('perfect');
       if(bestT==null||lapT<bestT){
         bestT=lapT;ghostRec=rec.slice();
@@ -958,17 +974,18 @@ function updateRace(dt){
     $('drift').textContent='DRIFT '+Math.floor(driftScore);$('drift').style.opacity=1;
     skidAt();if(Math.random()<.6)puff()}
   else{if(driftT>0&&driftScore>=30){const pts2=Math.floor(driftScore);driftTotal+=pts2;banner('+'+pts2+' DRIFT',1);snd('combo',Math.min(8,1+pts2/80|0));
+      if(pts2>=500)ach('drift500');if(driftTotal>=2000)ach('drift2k');
       if(pts2>driftBest){driftBest=pts2;try{localStorage.setItem('driftracer3d.drift',driftBest)}catch(e){}banner('BEST DRIFT +'+pts2,1.6)}
       $('dtot').textContent='Drift points '+driftTotal+' · best drift '+driftBest;driftScore=0;$('drift').style.opacity=0}
     driftT=0;if(driftScore>0&&!drifting){driftScore=Math.max(0,driftScore-dt*400);if(driftScore<=0)$('drift').style.opacity=0}}
   if(offTrack&&C.sp>8&&Math.random()<.5)puff(0x7a6a3a);
-  if(offTrack&&!wasOff&&C.sp>12)snd('drop');wasOff=offTrack;
+  if(offTrack&&!wasOff&&C.sp>12)snd('drop');wasOff=offTrack;if(offTrack)lapDirty=true;
   time+=dt;
   for(const a of ais){aiStep(a,dt);bump(a,true)}
   if(ais.length){const st=standings(),me=st.findIndex(x=>x.me)+1;$('pp').textContent=me+'/'+st.length;
     const key=st.map(x=>x.n).join();if($('board').dataset.k!==key){$('board').dataset.k=key;$('board').textContent='';st.forEach((x,i)=>{const d=document.createElement('div');d.textContent=(i+1)+'. '+x.n;if(x.me)d.style.color='#ffd84a';$('board').appendChild(d)})}}
 }
-let wasOff=false;
+let wasOff=false,lapDirty=false;
 function skidAt(){
   const th=C.th,rx=Math.cos(th),rz=-Math.sin(th);
   for(const q of[-1,1]){
@@ -982,6 +999,18 @@ function puff(col){if(opt.gfx==='lo'&&Math.random()<.6)return;
   s.m.position.set(C.x-Math.sin(C.th)*1.8+(Math.random()-.5)*1.6,.5,C.z-Math.cos(C.th)*1.8+(Math.random()-.5)*1.6);s.m.scale.setScalar(.5);
 }
 let last=performance.now(),lastShown='';
+// ---- minimap: the track drawn once, then a dot for every car ----
+const mm=$('mmap'),mx=mm.getContext('2d'),mmBg=document.createElement('canvas');mmBg.width=mmBg.height=150;let mmF=0,mmS=1,mmX=0,mmZ=0;
+(()=>{let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const p of pts){a=Math.min(a,p.x);b=Math.max(b,p.x);c=Math.min(c,p.z);d=Math.max(d,p.z)}
+  mmS=130/Math.max(b-a,d-c);mmX=(a+b)/2;mmZ=(c+d)/2;const g=mmBg.getContext('2d');g.fillStyle='#0a1022a8';g.beginPath();g.arc(75,75,74,0,6.283);g.fill();
+  g.strokeStyle='#cfd6e6';g.lineWidth=5;g.lineJoin='round';g.beginPath();pts.forEach((p,i)=>{const x=75-(p.x-mmX)*mmS,y=75-(p.z-mmZ)*mmS;i?g.lineTo(x,y):g.moveTo(x,y)});g.closePath();g.stroke();
+  const s=pts[0];g.fillStyle='#ff5c8a';g.fillRect(75-(s.x-mmX)*mmS-3,75-(s.z-mmZ)*mmS-3,6,6)})();
+function mmDot(x,z,col,r){mx.fillStyle=col;mx.beginPath();mx.arc(75-(x-mmX)*mmS,75-(z-mmZ)*mmS,r,0,6.283);mx.fill()}
+function drawMap(){const on=state!=='ready';if(mm.style.display!==(on?'block':'none'))mm.style.display=on?'block':'none';if(!on||(mmF++%(opt.gfx==='lo'?4:2)))return;
+  mx.clearRect(0,0,150,150);mx.drawImage(mmBg,0,0);if(ghost.visible)mmDot(ghost.position.x,ghost.position.z,'#66ccff',3);
+  for(const a of ais)mmDot(a.x,a.z,'#'+a.mesh.children[0].material.color.getHexString(),3.5);
+  for(const id in online.cars){const c=online.cars[id];mmDot(c.x,c.z,'#9fe8ff',3.5)}
+  mx.strokeStyle='#000';mx.lineWidth=1.5;mmDot(C.x,C.z,'#ffd84a',5);mx.beginPath();mx.arc(75-(C.x-mmX)*mmS,75-(C.z-mmZ)*mmS,5,0,6.283);mx.stroke()}
 function loop(now){
   const dt=Math.min(.04,(now-last)/1000);last=now;
   if(state==='count'){
@@ -1026,6 +1055,7 @@ function loop(now){
   camera.position.y+=(h-camera.position.y)*Math.min(1,dt*4);
   camera.lookAt(C.x+fx*8,1.2,C.z+fz*8);
   camera.fov+=((62+Math.min(18,(C.sp||0)*.4))-camera.fov)*Math.min(1,dt*3);camera.updateProjectionMatrix();
+  drawMap();
   // HUD
   $('tm').textContent=fmt(lapT);$('lap').textContent=lap;$('spd').textContent=Math.round((C.sp||0)*3.6);
   renderer.render(scene,camera);requestAnimationFrame(loop);
@@ -1047,6 +1077,7 @@ function drawMenu(){
   $('diff').style.display=opt.mode==='race'?'':'none';
   document.querySelectorAll('#gfx button').forEach(b=>b.classList.toggle('on',b.dataset.g===opt.gfx));
   const r=FX.recordText(GAME);$('fxrec').textContent=r?'Races vs AI and online · '+r:'';
+  try{$('fxach').textContent=FX.achText?FX.achText(GAME):''}catch(e){}
 }
 function saveOpt(){try{localStorage.setItem('driftracer3d.opt',JSON.stringify(opt))}catch(e){}}
 document.querySelectorAll('#modes button').forEach(b=>b.onclick=()=>{opt.mode=b.dataset.m;saveOpt();snd('tap');drawMenu()});
@@ -1070,7 +1101,7 @@ window.__game={camera,scene,startRace,keys,get state(){return state},get lap(){r
   onStart:function(seed){sent=false;online.on=true;try{var ids=Object.keys(race.others).sort();online.slot=Math.max(0,ids.indexOf(race.room.me.id))%8}catch(e){online.slot=0}resetCar();state='wait';$('ov').style.display='none';$('banner').textContent=''},
   onGo:function(){sent=false;online.on=true;startRace(true);},
   onTimeUp:function(){G._timeUp()},
-  onEnd:function(){var o=outcome();window.__driftOutcome=o;if(o)try{FX.result(GAME,o)}catch(e){}
+  onEnd:function(){var o=outcome();window.__driftOutcome=o;if(o)try{FX.result(GAME,o);ach('online');if(o==='win')ach('onlinewin')}catch(e){}
     if($('ov').style.display!=='none'&&o)$('res').textContent=(o==='win'?'🏆 You won the online race! ':o==='draw'?'Online race tied. ':'Online race over: someone got further. ')+$('res').textContent;drawMenu()},
   onLeave:function(){online.on=false;syncOnlineCars(race);for(var id in online.cars){scene.remove(online.cars[id].mesh)}online.cars={};state='ready';$('ov').style.display='flex'}});
  window.__driftRace=race;

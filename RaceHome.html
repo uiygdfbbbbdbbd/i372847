@@ -897,6 +897,70 @@ apply = function (m) {
   return ok;
 };
 
+// ---------- achievements (i3fx round 2) ----------
+var FXG = GAME;
+var fxAchOn = !!(window.I3FX && I3FX.achList && I3FX.ach) && !/[?&]thumb/.test(location.search);
+if (window.I3FX && I3FX.achList) I3FX.achList(FXG, [
+  { id: "start", t: "Off the line", d: "Roll a 6 and bring a piece out", i: "🚦" },
+  { id: "cap", t: "Back you go", d: "Send an enemy piece back to base", i: "💥" },
+  { id: "home", t: "Home sweet home", d: "Get a piece home", i: "🏠" },
+  { id: "win", t: "Race winner", d: "Win a game vs the computer or online", i: "🏆" },
+  { id: "four", t: "Full table", d: "Beat 3 Smart computer players", i: "♟️" },
+  { id: "bully", t: "Bully", d: "Send 4 pieces back in one game", i: "😈" },
+  { id: "sixes", t: "Triple six", d: "Roll three 6s in a row", i: "🎲" },
+  { id: "clean", t: "Untouchable", d: "Win without being sent back", i: "🛡️" },
+  { id: "online", t: "Online race", d: "Finish an online game", i: "🌐" }
+]);
+function fxAchLine() { if (!window.I3FX || !I3FX.achText) return; var p = document.querySelector("#ui .panel"); if (!p) return; var d = document.getElementById("fxach"); if (!d) { d = document.createElement("div"); d.id = "fxach"; d.style.cssText = "font-size:13px;opacity:.8;margin-top:4px"; var r = document.getElementById("fxrec"); if (r && r.parentNode === p) p.insertBefore(d, r.nextSibling); else p.appendChild(d); } d.textContent = I3FX.achText(FXG); }
+function fxAch(id) { if (!fxAchOn) return false; var n = false; try { n = I3FX.ach(FXG, id); } catch (e) {} if (n) fxAchLine(); return n; }
+fxAchLine();
+var _fxRecA = fxRec; fxRec = function () { _fxRecA(); fxAchLine(); };
+function fxMe() { var me = -1; if (S) S.seats.forEach(function (st, i) { if (!st.bot && (mode === "solo" || (mode === "online" && room && st.id === room.me.id))) me = i; }); return me; }
+function fxBase(seat) { return S.tok[seat].filter(function (x) { return x < 0; }).length; }
+function fxOthersBase(seat) { var n = 0; S.seats.forEach(function (_, o) { if (o !== seat) n += fxBase(o); }); return n; }
+var fxSix = 0, fxCaps = 0, fxHit = false, fxSkip = false;
+var _fxNewA = newGame;
+newGame = function () { fxSix = 0; fxCaps = 0; fxHit = false; fxSkip = true; Promise.resolve().then(function () { fxSkip = false; }); return _fxNewA.apply(this, arguments); };
+var _fxApplyA = apply;
+apply = function (m) {
+  var s = S ? S.turn : -1, me = fxMe(), was = S && S.over, r0 = S && m && m.t === "mv" && S.tok[s] ? S.tok[s][m.tok] : null;
+  var ob0 = S && s >= 0 ? fxOthersBase(s) : 0, myb0 = me >= 0 && S ? fxBase(me) : 0;
+  var ok = _fxApplyA.apply(this, arguments);
+  if (!ok || fxSkip || s < 0) return ok;
+  var mine = mode === "local" ? !S.seats[s].bot : s === me;
+  if (m.t === "roll" && mine) { fxSix = S.die === 6 ? fxSix + 1 : 0; if (fxSix >= 3) fxAch("sixes"); }
+  if (m.t === "mv") {
+    var caps = Math.max(0, fxOthersBase(s) - ob0);
+    if (mine) {
+      if (r0 < 0) fxAch("start");
+      if (caps) { fxAch("cap"); fxCaps += caps; if (fxCaps >= 4) fxAch("bully"); }
+      if (S.tok[s][m.tok] === FIN) fxAch("home");
+    }
+    if (me >= 0 && s !== me && fxBase(me) > myb0) fxHit = true;
+  }
+  if (S.over && !was) {
+    if (mode === "online") fxAch("online");
+    if (me >= 0 && S.winner === me) { fxAch("win"); if (mode === "solo" && lvl === 1 && S.seats.length >= 4) fxAch("four"); if (!fxHit) fxAch("clean"); }
+  }
+  return ok;
+};
+// move preview: when you pick a piece, a dashed ring shows where each glowing piece would land (red = it sends someone home)
+var _fxDrawA = draw;
+draw = function () {
+  _fxDrawA.apply(this, arguments);
+  if (!S || S.over || !mine() || S.phase !== "move") return;
+  var s = S.turn, sq = W * 0.026, col = COLS[S.seats[s].c];
+  legal(s, S.die).forEach(function (t) {
+    var r = S.tok[s][t], nr = r < 0 ? 0 : r + S.die, hitIt = false;
+    if (nr < N) { var a = abs(s, nr); if (!SAFE[a]) S.seats.forEach(function (_, o) { if (o !== s) S.tok[o].forEach(function (x) { if (x >= 0 && x < N && abs(o, x) === a) hitIt = true; }); }); }
+    var q0 = tokPos(s, t); S.tok[s][t] = nr; var q = tokPos(s, t); S.tok[s][t] = r;
+    ctx.save(); ctx.fillStyle = "#fff"; ctx.font = "900 " + Math.round(sq * 0.8) + "px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(String(t + 1), q0[0], q0[1] + 0.5); ctx.restore();
+    ctx.save(); ctx.setLineDash([4, 4]); ctx.lineWidth = 3; ctx.strokeStyle = hitIt ? "#ff3b4e" : col; ctx.beginPath(); ctx.arc(q[0], q[1], sq * 0.95, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = hitIt ? "#ff3b4e" : "#fff"; ctx.font = "800 " + Math.round(sq * 0.9) + "px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(String(t + 1), q[0], q[1] + 0.5);
+    ctx.restore();
+  });
+};
+// ---------- end of achievements ----------
 window.__rh = { speed: function (x) { SPD = x; }, state: function () { return S; }, send: send, mine: mine, legal: legal, botPick: botPick };
 })();
 </script>

@@ -762,6 +762,9 @@ var FX = window.I3FX || { sound: function () {}, result: function () {}, recordT
 try { FX.muteButton(); } catch (e) {}
 function fxBuzz(ms){try{if(navigator.userActivation&&!navigator.userActivation.hasBeenActive)return;}catch(e){}FX.buzz(ms)}
 var likes = {}, likedKey = "", lastSec = -1, sketch = false;
+var ACH = function (id) { try { var r = window.I3FX && I3FX.ach ? I3FX.ach(GAME, id) : false; if (r) { var a = $("fxach"); if (a) a.textContent = I3FX.achText(GAME); } return r; } catch (e) { return false; } };
+try { window.I3FX && I3FX.achList && I3FX.achList(GAME, [{id:"sketch",t:"Quick sketch",d:"Finish a sketch challenge",i:"⏱️"},{id:"sketch5",t:"Sketchbook",d:"Finish 5 sketch challenges",i:"📒"},{id:"rainbow",t:"Rainbow artist",d:"Use 8 colours in one drawing",i:"🌈"},{id:"fill",t:"Paint bucket",d:"Fill an area with the bucket",i:"🪣"},{id:"save",t:"Frame it",d:"Save one of your pictures",i:"🖼️"},{id:"guess",t:"Sharp eye",d:"Guess a word online",i:"👀"},{id:"first",t:"Quick on the draw",d:"Be the first to guess a word",i:"⚡"},{id:"artist",t:"Understood!",d:"Someone guesses your drawing",i:"🎨"},{id:"liked",t:"Crowd pleaser",d:"Get a 👍 on your drawing",i:"👍"},{id:"win",t:"Picasso",d:"Win an online game",i:"🏆"}]); } catch (e) {}
+var usedCols = {}, firstSeen = "";
 function customWords() {
   var raw = ($("custom") && $("custom").value) || "";
   return raw.split(/[,\n]/).map(function (w) { return w.trim().toLowerCase().replace(/[^a-z0-9 '\-]/g, "").replace(/\s+/g, " ").slice(0, 30); }).filter(function (w) { return w.length >= 2; }).filter(function (w, i, a) { return a.indexOf(w) === i; }).slice(0, 200);
@@ -792,7 +795,7 @@ function buildTools() {
   if (solo) { var sv = mk("tb", "💾 Save"); sv.title = "Save your picture"; sv.onclick = savePic; t.appendChild(sv); }
   t.style.visibility = amDrawer() ? "visible" : "hidden";
 }
-function savePic() { try { var a = document.createElement("a"); a.download = "doodle" + (sketch && st.word ? "-" + st.word.replace(/[^a-z0-9]+/gi, "-") : "") + ".png"; a.href = cv.toDataURL("image/png"); document.body.appendChild(a); a.click(); a.remove(); FX.sound("pop"); } catch (e) {} }
+function savePic() { ACH("save"); try { var a = document.createElement("a"); a.download = "doodle" + (sketch && st.word ? "-" + st.word.replace(/[^a-z0-9]+/gi, "-") : "") + ".png"; a.href = cv.toDataURL("image/png"); document.body.appendChild(a); a.click(); a.remove(); FX.sound("pop"); } catch (e) {} }
 function mk(cls, txt) { var e = document.createElement("button"); e.className = cls; e.textContent = txt; return e; }
 
 // ---------- drawing ----------
@@ -843,7 +846,8 @@ cv.addEventListener("pointerdown", function (e) {
   if (!amDrawer()) return;
   cv.setPointerCapture(e.pointerId);
   var p = pos(e);
-  if (tool === "fill") { var s = { id: myId + ":" + (++sid), fill: [p[0], p[1], color] }; strokes.push(s); drawStroke(s); net({ k: "f", s: s }); FX.sound("drop"); return; }
+  if (tool === "fill") { ACH("fill"); var s = { id: myId + ":" + (++sid), fill: [p[0], p[1], color] }; strokes.push(s); drawStroke(s); net({ k: "f", s: s }); FX.sound("drop"); return; }
+  if (tool !== "eraser") { usedCols[String(color).toLowerCase()] = 1; if (Object.keys(usedCols).length >= 8) ACH("rainbow"); }
   cur = { id: myId + ":" + (++sid), c: tool === "eraser" ? "#fff" : color, s: tool === "eraser" ? Math.max(size, 20) : size, p: [p[0], p[1]] };
   strokes.push(cur); seg(cur, 0);
   pendingPts = [p[0], p[1]];
@@ -867,7 +871,7 @@ function undo() {
   var last = mine[mine.length - 1]; if (!last) return;
   strokes = strokes.filter(function (s) { return s !== last; }); redraw(); net({ k: "undo", id: last.id }); FX.sound("tap");
 }
-function clearAll() { if (!amDrawer()) return; strokes = []; redraw(); net({ k: "clear" }); FX.sound("card"); }
+function clearAll() { if (!amDrawer()) return; usedCols = {}; strokes = []; redraw(); net({ k: "clear" }); FX.sound("card"); }
 // keyboard shortcuts for the artist
 addEventListener("keydown", function (e) {
   var t = e.target; if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
@@ -984,13 +988,13 @@ function applyState(s) {
   if (s.phase === "choose" && (prev.phase !== "choose" || prev.drawer !== s.drawer)) {
     strokes = []; redraw(); log(pname(s.drawer) + " is choosing a word…", "sys");
   }
-  if (s.phase === "draw" && prev.phase !== "draw") { strokes = []; redraw(); FX.sound("start"); if (s.drawer !== myId) log(pname(s.drawer) + " is drawing now!", "sys"); }
+  if (s.phase === "draw" && prev.phase !== "draw") { strokes = []; usedCols = {}; redraw(); FX.sound("start"); if (s.drawer !== myId) log(pname(s.drawer) + " is drawing now!", "sys"); }
   if (s.phase === "reveal" && prev.phase !== "reveal") { log("The word was " + String(s.word || "").toUpperCase(), "sys"); FX.sound("flip"); }
   if (s.phase === "over" && prev.phase !== "over") {
     var ps = room ? room.players : [], top = -1, mine = (s.scores || {})[myId] || 0, nTop = 0;
     ps.forEach(function (p) { top = Math.max(top, (s.scores || {})[p.id] || 0); });
     ps.forEach(function (p) { if (((s.scores || {})[p.id] || 0) === top) nTop++; });
-    if (ps.length > 1) FX.result(GAME, mine === top ? (nTop > 1 ? "draw" : "win") : "loss"); else FX.sound("win");
+    if (ps.length > 1) { FX.result(GAME, mine === top ? (nTop > 1 ? "draw" : "win") : "loss"); if (mine === top && nTop === 1) ACH("win"); } else FX.sound("win");
   }
   if (s.phase === "over") showOver();
   renderAll();
@@ -1079,8 +1083,8 @@ function online(r) {
   r.on("b", function (m, from) {
     if (!m) return;
     if (m.k === "st") applyState(m.s);
-    else if (m.k === "correct") { log(pname(m.id) + " guessed the word!", "ok"); if (m.id === myId) { $("guess").placeholder = "You got it! Chat with others who got it too."; FX.sound("perfect"); fxBuzz(30); } else FX.sound(st.drawer === myId ? "combo" : "pop", 2); }
-    else if (m.k === "like") { var key = st.drawer + "#" + st.round; if (from === st.drawer) return; likes[key] = (likes[key] || 0) + 1; floatLike(); log(pname(from) + " likes this drawing 👍", "sys"); FX.sound("pop"); renderAll(); }
+    else if (m.k === "correct") { var fk = st.drawer + "#" + st.round, isFirst = firstSeen !== fk; firstSeen = fk; if (m.id === myId) { ACH("guess"); if (isFirst) ACH("first"); } if (st.drawer === myId && m.id !== myId) ACH("artist"); log(pname(m.id) + " guessed the word!", "ok"); if (m.id === myId) { $("guess").placeholder = "You got it! Chat with others who got it too."; FX.sound("perfect"); fxBuzz(30); } else FX.sound(st.drawer === myId ? "combo" : "pop", 2); }
+    else if (m.k === "like") { var key = st.drawer + "#" + st.round; if (from === st.drawer) return; if (st.drawer === myId) ACH("liked"); likes[key] = (likes[key] || 0) + 1; floatLike(); log(pname(from) + " likes this drawing 👍", "sys"); FX.sound("pop"); renderAll(); }
     else onDraw(m, from);
   });
   r.on("to", function (m, from) {
@@ -1114,14 +1118,14 @@ $("bPlay").onclick = function () {
 };
 $("bPad").onclick = function () { solo = true; sketch = false; $("menu").style.display = "none"; st = { phase: "solo" }; $("word").textContent = ""; $("guess").disabled = true; $("guess").placeholder = "Free drawing mode"; $("overlay").style.display = "none"; $("menuBtn").style.display = "inline-block"; buildTools(); redraw(); renderAll(); };
 function sketchStart() {
-  solo = true; sketch = true; $("menu").style.display = "none"; $("menuBtn").style.display = "inline-block";
+  usedCols = {}; solo = true; sketch = true; $("menu").style.display = "none"; $("menuBtn").style.display = "inline-block";
   var cw = customWords(), list = cw.length && $("onlyCustom").checked ? cw : WORDS, w = list[Math.floor(Math.random() * list.length)];
   strokes = []; redraw(); st = { phase: "solo", word: w, until: Date.now() + 60000 }; myId = myId || "me";
   $("word").textContent = w.toUpperCase(); $("guess").disabled = true; $("guess").placeholder = "Sketch challenge: draw it before time runs out!";
   $("overlay").style.display = "none"; FX.sound("start"); buildTools(); renderAll();
 }
 function sketchEnd() {
-  FX.sound("win"); var ov = ovSet("Time's up!", st.word); ov.style.display = "flex";
+  FX.sound("win"); galleryAdd(st.word); if (strokes.length) { ACH("sketch"); var nS = 0; try { nS = (+localStorage.getItem("doodle.sketches") || 0) + 1; localStorage.setItem("doodle.sketches", nS); } catch (e) {} if (nS >= 5) ACH("sketch5"); } var ov = ovSet("Time's up!", st.word); ov.style.display = "flex";
   var row = document.createElement("div");
   [["New word", sketchStart], ["💾 Save picture", savePic], ["Keep drawing", function () { ov.style.display = "none"; st.until = 0; }]].forEach(function (b) { var e = mk("choice", b[0]); e.onclick = b[1]; row.appendChild(e); });
   ov.appendChild(row);
@@ -1129,8 +1133,30 @@ function sketchEnd() {
 function floatLike() { var e = document.createElement("div"); e.className = "like"; e.textContent = "👍"; e.style.left = (20 + Math.random() * 60) + "%"; e.style.top = "60%"; $("cwrap").appendChild(e); setTimeout(function () { e.remove(); }, 1500); }
 $("likeBtn").onclick = function () { if (!room || this.disabled) return; likedKey = st.drawer + "#" + st.round; room.sendAll({ k: "like" }); this.disabled = true; };
 $("bSketch").onclick = sketchStart;
-$("menuBtn").onclick = function () { if (!solo) return; solo = false; sketch = false; st = { phase: "lobby" }; strokes = []; redraw(); $("word").textContent = ""; $("menuBtn").style.display = "none"; $("overlay").style.display = "none"; $("menu").style.display = "flex"; buildTools(); };
+$("menuBtn").onclick = function () { if (!solo) return; setTimeout(function () { try { fxa.textContent = I3FX.achText(GAME); } catch (e) {} showGallery(); }, 0); solo = false; sketch = false; st = { phase: "lobby" }; strokes = []; redraw(); $("word").textContent = ""; $("menuBtn").style.display = "none"; $("overlay").style.display = "none"; $("menu").style.display = "flex"; buildTools(); };
 var fxr = document.createElement("div"); fxr.style.cssText = "font-size:13px;color:#6a6078;margin-top:6px"; fxr.textContent = FX.recordText(GAME); $("menu").querySelector(".card").appendChild(fxr);
+var fxa = document.createElement("div"); fxa.id = "fxach"; fxa.style.cssText = "font-size:13px;color:#6a6078;margin-top:2px"; try { fxa.textContent = I3FX.achText(GAME); } catch (e) {} fxr.after(fxa);
+// sketch gallery: the last six sketch challenges, kept in this browser
+function galleryGet() { try { var g = JSON.parse(localStorage.getItem("doodle.gallery") || "[]"); return Array.isArray(g) ? g.filter(function (x) { return x && typeof x.d === "string" && x.d.indexOf("data:image/jpeg;base64,") === 0; }) : []; } catch (e) { return []; } }
+function galleryAdd(word) {
+  if (!strokes.length) return;
+  try { var c = document.createElement("canvas"); c.width = 200; c.height = 150; c.getContext("2d").drawImage(cv, 0, 0, 200, 150);
+    var g = galleryGet(); g.unshift({ w: String(word || "").slice(0, 30), d: c.toDataURL("image/jpeg", 0.7), t: Date.now() }); g = g.slice(0, 6);
+    localStorage.setItem("doodle.gallery", JSON.stringify(g)); } catch (e) {}
+  showGallery();
+}
+function showGallery() {
+  var box = $("gallery"); if (!box) { box = document.createElement("div"); box.id = "gallery"; box.style.cssText = "margin-top:10px"; fxa.after(box); }
+  box.textContent = ""; var g = galleryGet(); if (!g.length) return;
+  var h = document.createElement("div"); h.style.cssText = "font-size:13px;font-weight:700;margin-bottom:4px"; h.textContent = "🖼️ Your last sketches"; box.appendChild(h);
+  var row = document.createElement("div"); row.style.cssText = "display:flex;gap:5px;flex-wrap:wrap;justify-content:center"; box.appendChild(row);
+  g.forEach(function (x) { var f = document.createElement("div"); f.style.cssText = "width:56px;font-size:10px;color:#6a6078;text-align:center";
+    var im = document.createElement("img"); im.src = x.d; im.alt = x.w; im.style.cssText = "width:56px;height:42px;border-radius:5px;border:1px solid #ddd;background:#fff;display:block";
+    var cap = document.createElement("div"); cap.textContent = x.w; cap.style.cssText = "overflow:hidden;white-space:nowrap;text-overflow:ellipsis"; f.append(im, cap); row.appendChild(f); });
+}
+showGallery();
+// the menu card can get taller than a short screen: let it scroll instead of cutting off the top
+$("menu").style.overflowY = "auto"; $("menu").style.alignItems = "flex-start"; $("menu").querySelector(".card").style.margin = "auto";
 function fit() { var w = $("cwrap"), r = w.getBoundingClientRect(), k = Math.min(r.width / 800, r.height / 600); if (k > 0) { cv.style.width = Math.floor(800 * k) + "px"; cv.style.height = Math.floor(600 * k) + "px"; } }
 addEventListener("resize", fit); setTimeout(fit, 0);
 redraw(); buildTools();

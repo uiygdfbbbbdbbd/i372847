@@ -689,8 +689,11 @@ h1{margin:0;font-size:38px;letter-spacing:.03em;color:#10243a}h1 b{color:#2f80ed
 (()=>{
 const $=s=>document.querySelector(s),cv=$('#c'),ctx=cv.getContext('2d');
 const GAME='SnowballBrawl',FX=window.I3FX||{sound(){},result(){},recordText(){return''},muteButton(){},confetti(){},shake(){},best(){return null},muted(){return false},buzz(){}};
+const ACH=id=>{try{const r=window.I3FX&&I3FX.ach?I3FX.ach(GAME,id):false;if(r){const a=document.getElementById('fxach');if(a)a.textContent=I3FX.achText(GAME)}return r}catch(e){return false}};
+function achLine(after){try{if(!after||!window.I3FX||!I3FX.achText)return;let a=document.getElementById('fxach');if(!a){a=document.createElement('div');a.id='fxach';a.style.cssText='font-size:13px;opacity:.8;margin-top:4px';after.after(a)}a.textContent=I3FX.achText(GAME)}catch(e){}}
+try{window.I3FX&&I3FX.achList&&I3FX.achList(GAME,[{id:"win",t:"Snow champ",d:"Win a brawl vs bots",i:"⛄"},{id:"hard",t:"Blizzard",d:"Win a brawl vs Hard bots",i:"🌨️"},{id:"ko",t:"Snowed under",d:"Knock somebody out",i:"❄️"},{id:"ko3",t:"Avalanche",d:"Knock out 3 players in one round",i:"🏔️"},{id:"flawless",t:"Not a scratch",d:"Win a round at full health",i:"💚"},{id:"fort",t:"Wrecking ball",d:"Smash a snow fort to pieces",i:"🧱"},{id:"cocoa",t:"Cocoa break",d:"Drink a hot cocoa",i:"☕"},{id:"sniper",t:"Sharpshooter",d:"Finish a brawl with 70% aim (10+ throws)",i:"🎯"},{id:"online",t:"Snow day",d:"Finish an online brawl",i:"🌐"},{id:"onlinewin",t:"King of the hill",d:"Win an online brawl",i:"👑"}])}catch(e){}
 try{FX.muteButton()}catch(e){}
-function fxRec(){const p=document.querySelector('#ui .panel');if(!p)return;let d=document.getElementById('fxrec');if(!d){d=document.createElement('div');d.id='fxrec';d.style.cssText='font-size:13px;opacity:.8;margin-top:10px';p.appendChild(d)}d.textContent=FX.recordText(GAME)}
+function fxRec(){const p=document.querySelector('#ui .panel');if(!p)return;let d=document.getElementById('fxrec');if(!d){d=document.createElement('div');d.id='fxrec';d.style.cssText='font-size:13px;opacity:.8;margin-top:10px';p.appendChild(d)}d.textContent=FX.recordText(GAME);achLine(d)}
 
 const FAST=/[?&]fast/.test(location.search),AW=1200,AH=800,PR=16,BALL_SP=11,MAXAMMO=5,WINS=3;
 const COLORS=['#e63946','#2f80ed','#2a9d8f','#f4a261','#8e44ad','#ff66a3','#264653','#e9c46a'];
@@ -709,7 +712,7 @@ function throwBall(p,ang){if(!p.alive||p.ammo<=0||p.cd>0||G.state!=='play')retur
   for(const a of angs)G.balls.push({x:p.x+Math.cos(a)*(PR+6),y:p.y+Math.sin(a)*(PR+6),vx:Math.cos(a)*BALL_SP,vy:Math.sin(a)*BALL_SP,o:p.id,l:70});if(p.id===myId)FX.sound('shoot')}
 function spawnPk(){for(let k=0;k<30;k++){const x=80+Math.random()*(AW-160),y=80+Math.random()*(AH-160);if(hitFort(x,y,24))continue;const r=Math.random();G.pk.push({x,y,t:r<.45?0:r<.75?1:2});return}}
 function takePk(p,q){if(q.t===0)p.ammo=Math.min(MAXAMMO+3,p.ammo+3);else if(q.t===1)p.hp=Math.min(3,p.hp+1);else p.tri=3;if(net)net.room.send({k:'pk',v:p.id,t:q.t});pkFx(p.id,q.t)}
-function pkFx(id,t){if(id===myId){banner(PKN[t]||'',800);FX.sound('perfect')}else FX.sound('pop')}
+function pkFx(id,t){if(id===myId){if(t===1&&mode!=='menu')ACH('cocoa');banner(PKN[t]||'',800);FX.sound('perfect')}else FX.sound('pop')}
 function fortFx(i,gone){const f=FORTS[i];if(!f)return;if(gone){FX.sound('drop');if(S.gfx==='hi')for(let k=0;k<16;k++)pops.push({x:f[0]+(Math.random()-.5)*f[2]*2,y:f[1]+(Math.random()-.5)*f[3]*2,vx:(Math.random()-.5)*4,vy:(Math.random()-.5)*4,l:26})}}
 function hostStep(dt){
   const now=performance.now();
@@ -730,7 +733,7 @@ function hostStep(dt){
   }
   G.pkT-=dt;if(G.pkT<=0){G.pkT=60*(FAST?1.5:5+Math.random()*4);if(G.pk.length<2)spawnPk()}
   for(const b of G.balls){b.x+=b.vx*dt;b.y+=b.vy*dt;b.l-=dt;
-    const fi=hitFort(b.x,b.y,4);if(fi){G.fh[fi-1]--;if(G.fh[fi-1]<=0){fortFx(fi-1,true);if(net)net.room.send({k:'fort',v:fi-1})}}
+    const fi=hitFort(b.x,b.y,4);if(fi){G.fh[fi-1]--;if(G.fh[fi-1]<=0){if(b.o===myId&&mode!=='menu')ACH('fort');fortFx(fi-1,true);if(net)net.room.send({k:'fort',v:fi-1})}}
     if(b.x<0||b.y<0||b.x>AW||b.y>AH||fi){b.l=0;b.splat=1;continue}
     for(const p of G.players){if(!p.alive||p.id===b.o)continue;if(Math.hypot(p.x-b.x,p.y-b.y)<PR+5){b.l=0;b.splat=1;p.hp--;
       const thrower=G.players.find(q=>q.id===b.o);if(thrower){thrower.landed++;if(p.hp<=0)thrower.outs++}
@@ -740,7 +743,7 @@ function hostStep(dt){
   for(const b of G.balls)if(b.splat)splat(b.x,b.y);
   G.balls=G.balls.filter(b=>b.l>0);
   const al=G.players.filter(p=>p.alive);
-  if(al.length<=1&&G.players.length>1){const w=al[0];if(w){w.wins++;banner(w.id===myId?'You win the round!':w.name+' wins the round',1600);FX.sound(w.id===myId?'combo':'card',3)}else banner('Nobody wins',1400);G.state='end';G.t=performance.now()+(FAST?600:2400)}
+  if(al.length<=1&&G.players.length>1){const w=al[0];if(w){w.wins++;if(w.id===myId&&w.hp>=3&&mode!=='menu')ACH('flawless');banner(w.id===myId?'You win the round!':w.name+' wins the round',1600);FX.sound(w.id===myId?'combo':'card',3)}else banner('Nobody wins',1400);G.state='end';G.t=performance.now()+(FAST?600:2400)}
 }
 function bot(p){
   p.th=(p.th||0)-1;
@@ -764,14 +767,18 @@ function state(){if(G)return{st:G.state,ps:G.players,balls:G.balls,round:G.round
   return{st:snap.st,ps,balls:snap.b.map(b=>({x:b[0]+b[2]*f*3,y:b[1]+b[3]*f*3})),round:snap.r,fh:Array.isArray(snap.fh)?snap.fh:null,pk:Array.isArray(snap.pk)?snap.pk.map(q=>({x:+q[0],y:+q[1],t:q[2]|0})):[]}}
 let splats=[],pops=[];
 function splat(x,y){if(S.gfx==='lo')return;for(let i=0;i<7;i++)pops.push({x,y,vx:(Math.random()-.5)*5,vy:(Math.random()-.5)*5,l:18});splats.push({x,y,l:240})}
-function hitFx(v,by,out){flashT[v]=12;if(by===myId){FX.sound(out?'capture':'hit',.8);if(out)banner('Knocked out!',800)}if(v===myId){FX.sound('error');shake=S.gfx==='hi'?9:0;FX.buzz(50)}else if(by!==myId)FX.sound('hit',.15);
+function hitFx(v,by,out){flashT[v]=12;if(by===myId&&out&&mode!=='menu'){ACH('ko');const r=G?G.round:snap?snap.r:0;if(koR.r!==r)koR={r,n:0};if(++koR.n>=3)ACH('ko3')}if(by===myId){FX.sound(out?'capture':'hit',.8);if(out)banner('Knocked out!',800)}if(v===myId){FX.sound('error');shake=S.gfx==='hi'?9:0;FX.buzz(50)}else if(by!==myId)FX.sound('hit',.15);
   const p=(G?G.players:snap?snap.ps:[]).find(q=>q.id===v);if(p&&S.gfx==='hi')texts.push({x:p.x,y:p.y-PR-24,t:out?'OUT!':'-1',l:40,c:out?'#e63946':'#2f80ed'})}
-function fxEnd(w){if(mode==='solo'||mode==='online')FX.result(GAME,w===myId?'win':'loss');fxRec()}
+function fxEnd(w){if(mode==='solo'||mode==='online')FX.result(GAME,w===myId?'win':'loss');
+  if(mode==='online'){ACH('online');if(w===myId)ACH('onlinewin')}
+  if(mode==='solo'&&w===myId){ACH('win');if(S.diff==='hard')ACH('hard')}
+  const me=G?G.players.find(p=>p.id===myId):snap&&snap.ps.find(p=>p.id===myId);if(me&&mode!=='menu'){const th=me.thrown!=null?me.thrown:me.tw|0,ld=me.landed!=null?me.landed:me.ld|0;if(th>=10&&ld/th>=.7)ACH('sniper')}
+  fxRec()}
 function showEnd(ps){const ord=ps.slice().sort((a,b)=>b.wins-a.wins||(b.outs||b.ko||0)-(a.outs||a.ko||0));
   const fill=el=>{el.textContent='';ord.forEach(p=>{const d=document.createElement('div'),a=document.createElement('span'),b=document.createElement('span');const th=p.thrown!=null?p.thrown:p.tw|0,ld=p.landed!=null?p.landed:p.ld|0,ko=p.outs!=null?p.outs:p.ko|0;
     a.textContent=(p.id===myId?'You':p.name)+'  '+'❄'.repeat(p.wins);a.style.color=p.c;b.textContent=ld+(ld===1?' hit · ':' hits · ')+ko+(ko===1?' KO · ':' KOs · ')+(th?Math.min(100,Math.round(ld/th*100)):0)+'% aim';d.append(a,b);el.appendChild(d)})};
   const ec=$('#endcard');fill(ec);ec.style.display='block';setTimeout(()=>{ec.style.display='none'},mode==='solo'?3500:5800);if(mode==='solo')fill($('#sbres'))}
-let shake=0;
+let shake=0,koR={r:-1,n:0},emptyT=0;
 function draw(dt){
   const dpr=S.gfx==='hi'?Math.min(2,devicePixelRatio||1):1;if(cv.width!==(innerWidth*dpr|0)||cv.height!==(innerHeight*dpr|0)){cv.width=innerWidth*dpr;cv.height=innerHeight*dpr}ctx.setTransform(dpr,0,0,dpr,0,0);
   const s=Math.min(innerWidth/AW,innerHeight/AH)*.96;view={s,ox:(innerWidth-AW*s)/2,oy:(innerHeight-AH*s)/2};
@@ -797,6 +804,7 @@ function draw(dt){
       if(p.id===myId&&p.alive&&(st.st==='play'||st.st==='frozen')){const w=toWorld(mouse.x,mouse.y),a=Math.atan2(w.y-p.y,w.x-p.x);ctx.strokeStyle=p.c+'88';ctx.lineWidth=3;ctx.setLineDash([6,8]);ctx.beginPath();ctx.moveTo(p.x+Math.cos(a)*22,p.y+Math.sin(a)*22);ctx.lineTo(p.x+Math.cos(a)*90,p.y+Math.sin(a)*90);ctx.stroke();ctx.setLineDash([])}
       ctx.globalAlpha=1;
       ctx.fillStyle='#10243a';ctx.font='800 13px system-ui';ctx.textAlign='center';ctx.fillText(p.name,p.x,p.y-PR-14);
+      {const pk=p.pack!=null?(p.ammo<MAXAMMO?p.pack:0):(p.pa|0);if(p.id===myId&&p.alive&&pk>0){ctx.strokeStyle='#2f80ed';ctx.lineWidth=3;ctx.beginPath();ctx.arc(p.x,p.y,PR+9,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,pk/(FAST?10:42)));ctx.stroke()}}
       for(let i=0;i<3;i++){ctx.fillStyle=i<p.hp?'#e63946':'#c9d6e3';ctx.beginPath();ctx.arc(p.x-10+i*10,p.y-PR-6,3.5,0,7);ctx.fill()}
       if(p.alive)for(let i=0;i<p.ammo;i++){ctx.fillStyle='#fff';ctx.strokeStyle='#9fbad6';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(p.x-12+i*6,p.y+PR+8,2.6,0,7);ctx.fill();ctx.stroke()}
     }
@@ -812,16 +820,17 @@ function draw(dt){
 function esc(t){return String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function myAim(){const st=state();const me=st&&st.ps.find(p=>p.id===myId);if(!me)return 0;if(touch&&touch.aim!=null)return touch.aim;const w=toWorld(mouse.x,mouse.y);return Math.atan2(w.y-me.y,w.x-me.x)}
 function myInput(){let x=(keys.ArrowRight||keys.d||keys.D?1:0)-(keys.ArrowLeft||keys.a||keys.A?1:0),y=(keys.ArrowDown||keys.s||keys.S?1:0)-(keys.ArrowUp||keys.w||keys.W?1:0);if(touch&&touch.mv){x=touch.mv.x;y=touch.mv.y}return{x,y}}
-function snapshot(){return{k:'s',st:G.state,r:G.round,w:G.winner,fh:G.fh,pk:G.pk.map(q=>[Math.round(q.x),Math.round(q.y),q.t]),ps:G.players.map(p=>({id:p.id,name:p.name,c:p.c,x:Math.round(p.x),y:Math.round(p.y),hp:p.hp,ammo:p.ammo,alive:p.alive,wins:p.wins,tri:p.tri,tw:p.thrown,ld:p.landed,ko:p.outs})),b:G.balls.map(b=>[Math.round(b.x),Math.round(b.y),+(b.vx).toFixed(1),+(b.vy).toFixed(1)])}}
+function snapshot(){return{k:'s',st:G.state,r:G.round,w:G.winner,fh:G.fh,pk:G.pk.map(q=>[Math.round(q.x),Math.round(q.y),q.t]),ps:G.players.map(p=>({id:p.id,name:p.name,c:p.c,x:Math.round(p.x),y:Math.round(p.y),hp:p.hp,ammo:p.ammo,alive:p.alive,wins:p.wins,tri:p.tri,pa:p.pack>0&&p.ammo<MAXAMMO?Math.round(p.pack):0,tw:p.thrown,ld:p.landed,ko:p.outs})),b:G.balls.map(b=>[Math.round(b.x),Math.round(b.y),+(b.vx).toFixed(1),+(b.vy).toFixed(1)])}}
 function frame(t){
   const dt=Math.min(2.5,(t-(last||t))/16.67);last=t;
   if(mode!=='menu'){
     const inp=myInput();
-    if(G){const me=G.players.find(p=>p.id===myId);if(me){me.inp=inp;if(throwQ){throwBall(me,myAim());throwQ=0}}hostStep(dt);if(net&&net.room.isHost&&t-lastSend>50){lastSend=t;net.room.send(snapshot())}}
-    else if(net&&(t-lastSend>70||throwQ)){lastSend=t;net.room.send({k:'in',x:inp.x,y:inp.y,th:throwQ?+myAim().toFixed(3):null});throwQ=0}
+    if(G){const me=G.players.find(p=>p.id===myId);if(me){me.inp=inp;if(throwQ){emptyHint(me,G.state);throwBall(me,myAim());throwQ=0}}hostStep(dt);if(net&&net.room.isHost&&t-lastSend>50){lastSend=t;net.room.send(snapshot())}}
+    else if(net&&(t-lastSend>70||throwQ)){if(throwQ&&snap)emptyHint(snap.ps.find(p=>p.id===myId),snap.st);lastSend=t;net.room.send({k:'in',x:inp.x,y:inp.y,th:throwQ?+myAim().toFixed(3):null});throwQ=0}
   }
   draw(dt);requestAnimationFrame(frame);
 }
+function emptyHint(me,st){if(!me||!me.alive||me.ammo>0||st!=='play')return;const now=performance.now();if(now-emptyT<1200)return;emptyT=now;banner('Out of snow! Stand still to pack more',1100);FX.sound('error')}
 function banner(t,ms){const b=$('#banner');b.textContent=t;b.style.opacity=1;clearTimeout(banner.t);banner.t=setTimeout(()=>b.style.opacity=0,ms)}
 let AC=null;function beep(f,d){if(FX.muted())return;try{AC=AC||new AudioContext();const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.value=.05;g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
 // ---------- input ----------

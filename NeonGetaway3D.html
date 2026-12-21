@@ -287,6 +287,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     </div>
     <div class="bankline" id="tBank"></div>
     <div class="hint" id="fxrec" style="margin-top:2px"></div>
+    <div class="hint" id="fxach" style="margin-top:2px;color:#ffd84a"></div>
     <div class="hint" id="tHint"></div>
   </div>
 </div>
@@ -362,6 +363,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     <div class="logo" id="sumTitle" style="font-size:3rem">BUSTED</div>
     <div class="pinfo" id="sumInfo"></div>
     <div class="badges" id="sumBadges"></div>
+    <div class="hint" id="sumNext" style="margin:4px 0 8px;color:#ffd84a"></div>
     <div class="sumgrid" id="sumGrid"></div>
     <div class="row"><button class="btn" id="sumGarage">Garage</button><button class="btn" id="sumMenu">Menu</button><button class="btn big" id="sumAgain">Drive again</button></div>
   </div>
@@ -5051,6 +5053,31 @@ if (!TEST) { try { FX.muteButton({ pos: 'right:10px;top:50%' }); } catch (e) { }
 { const _t = UI.title; UI.title = function () { const r = _t.apply(UI, arguments); const t = FX.recordText(GAME); $('fxrec').textContent = t ? 'Online heists · ' + t : ''; return r; }; }
 { const _er = endRun; endRun = function (result) { const r = G.run, was = r && r.over; _er(result); if (r && !was && r.over && r.newBest && !TEST) try { FX.confetti(); } catch (e) { } }; }
 { const t = FX.recordText(GAME); if ($('fxrec')) $('fxrec').textContent = t ? 'Online heists · ' + t : ''; }
+// achievements (shown on the site's Trophy room) and a "next contract" tip on the run summary
+try { FX.achList && FX.achList(GAME, [
+  { id: 'escape', t: 'Clean getaway', d: 'Escape at a safehouse in a Getaway run', i: '🏠' },
+  { id: 'cash5k', t: 'Big score', d: 'Bank $5,000 in one run', i: '💵' },
+  { id: 'cash20k', t: 'Heist of the year', d: 'Bank $20,000 in one run', i: '💰' },
+  { id: 'deliver5', t: 'Courier rush', d: 'Make 5 deliveries in one run', i: '📦' },
+  { id: 'heat5', t: 'Public enemy', d: 'Reach 5 heat stars in one run', i: '🚨' },
+  { id: 'cops3', t: 'Demolition derby', d: 'Wreck 3 cop cars in one run', i: '💥' },
+  { id: 'drift', t: 'Neon drifter', d: 'Score a $1,500 drift', i: '💨' },
+  { id: 'rush10', t: 'Gate runner', d: 'Clear 10 gates in a Checkpoint Rush', i: '🚩' },
+  { id: 'online', t: 'Online heister', d: 'Finish an online heist race', i: '🌐' },
+  { id: 'onlinewin', t: 'Kingpin', d: 'Win an online heist race', i: '👑' }]); } catch (e) { }
+const ach = id => { try { FX.ach && FX.ach(GAME, id); } catch (e) { } };
+function achLine() { try { if ($('fxach')) $('fxach').textContent = FX.achText ? FX.achText(GAME) : ''; } catch (e) { } }
+achLine();
+{ const _t = UI.title; UI.title = function () { const r = _t.apply(UI, arguments); achLine(); return r; }; }
+{ const _er = endRun; endRun = function (result) { const r = G.run, was = r && r.over; _er(result); if (!r || was || !r.over) return;
+  if (result === 'escaped' && (r.mode || 'getaway') === 'getaway') ach('escape');
+  if (r.banked >= 5000) ach('cash5k'); if (r.banked >= 20000) ach('cash20k'); if ((r.deliveries | 0) >= 5) ach('deliver5');
+  if ((r.maxHeat | 0) >= 5) ach('heat5'); if ((r.copsWrecked | 0) >= 3) ach('cops3'); if ((r.bestDrift | 0) >= 1500) ach('drift');
+  if (r.mode === 'rush' && (r.gates | 0) >= 10) ach('rush10'); }; }
+{ const _s = UI.summary; UI.summary = function (r) { const x = _s.apply(UI, arguments);
+  try { let best = null, bf = -1; for (const c of CONTRACTS) { if (save.done[c.id]) continue; const f = Math.min(0.999, (c.val() || 0) / c.goal); if (f > bf) { bf = f; best = c; } }
+    const f = best && (best.fmtv || (v => v)); $('sumNext').textContent = best ? 'Next contract: ' + best.name + ' · ' + best.desc + ' · ' + f(Math.min(best.goal, best.val() || 0)) + ' / ' + f(best.goal) + ' · pays ' + fmt(best.pay) : 'Every contract is done. Legend!';
+  } catch (e) { } return x; }; }
 
 // ---------------- Online heist race (i3mp) ----------------
 if (window.I3MP) {
@@ -5112,7 +5139,7 @@ if (window.I3MP) {
       feed('ONLINE HEIST IN ' + MAPS[mapId].name.toUpperCase() + ': MOST CASH BANKED IN 3 MINUTES WINS', '#ff2fd6');
     },
     onTimeUp() { if (G.run && !G.run.over) endRun('timeup'); },
-    onEnd() { const o = outcome(); window.__ngOutcome = o; if (o) { try { FX.result(GAME, o); } catch (e) { } feed(o === 'win' ? 'YOU WON THE HEIST RACE!' : o === 'draw' ? 'HEIST RACE TIED' : 'HEIST RACE LOST', o === 'win' ? '#7dff6a' : '#ffd84a'); } clearRivals(); },
+    onEnd() { const o = outcome(); window.__ngOutcome = o; if (o) { try { FX.result(GAME, o); } catch (e) { } ach('online'); if (o === 'win') ach('onlinewin'); feed(o === 'win' ? 'YOU WON THE HEIST RACE!' : o === 'draw' ? 'HEIST RACE TIED' : 'HEIST RACE LOST', o === 'win' ? '#7dff6a' : '#ffd84a'); } clearRivals(); },
     onLeave() { clearRivals(); }
   });
   window.__ngRace = race; window.__ngRivals = rivals;

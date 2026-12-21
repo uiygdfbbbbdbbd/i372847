@@ -736,12 +736,33 @@ function newGame(){
   paddle={x:W/2,y:H-36,w:100,h:14,vx:0};fx={multi:0,laser:0,wide:0,slow:0,fire:0,catch:0,tiny:0};
   score=0;lives=3;level=1;parts=[];floats=[];shake=0;combo=0;lasersCD=0;
   st={bricks:0,bestCombo:0,pu:0,bombs:0,t0:performance.now()};startBest=best;
-  startLevel();state='play';FX.sound('start');
+  startLevel();lvLives=lives;state='play';FX.sound('start');
 }
+// warp: start at the last checkpoint level you reached (every 3 levels: 4, 7, 10...)
+let maxLv=1;try{maxLv=Math.max(1,+localStorage.getItem('brickbreaker.maxlv')||1)}catch(e){}
+function warpLv(){return maxLv>=4?Math.floor((maxLv-1)/3)*3+1:1}
+function noteLv(){if(level>maxLv&&!racing()){maxLv=level;try{localStorage.setItem('brickbreaker.maxlv',maxLv)}catch(e){}}}
+function warp(){if(racing()||warpLv()<2||(state!=='ready'&&state!=='over'))return false;newGame();level=warpLv();startLevel();lvLives=lives;msg='LEVEL '+level+' · WARP';return true}
+let lvLives=3;
+// ---------- achievements for the site's Trophy room ----------
+const AG='BrickBreaker';
+try{if(FX.achList)FX.achList(AG,[
+  {id:'clear1',t:'Level Clear',d:'Clear your first level.',i:'🧱'},
+  {id:'flawless',t:'Flawless',d:'Clear a level without losing a life.',i:'💎'},
+  {id:'combo10',t:'Combo King',d:'Break 10 bricks without touching the paddle.',i:'🔥'},
+  {id:'boom',t:'Demolition',d:'Blow up a TNT brick.',i:'🧨'},
+  {id:'fire',t:'Fireball',d:'Catch the fireball power-up.',i:'☄️'},
+  {id:'storm',t:'Ball Storm',d:'Have 8 balls in play at once.',i:'🎱'},
+  {id:'lv5',t:'Level 5',d:'Clear level 5.',i:'🚀'},
+  {id:'score5k',t:'5,000 Club',d:'Score 5,000 points in one game.',i:'🏅'},
+  {id:'race',t:'Race Winner',d:'Win an online Brick Breaker race.',i:'🏁'}
+])}catch(e){}
+function achGive(id){try{if(FX.ach)FX.ach(AG,id)}catch(e){}}
+function achLine(){try{return FX.achText?FX.achText(AG):''}catch(e){return''}}
 let lasersCD=0;
 function launch(){
   if(state==='over'||state==='ready'){if(state==='over'&&racing())return;newGame();return}
-  if(state==='win'){level++;startLevel();state='play';FX.sound('start');return}
+  if(state==='win'){level++;startLevel();lvLives=lives;noteLv();state='play';FX.sound('start');return}
   if(state==='pause')return;
   const held=balls.filter(b=>b.held!=null);
   if(held.length){for(const b of held)release(b);return}
@@ -762,11 +783,12 @@ function hurt(b,dmg=1){
   if(b.hp<=0){
     b.dead=true;combo++;const mult=Math.min(5,1+Math.floor(combo/5)),pts=10*b.max*mult;score+=pts;st.bricks++;calm=0;
     if(combo>st.bestCombo)st.bestCombo=combo;
+    if(combo>=10)achGive('combo10');if(score>=5000)achGive('score5k');
     if(combo%5===0){FX.sound('combo',mult);floats.push({x:b.x+b.w/2,y:b.y-6,t:'COMBO x'+mult,l:1,c:'#ffd23a'})}
     else if(!LO)floats.push({x:b.x+b.w/2,y:b.y+4,t:'+'+pts,l:.6,c:'#ffffffaa',small:true});
     burst(b.x+b.w/2,b.y+b.h/2,b.c,14);sfx(300+Math.min(combo,20)*30,.07,'square',.04);
     if(rng()<.16){const k=pickPU();drops.push({x:b.x+b.w/2,y:b.y,k,vy:120})}
-    if(b.bomb){st.bombs++;FX.sound('boom');shake=Math.max(shake,.3);burst(b.x+b.w/2,b.y+b.h/2,'#ffb000',30);
+    if(b.bomb){st.bombs++;achGive('boom');FX.sound('boom');shake=Math.max(shake,.3);burst(b.x+b.w/2,b.y+b.h/2,'#ffb000',30);
       const cx=b.x+b.w/2,cy=b.y+b.h/2;for(const o of bricks){if(o.dead||o.steel)continue;if(Math.abs(o.x+o.w/2-cx)<75&&Math.abs(o.y+o.h/2-cy)<30)hurt(o,2)}}
     if(score>best){best=score;try{localStorage.setItem('brickbreaker.best',best)}catch(e){}}
     return true;
@@ -782,11 +804,12 @@ function applyPU(k){
     if(stuck){stuck=false;const a=-Math.PI/2,s=baseSpeed();balls[0].vx=Math.cos(a)*s;balls[0].vy=Math.sin(a)*s;src.push(balls[0])}
     for(const b of src){const sp=Math.hypot(b.vx,b.vy),an=Math.atan2(b.vy,b.vx);
       for(const d of[-.4,.4])if(balls.length<14)balls.push({x:b.x,y:b.y,vx:Math.cos(an+d)*sp,vy:Math.sin(an+d)*sp,r:8,trail:[]})}
+    if(balls.length>=8)achGive('storm');
   }
   else if(k==='laser')fx.laser=12;
   else if(k==='wide'){fx.wide=14;fx.tiny=0}
   else if(k==='tiny'){fx.tiny=10;fx.wide=0}
-  else if(k==='fire')fx.fire=8;
+  else if(k==='fire'){fx.fire=8;achGive('fire')}
   else if(k==='catch')fx.catch=15;
   else if(k==='slow'){fx.slow=10;for(const b of balls){b.vx*=.7;b.vy*=.7}}
   else if(k==='life')lives=Math.min(6,lives+1);
@@ -857,7 +880,8 @@ function update(dt){
     if(d.y>H+20)d.dead=true;
   }
   drops=drops.filter(d=>!d.dead);
-  if(!bricks.some(b=>!b.steel)){state='win';msg='LEVEL CLEAR!';msgT=999;score+=100*level+lives*25;sfx(880,.5,'triangle',.06,880);burst(W/2,H/2,'#ffd23a',60);FX.sound('perfect');if(level%3===0)FX.confetti(80)
+  if(!bricks.some(b=>!b.steel)){state='win';msg='LEVEL CLEAR!';msgT=999;score+=100*level+lives*25;
+    achGive('clear1');if(lives>=lvLives)achGive('flawless');if(level>=5)achGive('lv5');if(score>=5000)achGive('score5k');if(level+1>maxLv&&!racing()){maxLv=level+1;try{localStorage.setItem('brickbreaker.maxlv',maxLv)}catch(e){}}sfx(880,.5,'triangle',.06,880);burst(W/2,H/2,'#ffd23a',60);FX.sound('perfect');if(level%3===0)FX.confetti(80)
     if(score>best){best=score;try{localStorage.setItem('brickbreaker.best',best)}catch(e){}}}
 }
 function gameOver(){
@@ -873,6 +897,7 @@ addEventListener('keydown',e=>{
   else if(e.code==='Space'){e.preventDefault();keys.fire=true;if(!e.repeat)launch()}
   else if(e.code==='KeyP'||e.code==='Escape'){if(state==='play'){state='pause'}else if(state==='pause'){state='play'}}
   else if(e.code==='KeyG')setLo(!LO);
+  else if(e.code==='KeyW'&&!e.repeat)warp();
 });
 addEventListener('keyup',e=>{
   if(e.code==='ArrowLeft'||e.code==='KeyA')keys.left=false;
@@ -881,7 +906,10 @@ addEventListener('keyup',e=>{
 });
 function px(e){const r=cv.getBoundingClientRect();return(e.clientX-r.left)/r.width*W}
 cv.addEventListener('pointermove',e=>{mouseX=px(e)});
-cv.addEventListener('pointerdown',e=>{mouseX=px(e);keys.fire=true;launch()});
+function py(e){const r=cv.getBoundingClientRect();return(e.clientY-r.top)/r.height*H}
+cv.addEventListener('pointerdown',e=>{mouseX=px(e);keys.fire=true;
+  if((state==='ready'||state==='over')&&!racing()&&warpLv()>1){const y=py(e);if(y>H/2+182&&y<H/2+218){warp();return}}
+  launch()});
 addEventListener('pointerup',()=>keys.fire=false);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'&&!racing())state='pause'});
 
@@ -938,15 +966,19 @@ function draw(t){
   // overlays
   const ov=(a,b,c)=>{ctx.fillStyle='#070713b8';ctx.fillRect(0,0,W,H);ctx.textAlign='center';ctx.fillStyle='#fff';ctx.shadowColor='#7a6bff';ctx.shadowBlur=20;
     ctx.font='900 56px "Segoe UI",sans-serif';ctx.fillText(a,W/2,H/2-10);ctx.shadowBlur=0;ctx.font='20px sans-serif';ctx.fillStyle='#b9b2ff';ctx.fillText(b,W/2,H/2+30);if(c)ctx.fillText(c,W/2,H/2+60)};
+  const warpBtn=()=>{const w=warpLv();if(w<2)return;ctx.fillStyle='#7a6bff44';rr(W/2-190,H/2+184,380,32,16);ctx.fill();ctx.strokeStyle='#9d92ff';ctx.lineWidth=1.5;ctx.stroke();
+    ctx.font='bold 16px sans-serif';ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText('⏩ Warp to level '+w+' (click here or press W)',W/2,H/2+206)};
   const small=(s,y,c)=>{ctx.font='15px sans-serif';ctx.fillStyle=c||'#8f89c4';ctx.textAlign='center';ctx.fillText(s,W/2,y)};
   if(state==='ready'){ov('BRICK BREAKER','Click / Space to start','Move: mouse, touch or ←/→  ·  Click / Space: launch & fire lasers');
     small('New: TNT bricks blow up their neighbours · F fireball · C catch · ☠ tiny paddle (dodge it!)',H/2+100);
-    small('P pause · M sound · G '+(LO?'fancy':'fast')+' graphics',H/2+124);const rt=FX.recordText('BrickBreaker');if(rt)small(rt,H/2+148,'#ffd23a')}
+    small('P pause · M sound · G '+(LO?'fancy':'fast')+' graphics',H/2+124);const rt=FX.recordText('BrickBreaker');if(rt)small(rt,H/2+148,'#ffd23a');
+    const al=achLine();if(al)small(al,H/2+170,'#ffd23a');warpBtn()}
   else if(state==='pause')ov('PAUSED','Press P to resume');
   else if(state==='over'){ov(msg==="TIME'S UP"?"TIME'S UP":'GAME OVER','Score '+score+'   Best '+best,racing()?'Waiting for the others to finish the race…':'Click or press Space to play again');
     if(st){const secs=Math.round((performance.now()-st.t0)/1000);small('Level '+level+' · '+st.bricks+' bricks · best combo '+st.bestCombo+' · '+st.pu+' power-ups · '+st.bombs+' TNT · '+Math.floor(secs/60)+'m '+(secs%60)+'s',H/2+100);
       if(st.newBest)small('NEW BEST SCORE!',H/2+126,'#ffd23a')}
-    const rt=FX.recordText('BrickBreaker');if(rt)small(rt,H/2+150,'#ffd23a')}
+    const rt=FX.recordText('BrickBreaker');if(rt)small(rt,H/2+150,'#ffd23a');
+    const al=achLine();if(al)small(al,H/2+172,'#ffd23a');if(!racing())warpBtn()}
   else if(state==='win')ov('LEVEL CLEAR!','Score '+score,'Click or press Space for the next level');
   else if(msgT>0&&state==='play'){ctx.globalAlpha=Math.min(1,msgT);ctx.textAlign='center';ctx.font='900 44px "Segoe UI",sans-serif';ctx.fillStyle='#fff';ctx.shadowColor='#7a6bff';ctx.shadowBlur=20;ctx.fillText(msg,W/2,H/2+60);ctx.shadowBlur=0;ctx.globalAlpha=1}
   if(stuck&&state==='play'){ctx.textAlign='center';ctx.fillStyle='#b9b2ff';ctx.font='16px sans-serif';ctx.fillText('Click or press Space to launch',W/2,H-60)}
@@ -966,6 +998,7 @@ bricks=layout(1);balls=[];stuck=true;resetBall();state='ready';msg='';msgT=0;com
 requestAnimationFrame(loop);
 window.__game={launch,get score(){return score},get state(){return state},get bricks(){return bricks.length},get balls(){return balls},
   get level(){return level},get lives(){return lives},set lives(v){lives=v},get fx(){return fx},get stats(){return st},applyPU,newGame,setLo,
+  warp,get maxLv(){return maxLv},set maxLv(v){maxLv=v},
   clear(){for(const b of bricks)if(!b.steel)b.dead=true;bricks=bricks.filter(b=>!b.dead)},get bricksArr(){return bricks}};
 try{FX.muteButton({pos:'right:10px;top:10px'})}catch(e){}
 
@@ -980,7 +1013,7 @@ try{FX.muteButton({pos:'right:10px;top:10px'})}catch(e){}
   onEnd:function(){rng=Math.random;var ids=Object.keys(race.others),me=race.room&&race.room.me.id;if(!me)return;
     if(ids.length<2){FX.sound('win');return}
     var mine=race.others[me]?race.others[me].s:race.myScore,top=ids.every(function(k){return k===me||race.others[k].s<=mine}),tie=ids.some(function(k){return k!==me&&race.others[k].s===mine});
-    FX.result('BrickBreaker',!top?'loss':tie?'draw':'win')},
+    FX.result('BrickBreaker',!top?'loss':tie?'draw':'win');if(top&&!tie)achGive('race')},
   onLeave:function(){rng=Math.random}});
  raceRef=race;
  setInterval(function(){if(!race.live||sent)return;var s=Math.round(+(score)||0);

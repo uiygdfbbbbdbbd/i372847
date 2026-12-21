@@ -1516,7 +1516,7 @@ function destroyCell(i,cause,push,by){
  if(t===KING){GAME.kingDead[s]=true;fxFlash(px,py,pz,6);fxSparks(px,py,pz,40,9,0xffe070);
   if(GAME.state==='battle'&&!TEST&&!GAME.slowmo){GAME.slowmo=1.8;CAM.impact=new THREE.Vector3(px,py,pz);toast('THE KING FALLS!',GAME.mode==='bot'?(s===0?'your king is down':'the enemy king is down'):TEAM[s].name.toLowerCase()+' king is down',s===0&&GAME.mode==='bot'?'#ff9a8a':'#ffe07a');}}
  if(t===GOLD&&GAME.state==='battle'){GAME.revealed[s]++;fxSparks(px,py,pz,24,7,0xffe070);sfx('decoy',0.9);
-  const shooter=GAME.shooter;if(shooter!==s){toast('DECOY!','a fake king crumbles');say(s,'decoyLost');}}
+  const shooter=GAME.shooter;if(shooter!==s){toast('DECOY!','a fake king crumbles');say(s,'decoyLost');if(vsMine(shooter))vsAch('decoy');}}
 }
 // a burst water barrel soaks nearby wood so it can't burn, and puts out fires
 function douse(x,y,z,r){
@@ -2625,11 +2625,26 @@ if(!TEST&&!THUMB){
 {const _toMenu=toMenu;toMenu=function(){if(GAME.mode==='net'&&GAME.state!=='menu'){NETH.leaveRoom();GAME.mode='bot';GAME.net=null;}return _toMenu.apply(this,arguments);};}
 window.__vsnet={GAME,NETH,get occ(){return occ.size;},autoBuild(){const s=GAME.buildSide;buildBotCastle(s,GAME.budgets[s],2,2);},ready(){readyBuild();},_kk(s){const k=findKing(s);if(k>=0)clearCell(k);},aimBot(){const s=GAME.turn;const p=botPlan(s);if(p){const a=GAME.aims[s];a.yaw=p.yaw;a.pitch=p.pitch;a.power=p.power;GAME.sel[s]=GAME.ammo[s][p.ammo]>0?p.ammo:0;}},fire(){fire();},sides(){return [0,1].map(s=>{let h=0;for(const i of cellsOf(s))h=(h+Math.imul(i+1,2654435761)+gT[i]*97)|0;return cellsOf(s).length+":"+h;});},sig(){let h=0;for(const i of occ)h=(h*31+i*7+gT[i])|0;return occ.size+':'+h;}};
 
+// ---------- achievements (i3fx): which side is the player's own ----------
+function vsMine(s){return (GAME.mode==='bot'&&s===0)||(GAME.mode==='net'&&!!GAME.net&&s===GAME.net.side);}
+function vsAch(id){try{window.I3FX&&I3FX.ach&&I3FX.ach('VoxelSiege3D',id);}catch(e){}}
+try{window.I3FX&&I3FX.achList&&I3FX.achList('VoxelSiege3D',[
+ {id:'win',t:'First siege',d:'Beat a bot',i:'🏰'},
+ {id:'hard',t:'Duke dethroned',d:'Beat the Hard bot or tougher',i:'⚔️'},
+ {id:'brutal',t:'Iron will',d:'Beat the Brutal bot',i:'🛡️'},
+ {id:'champ',t:'Champion',d:'Conquer all five campaign lands',i:'👑'},
+ {id:'big',t:'Devastating!',d:'Bring down 25+ blocks with one shot',i:'💥'},
+ {id:'streak',t:'Hot streak',d:'Land 3 hits in a row',i:'🔥'},
+ {id:'decoy',t:'Fooled once',d:'Smash an enemy decoy king',i:'🎭'},
+ {id:'quick',t:'Swift siege',d:'Win using 5 shots or fewer',i:'⚡'},
+ {id:'online',t:'Siege online',d:'Finish an online duel',i:'🌐'},
+ {id:'onlinewin',t:'Castle crusher',d:'Win an online duel',i:'🏆'}]);}catch(e){}
+
 // ---------- i3fx kit, shot verdicts, hit streaks and your last shot's path ----------
 {
 const FXK=window.I3FX||{sound(){},result(){},recordText(){return'';},confetti(){}};
 const fxs=(n,a)=>{if(!AU.muted)FXK.sound(n,a);};
-const _ur=updateRecord;updateRecord=function(){_ur();let d=document.getElementById('fxrec');if(!d){d=document.createElement('div');d.id='fxrec';d.style.cssText='font-size:12px;opacity:.75;margin-top:4px';$('#record').after(d);}d.textContent=FXK.recordText('VoxelSiege3D');};
+const _ur=updateRecord;updateRecord=function(){_ur();let d=document.getElementById('fxrec');if(!d){d=document.createElement('div');d.id='fxrec';d.style.cssText='font-size:12px;opacity:.75;margin-top:4px';$('#record').after(d);}d.textContent=FXK.recordText('VoxelSiege3D');let a=document.getElementById('fxach');if(!a){a=document.createElement('div');a.id='fxach';a.style.cssText='font-size:12px;opacity:.85;margin-top:3px;color:#ffe07a';d.after(a);}try{a.textContent=FXK.achText?FXK.achText('VoxelSiege3D'):'';}catch(e){}};
 updateRecord();
 // your last shot's path stays as a faint line while you aim the next one
 const trailGeo=new THREE.BufferGeometry();trailGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(3*400),3));
@@ -2649,6 +2664,7 @@ const _et=endTurn;endTurn=function(){
  if(cur&&cur.s===s){GAME.trails[s]=cur.pts;cur=null;}
  const sc=GAME.shotScore|0;
  GAME.streak[s]=sc>0?GAME.streak[s]+1:0;GAME.bestStreak[s]=Math.max(GAME.bestStreak[s],GAME.streak[s]);
+ if(vsMine(s)){if(sc>=25)vsAch('big');if(GAME.streak[s]>=3)vsAch('streak');}
  if(GAME.state!=='battle'||TEST)return;
  const mine=GAME.human[s]&&(GAME.mode!=='net'||(GAME.net&&s===GAME.net.side));
  if(!mine){if(sc>=12)fxs('boom');return;}
@@ -2662,6 +2678,16 @@ const _et=endTurn;endTurn=function(){
 };
 const _se=showEnd;showEnd=function(title,sub,w){_se.apply(this,arguments);
  try{const row=(l,a,b)=>{const r=[l,a,b].map(t=>{const d=document.createElement('div');d.textContent=t;return d;});r.forEach(d=>$('#stats').appendChild(d));};row('Longest hit streak',GAME.bestStreak[0],GAME.bestStreak[1]);}catch(e){}
+ let me=GAME.mode==='bot'?0:GAME.mode==='net'&&GAME.net?GAME.net.side:-1;
+ if(me>=0&&w===me){if(GAME.mode==='bot'){vsAch('win');const lv=Object.keys(DIFF).indexOf(GAME.diff);if(lv>=2)vsAch('hard');if(lv>=3)vsAch('brutal');if(GAME.camp!=null&&GAME.camp===CAMPAIGN.length-1)vsAch('champ');}
+  if(GAME.stats&&GAME.stats[me]&&GAME.stats[me].shots<=5)vsAch('quick');}
+ if(GAME.mode==='net'&&GAME.net){vsAch('online');if(w===GAME.net.side)vsAch('onlinewin');}
+ // after beating a bot outside the campaign: one tap to face the next bot with the same castle
+ try{let nb=document.getElementById('nextDiffBtn');if(!nb){nb=document.createElement('button');nb.id='nextDiffBtn';nb.className='btn big';$('#rematchBtn').before(nb);
+   nb.onclick=()=>{const ks=['easy','normal','hard','brutal'],k=ks[ks.indexOf(GAME.diff)+1];if(!k||GAME.mode!=='bot')return;audioInit();GAME.diff=S.diff=k;store.set('diff',k);const D=DIFF[k];GAME.budgets[1]=Math.round(GAME.budgets[0]*D.budgetMul);GAME.names[1]=D.bot;rematch();};}
+  const ks=['easy','normal','hard','brutal'],i=ks.indexOf(GAME.diff),nk=ks[i+1];const ok=GAME.mode==='bot'&&GAME.camp==null&&w===0&&i>=0&&!!nk;
+  nb.classList.toggle('hidden',!ok);if(ok)nb.textContent='Face '+DIFF[nk].bot+' ('+DIFF[nk].name+') ▶';}catch(e){}
+ const _ach=document.getElementById('fxach');if(_ach)try{_ach.textContent=FXK.achText?FXK.achText('VoxelSiege3D'):'';}catch(e){}
  if(TEST)return;
  let out=null;if(GAME.mode==='bot')out=w===0?'win':'loss';else if(GAME.mode==='net'&&GAME.net)out=w===GAME.net.side?'win':'loss';
  if(out){FXK.result('VoxelSiege3D',out);updateRecord();}

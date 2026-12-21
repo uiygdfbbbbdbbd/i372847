@@ -810,6 +810,64 @@ fxWatch(function () { return over; }, function () {
   var a = b[storeOf(me)], o = b[storeOf(3 - me)]; return a > o ? "win" : a < o ? "loss" : "draw";
 });
 
+// ---------- achievements (i3fx round 2) ----------
+var FXG = GAME;
+var fxAchOn = !!(window.I3FX && I3FX.achList && I3FX.ach) && !/[?&]thumb/.test(location.search);
+if (window.I3FX && I3FX.achList) I3FX.achList(FXG, [
+  { id: "cap", t: "Seed snatcher", d: "Capture seeds from across the board", i: "🫳" },
+  { id: "again", t: "Bonus round", d: "Land in your store to go again", i: "🔁" },
+  { id: "win", t: "First harvest", d: "Beat the computer or a friend online", i: "🏆" },
+  { id: "hard", t: "Master farmer", d: "Beat the Hard computer", i: "🥇" },
+  { id: "cap8", t: "Big haul", d: "Capture 8 or more seeds in one move", i: "💰" },
+  { id: "chain3", t: "On a roll", d: "Go again 3 times in one turn", i: "🎲" },
+  { id: "land", t: "Bumper crop", d: "Win with 30 or more seeds", i: "🌾" },
+  { id: "close", t: "Photo finish", d: "Win by exactly 1 seed", i: "📸" },
+  { id: "online", t: "Online harvest", d: "Finish an online game", i: "🌐" }
+]);
+function fxAchLine() { if (!window.I3FX || !I3FX.achText) return; var p = document.querySelector("#ui .panel"); if (!p) return; var d = document.getElementById("fxach"); if (!d) { d = document.createElement("div"); d.id = "fxach"; d.style.cssText = "font-size:13px;opacity:.8;margin-top:4px"; var r = document.getElementById("fxrec"); if (r && r.parentNode === p) p.insertBefore(d, r.nextSibling); else p.appendChild(d); } d.textContent = I3FX.achText(FXG); }
+function fxAch(id) { if (!fxAchOn) return false; var n = false; try { n = I3FX.ach(FXG, id); } catch (e) {} if (n) fxAchLine(); return n; }
+fxAchLine();
+var _fxRecA = fxRec; fxRec = function () { _fxRecA(); fxAchLine(); };
+function fxMe() { return mode === "solo" ? 1 : mode === "online" ? mySide : 0; }
+var fxAgainRun = 0;
+var _fxPlayA = play;
+play = function (i) {
+  var t0 = turn, was = over, ok = _fxPlayA.apply(this, arguments);
+  if (ok) {
+    var mine = mode === "local" || t0 === fxMe(), cm = /captured (\d+)/.exec(note), ag = /again/.test(note);
+    fxAgainRun = ag ? fxAgainRun + 1 : 0;
+    if (mine) {
+      if (cm) { fxAch("cap"); if (+cm[1] >= 8) fxAch("cap8"); }
+      if (ag) { fxAch("again"); if (fxAgainRun >= 3) fxAch("chain3"); }
+    }
+    if (!was && over) fxEnd();
+  }
+  return ok;
+};
+function fxEnd() {
+  if (mode === "online") fxAch("online");
+  var me = fxMe(); if (!me) return;
+  var a = b[storeOf(me)], o = b[storeOf(3 - me)]; if (a <= o) return;
+  fxAch("win"); if (mode === "solo" && lvl >= 7) fxAch("hard");
+  if (a >= 30) fxAch("land"); if (a - o === 1) fxAch("close");
+}
+var _fxResetA = reset; reset = function () { fxAgainRun = 0; return _fxResetA.apply(this, arguments); };
+// move preview: hovering a pit shows where its last seed will land
+(function () { var st = document.createElement("style"); st.textContent = "#board .pv{outline:3px dashed #fff;outline-offset:-4px}#board .pv.cap{outline-color:#ff8fa3}"; document.head.appendChild(st); })();
+var _fxPitA = pit; pit = function (i) { var d = _fxPitA.apply(this, arguments); d.dataset.i = i; return d; };
+var _fxRenderA = render;
+render = function () {
+  _fxRenderA.apply(this, arguments);
+  var el = $("board"), bottom = mode === "online" && mySide === 2 ? 2 : 1, stores = el.querySelectorAll(".store");
+  [].forEach.call(el.querySelectorAll(".pit.can"), function (d) {
+    var i = +d.dataset.i, n = b.slice(), r = sow(n, turn, i), tgt;
+    if (r.last === storeOf(bottom)) tgt = stores[1]; else if (r.last === storeOf(3 - bottom)) tgt = stores[0]; else tgt = el.querySelector('.pit[data-i="' + r.last + '"]');
+    d.title = r.again ? "Last seed lands in your store: go again!" : r.cap ? "Captures " + r.cap + " seeds!" : "Last seed lands on the outlined spot";
+    d.addEventListener("mouseenter", function () { if (tgt) { tgt.classList.add("pv"); tgt.classList.toggle("cap", !!r.cap); } });
+    d.addEventListener("mouseleave", function () { if (tgt) tgt.classList.remove("pv", "cap"); });
+  });
+};
+// ---------- end of achievements ----------
 window.__ss = { state: function () { return { b: b, turn: turn, over: over, mySide: mySide, legal: legalP(b, turn) }; }, play: play };
 })();
 </script>

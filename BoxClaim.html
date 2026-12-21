@@ -836,6 +836,70 @@ fxWatch(function () { return over; }, function () {
   return me.s < top ? "loss" : n > 1 ? "draw" : "win";
 });
 
+// ---------- achievements (i3fx round 2) ----------
+var FXG = GAME;
+var fxAchOn = !!(window.I3FX && I3FX.achList && I3FX.ach) && !/[?&]thumb/.test(location.search);
+if (window.I3FX && I3FX.achList) I3FX.achList(FXG, [
+  { id: "box", t: "First box", d: "Claim your first box", i: "📦" },
+  { id: "win", t: "Box boss", d: "Win a game vs bots or online", i: "🏆" },
+  { id: "smart", t: "Outsmarted", d: "Beat the Smart bots", i: "🧠" },
+  { id: "three", t: "Three's a crowd", d: "Beat 3 Smart bots at once", i: "👑" },
+  { id: "chain4", t: "Chain reaction", d: "Claim 4 boxes in one turn", i: "⛓️" },
+  { id: "chain8", t: "Zipper", d: "Claim 8 boxes in one turn", i: "⚡" },
+  { id: "big", t: "Big board", d: "Win on the 7×7 grid", i: "🗺️" },
+  { id: "land", t: "Landslide", d: "Win with over two thirds of the boxes", i: "⛰️" },
+  { id: "tie", t: "Dead even", d: "Finish a game in a tie", i: "🤝" },
+  { id: "online", t: "Online claim", d: "Finish an online game", i: "🌐" }
+]);
+function fxAchLine() { if (!window.I3FX || !I3FX.achText) return; var p = document.querySelector("#ui .panel"); if (!p) return; var d = document.getElementById("fxach"); if (!d) { d = document.createElement("div"); d.id = "fxach"; d.style.cssText = "font-size:13px;opacity:.8;margin-top:4px"; var r = document.getElementById("fxrec"); if (r && r.parentNode === p) p.insertBefore(d, r.nextSibling); else p.appendChild(d); } d.textContent = I3FX.achText(FXG); }
+function fxAch(id) { if (!fxAchOn) return false; var n = false; try { n = I3FX.ach(FXG, id); } catch (e) {} if (n) fxAchLine(); return n; }
+fxAchLine();
+var _fxRecA = fxRec; fxRec = function () { _fxRecA(); fxAchLine(); };
+function fxMeSeat() { return mode === "solo" ? 0 : mode === "online" ? mySeat : -1; }
+var fxRun = 0, fxRunSeat = -1;
+var _fxMoveA = move;
+move = function () {
+  var t0 = turn, s0 = players[t0] ? players[t0].s : 0, ok = _fxMoveA.apply(this, arguments);
+  if (ok && players[t0]) {
+    var got = players[t0].s - s0;
+    if (t0 !== fxRunSeat) { fxRun = 0; fxRunSeat = t0; }
+    fxRun += got;
+    var mine = mode === "local" ? !isBot(t0) : t0 === fxMeSeat();
+    if (mine && got) { fxAch("box"); if (fxRun >= 4) fxAch("chain4"); if (fxRun >= 8) fxAch("chain8"); }
+    if (!got) fxRunSeat = -1;
+  }
+  return ok;
+};
+var _fxResetA = reset; reset = function () { fxRun = 0; fxRunSeat = -1; return _fxResetA.apply(this, arguments); };
+var _fxFinishA = finish;
+finish = function () {
+  var w = _fxFinishA.apply(this, arguments);
+  try {
+    if (mode === "online") fxAch("online");
+    var me = fxMeSeat(), p = players[me]; if (!p) return w;
+    var top = Math.max.apply(null, players.map(function (q) { return q.s; })), n = players.filter(function (q) { return q.s === top; }).length;
+    if (p.s === top && n > 1) fxAch("tie");
+    if (p.s === top && n === 1) {
+      fxAch("win");
+      if (mode === "solo" && lvl === 1) { fxAch("smart"); if (players.length >= 4) fxAch("three"); }
+      if (N === 7) fxAch("big");
+      if (p.s * 3 > 2 * N * N) fxAch("land");
+    }
+  } catch (e) {}
+  return w;
+};
+// danger hint: a hovered line that would hand the next player a box shows in red
+var _fxDrawA = draw;
+draw = function () {
+  _fxDrawA.apply(this, arguments);
+  if (!H || !hoverL || !canAct() || taken(hoverL[0], hoverL[1], hoverL[2]) || gain(hoverL) || !gives(hoverL)) return;
+  var p = lineXY(hoverL[0], hoverL[1], hoverL[2]);
+  ctx.save(); ctx.strokeStyle = "#ff4d5e"; ctx.lineWidth = 6; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(p[2], p[3]); ctx.stroke();
+  ctx.fillStyle = "#ff4d5e"; ctx.font = "900 " + Math.round(Math.max(13, S * 0.3)) + "px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText("!", (p[0] + p[2]) / 2 + (hoverL[0] === "v" ? S * 0.2 : 0), (p[1] + p[3]) / 2 - (hoverL[0] === "h" ? S * 0.2 : 0)); ctx.restore();
+};
+(function () { var p = document.querySelector("#ui .panel p"); if (p) { var t = document.createElement("div"); t.style.cssText = "font-size:12px;color:#ff9aa4;margin-top:-6px"; t.textContent = "Tip: a line glows red with a ! when drawing it would hand the next player a box."; p.parentNode.insertBefore(t, p.nextSibling); } })();
+// ---------- end of achievements ----------
 window.__boxclaim = { move: move, state: function () { return { H: H, V: V, B: B, turn: turn, over: over, players: players }; } };
 })();
 </script>

@@ -809,8 +809,8 @@ var fxHist = [];
 var _fxPlace = place;
 place = function (r, c) {
   var snap = mode === "solo" && turn === 1 ? JSON.stringify({ bd: bd, turn: turn, over: over, last: last }) : null;
-  var ok = _fxPlace.apply(this, arguments);
-  if (ok !== false) { if (snap) fxHist.push(snap); FX.sound(flipped && flipped.length > 3 ? "capture" : "flip"); }
+  var fxT0 = turn, fxC0 = countOf(bd, turn), ok = _fxPlace.apply(this, arguments);
+  if (ok !== false) { if (snap) fxHist.push(snap); FX.sound(countOf(bd, fxT0) - fxC0 > 4 ? "capture" : "flip"); }
   return ok;
 };
 var _fxRender = render;
@@ -821,6 +821,64 @@ fxWatch(function () { return over; }, function () {
   var a = countOf(bd, me), b = countOf(bd, 3 - me); return a > b ? "win" : a < b ? "loss" : "draw";
 });
 
+// ---------- achievements (i3fx round 2) ----------
+var FXG = GAME;
+var fxAchOn = !!(window.I3FX && I3FX.achList && I3FX.ach) && !/[?&]thumb/.test(location.search);
+if (window.I3FX && I3FX.achList) I3FX.achList(FXG, [
+  { id: "corner", t: "Corner stone", d: "Take a corner square", i: "🧱" },
+  { id: "win", t: "First flip win", d: "Beat the computer or a friend online", i: "🏆" },
+  { id: "medium", t: "Medium rare", d: "Beat the Medium computer", i: "🥈" },
+  { id: "hard", t: "Grandmaster", d: "Beat the Hard computer", i: "🥇" },
+  { id: "flip6", t: "Big flip", d: "Flip 6 or more discs in one move", i: "🌀" },
+  { id: "corners4", t: "Four corners", d: "Own all four corners at the end", i: "🔲" },
+  { id: "land", t: "Landslide", d: "Win by 30 discs or more", i: "⛰️" },
+  { id: "wipe", t: "Wipeout", d: "Win with no enemy discs left", i: "🧹" },
+  { id: "undo", t: "Second thoughts", d: "Take back a move with Undo", i: "↶" },
+  { id: "online", t: "Online duel", d: "Finish an online game", i: "🌐" }
+]);
+function fxAchLine() { if (!window.I3FX || !I3FX.achText) return; var p = document.querySelector("#ui .panel"); if (!p) return; var d = document.getElementById("fxach"); if (!d) { d = document.createElement("div"); d.id = "fxach"; d.style.cssText = "font-size:13px;opacity:.8;margin-top:4px"; var r = document.getElementById("fxrec"); if (r && r.parentNode === p) p.insertBefore(d, r.nextSibling); else p.appendChild(d); } d.textContent = I3FX.achText(FXG); }
+function fxAch(id) { if (!fxAchOn) return false; var n = false; try { n = I3FX.ach(FXG, id); } catch (e) {} if (n) fxAchLine(); return n; }
+fxAchLine();
+var _fxRecA = fxRec; fxRec = function () { _fxRecA(); fxAchLine(); };
+function fxMe() { return mode === "solo" ? 1 : mode === "online" ? mySide : 0; }
+var _fxUndoBtnA = fxUndoBtn; fxUndoBtn = function (h, c, u) { return _fxUndoBtnA(h, c, function () { u(); fxAch("undo"); }); };
+var _fxPlaceA = place;
+place = function (r, c) {
+  var t0 = turn, was = over, c0 = countOf(bd, t0), ok = _fxPlaceA.apply(this, arguments);
+  if (ok !== false) {
+    var mine = mode === "local" || t0 === fxMe();
+    if (mine) { if ((r === 0 || r === 7) && (c === 0 || c === 7)) fxAch("corner"); if (countOf(bd, t0) - c0 - 1 >= 6) fxAch("flip6"); }
+    if (!was && over) fxEnd();
+  }
+  return ok;
+};
+function fxEnd() {
+  if (mode === "online") fxAch("online");
+  var me = fxMe(); if (!me) return;
+  var a = countOf(bd, me), b = countOf(bd, 3 - me);
+  if (bd[0][0] === me && bd[0][7] === me && bd[7][0] === me && bd[7][7] === me) fxAch("corners4");
+  if (a <= b) return;
+  fxAch("win");
+  if (mode === "solo" && lvl >= 1) fxAch("medium");
+  if (mode === "solo" && lvl >= 3) fxAch("hard");
+  if (a - b >= 30) fxAch("land");
+  if (!b) fxAch("wipe");
+}
+// move preview: hovering a legal square outlines every disc it would flip
+(function () { var st = document.createElement("style"); st.textContent = "#board .c.pv .d{box-shadow:0 0 0 3px #ffe36e,0 0 14px #ffe36e}"; document.head.appendChild(st); })();
+var _fxRenderA = render;
+render = function () {
+  _fxRenderA.apply(this, arguments);
+  var el = $("board");
+  [].forEach.call(el.querySelectorAll(".c.can"), function (cell) {
+    var r = +cell.dataset.r, c = +cell.dataset.c, f = flipsFor(bd, r, c, turn);
+    cell.title = "Flips " + f.length;
+    cell.addEventListener("mouseenter", function () { f.forEach(function (x) { var t = el.children[x[0] * 8 + x[1]]; if (t) t.classList.add("pv"); }); });
+    cell.addEventListener("mouseleave", function () { [].forEach.call(el.querySelectorAll(".pv"), function (t) { t.classList.remove("pv"); }); });
+  });
+};
+render();
+// ---------- end of achievements ----------
 window.__flip = { place: place, state: function () { return { bd: bd, turn: turn, over: over, mySide: mySide, moves: moves(bd, turn).map(function (m) { return [m[0], m[1]]; }) }; } };
 })();
 </script>
